@@ -94,9 +94,7 @@ export function AddTaskDialog({
     async function fetchData() {
         if (isOpen) {
             setIsLoading(true);
-            const [fetchedProducts] = await Promise.all([
-                fetchProducts()
-            ]);
+            const fetchedProducts = await fetchProducts();
             setAllProducts(fetchedProducts);
             setIsLoading(false);
         }
@@ -146,6 +144,7 @@ export function AddTaskDialog({
     if (product) {
         setTitle(product.name);
         setDescription(product.description || '');
+        // Use purchasePrice for budget as it represents the cost
         setBudget(product.purchasePrice);
     }
   };
