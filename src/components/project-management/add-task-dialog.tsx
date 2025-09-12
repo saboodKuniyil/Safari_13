@@ -91,18 +91,19 @@ export function AddTaskDialog({
   // State for adding a product from a finished good
   const [selectedProduct, setSelectedProduct] = React.useState('');
   const [fromProductQuantity, setFromProductQuantity] = React.useState(1);
-  const [selectedProductPrice, setSelectedProductPrice] = React.useState(0);
   const finishedGoods = React.useMemo(() => allProducts.filter(p => p.type === 'Finished Good'), [allProducts]);
   
   // Budgeting state
   const [budget, setBudget] = React.useState<number | undefined>(defaultBudget);
   const [budgetItems, setBudgetItems] = React.useState<BudgetItem[]>([]);
+  const [productBudgetItems, setProductBudgetItems] = React.useState<BudgetItem[]>([]);
   const [selectedBudgetItem, setSelectedBudgetItem] = React.useState('');
   const [budgetItemQuantity, setBudgetItemQuantity] = React.useState(1);
   const [budgetMode, setBudgetMode] = React.useState('simple');
 
   const rawMaterialsAndServices = React.useMemo(() => allProducts.filter(p => p.type !== 'Finished Good'), [allProducts]);
   const [selectedProductForBudget, setSelectedProductForBudget] = React.useState<Product | null>(null);
+  const [selectedFinishedGoodForBudget, setSelectedFinishedGoodForBudget] = React.useState<Product | null>(null);
   
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
@@ -139,10 +140,10 @@ export function AddTaskDialog({
         setDescription(defaultDescription || '');
         setBudget(defaultBudget);
         setBudgetItems([]);
+        setProductBudgetItems([]);
         setBudgetMode('simple');
         setSelectedProduct('');
         setFromProductQuantity(1);
-        setSelectedProductPrice(0);
     };
 
   React.useEffect(() => {
@@ -182,13 +183,22 @@ export function AddTaskDialog({
     if (budgetMode === 'build') {
         const total = budgetItems.reduce((acc, item) => acc + item.cost * item.quantity, 0);
         setBudget(total);
+    } else if (budgetMode === 'product') {
+        const total = productBudgetItems.reduce((acc, item) => acc + item.cost * item.quantity, 0);
+        setBudget(total);
     }
-  }, [budgetItems, budgetMode]);
+  }, [budgetItems, productBudgetItems, budgetMode]);
 
   useEffect(() => {
     const product = allProducts.find(p => p.id === selectedBudgetItem);
     setSelectedProductForBudget(product || null);
-}, [selectedBudgetItem, allProducts]);
+  }, [selectedBudgetItem, allProducts]);
+
+  useEffect(() => {
+    const product = finishedGoods.find(p => p.id === selectedProduct);
+    setSelectedFinishedGoodForBudget(product || null);
+  }, [selectedProduct, finishedGoods]);
+
 
   const handleAddBudgetItem = () => {
     const product = allProducts.find(p => p.id === selectedBudgetItem);
@@ -205,31 +215,31 @@ export function AddTaskDialog({
         setBudgetItemQuantity(1);
     }
   };
+  
+    const handleAddProductBudgetItem = () => {
+    const product = finishedGoods.find(p => p.id === selectedProduct);
+    if (!product) return;
+
+    if (!productBudgetItems.some(item => item.productId === product.id)) {
+        setProductBudgetItems([...productBudgetItems, {
+            productId: product.id,
+            name: product.name,
+            quantity: fromProductQuantity,
+            cost: product.salesPrice
+        }]);
+        setSelectedProduct('');
+        setFromProductQuantity(1);
+    }
+  };
 
   const handleRemoveBudgetItem = (productId: string) => {
     setBudgetItems(budgetItems.filter(item => item.productId !== productId));
   };
   
-    const handleProductSelect = (productId: string) => {
-        setSelectedProduct(productId);
-        const product = finishedGoods.find(p => p.id === productId);
-        if (product) {
-            setTitle(product.name);
-            setDescription(product.description || '');
-            setSelectedProductPrice(product.salesPrice);
-            setBudget(product.salesPrice * fromProductQuantity);
-        } else {
-            setSelectedProductPrice(0);
-        }
-    };
-    
-    useEffect(() => {
-        if(budgetMode === 'product' && selectedProduct){
-             setBudget(selectedProductPrice * fromProductQuantity);
-        }
-    }, [fromProductQuantity, selectedProductPrice, selectedProduct, budgetMode])
-
-
+    const handleRemoveProductBudgetItem = (productId: string) => {
+    setProductBudgetItems(productBudgetItems.filter(item => item.productId !== productId));
+  };
+  
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
@@ -317,33 +327,43 @@ export function AddTaskDialog({
                              </div>
                         </TabsContent>
                         <TabsContent value="product">
-                             <div className="space-y-4 pt-4">
-                                <div className="space-y-1">
-                                    <Label htmlFor="finishedGood" className="text-sm text-muted-foreground">Select a finished product to auto-fill details.</Label>
-                                    <Select onValueChange={handleProductSelect} value={selectedProduct}>
-                                        <SelectTrigger>
-                                            <SelectValue placeholder="Select a finished good" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {finishedGoods.map((product) => (
-                                                <SelectItem key={product.id} value={product.id}>{product.name}</SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                                {selectedProduct && (
-                                    <div className="grid grid-cols-2 gap-4 items-end">
-                                        <div className="space-y-1">
-                                            <Label>Unit Price</Label>
-                                            <Input value={formatCurrency(selectedProductPrice)} readOnly className="bg-muted" />
-                                        </div>
-                                         <div className="space-y-1">
-                                            <Label htmlFor="fromProductQuantity">Quantity</Label>
-                                            <Input id="fromProductQuantity" type="number" value={fromProductQuantity} onChange={(e) => setFromProductQuantity(Number(e.target.value) || 1)} min="1" />
-                                        </div>
+                            <div className="space-y-4 pt-4">
+                                <div className="flex items-end gap-2">
+                                    <div className="flex-1 space-y-1">
+                                        <Label htmlFor="finishedGood" className="text-sm text-muted-foreground">Select a finished product.</Label>
+                                        <Select onValueChange={setSelectedProduct} value={selectedProduct}>
+                                            <SelectTrigger><SelectValue placeholder="Select a finished good" /></SelectTrigger>
+                                            <SelectContent>
+                                                {finishedGoods.map((product) => (
+                                                    <SelectItem key={product.id} value={product.id}>{product.name}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
                                     </div>
-                                )}
-                                 <div className="flex justify-end font-semibold text-lg pt-2">
+                                    {selectedFinishedGoodForBudget && (
+                                        <div className="text-sm text-muted-foreground">
+                                            Price: {formatCurrency(selectedFinishedGoodForBudget.salesPrice)}
+                                        </div>
+                                    )}
+                                    <div className="space-y-1">
+                                        <Label>Qty</Label>
+                                        <Input type="number" value={fromProductQuantity} onChange={e => setFromProductQuantity(Number(e.target.value))} className="w-20" min="1" />
+                                    </div>
+                                    <Button type="button" onClick={handleAddProductBudgetItem} size="icon"><Plus className="h-4 w-4" /></Button>
+                                </div>
+                                <div className="space-y-2">
+                                     {productBudgetItems.map(item => (
+                                        <div key={item.productId} className="flex items-center justify-between text-sm p-2 border rounded-md">
+                                            <span>{item.name}</span>
+                                            <div className="flex items-center gap-4">
+                                                <span>{item.quantity} x {formatCurrency(item.cost)}</span>
+                                                <span className="font-medium">{formatCurrency(item.quantity * item.cost)}</span>
+                                                <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveProductBudgetItem(item.productId)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                                 <div className="flex justify-end font-semibold text-lg pt-2 border-t">
                                     Total Budget: {formatCurrency(budget ?? 0)}
                                 </div>
                              </div>
