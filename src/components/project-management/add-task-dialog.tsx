@@ -144,8 +144,8 @@ export function AddTaskDialog({
     if (product) {
         setTitle(product.name);
         setDescription(product.description || '');
-        // Use purchasePrice for budget as it represents the cost
-        setBudget(product.purchasePrice);
+        // Use salesPrice for budget as it represents the cost to the project/customer
+        setBudget(product.salesPrice);
     }
   };
 

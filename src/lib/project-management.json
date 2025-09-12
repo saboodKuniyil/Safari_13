@@ -46,7 +46,8 @@
       "projectId": "PR_9001",
       "startDate": "2024-06-30T20:00:00.000Z",
       "endDate": "2024-07-29T20:00:00.000Z",
-      "completionPercentage": 50
+      "completionPercentage": 50,
+      "budget": 2500
     },
     {
       "id": "TS_72002",
