@@ -95,6 +95,7 @@ export function AddTaskDialog({
   const [budgetMode, setBudgetMode] = React.useState('simple');
 
   const rawMaterialsAndServices = React.useMemo(() => allProducts.filter(p => p.type !== 'Finished Good'), [allProducts]);
+  const [selectedProductForBudget, setSelectedProductForBudget] = React.useState<Product | null>(null);
   
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
@@ -102,6 +103,13 @@ export function AddTaskDialog({
   const selectedProject = projects.find(p => p.id === selectedProjectId);
   const selectedBlueprint = taskBlueprints.find(b => b.id === selectedProject?.taskBlueprintId);
   const availableStatuses = selectedBlueprint?.statuses ?? [];
+
+    const formatCurrency = React.useCallback((amount: number) => {
+        if (!currency) {
+            return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+        }
+        return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
+    }, [currency]);
 
   React.useEffect(() => {
     async function fetchData() {
@@ -160,6 +168,11 @@ export function AddTaskDialog({
         setBudget(total);
     }
   }, [budgetItems, budgetMode]);
+
+  useEffect(() => {
+    const product = allProducts.find(p => p.id === selectedBudgetItem);
+    setSelectedProductForBudget(product || null);
+}, [selectedBudgetItem, allProducts]);
 
   const handleAddBudgetItem = () => {
     const product = allProducts.find(p => p.id === selectedBudgetItem);
@@ -279,6 +292,11 @@ export function AddTaskDialog({
                                             </SelectContent>
                                         </Select>
                                     </div>
+                                    {selectedProductForBudget && (
+                                        <div className="text-sm text-muted-foreground">
+                                            Price: {formatCurrency(selectedProductForBudget.purchasePrice)}
+                                        </div>
+                                    )}
                                     <div className="space-y-1">
                                         <Label>Qty</Label>
                                         <Input type="number" value={budgetItemQuantity} onChange={e => setBudgetItemQuantity(Number(e.target.value))} className="w-20" min="1" />
