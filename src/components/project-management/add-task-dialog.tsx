@@ -84,27 +84,13 @@ export function AddTaskDialog({
   const [allProducts, setAllProducts] = React.useState<Product[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
 
-  // State for the new fields
-  const [title, setTitle] = React.useState(defaultTitle || '');
-  const [description, setDescription] = React.useState(defaultDescription || '');
-  
-  // State for adding a product from a finished good
-  const [selectedProduct, setSelectedProduct] = React.useState('');
-  const [fromProductQuantity, setFromProductQuantity] = React.useState(1);
-  const finishedGoods = React.useMemo(() => allProducts.filter(p => p.type === 'Finished Good'), [allProducts]);
-  
-  // Budgeting state
+  // Unified budgeting state
   const [budget, setBudget] = React.useState<number | undefined>(defaultBudget);
   const [budgetItems, setBudgetItems] = React.useState<BudgetItem[]>([]);
-  const [productBudgetItems, setProductBudgetItems] = React.useState<BudgetItem[]>([]);
   const [selectedBudgetItem, setSelectedBudgetItem] = React.useState('');
   const [budgetItemQuantity, setBudgetItemQuantity] = React.useState(1);
   const [budgetMode, setBudgetMode] = React.useState('simple');
 
-  const rawMaterialsAndServices = React.useMemo(() => allProducts.filter(p => p.type !== 'Finished Good'), [allProducts]);
-  const [selectedProductForBudget, setSelectedProductForBudget] = React.useState<Product | null>(null);
-  const [selectedFinishedGoodForBudget, setSelectedFinishedGoodForBudget] = React.useState<Product | null>(null);
-  
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
   
@@ -112,12 +98,16 @@ export function AddTaskDialog({
   const selectedBlueprint = taskBlueprints.find(b => b.id === selectedProject?.taskBlueprintId);
   const availableStatuses = selectedBlueprint?.statuses ?? [];
 
-    const formatCurrency = React.useCallback((amount: number) => {
-        if (!currency) {
-            return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
-        }
-        return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
-    }, [currency]);
+  const selectedProductForBudget = React.useMemo(() => {
+    return allProducts.find(p => p.id === selectedBudgetItem) || null;
+  }, [selectedBudgetItem, allProducts]);
+
+  const formatCurrency = React.useCallback((amount: number) => {
+    if (!currency) {
+        return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+    }
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
+  }, [currency]);
 
   React.useEffect(() => {
     async function fetchData() {
@@ -131,39 +121,29 @@ export function AddTaskDialog({
     fetchData();
   }, [isOpen]);
 
-    const resetForm = () => {
-        formRef.current?.reset();
-        setStartDate(undefined);
-        setEndDate(undefined);
-        setSelectedProjectId(defaultProjectId || '');
-        setTitle(defaultTitle || '');
-        setDescription(defaultDescription || '');
-        setBudget(defaultBudget);
-        setBudgetItems([]);
-        setProductBudgetItems([]);
-        setBudgetMode('simple');
-        setSelectedProduct('');
-        setFromProductQuantity(1);
-    };
+  const resetForm = React.useCallback(() => {
+    formRef.current?.reset();
+    setStartDate(undefined);
+    setEndDate(undefined);
+    setSelectedProjectId(defaultProjectId || '');
+    setBudget(defaultBudget);
+    setBudgetItems([]);
+    setBudgetMode('simple');
+    setSelectedBudgetItem('');
+    setBudgetItemQuantity(1);
+  }, [defaultProjectId, defaultBudget]);
 
   React.useEffect(() => {
     if (state.message) {
       if (state.errors && Object.keys(state.errors).length > 0) {
-        toast({
-          variant: 'destructive',
-          title: 'Error',
-          description: state.message,
-        });
+        toast({ variant: 'destructive', title: 'Error', description: state.message });
       } else {
-        toast({
-          title: 'Success',
-          description: state.message,
-        });
+        toast({ title: 'Success', description: state.message });
         setIsOpen(false);
         resetForm();
       }
     }
-  }, [state, toast, defaultProjectId, defaultTitle, defaultDescription, defaultBudget]);
+  }, [state, toast, resetForm]);
 
   React.useEffect(() => {
     if (isOpen) {
@@ -171,73 +151,40 @@ export function AddTaskDialog({
     } else {
         resetForm();
     }
-  }, [isOpen]);
+  }, [isOpen, resetForm]);
 
   useEffect(() => {
     if(defaultProjectId) {
-        setSelectedProjectId(defaultProjectId)
+        setSelectedProjectId(defaultProjectId);
     }
   }, [defaultProjectId]);
 
   useEffect(() => {
-    if (budgetMode === 'build') {
+    if (budgetMode === 'items') {
         const total = budgetItems.reduce((acc, item) => acc + item.cost * item.quantity, 0);
         setBudget(total);
-    } else if (budgetMode === 'product') {
-        const total = productBudgetItems.reduce((acc, item) => acc + item.cost * item.quantity, 0);
-        setBudget(total);
     }
-  }, [budgetItems, productBudgetItems, budgetMode]);
-
-  useEffect(() => {
-    const product = allProducts.find(p => p.id === selectedBudgetItem);
-    setSelectedProductForBudget(product || null);
-  }, [selectedBudgetItem, allProducts]);
-
-  useEffect(() => {
-    const product = finishedGoods.find(p => p.id === selectedProduct);
-    setSelectedFinishedGoodForBudget(product || null);
-  }, [selectedProduct, finishedGoods]);
-
+  }, [budgetItems, budgetMode]);
 
   const handleAddBudgetItem = () => {
     const product = allProducts.find(p => p.id === selectedBudgetItem);
     if (!product) return;
 
     if (!budgetItems.some(item => item.productId === product.id)) {
+        const cost = product.type === 'Finished Good' ? product.salesPrice : product.purchasePrice;
         setBudgetItems([...budgetItems, {
             productId: product.id,
             name: product.name,
             quantity: budgetItemQuantity,
-            cost: product.purchasePrice // Use purchase price for budgeting raw materials
+            cost: cost
         }]);
         setSelectedBudgetItem('');
         setBudgetItemQuantity(1);
     }
   };
   
-    const handleAddProductBudgetItem = () => {
-    const product = finishedGoods.find(p => p.id === selectedProduct);
-    if (!product) return;
-
-    if (!productBudgetItems.some(item => item.productId === product.id)) {
-        setProductBudgetItems([...productBudgetItems, {
-            productId: product.id,
-            name: product.name,
-            quantity: fromProductQuantity,
-            cost: product.salesPrice
-        }]);
-        setSelectedProduct('');
-        setFromProductQuantity(1);
-    }
-  };
-
   const handleRemoveBudgetItem = (productId: string) => {
     setBudgetItems(budgetItems.filter(item => item.productId !== productId));
-  };
-  
-    const handleRemoveProductBudgetItem = (productId: string) => {
-    setProductBudgetItems(productBudgetItems.filter(item => item.productId !== productId));
   };
   
   return (
@@ -279,7 +226,7 @@ export function AddTaskDialog({
                     <Label htmlFor="title" className="text-right">
                       Title <span className="text-destructive">*</span>
                     </Label>
-                    <Input id="title" name="title" className="col-span-3" value={title} onChange={(e) => setTitle(e.target.value)} />
+                    <Input id="title" name="title" className="col-span-3" defaultValue={defaultTitle} />
                     {state.errors?.title && (
                       <p className="col-span-4 text-red-500 text-xs text-right">{state.errors.title[0]}</p>
                     )}
@@ -307,18 +254,16 @@ export function AddTaskDialog({
                     <Label htmlFor="description" className="text-right pt-2">
                       Description
                     </Label>
-                    <Textarea id="description" name="description" className="col-span-3" value={description} onChange={(e) => setDescription(e.target.value)} />
+                    <Textarea id="description" name="description" className="col-span-3" defaultValue={defaultDescription} />
                   </div>
                   
-                  {/* Budget Section */}
                   <div className="grid grid-cols-1 gap-4 rounded-lg border p-4">
                      <Label>Budget</Label>
                      <input type="hidden" name="budget" value={budget ?? 0} />
                      <Tabs value={budgetMode} onValueChange={setBudgetMode} className="w-full">
-                        <TabsList className="grid w-full grid-cols-3">
+                        <TabsList className="grid w-full grid-cols-2">
                            <TabsTrigger value="simple">Simple</TabsTrigger>
-                           <TabsTrigger value="product">From Product</TabsTrigger>
-                           <TabsTrigger value="build">Build Budget</TabsTrigger>
+                           <TabsTrigger value="items">From Items</TabsTrigger>
                         </TabsList>
                         <TabsContent value="simple">
                              <div className="space-y-2 pt-4">
@@ -326,63 +271,21 @@ export function AddTaskDialog({
                                 <Input id="budget-simple" type="number" step="0.01" placeholder="e.g., 500.00" value={budget ?? ''} onChange={(e) => setBudget(parseFloat(e.target.value) || undefined)} />
                              </div>
                         </TabsContent>
-                        <TabsContent value="product">
+                        <TabsContent value="items">
                             <div className="space-y-4 pt-4">
                                 <div className="flex items-end gap-2">
                                     <div className="flex-1 space-y-1">
-                                        <Label htmlFor="finishedGood" className="text-sm text-muted-foreground">Select a finished product.</Label>
-                                        <Select onValueChange={setSelectedProduct} value={selectedProduct}>
-                                            <SelectTrigger><SelectValue placeholder="Select a finished good" /></SelectTrigger>
-                                            <SelectContent>
-                                                {finishedGoods.map((product) => (
-                                                    <SelectItem key={product.id} value={product.id}>{product.name}</SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                    {selectedFinishedGoodForBudget && (
-                                        <div className="text-sm text-muted-foreground">
-                                            Price: {formatCurrency(selectedFinishedGoodForBudget.salesPrice)}
-                                        </div>
-                                    )}
-                                    <div className="space-y-1">
-                                        <Label>Qty</Label>
-                                        <Input type="number" value={fromProductQuantity} onChange={e => setFromProductQuantity(Number(e.target.value))} className="w-20" min="1" />
-                                    </div>
-                                    <Button type="button" onClick={handleAddProductBudgetItem} size="icon"><Plus className="h-4 w-4" /></Button>
-                                </div>
-                                <div className="space-y-2">
-                                     {productBudgetItems.map(item => (
-                                        <div key={item.productId} className="flex items-center justify-between text-sm p-2 border rounded-md">
-                                            <span>{item.name}</span>
-                                            <div className="flex items-center gap-4">
-                                                <span>{item.quantity} x {formatCurrency(item.cost)}</span>
-                                                <span className="font-medium">{formatCurrency(item.quantity * item.cost)}</span>
-                                                <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveProductBudgetItem(item.productId)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                                 <div className="flex justify-end font-semibold text-lg pt-2 border-t">
-                                    Total Budget: {formatCurrency(budget ?? 0)}
-                                </div>
-                             </div>
-                        </TabsContent>
-                        <TabsContent value="build">
-                            <div className="space-y-4 pt-4">
-                                <div className="flex items-end gap-2">
-                                    <div className="flex-1 space-y-1">
-                                        <Label htmlFor="budget-item-select">Raw Material / Service</Label>
+                                        <Label htmlFor="budget-item-select">Product / Service</Label>
                                         <Select onValueChange={setSelectedBudgetItem} value={selectedBudgetItem}>
                                             <SelectTrigger><SelectValue placeholder="Select an item" /></SelectTrigger>
                                             <SelectContent>
-                                                {rawMaterialsAndServices.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({p.id})</SelectItem>)}
+                                                {allProducts.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({p.id})</SelectItem>)}
                                             </SelectContent>
                                         </Select>
                                     </div>
                                     {selectedProductForBudget && (
                                         <div className="text-sm text-muted-foreground">
-                                            Price: {formatCurrency(selectedProductForBudget.purchasePrice)}
+                                            Price: {formatCurrency(selectedProductForBudget.type === 'Finished Good' ? selectedProductForBudget.salesPrice : selectedProductForBudget.purchasePrice)}
                                         </div>
                                     )}
                                     <div className="space-y-1">
@@ -410,7 +313,6 @@ export function AddTaskDialog({
                         </TabsContent>
                      </Tabs>
                   </div>
-                  {/* End Budget Section */}
 
                   <div className="grid grid-cols-4 items-center gap-4">
                     <Label htmlFor="assignee" className="text-right">
