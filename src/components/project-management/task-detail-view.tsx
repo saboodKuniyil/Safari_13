@@ -10,7 +10,7 @@ import type { Task } from "./tasks-list"
 import type { Issue } from "./issues-list"
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar"
 import { Button } from "../ui/button"
-import { Pencil, Trash2, Briefcase, AlertTriangle, PlusCircle, DollarSign } from "lucide-react"
+import { Pencil, Trash2, Briefcase, AlertTriangle, PlusCircle, DollarSign, TrendingDown, TrendingUp, Minus } from "lucide-react"
 import React from "react"
 import Link from "next/link"
 import { EditTaskDialog } from "./edit-task-dialog"
@@ -18,6 +18,7 @@ import { DeleteTaskDialog } from "./delete-task-dialog"
 import { AddIssueDialog } from "./add-issue-dialog"
 import { TaskBlueprint } from "./task-blueprints-list"
 import { useModules } from "@/context/modules-context"
+import { cn } from "@/lib/utils"
 
 interface TaskDetailViewProps {
     task: Task
@@ -64,6 +65,12 @@ export function TaskDetailView({ task, project, issues, projects, taskBlueprints
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
     const { currency } = useModules();
 
+    const budget = task.budget ?? 0;
+    const actual = task.actualAmount ?? 0;
+    const variance = budget - actual;
+    const variancePercent = budget > 0 ? (variance / budget) * 100 : 0;
+
+
     const formatCurrency = React.useCallback((amount: number) => {
         if (!currency) {
             return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
@@ -93,7 +100,7 @@ export function TaskDetailView({ task, project, issues, projects, taskBlueprints
                         </div>
                     </div>
                 </CardHeader>
-                <CardContent className="space-y-4 p-4 pt-0">
+                <CardContent className="space-y-6 p-4 pt-0">
                     {task.description && <p className="text-muted-foreground">{task.description}</p>}
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                         <div>
@@ -133,13 +140,35 @@ export function TaskDetailView({ task, project, issues, projects, taskBlueprints
                                 </Button>
                             </div>
                         )}
-                        {task.budget !== undefined && (
-                            <div>
-                                <p className="font-semibold flex items-center"><DollarSign className="h-4 w-4 mr-1" />Budget</p>
-                                <p className="font-medium">{formatCurrency(task.budget)}</p>
-                            </div>
-                        )}
                     </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <Card className="p-4">
+                            <CardTitle className="text-sm font-medium flex items-center text-muted-foreground"><DollarSign className="h-4 w-4 mr-1" />Budget</CardTitle>
+                            <CardContent className="p-0 pt-2">
+                                <p className="text-2xl font-bold">{formatCurrency(budget)}</p>
+                            </CardContent>
+                        </Card>
+                         <Card className="p-4">
+                            <CardTitle className="text-sm font-medium flex items-center text-muted-foreground"><DollarSign className="h-4 w-4 mr-1" />Actual</CardTitle>
+                            <CardContent className="p-0 pt-2">
+                                 <p className="text-2xl font-bold">{formatCurrency(actual)}</p>
+                            </CardContent>
+                        </Card>
+                         <Card className="p-4">
+                            <CardTitle className="text-sm font-medium flex items-center text-muted-foreground">Variance</CardTitle>
+                            <CardContent className="p-0 pt-2">
+                                <p className={cn("text-2xl font-bold flex items-center", variance >= 0 ? "text-green-600" : "text-red-600")}>
+                                     {variance < 0 ? <TrendingDown className="h-5 w-5 mr-1" /> : <TrendingUp className="h-5 w-5 mr-1" />}
+                                    {formatCurrency(Math.abs(variance))}
+                                </p>
+                                 <p className="text-xs text-muted-foreground">
+                                    {variancePercent.toFixed(2)}% {variance >= 0 ? 'under budget' : 'over budget'}
+                                </p>
+                            </CardContent>
+                        </Card>
+                    </div>
+
                     <div>
                         <p className="font-semibold text-sm mb-1">Completion</p>
                         <div className="flex items-center gap-2">

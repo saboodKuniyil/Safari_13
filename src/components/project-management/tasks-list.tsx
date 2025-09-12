@@ -65,6 +65,7 @@ export type Task = {
   endDate?: string;
   completionPercentage?: number;
   budget?: number;
+  actualAmount?: number;
 };
 
 
