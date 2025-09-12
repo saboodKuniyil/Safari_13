@@ -23,7 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { CalendarIcon, PlusCircle } from 'lucide-react';
+import { CalendarIcon, PlusCircle, Plus, Trash2 } from 'lucide-react';
 import { createTask, getNextTaskId } from '@/app/project-management/tasks/actions';
 import { useToast } from '@/hooks/use-toast';
 import type { Project } from './projects-list';
@@ -38,6 +38,14 @@ import { useModules } from '@/context/modules-context';
 import { getProducts as fetchProducts } from '@/lib/db';
 import type { Product } from '../purchase/products-list';
 import { Skeleton } from '../ui/skeleton';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
+
+type BudgetItem = {
+    productId: string;
+    quantity: number;
+    cost: number;
+    name: string;
+};
 
 const initialState = { message: '', errors: {} };
 
@@ -78,11 +86,16 @@ export function AddTaskDialog({
   // State for the new fields
   const [title, setTitle] = React.useState(defaultTitle || '');
   const [description, setDescription] = React.useState(defaultDescription || '');
+  
+  // Budgeting state
   const [budget, setBudget] = React.useState<number | undefined>(defaultBudget);
+  const [budgetItems, setBudgetItems] = React.useState<BudgetItem[]>([]);
+  const [selectedBudgetItem, setSelectedBudgetItem] = React.useState('');
+  const [budgetItemQuantity, setBudgetItemQuantity] = React.useState(1);
+  const [budgetMode, setBudgetMode] = React.useState('simple');
 
-
-  const finishedGoods = React.useMemo(() => allProducts.filter(p => p.type === 'Finished Good'), [allProducts]);
-
+  const rawMaterialsAndServices = React.useMemo(() => allProducts.filter(p => p.type !== 'Finished Good'), [allProducts]);
+  
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
   
@@ -123,6 +136,8 @@ export function AddTaskDialog({
         setTitle(defaultTitle || '');
         setDescription(defaultDescription || '');
         setBudget(defaultBudget);
+        setBudgetItems([]);
+        setBudgetMode('simple');
       }
     }
   }, [state, toast, defaultProjectId, defaultTitle, defaultDescription, defaultBudget]);
@@ -138,16 +153,34 @@ export function AddTaskDialog({
         setSelectedProjectId(defaultProjectId)
     }
   }, [defaultProjectId]);
-  
-  const handleProductSelect = (productId: string) => {
-    const product = allProducts.find(p => p.id === productId);
-    if (product) {
-        setTitle(product.name);
-        setDescription(product.description || '');
-        // Use salesPrice for budget as it represents the cost to the project/customer
-        setBudget(product.salesPrice);
+
+  useEffect(() => {
+    if (budgetMode === 'build') {
+        const total = budgetItems.reduce((acc, item) => acc + item.cost * item.quantity, 0);
+        setBudget(total);
+    }
+  }, [budgetItems, budgetMode]);
+
+  const handleAddBudgetItem = () => {
+    const product = allProducts.find(p => p.id === selectedBudgetItem);
+    if (!product) return;
+
+    if (!budgetItems.some(item => item.productId === product.id)) {
+        setBudgetItems([...budgetItems, {
+            productId: product.id,
+            name: product.name,
+            quantity: budgetItemQuantity,
+            cost: product.purchasePrice // Use purchase price for budgeting raw materials
+        }]);
+        setSelectedBudgetItem('');
+        setBudgetItemQuantity(1);
     }
   };
+
+  const handleRemoveBudgetItem = (productId: string) => {
+    setBudgetItems(budgetItems.filter(item => item.productId !== productId));
+  };
+
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -159,15 +192,15 @@ export function AddTaskDialog({
             </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Add New Task</DialogTitle>
           <DialogDescription>
-            Fill in the details below to create a new task. Only title and project are required.
+            Fill in the details below to create a new task.
           </DialogDescription>
         </DialogHeader>
         <form ref={formRef} action={dispatch}>
-          <ScrollArea className="h-[60vh] pr-4">
+          <ScrollArea className="h-[70vh] pr-4">
              {isLoading ? (
                   <div className="space-y-4 py-4">
                       <Skeleton className="h-10 w-full" />
@@ -182,20 +215,6 @@ export function AddTaskDialog({
                       Task ID
                     </Label>
                     <Input id="id" name="id" className="col-span-3" value={nextId} readOnly />
-                  </div>
-                  
-                  <div className="space-y-2 rounded-md border p-4">
-                    <Label>Autofill from Product</Label>
-                    <Select onValueChange={handleProductSelect} disabled={!!defaultTitle}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a Finished Good to autofill..." />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {finishedGoods.map((product) => (
-                            <SelectItem key={product.id} value={product.id}>{product.name}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
                   </div>
                   
                   <div className="grid grid-cols-4 items-center gap-4">
@@ -232,12 +251,61 @@ export function AddTaskDialog({
                     </Label>
                     <Textarea id="description" name="description" className="col-span-3" value={description} onChange={(e) => setDescription(e.target.value)} />
                   </div>
-                  <div className="grid grid-cols-4 items-center gap-4">
-                    <Label htmlFor="budget" className="text-right">
-                      Budget ({currency?.symbol})
-                    </Label>
-                    <Input id="budget" name="budget" type="number" step="0.01" className="col-span-3" value={budget ?? ''} onChange={(e) => setBudget(parseFloat(e.target.value) || undefined)} />
+                  
+                  {/* Budget Section */}
+                  <div className="grid grid-cols-1 gap-4 rounded-lg border p-4">
+                     <Label>Budget</Label>
+                     <input type="hidden" name="budget" value={budget ?? 0} />
+                     <Tabs value={budgetMode} onValueChange={setBudgetMode} className="w-full">
+                        <TabsList className="grid w-full grid-cols-2">
+                           <TabsTrigger value="simple">Simple</TabsTrigger>
+                           <TabsTrigger value="build">Build Budget</TabsTrigger>
+                        </TabsList>
+                        <TabsContent value="simple">
+                             <div className="space-y-2 pt-2">
+                                <Label htmlFor="budget-simple" className="text-sm text-muted-foreground">Enter a total budget for this task.</Label>
+                                <Input id="budget-simple" type="number" step="0.01" placeholder="e.g., 500.00" value={budget ?? ''} onChange={(e) => setBudget(parseFloat(e.target.value) || undefined)} />
+                             </div>
+                        </TabsContent>
+                        <TabsContent value="build">
+                            <div className="space-y-4 pt-2">
+                                <div className="flex items-end gap-2">
+                                    <div className="flex-1 space-y-1">
+                                        <Label htmlFor="budget-item-select">Raw Material / Service</Label>
+                                        <Select onValueChange={setSelectedBudgetItem} value={selectedBudgetItem}>
+                                            <SelectTrigger><SelectValue placeholder="Select an item" /></SelectTrigger>
+                                            <SelectContent>
+                                                {rawMaterialsAndServices.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({p.id})</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div className="space-y-1">
+                                        <Label>Qty</Label>
+                                        <Input type="number" value={budgetItemQuantity} onChange={e => setBudgetItemQuantity(Number(e.target.value))} className="w-20" min="1" />
+                                    </div>
+                                    <Button type="button" onClick={handleAddBudgetItem} size="icon"><Plus className="h-4 w-4" /></Button>
+                                </div>
+                                <div className="space-y-2">
+                                    {budgetItems.map(item => (
+                                        <div key={item.productId} className="flex items-center justify-between text-sm p-2 border rounded-md">
+                                            <span>{item.name}</span>
+                                            <div className="flex items-center gap-4">
+                                                <span>{item.quantity} x {currency?.symbol}{item.cost.toFixed(2)}</span>
+                                                <span className="font-medium">{currency?.symbol}{(item.quantity * item.cost).toFixed(2)}</span>
+                                                <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveBudgetItem(item.productId)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                                <div className="flex justify-end font-semibold text-lg border-t pt-2">
+                                    Total Budget: {currency?.symbol}{budget?.toFixed(2) ?? '0.00'}
+                                </div>
+                            </div>
+                        </TabsContent>
+                     </Tabs>
                   </div>
+                  {/* End Budget Section */}
+
                   <div className="grid grid-cols-4 items-center gap-4">
                     <Label htmlFor="assignee" className="text-right">
                       Assignee
