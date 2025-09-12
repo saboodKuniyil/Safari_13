@@ -87,6 +87,10 @@ export function AddTaskDialog({
   const [title, setTitle] = React.useState(defaultTitle || '');
   const [description, setDescription] = React.useState(defaultDescription || '');
   
+  // State for adding a product from a finished good
+  const [selectedProduct, setSelectedProduct] = React.useState('');
+  const finishedGoods = React.useMemo(() => allProducts.filter(p => p.type === 'Finished Good'), [allProducts]);
+  
   // Budgeting state
   const [budget, setBudget] = React.useState<number | undefined>(defaultBudget);
   const [budgetItems, setBudgetItems] = React.useState<BudgetItem[]>([]);
@@ -123,6 +127,19 @@ export function AddTaskDialog({
     fetchData();
   }, [isOpen]);
 
+    const resetForm = () => {
+        formRef.current?.reset();
+        setStartDate(undefined);
+        setEndDate(undefined);
+        setSelectedProjectId(defaultProjectId || '');
+        setTitle(defaultTitle || '');
+        setDescription(defaultDescription || '');
+        setBudget(defaultBudget);
+        setBudgetItems([]);
+        setBudgetMode('simple');
+        setSelectedProduct('');
+    };
+
   React.useEffect(() => {
     if (state.message) {
       if (state.errors && Object.keys(state.errors).length > 0) {
@@ -137,15 +154,7 @@ export function AddTaskDialog({
           description: state.message,
         });
         setIsOpen(false);
-        formRef.current?.reset();
-        setStartDate(undefined);
-        setEndDate(undefined);
-        setSelectedProjectId(defaultProjectId || '');
-        setTitle(defaultTitle || '');
-        setDescription(defaultDescription || '');
-        setBudget(defaultBudget);
-        setBudgetItems([]);
-        setBudgetMode('simple');
+        resetForm();
       }
     }
   }, [state, toast, defaultProjectId, defaultTitle, defaultDescription, defaultBudget]);
@@ -153,6 +162,8 @@ export function AddTaskDialog({
   React.useEffect(() => {
     if (isOpen) {
       getNextTaskId().then(setNextId);
+    } else {
+        resetForm();
     }
   }, [isOpen]);
 
@@ -193,6 +204,17 @@ export function AddTaskDialog({
   const handleRemoveBudgetItem = (productId: string) => {
     setBudgetItems(budgetItems.filter(item => item.productId !== productId));
   };
+  
+    const handleProductSelect = (productId: string) => {
+        setSelectedProduct(productId);
+        const product = finishedGoods.find(p => p.id === productId);
+        if (product) {
+            setTitle(product.name);
+            setDescription(product.description || '');
+            setBudget(product.salesPrice);
+            setBudgetMode('simple');
+        }
+    };
 
 
   return (
@@ -230,6 +252,22 @@ export function AddTaskDialog({
                     <Input id="id" name="id" className="col-span-3" value={nextId} readOnly />
                   </div>
                   
+                   <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="finishedGood" className="text-right">
+                            Product
+                        </Label>
+                        <Select onValueChange={handleProductSelect} value={selectedProduct}>
+                            <SelectTrigger className="col-span-3">
+                                <SelectValue placeholder="Select a finished good (optional)" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {finishedGoods.map((product) => (
+                                    <SelectItem key={product.id} value={product.id}>{product.name}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+
                   <div className="grid grid-cols-4 items-center gap-4">
                     <Label htmlFor="title" className="text-right">
                       Title <span className="text-destructive">*</span>
