@@ -90,6 +90,8 @@ export function AddTaskDialog({
   
   // State for adding a product from a finished good
   const [selectedProduct, setSelectedProduct] = React.useState('');
+  const [fromProductQuantity, setFromProductQuantity] = React.useState(1);
+  const [selectedProductPrice, setSelectedProductPrice] = React.useState(0);
   const finishedGoods = React.useMemo(() => allProducts.filter(p => p.type === 'Finished Good'), [allProducts]);
   
   // Budgeting state
@@ -139,6 +141,8 @@ export function AddTaskDialog({
         setBudgetItems([]);
         setBudgetMode('simple');
         setSelectedProduct('');
+        setFromProductQuantity(1);
+        setSelectedProductPrice(0);
     };
 
   React.useEffect(() => {
@@ -212,9 +216,18 @@ export function AddTaskDialog({
         if (product) {
             setTitle(product.name);
             setDescription(product.description || '');
-            setBudget(product.salesPrice);
+            setSelectedProductPrice(product.salesPrice);
+            setBudget(product.salesPrice * fromProductQuantity);
+        } else {
+            setSelectedProductPrice(0);
         }
     };
+    
+    useEffect(() => {
+        if(budgetMode === 'product' && selectedProduct){
+             setBudget(selectedProductPrice * fromProductQuantity);
+        }
+    }, [fromProductQuantity, selectedProductPrice, selectedProduct, budgetMode])
 
 
   return (
@@ -304,20 +317,34 @@ export function AddTaskDialog({
                              </div>
                         </TabsContent>
                         <TabsContent value="product">
-                             <div className="space-y-2 pt-4">
-                                <Label htmlFor="finishedGood" className="text-sm text-muted-foreground">Select a finished product to auto-fill title, description, and budget.</Label>
-                                <Select onValueChange={handleProductSelect} value={selectedProduct}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Select a finished good" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {finishedGoods.map((product) => (
-                                            <SelectItem key={product.id} value={product.id}>{product.name}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
+                             <div className="space-y-4 pt-4">
+                                <div className="space-y-1">
+                                    <Label htmlFor="finishedGood" className="text-sm text-muted-foreground">Select a finished product to auto-fill details.</Label>
+                                    <Select onValueChange={handleProductSelect} value={selectedProduct}>
+                                        <SelectTrigger>
+                                            <SelectValue placeholder="Select a finished good" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {finishedGoods.map((product) => (
+                                                <SelectItem key={product.id} value={product.id}>{product.name}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                {selectedProduct && (
+                                    <div className="grid grid-cols-2 gap-4 items-end">
+                                        <div className="space-y-1">
+                                            <Label>Unit Price</Label>
+                                            <Input value={formatCurrency(selectedProductPrice)} readOnly className="bg-muted" />
+                                        </div>
+                                         <div className="space-y-1">
+                                            <Label htmlFor="fromProductQuantity">Quantity</Label>
+                                            <Input id="fromProductQuantity" type="number" value={fromProductQuantity} onChange={(e) => setFromProductQuantity(Number(e.target.value) || 1)} min="1" />
+                                        </div>
+                                    </div>
+                                )}
                                  <div className="flex justify-end font-semibold text-lg pt-2">
-                                    Total Budget: {currency?.symbol}{budget?.toFixed(2) ?? '0.00'}
+                                    Total Budget: {formatCurrency(budget ?? 0)}
                                 </div>
                              </div>
                         </TabsContent>
@@ -349,15 +376,15 @@ export function AddTaskDialog({
                                         <div key={item.productId} className="flex items-center justify-between text-sm p-2 border rounded-md">
                                             <span>{item.name}</span>
                                             <div className="flex items-center gap-4">
-                                                <span>{item.quantity} x {currency?.symbol}{item.cost.toFixed(2)}</span>
-                                                <span className="font-medium">{currency?.symbol}{(item.quantity * item.cost).toFixed(2)}</span>
+                                                <span>{item.quantity} x {formatCurrency(item.cost)}</span>
+                                                <span className="font-medium">{formatCurrency(item.quantity * item.cost)}</span>
                                                 <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveBudgetItem(item.productId)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                                             </div>
                                         </div>
                                     ))}
                                 </div>
                                 <div className="flex justify-end font-semibold text-lg border-t pt-2">
-                                    Total Budget: {currency?.symbol}{budget?.toFixed(2) ?? '0.00'}
+                                    Total Budget: {formatCurrency(budget ?? 0)}
                                 </div>
                             </div>
                         </TabsContent>
