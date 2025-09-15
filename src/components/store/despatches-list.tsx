@@ -33,16 +33,17 @@ import { useModules } from '@/context/modules-context';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import { Badge } from '../ui/badge';
-import type { Despatch, Task, Product } from '@/lib/db';
+import type { Despatch, Task, Product, Project } from '@/lib/db';
 import { AddDespatchDialog } from './add-despatch-dialog';
 
 interface DespatchesListProps {
   data: Despatch[];
   tasks: Task[];
   products: Product[];
+  projects: Project[];
 }
 
-export function DespatchesList({ data, tasks, products }: DespatchesListProps) {
+export function DespatchesList({ data, tasks, products, projects }: DespatchesListProps) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
   
@@ -120,7 +121,7 @@ export function DespatchesList({ data, tasks, products }: DespatchesListProps) {
       <CardContent>
         <div className="w-full">
           <div className="flex items-center justify-end py-4">
-            <AddDespatchDialog tasks={tasks} products={products} />
+            <AddDespatchDialog tasks={tasks} products={products} projects={projects} />
           </div>
           <div className="rounded-md border">
             <Table>

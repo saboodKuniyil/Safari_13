@@ -25,7 +25,7 @@ import {
 import { CalendarIcon, PlusCircle, Plus, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '../ui/textarea';
-import type { Task, Product, DespatchItem } from '@/lib/db';
+import type { Task, Product, DespatchItem, Project } from '@/lib/db';
 import { useModules } from '@/context/modules-context';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
@@ -40,9 +40,10 @@ const initialState = { message: '', errors: {} };
 interface AddDespatchDialogProps {
     tasks: Task[];
     products: Product[];
+    projects: Project[];
 }
 
-export function AddDespatchDialog({ tasks, products }: AddDespatchDialogProps) {
+export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDialogProps) {
   const [state, dispatch] = useActionState(createDespatch, initialState);
   const [isOpen, setIsOpen] = React.useState(false);
   const [nextId, setNextId] = React.useState('');
@@ -50,6 +51,10 @@ export function AddDespatchDialog({ tasks, products }: AddDespatchDialogProps) {
   const [items, setItems] = React.useState<DespatchItem[]>([]);
   const [totalCost, setTotalCost] = React.useState(0);
   
+  const [selectedProjectId, setSelectedProjectId] = React.useState<string | null>(null);
+  const [availableTasks, setAvailableTasks] = React.useState<Task[]>([]);
+  const [selectedTaskId, setSelectedTaskId] = React.useState<string | null>(null);
+
   const [selectedProduct, setSelectedProduct] = React.useState('');
   const [productQuantity, setProductQuantity] = React.useState(1);
 
@@ -68,6 +73,9 @@ export function AddDespatchDialog({ tasks, products }: AddDespatchDialogProps) {
     formRef.current?.reset();
     setDespatchDate(undefined);
     setItems([]);
+    setSelectedProjectId(null);
+    setAvailableTasks([]);
+    setSelectedTaskId(null);
   }, []);
 
   React.useEffect(() => {
@@ -92,6 +100,16 @@ export function AddDespatchDialog({ tasks, products }: AddDespatchDialogProps) {
     const cost = items.reduce((acc, item) => acc + item.cost * item.quantity, 0);
     setTotalCost(cost);
   }, [items]);
+
+  React.useEffect(() => {
+    if (selectedProjectId) {
+      setAvailableTasks(tasks.filter(t => t.projectId === selectedProjectId));
+      setSelectedTaskId(null);
+    } else {
+      setAvailableTasks([]);
+      setSelectedTaskId(null);
+    }
+  }, [selectedProjectId, tasks]);
   
   const handleAddItem = () => {
     const product = products.find(p => p.id === selectedProduct);
@@ -142,6 +160,7 @@ export function AddDespatchDialog({ tasks, products }: AddDespatchDialogProps) {
           <input type="hidden" name="despatchDate" value={despatchDate?.toISOString() ?? ''} />
           <input type="hidden" name="items" value={JSON.stringify(items)} />
           <input type="hidden" name="totalCost" value={totalCost} />
+          <input type="hidden" name="taskId" value={selectedTaskId || ''} />
           <ScrollArea className="h-[60vh] pr-4">
             <div className="grid gap-4 py-4">
               <div className="grid grid-cols-2 gap-4">
@@ -166,15 +185,26 @@ export function AddDespatchDialog({ tasks, products }: AddDespatchDialogProps) {
                     {state.errors?.despatchDate && <p className="text-red-500 text-xs">{state.errors.despatchDate[0]}</p>}
                 </div>
               </div>
-              <div className="space-y-2">
-                <Label>Job / Task</Label>
-                <Select name="taskId">
-                    <SelectTrigger><SelectValue placeholder="Select a task" /></SelectTrigger>
-                    <SelectContent>
-                        {tasks.map(task => <SelectItem key={task.id} value={task.id}>{task.title} ({task.id})</SelectItem>)}
-                    </SelectContent>
-                </Select>
-                {state.errors?.taskId && <p className="text-red-500 text-xs">{state.errors.taskId[0]}</p>}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Project</Label>
+                  <Select onValueChange={setSelectedProjectId}>
+                      <SelectTrigger><SelectValue placeholder="Select a project" /></SelectTrigger>
+                      <SelectContent>
+                          {projects.map(project => <SelectItem key={project.id} value={project.id}>{project.title} ({project.id})</SelectItem>)}
+                      </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>Job / Task</Label>
+                  <Select onValueChange={setSelectedTaskId} value={selectedTaskId || ''} disabled={!selectedProjectId}>
+                      <SelectTrigger><SelectValue placeholder={selectedProjectId ? "Select a task" : "Select a project first"} /></SelectTrigger>
+                      <SelectContent>
+                          {availableTasks.map(task => <SelectItem key={task.id} value={task.id}>{task.title} ({task.id})</SelectItem>)}
+                      </SelectContent>
+                  </Select>
+                  {state.errors?.taskId && <p className="text-red-500 text-xs">{state.errors.taskId[0]}</p>}
+                </div>
               </div>
 
              <div className="space-y-2">
