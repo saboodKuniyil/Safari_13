@@ -1,4 +1,3 @@
-
 'use server';
 
 import fs from 'fs/promises';
@@ -82,6 +81,7 @@ export type EnabledModules = {
     user_management: boolean;
     sales: boolean;
     accounting: boolean;
+    store: boolean;
 }
 
 export type QuotationSettings = {
@@ -169,6 +169,23 @@ export type SalesOrder = {
     orderDate: string;
 }
 
+// Store Types
+export type DespatchItem = {
+    productId: string;
+    quantity: number;
+    cost: number;
+    name: string;
+}
+
+export type Despatch = {
+    id: string;
+    taskId: string;
+    items: DespatchItem[];
+    despatchDate: string;
+    totalCost: number;
+    notes?: string;
+}
+
 
 // Define paths for the new database files
 const dbDirectory = path.join(process.cwd(), 'src', 'lib');
@@ -179,6 +196,7 @@ const crmDbPath = path.join(dbDirectory, 'crm.json');
 const payrollDbPath = path.join(dbDirectory, 'payroll.json');
 const settingsDbPath = path.join(dbDirectory, 'settings.json');
 const accountingDbPath = path.join(dbDirectory, 'accounting.json');
+const storeDbPath = path.join(dbDirectory, 'store.json');
 
 
 // Generic function to read a JSON file
@@ -470,6 +488,7 @@ const defaultSettingsDb: SettingsDb = {
             user_management: true,
             sales: true,
             accounting: true,
+            store: true,
         },
         quotationSettings: {
             termsAndConditions: "1. Payment to be made within 30 days of the invoice date.\\n2. Any additional work not mentioned in this quotation will be charged separately.\\n3. This quotation is valid for 15 days from the date of issue.",
@@ -780,6 +799,24 @@ export async function createJournal(newJournal: Journal): Promise<void> {
     const data = await readDbFile<AccountingDb>(accountingDbPath, defaultAccountingDb);
     data.journals.push(newJournal);
     await writeDbFile(accountingDbPath, data);
+}
+
+// Store Data
+type StoreDb = {
+    despatches: Despatch[];
+};
+
+const defaultStoreDb: StoreDb = { despatches: [] };
+
+export async function getDespatches(): Promise<Despatch[]> {
+    const data = await readDbFile<StoreDb>(storeDbPath, defaultStoreDb);
+    return data.despatches || [];
+}
+
+export async function createDespatch(newDespatch: Despatch): Promise<void> {
+    const data = await readDbFile<StoreDb>(storeDbPath, defaultStoreDb);
+    data.despatches.push(newDespatch);
+    await writeDbFile(storeDbPath, data);
 }
 
 

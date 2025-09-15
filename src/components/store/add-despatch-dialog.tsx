@@ -1,0 +1,237 @@
+'use client';
+
+import * as React from 'react';
+import { useActionState } from 'react';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogFooter,
+  DialogClose,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { CalendarIcon, PlusCircle, Plus, Trash2 } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { Textarea } from '../ui/textarea';
+import type { Task, Product, DespatchItem } from '@/lib/db';
+import { useModules } from '@/context/modules-context';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { Calendar } from '../ui/calendar';
+import { format } from 'date-fns';
+import { cn } from '@/lib/utils';
+import { ScrollArea } from '../ui/scroll-area';
+import { getNextDespatchId, createDespatch } from '@/app/store/despatches/actions';
+import { Card } from '../ui/card';
+
+const initialState = { message: '', errors: {} };
+
+interface AddDespatchDialogProps {
+    tasks: Task[];
+    products: Product[];
+}
+
+export function AddDespatchDialog({ tasks, products }: AddDespatchDialogProps) {
+  const [state, dispatch] = useActionState(createDespatch, initialState);
+  const [isOpen, setIsOpen] = React.useState(false);
+  const [nextId, setNextId] = React.useState('');
+  const [despatchDate, setDespatchDate] = React.useState<Date>();
+  const [items, setItems] = React.useState<DespatchItem[]>([]);
+  const [totalCost, setTotalCost] = React.useState(0);
+  
+  const [selectedProduct, setSelectedProduct] = React.useState('');
+  const [productQuantity, setProductQuantity] = React.useState(1);
+
+  const { toast } = useToast();
+  const formRef = React.useRef<HTMLFormElement>(null);
+  const { currency } = useModules();
+
+  const formatCurrency = React.useCallback((amount: number) => {
+    if (!currency) {
+        return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+    }
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
+  }, [currency]);
+
+  const resetForm = React.useCallback(() => {
+    formRef.current?.reset();
+    setDespatchDate(undefined);
+    setItems([]);
+  }, []);
+
+  React.useEffect(() => {
+    if (state.message) {
+      if (state.errors && Object.keys(state.errors).length > 0) {
+        toast({ variant: 'destructive', title: 'Error', description: state.message });
+      } else {
+        toast({ title: 'Success', description: state.message });
+        setIsOpen(false);
+        resetForm();
+      }
+    }
+  }, [state, toast, resetForm]);
+
+  React.useEffect(() => {
+    if (isOpen) {
+      getNextDespatchId().then(setNextId);
+    }
+  }, [isOpen]);
+  
+  React.useEffect(() => {
+    const cost = items.reduce((acc, item) => acc + item.cost * item.quantity, 0);
+    setTotalCost(cost);
+  }, [items]);
+  
+  const handleAddItem = () => {
+    const product = products.find(p => p.id === selectedProduct);
+    if (!product || productQuantity <= 0) return;
+    
+    // Check if item already exists
+    const existingItemIndex = items.findIndex(item => item.productId === product.id);
+    if (existingItemIndex > -1) {
+        // Update quantity if item exists
+        const newItems = [...items];
+        newItems[existingItemIndex].quantity += productQuantity;
+        setItems(newItems);
+    } else {
+        // Add new item
+        const newItem: DespatchItem = {
+            productId: product.id,
+            name: product.name,
+            quantity: productQuantity,
+            cost: product.purchasePrice,
+        };
+        setItems([...items, newItem]);
+    }
+    
+    setSelectedProduct('');
+    setProductQuantity(1);
+  };
+
+  const handleRemoveItem = (productId: string) => {
+    setItems(items.filter(item => item.productId !== productId));
+  };
+
+
+  return (
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <DialogTrigger asChild>
+        <Button>
+          <PlusCircle className="mr-2 h-4 w-4" />
+          New Despatch
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>New Material Despatch</DialogTitle>
+          <DialogDescription>Record materials and goods despatched for a job.</DialogDescription>
+        </DialogHeader>
+        <form ref={formRef} action={dispatch}>
+          <input type="hidden" name="id" value={nextId} />
+          <input type="hidden" name="despatchDate" value={despatchDate?.toISOString() ?? ''} />
+          <input type="hidden" name="items" value={JSON.stringify(items)} />
+          <input type="hidden" name="totalCost" value={totalCost} />
+          <ScrollArea className="h-[60vh] pr-4">
+            <div className="grid gap-4 py-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                    <Label>Despatch ID</Label>
+                    <Input value={nextId} readOnly className="bg-muted" />
+                </div>
+                <div className="space-y-2">
+                    <Label>Despatch Date</Label>
+                    <Popover>
+                        <PopoverTrigger asChild>
+                            <Button
+                            variant={'outline'}
+                            className={cn('w-full justify-start text-left font-normal', !despatchDate && 'text-muted-foreground')}
+                            >
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {despatchDate ? format(despatchDate, 'PPP') : <span>Pick a date</span>}
+                            </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={despatchDate} onSelect={setDespatchDate} initialFocus /></PopoverContent>
+                    </Popover>
+                    {state.errors?.despatchDate && <p className="text-red-500 text-xs">{state.errors.despatchDate[0]}</p>}
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Job / Task</Label>
+                <Select name="taskId">
+                    <SelectTrigger><SelectValue placeholder="Select a task" /></SelectTrigger>
+                    <SelectContent>
+                        {tasks.map(task => <SelectItem key={task.id} value={task.id}>{task.title} ({task.id})</SelectItem>)}
+                    </SelectContent>
+                </Select>
+                {state.errors?.taskId && <p className="text-red-500 text-xs">{state.errors.taskId[0]}</p>}
+              </div>
+
+             <div className="space-y-2">
+                <Label>Notes</Label>
+                <Textarea name="notes" placeholder="Add any notes for this despatch..." />
+             </div>
+             
+             <Card className="p-4 space-y-4">
+                <Label>Items to Despatch</Label>
+                 <div className="flex items-end gap-2">
+                    <div className="flex-1 space-y-1">
+                        <Label htmlFor="product-select" className="text-xs">Product</Label>
+                        <Select onValueChange={setSelectedProduct} value={selectedProduct}>
+                            <SelectTrigger><SelectValue placeholder="Select a product" /></SelectTrigger>
+                            <SelectContent>
+                                {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({p.id})</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="space-y-1">
+                        <Label className="text-xs">Quantity</Label>
+                        <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-20" min="1" />
+                    </div>
+                    <Button type="button" onClick={handleAddItem}><Plus className="h-4 w-4 mr-2" />Add</Button>
+                </div>
+
+                <div className="space-y-2">
+                    {items.map(item => (
+                        <div key={item.productId} className="flex items-center justify-between text-sm p-2 border rounded-md">
+                            <span>{item.name}</span>
+                            <div className="flex items-center gap-4">
+                                <span>{item.quantity} x {formatCurrency(item.cost)}</span>
+                                <span className="font-medium">{formatCurrency(item.quantity * item.cost)}</span>
+                                <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveItem(item.productId)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+                 {state.errors?.items && <p className="text-red-500 text-xs">{state.errors.items[0]}</p>}
+             </Card>
+
+             <div className="flex justify-end mt-4">
+                <div className="w-64 space-y-2 text-sm">
+                    <div className="flex justify-between border-t pt-2 font-semibold text-lg">
+                        <span>Total Cost:</span>
+                        <span className="font-mono">{formatCurrency(totalCost)}</span>
+                    </div>
+                </div>
+             </div>
+          </div>
+          </ScrollArea>
+          <DialogFooter>
+            <DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose>
+            <Button type="submit">Create Despatch</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

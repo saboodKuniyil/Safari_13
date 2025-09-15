@@ -1,10 +1,9 @@
-
-import { getTaskById, getProjects as fetchProjects, getIssuesByTaskId, getTaskBlueprints as fetchTaskBlueprints, getEstimations } from '@/lib/db';
+import { getTaskById, getProjects as fetchProjects, getIssuesByTaskId, getTaskBlueprints as fetchTaskBlueprints, getDespatches } from '@/lib/db';
 import type { Task } from "@/components/project-management/tasks-list";
 import type { Project } from "@/components/project-management/projects-list";
 import type { Issue } from "@/components/project-management/issues-list";
 import type { TaskBlueprint } from '@/components/project-management/task-blueprints-list';
-import type { Estimation } from '@/components/sales/estimations-list';
+import type { Despatch } from '@/lib/db';
 import { notFound } from 'next/navigation';
 import { TaskDetailView } from '@/components/project-management/task-detail-view';
 import Link from 'next/link';
@@ -27,8 +26,9 @@ async function getTaskBlueprints(): Promise<TaskBlueprint[]> {
     return await fetchTaskBlueprints();
 }
 
-async function getAllEstimations(): Promise<Estimation[]> {
-    return await getEstimations();
+async function getTaskDespatches(taskId: string): Promise<Despatch[]> {
+    const allDespatches = await getDespatches();
+    return allDespatches.filter(d => d.taskId === taskId);
 }
 
 export default async function TaskDetailPage({ params }: { params: { id: string } }) {
@@ -42,17 +42,9 @@ export default async function TaskDetailPage({ params }: { params: { id: string 
   const project = projects.find(p => p.id === task.projectId);
   const issues = await getIssues(task.id);
   const taskBlueprints = await getTaskBlueprints();
-  const estimations = await getAllEstimations();
+  const despatches = await getTaskDespatches(task.id);
   
-  // Find the estimation task that might have created this project task
-  let actualAmount = 0;
-  for (const estimation of estimations) {
-    const estTask = estimation.tasks.find(et => et.title === task.title && et.description === task.description);
-    if (estTask) {
-        actualAmount = estTask.items.reduce((sum, item) => sum + (item.quantity * item.cost), 0);
-        break;
-    }
-  }
+  const actualAmount = despatches.reduce((sum, despatch) => sum + despatch.totalCost, 0);
 
   const taskWithActuals: Task = {
     ...task,

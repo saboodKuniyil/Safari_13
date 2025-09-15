@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
@@ -13,6 +12,7 @@ interface ModulesContextType {
   isUserManagementEnabled: boolean;
   isSalesModuleEnabled: boolean;
   isAccountingEnabled: boolean;
+  isStoreEnabled: boolean;
   currency: Currency | null;
   setCurrency: (currency: Currency | null) => void;
   allCurrencies: Currency[];
@@ -81,6 +81,7 @@ export const ModulesProvider: React.FC<ModulesProviderProps> = ({
   const isUserManagementEnabled = appSettings?.enabled_modules?.user_management ?? false;
   const isSalesModuleEnabled = appSettings?.enabled_modules?.sales ?? false;
   const isAccountingEnabled = appSettings?.enabled_modules?.accounting ?? false;
+  const isStoreEnabled = appSettings?.enabled_modules?.store ?? false;
 
   return (
     <ModulesContext.Provider value={{ 
@@ -91,6 +92,7 @@ export const ModulesProvider: React.FC<ModulesProviderProps> = ({
         isUserManagementEnabled,
         isSalesModuleEnabled,
         isAccountingEnabled,
+        isStoreEnabled,
         currency,
         setCurrency: handleSetCurrency,
         allCurrencies,

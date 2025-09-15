@@ -1,11 +1,10 @@
-
 'use client';
 
 import * as React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { Briefcase, ShoppingCart, Heart, Wallet, Users, DollarSign, Scale } from 'lucide-react';
+import { Briefcase, ShoppingCart, Heart, Wallet, Users, DollarSign, Scale, Warehouse } from 'lucide-react';
 import { useModules } from '@/context/modules-context';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
@@ -233,6 +232,32 @@ export default function ModulesPage() {
                 checked={modules.sales}
                 onCheckedChange={(checked) => handleSwitchChange('sales', checked)}
                 aria-label="Toggle Sales Module"
+              />
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="hover:shadow-lg transition-shadow duration-300">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+            <div className="space-y-1.5">
+              <CardTitle className="text-xl flex items-center">
+                <Warehouse className="mr-3 h-6 w-6 text-primary" />
+                Store
+              </CardTitle>
+              <CardDescription>
+                Manage material despatches and track job costs.
+              </CardDescription>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center justify-between rounded-lg border p-3">
+              <Label htmlFor="store-switch" className="font-medium">
+                {modules.store ? 'Module Active' : 'Module Inactive'}
+              </Label>
+              <Switch
+                id="store-switch"
+                checked={modules.store}
+                onCheckedChange={(checked) => handleSwitchChange('store', checked)}
+                aria-label="Toggle Store Module"
               />
             </div>
           </CardContent>
