@@ -20,12 +20,18 @@ import { TaskBlueprint } from "./task-blueprints-list"
 import { useModules } from "@/context/modules-context"
 import { cn } from "@/lib/utils"
 
+export type CostDetails = {
+    budget: { product: number; labor: number; expense: number; total: number };
+    actual: { product: number; labor: number; expense: number; total: number };
+};
+
 interface TaskDetailViewProps {
     task: Task
     project?: Project
     issues: Issue[]
     projects: Project[]
     taskBlueprints: TaskBlueprint[]
+    costDetails: CostDetails
 }
 
 const statusColors: Record<Task['status'], string> = {
@@ -60,16 +66,10 @@ const formatDate = (dateString: string | undefined) => {
     return new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(date);
 };
 
-export function TaskDetailView({ task, project, issues, projects, taskBlueprints }: TaskDetailViewProps) {
+export function TaskDetailView({ task, project, issues, projects, taskBlueprints, costDetails }: TaskDetailViewProps) {
     const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
     const { currency } = useModules();
-
-    const budget = task.budget ?? 0;
-    const actual = task.actualAmount ?? 0;
-    const variance = budget - actual;
-    const variancePercent = budget > 0 ? (variance / budget) * 100 : 0;
-
 
     const formatCurrency = React.useCallback((amount: number) => {
         if (!currency) {
@@ -77,6 +77,13 @@ export function TaskDetailView({ task, project, issues, projects, taskBlueprints
         }
         return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
     }, [currency]);
+    
+    const costData = [
+        { category: 'Products / Materials', budget: costDetails.budget.product, actual: costDetails.actual.product },
+        { category: 'Labor', budget: costDetails.budget.labor, actual: costDetails.actual.labor },
+        { category: 'Other Expenses', budget: costDetails.budget.expense, actual: costDetails.actual.expense },
+    ];
+    const totalVariance = costDetails.budget.total - costDetails.actual.total;
 
     return (
         <div className="space-y-6">
@@ -142,33 +149,6 @@ export function TaskDetailView({ task, project, issues, projects, taskBlueprints
                         )}
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <Card className="p-4">
-                            <CardTitle className="text-sm font-medium flex items-center text-muted-foreground"><DollarSign className="h-4 w-4 mr-1" />Budget</CardTitle>
-                            <CardContent className="p-0 pt-2">
-                                <p className="text-2xl font-bold">{formatCurrency(budget)}</p>
-                            </CardContent>
-                        </Card>
-                         <Card className="p-4">
-                            <CardTitle className="text-sm font-medium flex items-center text-muted-foreground"><DollarSign className="h-4 w-4 mr-1" />Actual</CardTitle>
-                            <CardContent className="p-0 pt-2">
-                                 <p className="text-2xl font-bold">{formatCurrency(actual)}</p>
-                            </CardContent>
-                        </Card>
-                         <Card className="p-4">
-                            <CardTitle className="text-sm font-medium flex items-center text-muted-foreground">Variance</CardTitle>
-                            <CardContent className="p-0 pt-2">
-                                <p className={cn("text-2xl font-bold flex items-center", variance >= 0 ? "text-green-600" : "text-red-600")}>
-                                     {variance < 0 ? <TrendingDown className="h-5 w-5 mr-1" /> : <TrendingUp className="h-5 w-5 mr-1" />}
-                                    {formatCurrency(Math.abs(variance))}
-                                </p>
-                                 <p className="text-xs text-muted-foreground">
-                                    {variancePercent.toFixed(2)}% {variance >= 0 ? 'under budget' : 'over budget'}
-                                </p>
-                            </CardContent>
-                        </Card>
-                    </div>
-
                     <div>
                         <p className="font-semibold text-sm mb-1">Completion</p>
                         <div className="flex items-center gap-2">
@@ -176,6 +156,48 @@ export function TaskDetailView({ task, project, issues, projects, taskBlueprints
                              <span className="text-sm font-medium text-muted-foreground">{task.completionPercentage}%</span>
                         </div>
                     </div>
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardHeader className="p-4">
+                    <CardTitle className="flex items-center"><DollarSign className="mr-2 h-5 w-5" />Budget vs. Actual</CardTitle>
+                    <CardDescription>A breakdown of the financial performance for this task.</CardDescription>
+                </CardHeader>
+                <CardContent className="p-4 pt-0">
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Category</TableHead>
+                                <TableHead className="text-right">Budget</TableHead>
+                                <TableHead className="text-right">Actual</TableHead>
+                                <TableHead className="text-right">Variance</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {costData.map(item => {
+                                const variance = item.budget - item.actual;
+                                return (
+                                    <TableRow key={item.category}>
+                                        <TableCell className="font-medium">{item.category}</TableCell>
+                                        <TableCell className="text-right font-mono">{formatCurrency(item.budget)}</TableCell>
+                                        <TableCell className="text-right font-mono">{formatCurrency(item.actual)}</TableCell>
+                                        <TableCell className={cn("text-right font-mono", variance < 0 ? 'text-red-600' : 'text-green-600')}>
+                                            {formatCurrency(variance)}
+                                        </TableCell>
+                                    </TableRow>
+                                )
+                            })}
+                        </TableBody>
+                        <TableRow className="font-bold border-t-2">
+                            <TableCell>Total</TableCell>
+                            <TableCell className="text-right font-mono">{formatCurrency(costDetails.budget.total)}</TableCell>
+                            <TableCell className="text-right font-mono">{formatCurrency(costDetails.actual.total)}</TableCell>
+                            <TableCell className={cn("text-right font-mono", totalVariance < 0 ? 'text-red-600' : 'text-green-600')}>
+                                {formatCurrency(totalVariance)}
+                            </TableCell>
+                        </TableRow>
+                    </Table>
                 </CardContent>
             </Card>
 

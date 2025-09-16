@@ -1,4 +1,3 @@
-
 {
   "projects": [
     {
@@ -178,7 +177,7 @@
       "status": "backlog",
       "priority": "medium",
       "assignee": "Unassigned",
-      "budget": 1265,
+      "budget": 1515,
       "budgetItems": [
         {
           "id": "RM_MDF_7002",
@@ -193,6 +192,13 @@
           "quantity": 25,
           "cost": 50,
           "type": "labor"
+        },
+        {
+          "id": "adhoc-1758052867509",
+          "name": "other material",
+          "quantity": 1,
+          "cost": 250,
+          "type": "expense"
         }
       ],
       "completionPercentage": 0

@@ -5,7 +5,7 @@ import type { Issue } from "@/components/project-management/issues-list";
 import type { TaskBlueprint } from '@/components/project-management/task-blueprints-list';
 import type { Despatch, Employee, WorkHoursSettings, Attendance } from '@/lib/db';
 import { notFound } from 'next/navigation';
-import { TaskDetailView } from '@/components/project-management/task-detail-view';
+import { TaskDetailView, type CostDetails } from '@/components/project-management/task-detail-view';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft } from 'lucide-react';
@@ -67,25 +67,39 @@ export default async function TaskDetailPage({ params }: { params: { id: string 
   
   const project = projects.find(p => p.id === task.projectId);
   
-  const materialCost = despatches.reduce((sum, despatch) => sum + despatch.totalCost, 0);
+  // Calculate Actual Costs
+  const actualMaterialCost = despatches.reduce((sum, despatch) => sum + despatch.totalCost, 0);
 
   const employeeRates: Record<string, number> = allEmployees.reduce((acc, emp) => {
     acc[emp.id] = calculateEmployeeHourlyRate(emp, workSchedules);
     return acc;
   }, {} as Record<string, number>);
 
-  const laborCost = allAttendance.reduce((total, attendanceRecord) => {
+  const actualLaborCost = allAttendance.reduce((total, attendanceRecord) => {
     const taskEntries = attendanceRecord.entries.filter(entry => entry.taskId === task.id);
     const employeeRate = employeeRates[attendanceRecord.employeeId] || 0;
     const costForRecord = taskEntries.reduce((sum, entry) => sum + (entry.hours * employeeRate), 0);
     return total + costForRecord;
   }, 0);
 
-  const actualAmount = materialCost + laborCost;
+  // For now, actual other expenses are not tracked. This could be a future feature.
+  const actualOtherExpenseCost = 0;
+  
+  const actualAmount = actualMaterialCost + actualLaborCost + actualOtherExpenseCost;
 
-  const taskWithActuals: Task = {
-    ...task,
-    actualAmount: actualAmount,
+  const costDetails: CostDetails = {
+    budget: {
+        product: task.budgetItems?.filter(i => i.type === 'product').reduce((s, i) => s + i.cost * i.quantity, 0) ?? 0,
+        labor: task.budgetItems?.filter(i => i.type === 'labor').reduce((s, i) => s + i.cost * i.quantity, 0) ?? 0,
+        expense: task.budgetItems?.filter(i => i.type === 'expense').reduce((s, i) => s + i.cost * i.quantity, 0) ?? 0,
+        total: task.budget ?? 0,
+    },
+    actual: {
+        product: actualMaterialCost,
+        labor: actualLaborCost,
+        expense: actualOtherExpenseCost,
+        total: actualAmount,
+    }
   };
 
 
@@ -99,7 +113,7 @@ export default async function TaskDetailPage({ params }: { params: { id: string 
             </Link>
         </Button>
       </div>
-      <TaskDetailView task={taskWithActuals} project={project} issues={issues} projects={projects} taskBlueprints={taskBlueprints} />
+      <TaskDetailView task={task} project={project} issues={issues} projects={projects} taskBlueprints={taskBlueprints} costDetails={costDetails} />
     </main>
   );
 }
