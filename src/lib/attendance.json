@@ -36,6 +36,22 @@
           "hours": 8
         }
       ]
+    },
+    {
+      "id": "ATT-2025-09-17-EMP-003",
+      "date": "2025-09-17",
+      "employeeId": "EMP-003",
+      "startTime": "08:00",
+      "endTime": "17:00",
+      "breakHours": 1,
+      "totalHours": 8,
+      "entries": [
+        {
+          "projectId": "PR_9002",
+          "taskId": "TS_72010",
+          "hours": 8
+        }
+      ]
     }
   ]
 }

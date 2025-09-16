@@ -165,6 +165,32 @@
       "assignee": "Unassigned",
       "budget": 15,
       "completionPercentage": 15
+    },
+    {
+      "id": "TS_72010",
+      "projectId": "PR_9002",
+      "title": "Labour workkkers",
+      "description": "",
+      "label": "feature",
+      "status": "backlog",
+      "priority": "medium",
+      "assignee": "Unassigned",
+      "budget": 1265,
+      "budgetItems": [
+        {
+          "productId": "RM_MDF_7002",
+          "quantity": 1,
+          "cost": 15,
+          "name": "Oak Veneer"
+        },
+        {
+          "productId": "SRV_LBR_7001",
+          "quantity": 25,
+          "cost": 50,
+          "name": "Skilled Carpentry"
+        }
+      ],
+      "completionPercentage": 0
     }
   ],
   "issues": [

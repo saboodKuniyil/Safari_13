@@ -1,9 +1,9 @@
-import { getTaskById, getProjects as fetchProjects, getIssuesByTaskId, getTaskBlueprints as fetchTaskBlueprints, getDespatches } from '@/lib/db';
+import { getTaskById, getProjects as fetchProjects, getIssuesByTaskId, getTaskBlueprints as fetchTaskBlueprints, getDespatches, getAttendance, getEmployees, getWorkHoursPreferences } from '@/lib/db';
 import type { Task } from "@/components/project-management/tasks-list";
 import type { Project } from "@/components/project-management/projects-list";
 import type { Issue } from "@/components/project-management/issues-list";
 import type { TaskBlueprint } from '@/components/project-management/task-blueprints-list';
-import type { Despatch } from '@/lib/db';
+import type { Despatch, Employee, WorkHoursSettings, Attendance } from '@/lib/db';
 import { notFound } from 'next/navigation';
 import { TaskDetailView } from '@/components/project-management/task-detail-view';
 import Link from 'next/link';
@@ -31,6 +31,23 @@ async function getTaskDespatches(taskId: string): Promise<Despatch[]> {
     return allDespatches.filter(d => d.taskId === taskId);
 }
 
+function calculateEmployeeHourlyRate(employee: Employee, workSchedules: WorkHoursSettings[]): number {
+    const schedule = workSchedules.find(ws => ws.id === employee.workScheduleId);
+    if (!schedule) return 0;
+    
+    const totalSalary = (employee.baseSalary || 0) + (employee.allowances || 0);
+    const dailyHours = schedule.dailyWorkingHours;
+    
+    const weeklyHolidaysCount = schedule.weeklyHolidays?.length ?? 0;
+    const monthlyWorkingDays = (365.25 / 12) - (weeklyHolidaysCount * 4.33);
+
+    if (dailyHours <= 0 || monthlyWorkingDays <= 0) return 0;
+
+    const hourlyRate = totalSalary / (monthlyWorkingDays * dailyHours);
+    return hourlyRate;
+};
+
+
 export default async function TaskDetailPage({ params }: { params: { id: string } }) {
   const task = await getTask(params.id);
   
@@ -38,13 +55,33 @@ export default async function TaskDetailPage({ params }: { params: { id: string 
     notFound();
   }
   
-  const projects = await getProjects();
-  const project = projects.find(p => p.id === task.projectId);
-  const issues = await getIssues(task.id);
-  const taskBlueprints = await getTaskBlueprints();
-  const despatches = await getTaskDespatches(task.id);
+  const [projects, issues, taskBlueprints, despatches, allAttendance, allEmployees, workSchedules] = await Promise.all([
+    getProjects(),
+    getIssues(task.id),
+    getTaskBlueprints(),
+    getTaskDespatches(task.id),
+    getAttendance(),
+    getEmployees(),
+    getWorkHoursPreferences(),
+  ]);
   
-  const actualAmount = despatches.reduce((sum, despatch) => sum + despatch.totalCost, 0);
+  const project = projects.find(p => p.id === task.projectId);
+  
+  const materialCost = despatches.reduce((sum, despatch) => sum + despatch.totalCost, 0);
+
+  const employeeRates: Record<string, number> = allEmployees.reduce((acc, emp) => {
+    acc[emp.id] = calculateEmployeeHourlyRate(emp, workSchedules);
+    return acc;
+  }, {} as Record<string, number>);
+
+  const laborCost = allAttendance.reduce((total, attendanceRecord) => {
+    const taskEntries = attendanceRecord.entries.filter(entry => entry.taskId === task.id);
+    const employeeRate = employeeRates[attendanceRecord.employeeId] || 0;
+    const costForRecord = taskEntries.reduce((sum, entry) => sum + (entry.hours * employeeRate), 0);
+    return total + costForRecord;
+  }, 0);
+
+  const actualAmount = materialCost + laborCost;
 
   const taskWithActuals: Task = {
     ...task,
