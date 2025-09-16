@@ -106,6 +106,7 @@ export function AddExpenseDialog({ tasks, projects }: AddExpenseDialogProps) {
         <form ref={formRef} action={dispatch}>
           <input type="hidden" name="id" value={nextId} />
           <input type="hidden" name="date" value={date?.toISOString() ?? ''} />
+          <input type="hidden" name="taskId" value={selectedTaskId ?? ''} />
           <ScrollArea className="h-[70vh] pr-4">
             <div className="grid gap-4 py-4">
               <div className="grid grid-cols-2 gap-4">
