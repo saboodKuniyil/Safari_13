@@ -1,4 +1,5 @@
 
+
 export type AttendanceEntry = {
     projectId: string;
     taskId: string;
@@ -9,6 +10,10 @@ export type Attendance = {
     id: string; // e.g., 'ATT-2024-08-01-EMP-001'
     date: string; // YYYY-MM-DD
     employeeId: string;
+    startTime: string; // HH:mm
+    endTime: string; // HH:mm
+    breakHours: number;
+    totalHours: number;
     entries: AttendanceEntry[];
 };
 

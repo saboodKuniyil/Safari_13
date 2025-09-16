@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import fs from 'fs/promises';
@@ -12,7 +11,7 @@ import type { Product } from '@/components/purchase/products-list';
 import type { Currency } from '@/components/settings/currency-management';
 import type { Estimation } from '@/components/sales/estimations-list';
 import type { Quotation, QuotationItem } from '@/components/sales/quotations-list';
-import type { Attendance, AttendanceEntry } from './payroll';
+import type { Attendance } from './payroll';
 
 // Define types for the new Payroll module
 export type Employee = {

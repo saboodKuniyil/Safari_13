@@ -3,10 +3,10 @@
     {
       "id": "EMP-001",
       "name": "John Doe",
-      "positionId": "POS-001",
       "phone": "123-456-7890",
-      "hireDate": "2023-01-15",
-      "workScheduleId": "whp-default",
+      "positionId": "POS-001",
+      "hireDate": "2023-01-14",
+      "workScheduleId": "whp-1",
       "baseSalary": 5000,
       "allowances": 500,
       "otherDeductions": 100
@@ -14,10 +14,10 @@
     {
       "id": "EMP-002",
       "name": "Jane Smith",
-      "positionId": "POS-002",
       "phone": "098-765-4321",
-      "hireDate": "2022-11-20",
-      "workScheduleId": "whp-default",
+      "positionId": "POS-002",
+      "hireDate": "2022-11-19",
+      "workScheduleId": "whp-1",
       "baseSalary": 6000,
       "allowances": 600,
       "otherDeductions": 150
@@ -27,8 +27,8 @@
       "name": "Jabil Lal",
       "phone": "0504787976",
       "positionId": "POS-003",
-      "hireDate": "2025-09-15",
-      "workScheduleId": "whp-default",
+      "hireDate": "2025-09-14",
+      "workScheduleId": "whp-1",
       "baseSalary": 2500,
       "allowances": 200,
       "otherDeductions": 50
@@ -38,8 +38,8 @@
       "name": "Anand",
       "phone": "4417206947",
       "positionId": "POS-003",
-      "hireDate": "2025-09-14",
-      "workScheduleId": "whp-default",
+      "hireDate": "2025-09-13",
+      "workScheduleId": "whp-1",
       "baseSalary": 2550,
       "allowances": 350,
       "otherDeductions": 0

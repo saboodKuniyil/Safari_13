@@ -167,5 +167,31 @@
         "manage_users": false
       }
     }
+  ],
+  "workHoursPreferences": [
+    {
+      "id": "whp-1",
+      "name": "Day Shift",
+      "dailyWorkingHours": 9,
+      "weeklyHolidays": [
+        "sunday"
+      ],
+      "monthlyLeaveDates": [],
+      "startTime": "08:00",
+      "endTime": "18:00",
+      "lunchHours": 1
+    },
+    {
+      "id": "whp-2",
+      "name": "Night Shift",
+      "dailyWorkingHours": 9,
+      "weeklyHolidays": [
+        "sunday"
+      ],
+      "monthlyLeaveDates": [],
+      "startTime": "19:00",
+      "endTime": "05:00",
+      "lunchHours": 1
+    }
   ]
 }
