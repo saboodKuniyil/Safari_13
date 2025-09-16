@@ -94,6 +94,10 @@ export function EmployeesList({ data, positions, workSchedules }: EmployeesListP
     return hourlyRate;
   }
 
+  const hourlyRates = data.map(employee => calculateHourlyRate(employee));
+  const totalHourlyRate = hourlyRates.reduce((acc, rate) => acc + rate, 0);
+  const averageHourlyRate = data.length > 0 ? totalHourlyRate / data.length : 0;
+
   const handleEdit = (employee: Employee) => {
     setSelectedEmployee(employee);
     setIsEditDialogOpen(true);
@@ -205,8 +209,22 @@ export function EmployeesList({ data, positions, workSchedules }: EmployeesListP
     <>
     <Card>
         <CardHeader>
-            <CardTitle>Employee Records</CardTitle>
-            <CardDescription>A list of all employees in your organization.</CardDescription>
+            <div className="flex justify-between items-start">
+                <div>
+                    <CardTitle>Employee Records</CardTitle>
+                    <CardDescription>A list of all employees in your organization.</CardDescription>
+                </div>
+                <div className="flex gap-4">
+                    <div className="text-right">
+                        <p className="text-sm text-muted-foreground">Total Hourly Rate</p>
+                        <p className="text-2xl font-bold">{formatCurrency(totalHourlyRate)}</p>
+                    </div>
+                    <div className="text-right">
+                        <p className="text-sm text-muted-foreground">Average Hourly Rate</p>
+                        <p className="text-2xl font-bold">{formatCurrency(averageHourlyRate)}</p>
+                    </div>
+                </div>
+            </div>
         </CardHeader>
         <CardContent>
              <div className="w-full">
