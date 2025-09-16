@@ -209,10 +209,11 @@ export type Despatch = {
 }
 
 export type BudgetItem = {
-    productId: string;
+    id: string;
+    name: string;
     quantity: number;
     cost: number;
-    name: string;
+    type: 'product' | 'expense';
 };
 
 

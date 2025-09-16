@@ -8,10 +8,11 @@ import { redirect } from 'next/navigation';
 import type { BudgetItem } from '@/lib/db';
 
 const budgetItemSchema = z.object({
-  productId: z.string(),
+  id: z.string(),
+  name: z.string(),
   quantity: z.coerce.number(),
   cost: z.coerce.number(),
-  name: z.string(),
+  type: z.enum(['product', 'expense']),
 });
 
 const taskSchema = z.object({
