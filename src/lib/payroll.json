@@ -1,3 +1,4 @@
+
 {
   "employees": [
     {
@@ -5,21 +6,33 @@
       "name": "John Doe",
       "positionId": "POS-001",
       "phone": "123-456-7890",
-      "hireDate": "2023-01-15"
+      "hireDate": "2023-01-15",
+      "workScheduleId": "whp-default",
+      "baseSalary": 5000,
+      "allowances": 500,
+      "otherDeductions": 100
     },
     {
       "id": "EMP-002",
       "name": "Jane Smith",
       "positionId": "POS-002",
       "phone": "098-765-4321",
-      "hireDate": "2022-11-20"
+      "hireDate": "2022-11-20",
+      "workScheduleId": "whp-default",
+      "baseSalary": 6000,
+      "allowances": 600,
+      "otherDeductions": 150
     },
     {
       "id": "EMP-003",
       "name": "Jabil Lal",
       "phone": "0504787976",
       "positionId": "POS-003",
-      "hireDate": "2025-09-15"
+      "hireDate": "2025-09-15",
+      "workScheduleId": "whp-default",
+      "baseSalary": 2500,
+      "allowances": 200,
+      "otherDeductions": 50
     }
   ],
   "positions": [

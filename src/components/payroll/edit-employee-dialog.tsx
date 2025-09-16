@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -25,11 +26,12 @@ import {
 import { CalendarIcon } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { updateEmployee } from '@/app/payroll/employees/actions';
-import type { Employee, Position } from '@/lib/db';
+import type { Employee, Position, WorkHoursSettings } from '@/lib/db';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
 import { format, parseISO } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { ScrollArea } from '../ui/scroll-area';
 
 const initialState = { message: '', errors: {} };
 
@@ -38,9 +40,10 @@ interface EditEmployeeDialogProps {
   setIsOpen: (open: boolean) => void;
   employee: Employee;
   positions: Position[];
+  workSchedules: WorkHoursSettings[];
 }
 
-export function EditEmployeeDialog({ isOpen, setIsOpen, employee, positions }: EditEmployeeDialogProps) {
+export function EditEmployeeDialog({ isOpen, setIsOpen, employee, positions, workSchedules }: EditEmployeeDialogProps) {
   const [state, dispatch] = useActionState(updateEmployee, initialState);
   const [hireDate, setHireDate] = React.useState<Date | undefined>(
     employee.hireDate ? parseISO(employee.hireDate) : undefined
@@ -64,71 +67,107 @@ export function EditEmployeeDialog({ isOpen, setIsOpen, employee, positions }: E
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Edit Employee</DialogTitle>
           <DialogDescription>Update the employee's information.</DialogDescription>
         </DialogHeader>
-        <form action={dispatch} className="grid gap-4 py-4">
-          <Input id="id" name="id" type="hidden" value={employee.id} />
-          
-          <div className="space-y-2">
-            <Label htmlFor="name">Full Name</Label>
-            <Input id="name" name="name" defaultValue={employee.name} />
-            {state.errors?.name && <p className="text-red-500 text-xs">{state.errors.name[0]}</p>}
-          </div>
+        <form action={dispatch}>
+          <ScrollArea className="h-[60vh] p-1">
+          <div className="grid gap-4 py-4 pr-4">
+            <Input id="id" name="id" type="hidden" value={employee.id} />
+            
+            <div className="space-y-2">
+              <Label htmlFor="name">Full Name</Label>
+              <Input id="name" name="name" defaultValue={employee.name} />
+              {state.errors?.name && <p className="text-red-500 text-xs">{state.errors.name[0]}</p>}
+            </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="phone">Phone</Label>
-            <Input id="phone" name="phone" type="tel" defaultValue={employee.phone} />
-            {state.errors?.phone && <p className="text-red-500 text-xs">{state.errors.phone[0]}</p>}
-          </div>
-          
-          <div className="space-y-2">
-            <Label htmlFor="positionId">Position</Label>
-            <Select name="positionId" defaultValue={employee.positionId}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select a position" />
-              </SelectTrigger>
-              <SelectContent>
-                {positions.map(pos => (
-                    <SelectItem key={pos.id} value={pos.id}>{pos.title}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {state.errors?.positionId && <p className="text-red-500 text-xs">{state.errors.positionId[0]}</p>}
-          </div>
+            <div className="space-y-2">
+              <Label htmlFor="phone">Phone</Label>
+              <Input id="phone" name="phone" type="tel" defaultValue={employee.phone} />
+              {state.errors?.phone && <p className="text-red-500 text-xs">{state.errors.phone[0]}</p>}
+            </div>
+            
+            <div className="space-y-2">
+              <Label htmlFor="positionId">Position</Label>
+              <Select name="positionId" defaultValue={employee.positionId}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select a position" />
+                </SelectTrigger>
+                <SelectContent>
+                  {positions.map(pos => (
+                      <SelectItem key={pos.id} value={pos.id}>{pos.title}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {state.errors?.positionId && <p className="text-red-500 text-xs">{state.errors.positionId[0]}</p>}
+            </div>
 
-          <div className="space-y-2">
-            <Label>Hire Date</Label>
-             <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  variant={'outline'}
-                  className={cn(
-                    'w-full justify-start text-left font-normal',
-                    !hireDate && 'text-muted-foreground'
-                  )}
-                >
-                  <CalendarIcon className="mr-2 h-4 w-4" />
-                  {hireDate ? format(hireDate, 'PPP') : <span>Pick a date</span>}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0">
-                <Calendar
-                  mode="single"
-                  selected={hireDate}
-                  onSelect={setHireDate}
-                  initialFocus
-                />
-              </PopoverContent>
-            </Popover>
-            <input type="hidden" name="hireDate" value={hireDate?.toISOString().split('T')[0] ?? ''} />
-            {state.errors?.hireDate && <p className="text-red-500 text-xs">{state.errors.hireDate[0]}</p>}
+            <div className="space-y-2">
+              <Label htmlFor="workScheduleId">Work Schedule</Label>
+              <Select name="workScheduleId" defaultValue={employee.workScheduleId}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select a schedule" />
+                </SelectTrigger>
+                <SelectContent>
+                  {workSchedules.map(schedule => (
+                      <SelectItem key={schedule.id} value={schedule.id}>{schedule.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {state.errors?.workScheduleId && <p className="text-red-500 text-xs">{state.errors.workScheduleId[0]}</p>}
+            </div>
+
+            <div className="space-y-2">
+              <Label>Hire Date</Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant={'outline'}
+                    className={cn(
+                      'w-full justify-start text-left font-normal',
+                      !hireDate && 'text-muted-foreground'
+                    )}
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {hireDate ? format(hireDate, 'PPP') : <span>Pick a date</span>}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0">
+                  <Calendar
+                    mode="single"
+                    selected={hireDate}
+                    onSelect={setHireDate}
+                    initialFocus
+                  />
+                </PopoverContent>
+              </Popover>
+              <input type="hidden" name="hireDate" value={hireDate?.toISOString().split('T')[0] ?? ''} />
+              {state.errors?.hireDate && <p className="text-red-500 text-xs">{state.errors.hireDate[0]}</p>}
+            </div>
+
+            <div className="grid grid-cols-3 gap-4">
+              <div className="space-y-2">
+                  <Label htmlFor="baseSalary">Base Salary</Label>
+                  <Input id="baseSalary" name="baseSalary" type="number" step="0.01" defaultValue={employee.baseSalary} />
+                  {state.errors?.baseSalary && <p className="text-red-500 text-xs">{state.errors.baseSalary[0]}</p>}
+              </div>
+              <div className="space-y-2">
+                  <Label htmlFor="allowances">Allowances</Label>
+                  <Input id="allowances" name="allowances" type="number" step="0.01" defaultValue={employee.allowances} />
+                  {state.errors?.allowances && <p className="text-red-500 text-xs">{state.errors.allowances[0]}</p>}
+              </div>
+              <div className="space-y-2">
+                  <Label htmlFor="otherDeductions">Deductions</Label>
+                  <Input id="otherDeductions" name="otherDeductions" type="number" step="0.01" defaultValue={employee.otherDeductions} />
+                  {state.errors?.otherDeductions && <p className="text-red-500 text-xs">{state.errors.otherDeductions[0]}</p>}
+              </div>
+            </div>
           </div>
+          </ScrollArea>
 
-
-          <DialogFooter>
+          <DialogFooter className="mt-4">
             <DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose>
             <Button type="submit">Save Changes</Button>
           </DialogFooter>

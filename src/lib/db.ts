@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import fs from 'fs/promises';
@@ -20,6 +21,10 @@ export type Employee = {
   positionId: string;
   phone: string;
   hireDate: string;
+  workScheduleId: string;
+  baseSalary: number;
+  allowances: number;
+  otherDeductions: number;
 };
 
 export type Position = {
@@ -222,7 +227,6 @@ const payrollDbPath = path.join(dbDirectory, 'payroll.json');
 const settingsDbPath = path.join(dbDirectory, 'settings.json');
 const accountingDbPath = path.join(dbDirectory, 'accounting.json');
 const storeDbPath = path.join(dbDirectory, 'store.json');
-const departmentsDbPath = path.join(dbDirectory, 'departments.json');
 const attendanceDbPath = path.join(dbDirectory, 'attendance.json');
 
 
@@ -495,6 +499,7 @@ type SettingsDb = {
     users: User[];
     userRoles: UserRole[];
     workHoursPreferences: WorkHoursSettings[];
+    departments: Department[];
 };
 
 const defaultSettingsDb: SettingsDb = { 
@@ -548,7 +553,8 @@ const defaultSettingsDb: SettingsDb = {
         startTime: '09:00',
         endTime: '18:00',
         lunchHours: 1,
-    }]
+    }],
+    departments: [{name: "Administration"}, {name: "Finance"}, {name: "Human Resources"}, {name: "IT"}, {name: "Labour"}, {name: "Management"}, {name: "Operations"}, {name: "Sales"}, {name: "Marketing"}]
 };
 
 export async function getCurrencies(): Promise<Currency[]> {
@@ -699,6 +705,23 @@ export async function deleteWorkHoursPreference(id: string): Promise<void> {
 }
 
 
+export async function getDepartments(): Promise<Department[]> {
+    const data = await readDbFile<SettingsDb>(settingsDbPath, defaultSettingsDb);
+    return data.departments || [];
+}
+
+export async function createDepartment(newDepartment: Department): Promise<void> {
+    const data = await readDbFile<SettingsDb>(settingsDbPath, defaultSettingsDb);
+    data.departments.push(newDepartment);
+    await writeDbFile(settingsDbPath, data);
+}
+
+export async function deleteDepartment(departmentName: string): Promise<void> {
+    const data = await readDbFile<SettingsDb>(settingsDbPath, defaultSettingsDb);
+    data.departments = data.departments.filter(d => d.name !== departmentName);
+    await writeDbFile(settingsDbPath, data);
+}
+
 // Payroll Data
 type PayrollDb = {
     employees: Employee[];
@@ -712,17 +735,17 @@ export async function getEmployees(): Promise<Employee[]> {
   return data.employees || [];
 }
 
-export async function createEmployee(newEmployee: Omit<Employee, 'email'>): Promise<void> {
+export async function createEmployee(newEmployee: Employee): Promise<void> {
     const data = await readDbFile<PayrollDb>(payrollDbPath, defaultPayrollDb);
-    data.employees.push(newEmployee as Employee);
+    data.employees.push(newEmployee);
     await writeDbFile(payrollDbPath, data);
 }
 
-export async function updateEmployee(updatedEmployee: Omit<Employee, 'email'>): Promise<void> {
+export async function updateEmployee(updatedEmployee: Employee): Promise<void> {
     const data = await readDbFile<PayrollDb>(payrollDbPath, defaultPayrollDb);
     const employeeIndex = data.employees.findIndex(e => e.id === updatedEmployee.id);
     if (employeeIndex !== -1) {
-        data.employees[employeeIndex] = updatedEmployee as Employee;
+        data.employees[employeeIndex] = updatedEmployee;
         await writeDbFile(payrollDbPath, data);
     } else {
         throw new Error(`Employee with id ${updatedEmployee.id} not found.`);
@@ -941,30 +964,6 @@ export async function createDespatch(newDespatch: Despatch): Promise<void> {
     const data = await readDbFile<StoreDb>(storeDbPath, defaultStoreDb);
     data.despatches.push(newDespatch);
     await writeDbFile(storeDbPath, data);
-}
-
-// Department Data
-type DepartmentDb = {
-    departments: Department[];
-}
-
-const defaultDepartmentDb: DepartmentDb = { departments: [{name: "Administration"}, {name: "Finance"}, {name: "Human Resources"}, {name: "IT"}, {name: "Labour"}, {name: "Management"}, {name: "Operations"}, {name: "Sales"}, {name: "Marketing"}] };
-
-export async function getDepartments(): Promise<Department[]> {
-    const data = await readDbFile<DepartmentDb>(departmentsDbPath, defaultDepartmentDb);
-    return data.departments || [];
-}
-
-export async function createDepartment(newDepartment: Department): Promise<void> {
-    const data = await readDbFile<DepartmentDb>(departmentsDbPath, defaultDepartmentDb);
-    data.departments.push(newDepartment);
-    await writeDbFile(departmentsDbPath, data);
-}
-
-export async function deleteDepartment(departmentName: string): Promise<void> {
-    const data = await readDbFile<DepartmentDb>(departmentsDbPath, defaultDepartmentDb);
-    data.departments = data.departments.filter(d => d.name !== departmentName);
-    await writeDbFile(departmentsDbPath, data);
 }
 
 // Attendance Data

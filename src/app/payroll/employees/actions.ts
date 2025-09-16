@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { z } from 'zod';
@@ -11,6 +12,10 @@ const employeeSchema = z.object({
   phone: z.string().min(1, 'Phone number is required'),
   positionId: z.string().min(1, 'Position is required'),
   hireDate: z.string().refine((val) => !isNaN(Date.parse(val)), { message: "Invalid date" }),
+  workScheduleId: z.string().min(1, 'Work schedule is required'),
+  baseSalary: z.coerce.number().min(0, 'Base salary must be non-negative'),
+  allowances: z.coerce.number().min(0, 'Allowances must be non-negative'),
+  otherDeductions: z.coerce.number().min(0, 'Other deductions must be non-negative'),
 });
 
 export type EmployeeFormState = {
@@ -21,6 +26,10 @@ export type EmployeeFormState = {
     phone?: string[];
     positionId?: string[];
     hireDate?: string[];
+    workScheduleId?: string[];
+    baseSalary?: string[];
+    allowances?: string[];
+    otherDeductions?: string[];
   };
 };
 
@@ -47,6 +56,10 @@ export async function createEmployee(
     phone: formData.get('phone'),
     positionId: formData.get('positionId'),
     hireDate: formData.get('hireDate'),
+    workScheduleId: formData.get('workScheduleId'),
+    baseSalary: formData.get('baseSalary'),
+    allowances: formData.get('allowances'),
+    otherDeductions: formData.get('otherDeductions'),
   });
 
   if (!validatedFields.success) {
@@ -77,6 +90,10 @@ export async function updateEmployee(
         phone: formData.get('phone'),
         positionId: formData.get('positionId'),
         hireDate: formData.get('hireDate'),
+        workScheduleId: formData.get('workScheduleId'),
+        baseSalary: formData.get('baseSalary'),
+        allowances: formData.get('allowances'),
+        otherDeductions: formData.get('otherDeductions'),
     });
 
     if (!validatedFields.success) {

@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -37,26 +38,44 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  DropdownMenuCheckboxItem,
 } from '@/components/ui/dropdown-menu';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
-import type { Employee, Position } from '@/lib/db';
+import type { Employee, Position, WorkHoursSettings } from '@/lib/db';
 import { AddEmployeeDialog } from './add-employee-dialog';
 import { EditEmployeeDialog } from './edit-employee-dialog';
 import { DeleteEmployeeDialog } from './delete-employee-dialog';
 import { Badge } from '../ui/badge';
+import { useModules } from '@/context/modules-context';
 
 interface EmployeesListProps {
   data: Employee[];
   positions: Position[];
+  workSchedules: WorkHoursSettings[];
 }
 
-export function EmployeesList({ data, positions }: EmployeesListProps) {
+export function EmployeesList({ data, positions, workSchedules }: EmployeesListProps) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
-  
+  const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({
+    phone: false,
+    hireDate: false,
+    allowances: false,
+    otherDeductions: false,
+  });
+
   const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
   const [selectedEmployee, setSelectedEmployee] = React.useState<Employee | null>(null);
+
+  const { currency } = useModules();
+
+  const formatCurrency = React.useCallback((amount: number) => {
+    if (!currency) {
+        return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+    }
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
+  }, [currency]);
 
   const handleEdit = (employee: Employee) => {
     setSelectedEmployee(employee);
@@ -87,12 +106,35 @@ export function EmployeesList({ data, positions }: EmployeesListProps) {
       }
     },
     {
+      accessorKey: 'workScheduleId',
+      header: 'Work Schedule',
+      cell: ({ row }) => {
+        const schedule = workSchedules.find(ws => ws.id === row.original.workScheduleId);
+        return <Badge variant="secondary">{schedule?.name || 'N/A'}</Badge>;
+      },
+    },
+    {
       accessorKey: 'phone',
       header: 'Phone',
     },
     {
         accessorKey: 'hireDate',
         header: 'Hire Date',
+    },
+    {
+      accessorKey: 'baseSalary',
+      header: 'Salary',
+      cell: ({ row }) => <div className="font-mono text-right">{formatCurrency(row.original.baseSalary)}</div>
+    },
+    {
+      accessorKey: 'allowances',
+      header: 'Allowances',
+      cell: ({ row }) => <div className="font-mono text-right">{formatCurrency(row.original.allowances)}</div>
+    },
+    {
+      accessorKey: 'otherDeductions',
+      header: 'Deductions',
+      cell: ({ row }) => <div className="font-mono text-right">{formatCurrency(row.original.otherDeductions)}</div>
     },
     {
       id: 'actions',
@@ -115,7 +157,7 @@ export function EmployeesList({ data, positions }: EmployeesListProps) {
         </div>
       ),
     },
-  ], [positions]);
+  ], [positions, workSchedules, formatCurrency]);
 
   const table = useReactTable({
     data,
@@ -126,9 +168,11 @@ export function EmployeesList({ data, positions }: EmployeesListProps) {
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
+    onColumnVisibilityChange: setColumnVisibility,
     state: {
       sorting,
       columnFilters,
+      columnVisibility,
     },
   });
 
@@ -148,7 +192,31 @@ export function EmployeesList({ data, positions }: EmployeesListProps) {
                         onChange={(event) => table.getColumn('name')?.setFilterValue(event.target.value)}
                         className="max-w-sm"
                       />
-                  <AddEmployeeDialog positions={positions} />
+                  <div className="flex items-center gap-2">
+                    <AddEmployeeDialog positions={positions} workSchedules={workSchedules} />
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="outline" className="ml-auto">
+                          Columns <ChevronDownIcon className="ml-2 h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        {table
+                          .getAllColumns()
+                          .filter((column) => column.getCanHide())
+                          .map((column) => (
+                            <DropdownMenuCheckboxItem
+                              key={column.id}
+                              className="capitalize"
+                              checked={column.getIsVisible()}
+                              onCheckedChange={(value) => column.toggleVisibility(!!value)}
+                            >
+                              {column.id}
+                            </DropdownMenuCheckboxItem>
+                          ))}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
                 </div>
                 <div className="rounded-md border">
                   <Table>
@@ -197,7 +265,13 @@ export function EmployeesList({ data, positions }: EmployeesListProps) {
     </Card>
      {selectedEmployee && (
         <>
-          <EditEmployeeDialog isOpen={isEditDialogOpen} setIsOpen={setIsEditDialogOpen} employee={selectedEmployee} positions={positions} />
+          <EditEmployeeDialog 
+            isOpen={isEditDialogOpen} 
+            setIsOpen={setIsEditDialogOpen} 
+            employee={selectedEmployee} 
+            positions={positions} 
+            workSchedules={workSchedules} 
+          />
           <DeleteEmployeeDialog isOpen={isDeleteDialogOpen} setIsOpen={setIsDeleteDialogOpen} employee={selectedEmployee} />
         </>
       )}
