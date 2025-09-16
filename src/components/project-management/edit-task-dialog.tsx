@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -82,6 +83,8 @@ export function EditTaskDialog({ task, projects, taskBlueprints, isOpen, setIsOp
   const selectedBlueprint = taskBlueprints.find(b => b.id === selectedProject?.taskBlueprintId);
   const availableStatuses = selectedBlueprint?.statuses ?? [];
 
+  const materialProducts = React.useMemo(() => allProducts.filter(p => p.type !== 'Service'), [allProducts]);
+  const serviceProducts = React.useMemo(() => allProducts.filter(p => p.type === 'Service'), [allProducts]);
   const productForBudget = React.useMemo(() => {
     return allProducts.find(p => p.id === selectedProduct) || null;
   }, [selectedProduct, allProducts]);
@@ -240,43 +243,62 @@ export function EditTaskDialog({ task, projects, taskBlueprints, isOpen, setIsOp
                          </div>
                     </TabsContent>
                     <TabsContent value="items">
-                        <div className="space-y-4 pt-4">
-                            <div className="flex items-end gap-2">
-                                <div className="flex-1 space-y-1">
-                                    <Label htmlFor="budget-item-select">Product / Service</Label>
-                                    <Select onValueChange={setSelectedProduct} value={selectedProduct}>
-                                        <SelectTrigger><SelectValue placeholder="Select an item" /></SelectTrigger>
-                                        <SelectContent>
-                                            {allProducts.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({p.id})</SelectItem>)}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                                {productForBudget && (
-                                    <div className="text-sm text-muted-foreground">
-                                        Price: {formatCurrency(productForBudget.type === 'Finished Good' ? productForBudget.salesPrice : productForBudget.purchasePrice)}
+                        <Tabs defaultValue="materials" className="w-full pt-4">
+                            <TabsList className="grid w-full grid-cols-2">
+                                <TabsTrigger value="materials">Materials</TabsTrigger>
+                                <TabsTrigger value="labor">Labor</TabsTrigger>
+                            </TabsList>
+                            <TabsContent value="materials" className="pt-4">
+                                <div className="flex items-end gap-2">
+                                    <div className="flex-1 space-y-1">
+                                        <Label htmlFor="budget-item-select">Product</Label>
+                                        <Select onValueChange={setSelectedProduct} value={selectedProduct}>
+                                            <SelectTrigger><SelectValue placeholder="Select a material" /></SelectTrigger>
+                                            <SelectContent>
+                                                {materialProducts.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({p.id})</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
                                     </div>
-                                )}
-                                <div className="space-y-1">
-                                    <Label>Qty</Label>
-                                    <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-20" min="1" />
-                                </div>
-                                <Button type="button" onClick={handleAddBudgetItem} size="icon"><Plus className="h-4 w-4" /></Button>
-                            </div>
-                            <div className="space-y-2">
-                                {budgetItems.map(item => (
-                                    <div key={item.productId} className="flex items-center justify-between text-sm p-2 border rounded-md">
-                                        <span>{item.name}</span>
-                                        <div className="flex items-center gap-4">
-                                            <span>{item.quantity} x {formatCurrency(item.cost)}</span>
-                                            <span className="font-medium">{formatCurrency(item.quantity * item.cost)}</span>
-                                            <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveBudgetItem(item.productId)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
-                                        </div>
+                                    <div className="space-y-1">
+                                        <Label>Qty</Label>
+                                        <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-20" min="1" />
                                     </div>
-                                ))}
-                            </div>
-                            <div className="flex justify-end font-semibold text-lg border-t pt-2">
-                                Total Budget: {formatCurrency(budget ?? 0)}
-                            </div>
+                                    <Button type="button" onClick={handleAddBudgetItem} size="icon"><Plus className="h-4 w-4" /></Button>
+                                </div>
+                            </TabsContent>
+                            <TabsContent value="labor" className="pt-4">
+                                 <div className="flex items-end gap-2">
+                                    <div className="flex-1 space-y-1">
+                                        <Label htmlFor="budget-item-select">Service / Labor</Label>
+                                        <Select onValueChange={setSelectedProduct} value={selectedProduct}>
+                                            <SelectTrigger><SelectValue placeholder="Select a service" /></SelectTrigger>
+                                            <SelectContent>
+                                                {serviceProducts.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({p.id})</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div className="space-y-1">
+                                        <Label>Hours</Label>
+                                        <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-20" min="1" />
+                                    </div>
+                                    <Button type="button" onClick={handleAddBudgetItem} size="icon"><Plus className="h-4 w-4" /></Button>
+                                </div>
+                            </TabsContent>
+                        </Tabs>
+                        <div className="space-y-2 mt-4">
+                            {budgetItems.map(item => (
+                                <div key={item.productId} className="flex items-center justify-between text-sm p-2 border rounded-md">
+                                    <span>{item.name}</span>
+                                    <div className="flex items-center gap-4">
+                                        <span>{item.quantity} x {formatCurrency(item.cost)}</span>
+                                        <span className="font-medium">{formatCurrency(item.quantity * item.cost)}</span>
+                                        <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveBudgetItem(item.productId)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                        <div className="flex justify-end font-semibold text-lg border-t pt-2 mt-4">
+                            Total Budget: {formatCurrency(budget ?? 0)}
                         </div>
                     </TabsContent>
                  </Tabs>
