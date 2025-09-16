@@ -11,6 +11,7 @@ import type { Product } from '@/components/purchase/products-list';
 import type { Currency } from '@/components/settings/currency-management';
 import type { Estimation } from '@/components/sales/estimations-list';
 import type { Quotation, QuotationItem } from '@/components/sales/quotations-list';
+import type { Attendance, AttendanceEntry } from './payroll';
 
 // Define types for the new Payroll module
 export type Employee = {
@@ -210,6 +211,7 @@ const settingsDbPath = path.join(dbDirectory, 'settings.json');
 const accountingDbPath = path.join(dbDirectory, 'accounting.json');
 const storeDbPath = path.join(dbDirectory, 'store.json');
 const departmentsDbPath = path.join(dbDirectory, 'departments.json');
+const attendanceDbPath = path.join(dbDirectory, 'attendance.json');
 
 
 // Generic function to read a JSON file
@@ -903,6 +905,40 @@ export async function deleteDepartment(departmentName: string): Promise<void> {
     await writeDbFile(departmentsDbPath, data);
 }
 
+// Attendance Data
+type AttendanceDb = {
+  attendance: Attendance[];
+};
+
+const defaultAttendanceDb: AttendanceDb = { attendance: [] };
+
+export async function getAttendance(): Promise<Attendance[]> {
+  const data = await readDbFile<AttendanceDb>(attendanceDbPath, defaultAttendanceDb);
+  return data.attendance || [];
+}
+
+export async function getAttendanceByDate(date: string): Promise<Attendance[]> {
+    const data = await readDbFile<AttendanceDb>(attendanceDbPath, defaultAttendanceDb);
+    return (data.attendance || []).filter(a => a.date === date);
+}
+
+export async function createOrUpdateAttendance(attendanceRecords: Attendance[]): Promise<void> {
+    const data = await readDbFile<AttendanceDb>(attendanceDbPath, defaultAttendanceDb);
+    
+    attendanceRecords.forEach(record => {
+        const index = data.attendance.findIndex(a => a.date === record.date && a.employeeId === record.employeeId);
+        if (index !== -1) {
+            // Update existing record
+            data.attendance[index] = record;
+        } else {
+            // Add new record
+            data.attendance.push(record);
+        }
+    });
+
+    await writeDbFile(attendanceDbPath, data);
+}
+
 
 // Backup and Restore
 type FullBackup = {
@@ -962,3 +998,5 @@ export async function restoreDbFromJsonContent(content: string): Promise<{ succe
     return { success: false, error: `Failed to restore database: ${error.message}` };
   }
 }
+
+    

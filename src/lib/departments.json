@@ -1,21 +1,5 @@
-
 {
   "departments": [
-    {
-      "name": "Administration"
-    },
-    {
-      "name": "Finance"
-    },
-    {
-      "name": "Human Resources"
-    },
-    {
-      "name": "IT"
-    },
-    {
-      "name": "Labour"
-    },
     {
       "name": "Management"
     },
@@ -27,6 +11,9 @@
     },
     {
       "name": "Marketing"
+    },
+    {
+      "name": "Carpentry"
     }
   ]
 }
