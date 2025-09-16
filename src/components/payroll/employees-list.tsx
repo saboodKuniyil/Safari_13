@@ -77,7 +77,7 @@ export function EmployeesList({ data, positions, workSchedules }: EmployeesListP
     return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
   }, [currency]);
   
-  const calculateHourlyRate = (employee: Employee) => {
+  const calculateHourlyRate = React.useCallback((employee: Employee) => {
     const schedule = workSchedules.find(ws => ws.id === employee.workScheduleId);
     if (!schedule) return 0;
     
@@ -92,11 +92,41 @@ export function EmployeesList({ data, positions, workSchedules }: EmployeesListP
 
     const hourlyRate = totalSalary / (monthlyWorkingDays * dailyHours);
     return hourlyRate;
-  }
+  }, [workSchedules]);
 
-  const hourlyRates = data.map(employee => calculateHourlyRate(employee));
-  const totalHourlyRate = hourlyRates.reduce((acc, rate) => acc + rate, 0);
-  const averageHourlyRate = data.length > 0 ? totalHourlyRate / data.length : 0;
+  const {
+      totalHourlyRate,
+      averageHourlyRate,
+      averageAdminRate,
+      averageLabourRate
+  } = React.useMemo(() => {
+    const adminPositions = positions.filter(p => p.section === 'Administration').map(p => p.id);
+    const labourPositions = positions.filter(p => p.section === 'Labour').map(p => p.id);
+
+    const adminEmployees = data.filter(e => adminPositions.includes(e.positionId));
+    const labourEmployees = data.filter(e => labourPositions.includes(e.positionId));
+    
+    const adminRates = adminEmployees.map(e => calculateHourlyRate(e));
+    const labourRates = labourEmployees.map(e => calculateHourlyRate(e));
+
+    const totalAdminRate = adminRates.reduce((acc, rate) => acc + rate, 0);
+    const totalLabourRate = labourRates.reduce((acc, rate) => acc + rate, 0);
+
+    const avgAdminRate = adminRates.length > 0 ? totalAdminRate / adminRates.length : 0;
+    const avgLabourRate = labourRates.length > 0 ? totalLabourRate / labourRates.length : 0;
+
+    const allRates = data.map(e => calculateHourlyRate(e));
+    const totalRate = allRates.reduce((acc, rate) => acc + rate, 0);
+    const avgRate = data.length > 0 ? totalRate / data.length : 0;
+    
+    return {
+        totalHourlyRate: totalRate,
+        averageHourlyRate: avgRate,
+        averageAdminRate: avgAdminRate,
+        averageLabourRate: avgLabourRate
+    };
+  }, [data, positions, calculateHourlyRate]);
+
 
   const handleEdit = (employee: Employee) => {
     setSelectedEmployee(employee);
@@ -186,7 +216,7 @@ export function EmployeesList({ data, positions, workSchedules }: EmployeesListP
         </div>
       ),
     },
-  ], [positions, workSchedules, formatCurrency]);
+  ], [positions, workSchedules, formatCurrency, calculateHourlyRate]);
 
   const table = useReactTable({
     data,
@@ -215,6 +245,14 @@ export function EmployeesList({ data, positions, workSchedules }: EmployeesListP
                     <CardDescription>A list of all employees in your organization.</CardDescription>
                 </div>
                 <div className="flex gap-4">
+                     <div className="text-right">
+                        <p className="text-sm text-muted-foreground">Avg. Admin Rate</p>
+                        <p className="text-2xl font-bold">{formatCurrency(averageAdminRate)}</p>
+                    </div>
+                     <div className="text-right">
+                        <p className="text-sm text-muted-foreground">Avg. Labour Rate</p>
+                        <p className="text-2xl font-bold">{formatCurrency(averageLabourRate)}</p>
+                    </div>
                     <div className="text-right">
                         <p className="text-sm text-muted-foreground">Total Hourly Rate</p>
                         <p className="text-2xl font-bold">{formatCurrency(totalHourlyRate)}</p>
