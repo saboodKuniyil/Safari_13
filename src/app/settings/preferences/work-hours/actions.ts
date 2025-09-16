@@ -138,3 +138,5 @@ export async function setDefaultWorkHoursPreference(id: string): Promise<{ messa
         return { message: `Failed to set default preference: ${error.message}` };
     }
 }
+
+    
