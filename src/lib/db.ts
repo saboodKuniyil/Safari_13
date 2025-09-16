@@ -643,10 +643,57 @@ export async function getEmployees(): Promise<Employee[]> {
   return data.employees || [];
 }
 
+export async function createEmployee(newEmployee: Employee): Promise<void> {
+    const data = await readDbFile<PayrollDb>(payrollDbPath, defaultPayrollDb);
+    data.employees.push(newEmployee);
+    await writeDbFile(payrollDbPath, data);
+}
+
+export async function updateEmployee(updatedEmployee: Employee): Promise<void> {
+    const data = await readDbFile<PayrollDb>(payrollDbPath, defaultPayrollDb);
+    const employeeIndex = data.employees.findIndex(e => e.id === updatedEmployee.id);
+    if (employeeIndex !== -1) {
+        data.employees[employeeIndex] = updatedEmployee;
+        await writeDbFile(payrollDbPath, data);
+    } else {
+        throw new Error(`Employee with id ${updatedEmployee.id} not found.`);
+    }
+}
+
+export async function deleteEmployee(employeeId: string): Promise<void> {
+    const data = await readDbFile<PayrollDb>(payrollDbPath, defaultPayrollDb);
+    data.employees = data.employees.filter(e => e.id !== employeeId);
+    await writeDbFile(payrollDbPath, data);
+}
+
 export async function getPositions(): Promise<Position[]> {
   const data = await readDbFile<PayrollDb>(payrollDbPath, defaultPayrollDb);
   return data.positions || [];
 }
+
+export async function createPosition(newPosition: Position): Promise<void> {
+    const data = await readDbFile<PayrollDb>(payrollDbPath, defaultPayrollDb);
+    data.positions.push(newPosition);
+    await writeDbFile(payrollDbPath, data);
+}
+
+export async function updatePosition(updatedPosition: Position): Promise<void> {
+    const data = await readDbFile<PayrollDb>(payrollDbPath, defaultPayrollDb);
+    const positionIndex = data.positions.findIndex(p => p.id === updatedPosition.id);
+    if (positionIndex !== -1) {
+        data.positions[positionIndex] = updatedPosition;
+        await writeDbFile(payrollDbPath, data);
+    } else {
+        throw new Error(`Position with id ${updatedPosition.id} not found.`);
+    }
+}
+
+export async function deletePosition(positionId: string): Promise<void> {
+    const data = await readDbFile<PayrollDb>(payrollDbPath, defaultPayrollDb);
+    data.positions = data.positions.filter(p => p.id !== positionId);
+    await writeDbFile(payrollDbPath, data);
+}
+
 
 // CRM Data
 type CrmDb = {
