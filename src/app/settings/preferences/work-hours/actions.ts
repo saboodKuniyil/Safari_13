@@ -1,4 +1,3 @@
-
 'use server';
 
 import { z } from 'zod';
@@ -7,8 +6,11 @@ import { revalidatePath } from 'next/cache';
 import type { AppSettings, WorkHoursSettings } from '@/lib/db';
 
 const workHoursSettingsSchema = z.object({
-  dailyWorkingHours: z.coerce.number().min(1, 'Daily working hours must be positive').max(24),
+  dailyWorkingHours: z.coerce.number().min(0, 'Daily working hours must be non-negative').max(24),
   weeklyHolidays: z.array(z.string()).optional(),
+  startTime: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, "Invalid start time format"),
+  endTime: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, "Invalid end time format"),
+  lunchHours: z.coerce.number().min(0, "Lunch hours must be non-negative"),
 });
 
 export type WorkHoursFormState = {
@@ -16,6 +18,9 @@ export type WorkHoursFormState = {
   errors?: {
     dailyWorkingHours?: string[];
     weeklyHolidays?: string[];
+    startTime?: string[];
+    endTime?: string[];
+    lunchHours?: string[];
   };
   updatedSettings?: AppSettings;
 };
@@ -28,6 +33,9 @@ export async function updateWorkHoursSettings(
   const validatedFields = workHoursSettingsSchema.safeParse({
     dailyWorkingHours: formData.get('dailyWorkingHours'),
     weeklyHolidays: formData.getAll('weeklyHolidays'),
+    startTime: formData.get('startTime'),
+    endTime: formData.get('endTime'),
+    lunchHours: formData.get('lunchHours'),
   });
 
   if (!validatedFields.success) {
@@ -42,6 +50,9 @@ export async function updateWorkHoursSettings(
     const newWorkHoursSettings: WorkHoursSettings = {
         dailyWorkingHours: validatedFields.data.dailyWorkingHours,
         weeklyHolidays: validatedFields.data.weeklyHolidays || [],
+        startTime: validatedFields.data.startTime,
+        endTime: validatedFields.data.endTime,
+        lunchHours: validatedFields.data.lunchHours,
     };
     
     const newAppSettings = {

@@ -101,6 +101,9 @@ export type QuotationSettings = {
 export type WorkHoursSettings = {
   dailyWorkingHours: number;
   weeklyHolidays: string[];
+  startTime: string;
+  endTime: string;
+  lunchHours: number;
 };
 
 export type AppSettings = {
@@ -521,6 +524,9 @@ const defaultSettingsDb: SettingsDb = {
         workHoursSettings: {
             dailyWorkingHours: 8,
             weeklyHolidays: ['saturday', 'sunday'],
+            startTime: '09:00',
+            endTime: '18:00',
+            lunchHours: 1,
         }
     }, 
     currencies: [], 

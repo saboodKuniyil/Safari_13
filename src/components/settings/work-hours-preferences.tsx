@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -25,8 +24,11 @@ export function WorkHoursPreferences({ settings }: WorkHoursPreferencesProps) {
   const [state, dispatch] = useActionState(updateWorkHoursSettings, initialState);
   const { toast } = useToast();
   const { appSettings, setAppSettings } = useModules();
-
+  
   const [dailyHours, setDailyHours] = React.useState(settings.workHoursSettings?.dailyWorkingHours ?? 8);
+  const [startTime, setStartTime] = React.useState(settings.workHoursSettings?.startTime ?? '09:00');
+  const [endTime, setEndTime] = React.useState(settings.workHoursSettings?.endTime ?? '18:00');
+  const [lunchHours, setLunchHours] = React.useState(settings.workHoursSettings?.lunchHours ?? 1);
   const [holidays, setHolidays] = React.useState<string[]>(settings.workHoursSettings?.weeklyHolidays ?? ['sunday']);
 
   React.useEffect(() => {
@@ -47,27 +49,57 @@ export function WorkHoursPreferences({ settings }: WorkHoursPreferencesProps) {
       prev.includes(day) ? prev.filter(d => d !== day) : [...prev, day]
     );
   };
+  
+  React.useEffect(() => {
+    const calculateWorkHours = () => {
+        try {
+            const start = new Date(`1970-01-01T${startTime}:00`);
+            const end = new Date(`1970-01-01T${endTime}:00`);
+            let diffHours = (end.getTime() - start.getTime()) / (1000 * 60 * 60);
+
+            if (diffHours < 0) {
+                diffHours += 24;
+            }
+            
+            const workHours = diffHours - lunchHours;
+            setDailyHours(Math.max(0, parseFloat(workHours.toFixed(2))));
+        } catch (e) {
+            // Invalid time format, do nothing
+        }
+    };
+    calculateWorkHours();
+  }, [startTime, endTime, lunchHours]);
 
   return (
     <form action={dispatch}>
       <Card>
         <CardHeader>
-          <CardTitle>Working Hours & Leave</CardTitle>
+          <CardTitle>Working Hours &amp; Leave</CardTitle>
           <CardDescription>Set the standard working schedule for your company.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          <div className="space-y-2">
-            <Label htmlFor="dailyWorkingHours">Standard Daily Working Hours</Label>
-            <Input 
-              id="dailyWorkingHours" 
-              name="dailyWorkingHours"
-              type="number" 
-              value={dailyHours}
-              onChange={(e) => setDailyHours(Number(e.target.value))}
-              className="w-48"
-            />
-            {state.errors?.dailyWorkingHours && <p className="text-red-500 text-xs">{state.errors.dailyWorkingHours[0]}</p>}
-          </div>
+            <input type="hidden" name="dailyWorkingHours" value={dailyHours} />
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <div className="space-y-2">
+                    <Label htmlFor="startTime">Start Time</Label>
+                    <Input id="startTime" name="startTime" type="time" value={startTime} onChange={e => setStartTime(e.target.value)} />
+                    {state.errors?.startTime && <p className="text-red-500 text-xs">{state.errors.startTime[0]}</p>}
+                </div>
+                 <div className="space-y-2">
+                    <Label htmlFor="endTime">End Time</Label>
+                    <Input id="endTime" name="endTime" type="time" value={endTime} onChange={e => setEndTime(e.target.value)} />
+                    {state.errors?.endTime && <p className="text-red-500 text-xs">{state.errors.endTime[0]}</p>}
+                </div>
+                 <div className="space-y-2">
+                    <Label htmlFor="lunchHours">Lunch (Hours)</Label>
+                    <Input id="lunchHours" name="lunchHours" type="number" step="0.5" value={lunchHours} onChange={e => setLunchHours(Number(e.target.value))} />
+                    {state.errors?.lunchHours && <p className="text-red-500 text-xs">{state.errors.lunchHours[0]}</p>}
+                </div>
+                <div className="space-y-2">
+                    <Label>Calculated Work Hours</Label>
+                    <Input value={`${dailyHours} hours`} readOnly className="font-semibold bg-muted" />
+                </div>
+            </div>
 
           <div className="space-y-3">
             <Label>Weekly Holidays</Label>
