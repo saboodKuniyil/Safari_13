@@ -12,7 +12,7 @@ const budgetItemSchema = z.object({
   name: z.string(),
   quantity: z.coerce.number(),
   cost: z.coerce.number(),
-  type: z.enum(['product', 'expense']),
+  type: z.enum(['product', 'labor', 'expense']),
 });
 
 const taskSchema = z.object({
