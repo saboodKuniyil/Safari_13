@@ -6,6 +6,7 @@ import { revalidatePath } from 'next/cache';
 import type { AppSettings, WorkHoursSettings } from '@/lib/db';
 
 const workHoursSettingsSchema = z.object({
+  name: z.string().min(1, 'Preference name is required'),
   dailyWorkingHours: z.coerce.number().min(0, 'Daily working hours must be non-negative').max(24),
   weeklyHolidays: z.array(z.string()).optional(),
   startTime: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, "Invalid start time format"),
@@ -16,6 +17,7 @@ const workHoursSettingsSchema = z.object({
 export type WorkHoursFormState = {
   message: string;
   errors?: {
+    name?: string[];
     dailyWorkingHours?: string[];
     weeklyHolidays?: string[];
     startTime?: string[];
@@ -31,6 +33,7 @@ export async function updateWorkHoursSettings(
 ): Promise<WorkHoursFormState> {
 
   const validatedFields = workHoursSettingsSchema.safeParse({
+    name: formData.get('name'),
     dailyWorkingHours: formData.get('dailyWorkingHours'),
     weeklyHolidays: formData.getAll('weeklyHolidays'),
     startTime: formData.get('startTime'),
@@ -48,6 +51,7 @@ export async function updateWorkHoursSettings(
   try {
     const currentSettings = await getAppSettings();
     const newWorkHoursSettings: WorkHoursSettings = {
+        name: validatedFields.data.name,
         dailyWorkingHours: validatedFields.data.dailyWorkingHours,
         weeklyHolidays: validatedFields.data.weeklyHolidays || [],
         startTime: validatedFields.data.startTime,

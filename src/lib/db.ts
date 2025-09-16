@@ -99,6 +99,7 @@ export type QuotationSettings = {
 };
 
 export type WorkHoursSettings = {
+  name: string;
   dailyWorkingHours: number;
   weeklyHolidays: string[];
   startTime: string;
@@ -522,6 +523,7 @@ const defaultSettingsDb: SettingsDb = {
             taxPercentage: 5
         },
         workHoursSettings: {
+            name: 'Default Schedule',
             dailyWorkingHours: 8,
             weeklyHolidays: ['saturday', 'sunday'],
             startTime: '09:00',

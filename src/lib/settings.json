@@ -15,7 +15,9 @@
       "crm": false,
       "payroll": true,
       "user_management": true,
-      "sales": true
+      "sales": true,
+      "accounting": true,
+      "store": true
     },
     "quotationSettings": {
       "termsAndConditions": "1. Payment to be made within 30 days of the invoice date.\r\n2. Any additional work not mentioned in this quotation will be charged separately.\r\n3. This quotation is valid for 15 days from the date of issue.",
@@ -23,6 +25,15 @@
       "accountNumber": "0000-0000-0000-0000",
       "iban": "AE000000000000000000000",
       "taxPercentage": 5
+    },
+    "workHoursSettings": {
+      "dailyWorkingHours": 9,
+      "weeklyHolidays": [
+        "sunday"
+      ],
+      "startTime": "08:00",
+      "endTime": "18:00",
+      "lunchHours": 1
     }
   },
   "currencies": [

@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -25,6 +26,7 @@ export function WorkHoursPreferences({ settings }: WorkHoursPreferencesProps) {
   const { toast } = useToast();
   const { appSettings, setAppSettings } = useModules();
   
+  const [preferenceName, setPreferenceName] = React.useState(settings.workHoursSettings?.name ?? 'Default Schedule');
   const [dailyHours, setDailyHours] = React.useState(settings.workHoursSettings?.dailyWorkingHours ?? 8);
   const [startTime, setStartTime] = React.useState(settings.workHoursSettings?.startTime ?? '09:00');
   const [endTime, setEndTime] = React.useState(settings.workHoursSettings?.endTime ?? '18:00');
@@ -79,6 +81,11 @@ export function WorkHoursPreferences({ settings }: WorkHoursPreferencesProps) {
         </CardHeader>
         <CardContent className="space-y-6">
             <input type="hidden" name="dailyWorkingHours" value={dailyHours} />
+            <div className="space-y-2">
+                <Label htmlFor="preferenceName">Preference Name</Label>
+                <Input id="preferenceName" name="name" value={preferenceName} onChange={e => setPreferenceName(e.target.value)} />
+                {state.errors?.name && <p className="text-red-500 text-xs">{state.errors.name[0]}</p>}
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                 <div className="space-y-2">
                     <Label htmlFor="startTime">Start Time</Label>
