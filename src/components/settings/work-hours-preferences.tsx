@@ -86,6 +86,12 @@ export function WorkHoursPreferences({ settings }: WorkHoursPreferencesProps) {
     });
     dispatch(formData);
   };
+  
+  const disabledDays = React.useMemo(() => {
+    return [
+        ...holidays.map(day => ({ dayOfWeek: daysOfWeek.indexOf(day) }))
+    ];
+  }, [holidays]);
 
   return (
     <form onSubmit={handleSubmit}>
@@ -154,6 +160,7 @@ export function WorkHoursPreferences({ settings }: WorkHoursPreferencesProps) {
                     min={1}
                     selected={monthlyLeaves}
                     onSelect={setMonthlyLeaves}
+                    disabled={disabledDays}
                 />
             </Card>
           </div>
