@@ -98,11 +98,17 @@ export type QuotationSettings = {
   taxPercentage: number;
 };
 
+export type WorkHoursSettings = {
+  dailyWorkingHours: number;
+  weeklyHolidays: string[];
+};
+
 export type AppSettings = {
     currency: string;
     dashboard?: DashboardSettings;
     enabled_modules?: EnabledModules;
     quotationSettings?: QuotationSettings;
+    workHoursSettings?: WorkHoursSettings;
 };
 
 export type EstimationItem = {
@@ -511,6 +517,10 @@ const defaultSettingsDb: SettingsDb = {
             accountNumber: "0000-0000-0000-0000",
             iban: "AE0000000000000000000000000",
             taxPercentage: 5
+        },
+        workHoursSettings: {
+            dailyWorkingHours: 8,
+            weeklyHolidays: ['saturday', 'sunday'],
         }
     }, 
     currencies: [], 
@@ -566,7 +576,8 @@ export async function getAppSettings(): Promise<AppSettings> {
         ...defaultSettingsDb.appSettings, 
         ...data.appSettings, 
         enabled_modules: { ...defaultSettingsDb.appSettings.enabled_modules, ...data.appSettings?.enabled_modules },
-        quotationSettings: { ...defaultSettingsDb.appSettings.quotationSettings, ...data.appSettings?.quotationSettings }
+        quotationSettings: { ...defaultSettingsDb.appSettings.quotationSettings, ...data.appSettings?.quotationSettings },
+        workHoursSettings: { ...defaultSettingsDb.appSettings.workHoursSettings, ...data.appSettings?.workHoursSettings }
     };
 }
 
@@ -998,5 +1009,3 @@ export async function restoreDbFromJsonContent(content: string): Promise<{ succe
     return { success: false, error: `Failed to restore database: ${error.message}` };
   }
 }
-
-    
