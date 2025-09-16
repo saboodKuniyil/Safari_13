@@ -77,7 +77,14 @@ export async function createDespatch(
   }
   
   try {
-    await createDbDespatch(validatedFields.data);
+    await createDbDespatch({
+        id: validatedFields.data.id,
+        taskId: validatedFields.data.taskId,
+        items: validatedFields.data.items,
+        despatchDate: validatedFields.data.despatchDate,
+        notes: validatedFields.data.notes,
+        totalCost: validatedFields.data.totalCost,
+    });
     revalidatePath('/store/despatches');
     revalidatePath(`/project-management/tasks/${validatedFields.data.taskId}`); // Revalidate task detail view
     return { message: 'Despatch created successfully.' };
