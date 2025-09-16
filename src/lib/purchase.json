@@ -50,7 +50,7 @@
       "subcategory": "Keyboards",
       "purchasePrice": 90.99,
       "salesPrice": 129.99,
-      "stock": 200,
+      "stock": 199,
       "unit": "Piece",
       "billOfMaterials": [],
       "billOfServices": [],
@@ -104,6 +104,18 @@
       "salesPrice": 75,
       "stock": 9999,
       "unit": "Hour"
+    },
+    {
+      "id": "RM_MISC_0001",
+      "name": "Miscellaneous Stock Pool",
+      "description": "A virtual product to track the stock of all miscellaneous items.",
+      "type": "Raw Material",
+      "category": "Miscellaneous",
+      "subcategory": "Pool",
+      "purchasePrice": 0,
+      "salesPrice": 0,
+      "stock": 10000,
+      "unit": "Unit"
     }
   ],
   "units": [
@@ -126,6 +138,10 @@
     {
       "name": "Hour",
       "abbreviation": "hr"
+    },
+    {
+      "name": "Unit",
+      "abbreviation": "unit"
     }
   ],
   "productCategories": [],

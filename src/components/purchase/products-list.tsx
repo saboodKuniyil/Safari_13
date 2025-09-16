@@ -76,9 +76,10 @@ export type Product = {
 };
 
 const productTypes = ["Raw Material", "Service", "Finished Good"];
-
+const MISC_STOCK_POOL_ID = 'RM_MISC_0001';
 
 const getColumns = (
+    miscStockValue: number | undefined
 ): ColumnDef<Product>[] => [
   {
     id: 'select',
@@ -246,7 +247,13 @@ const getColumns = (
           <CaretSortIcon className="ml-2 h-4 w-4" />
         </Button>
       ),
-    cell: ({ row }) => <div>{row.getValue('stock')}</div>,
+    cell: ({ row }) => {
+        const product = row.original;
+        if (product.category === 'Miscellaneous' && typeof miscStockValue !== 'undefined') {
+            return <div className="font-semibold">{miscStockValue.toFixed(2)} (Pool)</div>
+        }
+        return <div>{row.getValue('stock')}</div>
+    },
   },
   {
     accessorKey: 'unit',
@@ -301,8 +308,10 @@ export function ProductsList({ data }: ProductsListProps) {
     });
   const [rowSelection, setRowSelection] = React.useState({});
   const [isMounted, setIsMounted] = React.useState(false);
+
+  const miscStockPool = React.useMemo(() => data.find(p => p.id === MISC_STOCK_POOL_ID), [data]);
   
-  const columns = React.useMemo(() => getColumns(), []);
+  const columns = React.useMemo(() => getColumns(miscStockPool?.stock), [miscStockPool]);
 
 
   React.useEffect(() => {

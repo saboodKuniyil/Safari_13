@@ -1047,6 +1047,8 @@ type FullBackup = {
   crm: CrmDb;
   payroll: PayrollDb;
   accounting: AccountingDb;
+  store: StoreDb;
+  attendance: AttendanceDb;
 };
 
 export async function getDbJsonContent(): Promise<{ content: string | null; error?: string }> {
@@ -1059,6 +1061,8 @@ export async function getDbJsonContent(): Promise<{ content: string | null; erro
         crm: await readDbFile<CrmDb>(crmDbPath, defaultCrmDb),
         payroll: await readDbFile<PayrollDb>(payrollDbPath, defaultPayrollDb),
         accounting: await readDbFile<AccountingDb>(accountingDbPath, defaultAccountingDb),
+        store: await readDbFile<StoreDb>(storeDbPath, defaultStoreDb),
+        attendance: await readDbFile<AttendanceDb>(attendanceDbPath, defaultAttendanceDb),
     };
     return { content: JSON.stringify(backupData, null, 2) };
   } catch (error) {
@@ -1071,21 +1075,25 @@ export async function restoreDbFromJsonContent(content: string): Promise<{ succe
   try {
     const backupData = JSON.parse(content) as FullBackup;
 
-    const requiredModules: (keyof FullBackup)[] = ['settings', 'projectManagement', 'purchase', 'sales', 'crm', 'payroll', 'accounting'];
+    const requiredModules: (keyof FullBackup)[] = ['settings', 'projectManagement', 'purchase', 'sales', 'crm', 'payroll', 'accounting', 'store', 'attendance'];
     for (const module of requiredModules) {
         if (!backupData[module]) {
-            throw new Error(`Invalid backup file structure. Module "${module}" is missing.`);
+            // Allow missing modules for backward compatibility, use default if so.
+            console.warn(`Backup file structure is missing module: "${module}". Using default empty values.`);
         }
     }
 
-    // Write each module's data to its respective file
-    await writeDbFile(settingsDbPath, backupData.settings);
-    await writeDbFile(pmDbPath, backupData.projectManagement);
-    await writeDbFile(purchaseDbPath, backupData.purchase);
-    await writeDbFile(salesDbPath, backupData.sales);
-    await writeDbFile(crmDbPath, backupData.crm);
-    await writeDbFile(payrollDbPath, backupData.payroll);
-    await writeDbFile(accountingDbPath, backupData.accounting);
+    // Write each module's data to its respective file, using default if missing from backup
+    await writeDbFile(settingsDbPath, backupData.settings || defaultSettingsDb);
+    await writeDbFile(pmDbPath, backupData.projectManagement || defaultPmDb);
+    await writeDbFile(purchaseDbPath, backupData.purchase || defaultPurchaseDb);
+    await writeDbFile(salesDbPath, backupData.sales || defaultSalesDb);
+    await writeDbFile(crmDbPath, backupData.crm || defaultCrmDb);
+    await writeDbFile(payrollDbPath, backupData.payroll || defaultPayrollDb);
+    await writeDbFile(accountingDbPath, backupData.accounting || defaultAccountingDb);
+    await writeDbFile(storeDbPath, backupData.store || defaultStoreDb);
+    await writeDbFile(attendanceDbPath, backupData.attendance || defaultAttendanceDb);
+
 
     return { success: true };
   } catch (error: any) {

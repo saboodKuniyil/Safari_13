@@ -5,6 +5,9 @@ import { z } from 'zod';
 import { createDespatch as createDbDespatch, getDespatches, getProducts, updateProductStock } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 
+const MISC_STOCK_POOL_ID = 'RM_MISC_0001';
+const MISC_STOCK_REDUCTION_PERCENTAGE = 0.01; // 1% of cost
+
 const despatchItemSchema = z.object({
   productId: z.string(),
   quantity: z.coerce.number().min(0.001, "Quantity must be positive"),
@@ -92,15 +95,33 @@ export async function createDespatch(
     
     // Update stock levels
     const allProducts = await getProducts();
+    let miscStockReduction = 0;
+
     for (const item of items) {
         const product = allProducts.find(p => p.id === item.productId);
         if (product) {
-            const newStock = product.stock - item.quantity;
-            await updateProductStock(product.id, newStock);
+            // Check if the product is in the "Miscellaneous" category
+            if (product.category === 'Miscellaneous') {
+                 miscStockReduction += item.cost * item.quantity * MISC_STOCK_REDUCTION_PERCENTAGE;
+            } else {
+                const newStock = product.stock - item.quantity;
+                await updateProductStock(product.id, newStock);
+            }
         } else {
             console.warn(`Product with ID ${item.productId} not found. Could not update stock.`);
         }
     }
+
+    if (miscStockReduction > 0) {
+        const miscStockPool = allProducts.find(p => p.id === MISC_STOCK_POOL_ID);
+        if (miscStockPool) {
+            const newMiscStock = miscStockPool.stock - miscStockReduction;
+            await updateProductStock(MISC_STOCK_POOL_ID, newMiscStock);
+        } else {
+             console.warn(`Miscellaneous stock pool product (ID: ${MISC_STOCK_POOL_ID}) not found. Could not update shared stock.`);
+        }
+    }
+
 
     revalidatePath('/store/despatches');
     revalidatePath('/purchase/products'); // Revalidate products page to show updated stock
