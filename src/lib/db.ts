@@ -177,6 +177,15 @@ export type Journal = {
     entries: JournalEntry[];
 }
 
+export type Expense = {
+    id: string;
+    taskId: string;
+    description: string;
+    amount: number;
+    date: string;
+    notes?: string;
+};
+
 // Sales Order Types
 export type SalesOrderItem = QuotationItem;
 
@@ -912,9 +921,10 @@ export async function createSalesOrder(newSalesOrder: SalesOrder): Promise<void>
 type AccountingDb = {
     accounts: Account[];
     journals: Journal[];
+    expenses: Expense[];
 };
 
-const defaultAccountingDb: AccountingDb = { accounts: [], journals: [] };
+const defaultAccountingDb: AccountingDb = { accounts: [], journals: [], expenses: [] };
 
 export async function getAccounts(): Promise<Account[]> {
     const data = await readDbFile<AccountingDb>(accountingDbPath, defaultAccountingDb);
@@ -948,6 +958,18 @@ export async function createJournal(newJournal: Journal): Promise<void> {
     data.journals.push(newJournal);
     await writeDbFile(accountingDbPath, data);
 }
+
+export async function getExpenses(): Promise<Expense[]> {
+    const data = await readDbFile<AccountingDb>(accountingDbPath, defaultAccountingDb);
+    return data.expenses || [];
+}
+
+export async function createExpense(newExpense: Expense): Promise<void> {
+    const data = await readDbFile<AccountingDb>(accountingDbPath, defaultAccountingDb);
+    data.expenses.push(newExpense);
+    await writeDbFile(accountingDbPath, data);
+}
+
 
 // Store Data
 type StoreDb = {

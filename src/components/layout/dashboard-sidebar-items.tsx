@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -69,6 +70,11 @@ export function DashboardSidebarItems() {
                    <SidebarMenuItem>
                     <SidebarMenuSubButton asChild isActive={pathname === '/accounting/purchases'}>
                       <Link href="/accounting/purchases"><ShoppingCart />Purchases</Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <SidebarMenuSubButton asChild isActive={pathname === '/accounting/expenses'}>
+                      <Link href="/accounting/expenses"><DollarSign />Other Expenses</Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
                   <SidebarMenuItem>

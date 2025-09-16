@@ -1,9 +1,10 @@
-import { getTaskById, getProjects as fetchProjects, getIssuesByTaskId, getTaskBlueprints as fetchTaskBlueprints, getDespatches, getAttendance, getEmployees, getWorkHoursPreferences } from '@/lib/db';
+
+import { getTaskById, getProjects as fetchProjects, getIssuesByTaskId, getTaskBlueprints as fetchTaskBlueprints, getDespatches, getAttendance, getEmployees, getWorkHoursPreferences, getExpenses } from '@/lib/db';
 import type { Task } from "@/components/project-management/tasks-list";
 import type { Project } from "@/components/project-management/projects-list";
 import type { Issue } from "@/components/project-management/issues-list";
 import type { TaskBlueprint } from '@/components/project-management/task-blueprints-list';
-import type { Despatch, Employee, WorkHoursSettings, Attendance } from '@/lib/db';
+import type { Despatch, Employee, WorkHoursSettings, Attendance, Expense } from '@/lib/db';
 import { notFound } from 'next/navigation';
 import { TaskDetailView, type CostDetails } from '@/components/project-management/task-detail-view';
 import Link from 'next/link';
@@ -31,6 +32,11 @@ async function getTaskDespatches(taskId: string): Promise<Despatch[]> {
     return allDespatches.filter(d => d.taskId === taskId);
 }
 
+async function getTaskExpenses(taskId: string): Promise<Expense[]> {
+    const allExpenses = await getExpenses();
+    return allExpenses.filter(e => e.taskId === taskId);
+}
+
 function calculateEmployeeHourlyRate(employee: Employee, workSchedules: WorkHoursSettings[]): number {
     const schedule = workSchedules.find(ws => ws.id === employee.workScheduleId);
     if (!schedule) return 0;
@@ -55,7 +61,7 @@ export default async function TaskDetailPage({ params }: { params: { id: string 
     notFound();
   }
   
-  const [projects, issues, taskBlueprints, despatches, allAttendance, allEmployees, workSchedules] = await Promise.all([
+  const [projects, issues, taskBlueprints, despatches, allAttendance, allEmployees, workSchedules, otherExpenses] = await Promise.all([
     getProjects(),
     getIssues(task.id),
     getTaskBlueprints(),
@@ -63,6 +69,7 @@ export default async function TaskDetailPage({ params }: { params: { id: string 
     getAttendance(),
     getEmployees(),
     getWorkHoursPreferences(),
+    getTaskExpenses(task.id),
   ]);
   
   const project = projects.find(p => p.id === task.projectId);
@@ -82,8 +89,7 @@ export default async function TaskDetailPage({ params }: { params: { id: string 
     return total + costForRecord;
   }, 0);
 
-  // For now, actual other expenses are not tracked. This could be a future feature.
-  const actualOtherExpenseCost = 0;
+  const actualOtherExpenseCost = otherExpenses.reduce((sum, expense) => sum + expense.amount, 0);
   
   const actualAmount = actualMaterialCost + actualLaborCost + actualOtherExpenseCost;
 
