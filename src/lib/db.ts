@@ -692,6 +692,9 @@ export async function updateWorkHoursPreference(updatedPreference: WorkHoursSett
 
 export async function deleteWorkHoursPreference(id: string): Promise<void> {
     const data = await readDbFile<SettingsDb>(settingsDbPath, defaultSettingsDb);
+    if (!data.workHoursPreferences) {
+        data.workHoursPreferences = [];
+    }
     data.workHoursPreferences = data.workHoursPreferences.filter(p => p.id !== id);
     await writeDbFile(settingsDbPath, data);
 }
@@ -1058,5 +1061,6 @@ export async function restoreDbFromJsonContent(content: string): Promise<{ succe
     return { success: false, error: `Failed to restore database: ${error.message}` };
   }
 }
+
 
 
