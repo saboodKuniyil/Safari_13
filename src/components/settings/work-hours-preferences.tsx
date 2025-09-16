@@ -117,20 +117,20 @@ function PreferenceFormDialog({ isOpen, setIsOpen, preferenceToEdit }: Preferenc
     
     const disabledDays = { dayOfWeek: holidays.map(day => daysOfWeek.indexOf(day)) };
 
-    const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-        e.preventDefault();
-        const formData = new FormData(e.currentTarget);
-        monthlyLeaves.forEach(date => formData.append('monthlyLeaveDates', format(date, 'yyyy-MM-dd')));
-        dispatch(formData);
-    };
-
     return (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogContent className="sm:max-w-2xl">
                 <DialogHeader>
                     <DialogTitle>{preferenceToEdit ? 'Edit' : 'Create'} Work & Leave Preference</DialogTitle>
                 </DialogHeader>
-                <form ref={formRef} onSubmit={handleSubmit} className="space-y-4">
+                <form 
+                    ref={formRef} 
+                    action={(formData) => {
+                        monthlyLeaves.forEach(date => formData.append('monthlyLeaveDates', format(date, 'yyyy-MM-dd')));
+                        dispatch(formData);
+                    }}
+                    className="space-y-4"
+                >
                     <input type="hidden" name="id" value={preferenceToEdit?.id || nextId} />
                     <input type="hidden" name="dailyWorkingHours" value={dailyHours} />
                     <div className="space-y-2">
