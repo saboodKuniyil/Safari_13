@@ -20,6 +20,8 @@ import { getAttendanceByDate } from '@/lib/db';
 import type { Attendance, AttendanceEntry } from '@/lib/payroll';
 import { Skeleton } from '../ui/skeleton';
 import { Separator } from '../ui/separator';
+import isEqual from 'lodash.isequal';
+
 
 const initialState = { message: '', errors: {} };
 
@@ -55,6 +57,7 @@ function EmployeeAttendanceCard({
     const { toast } = useToast();
     const formRef = React.useRef<HTMLFormElement>(null);
     const [isPending, startTransition] = React.useTransition();
+    const [isDirty, setIsDirty] = React.useState(false);
 
     const [log, setLog] = React.useState<DailyLog>({
         startTime: initialAttendance?.startTime ?? '08:00',
@@ -64,9 +67,24 @@ function EmployeeAttendanceCard({
         entries: initialAttendance?.entries ?? []
     });
 
+    const initialLogState = React.useMemo(() => ({
+        startTime: initialAttendance?.startTime ?? '08:00',
+        endTime: initialAttendance?.endTime ?? '17:00',
+        breakHours: initialAttendance?.breakHours ?? 1,
+        totalHours: initialAttendance?.totalHours ?? 8,
+        entries: initialAttendance?.entries ?? []
+    }), [initialAttendance]);
+    
+    React.useEffect(() => {
+        setIsDirty(!isEqual(log, initialLogState));
+    }, [log, initialLogState]);
+
+
     const distributedHours = log.entries.reduce((sum, e) => sum + (Number(e.hours) || 0), 0);
     const difference = log.totalHours - distributedHours;
     const isBalanced = Math.abs(difference) < 0.01;
+    const isSaved = !!initialAttendance && !isDirty;
+
 
     React.useEffect(() => {
         if (state.message) {
@@ -74,6 +92,7 @@ function EmployeeAttendanceCard({
                 toast({ variant: 'destructive', title: 'Error', description: state.message });
             } else {
                 toast({ title: 'Success', description: state.message });
+                setIsDirty(false);
             }
         }
     }, [state, toast]);
@@ -97,23 +116,27 @@ function EmployeeAttendanceCard({
         }
     }, [log.startTime, log.endTime, log.breakHours, log.totalHours]);
 
+    const handleLogChange = (field: keyof DailyLog, value: any) => {
+        setLog(prev => ({ ...prev, [field]: value }));
+    };
+
     const handleEntryChange = (index: number, field: keyof AttendanceEntry, value: string | number) => {
         const updatedEntries = [...log.entries];
         const entry = { ...updatedEntries[index] };
         (entry as any)[field] = value;
         if (field === 'projectId') entry.taskId = '';
         updatedEntries[index] = entry;
-        setLog(prev => ({ ...prev, entries: updatedEntries }));
+        handleLogChange('entries', updatedEntries);
     };
 
      const handleAddEntry = () => {
         const newEntry: AttendanceEntry = { projectId: '', taskId: '', hours: 0 };
-        setLog(prev => ({...prev, entries: [...prev.entries, newEntry]}));
+        handleLogChange('entries', [...log.entries, newEntry]);
     };
 
     const handleRemoveEntry = (index: number) => {
         const updatedEntries = log.entries.filter((_, i) => i !== index);
-        setLog(prev => ({...prev, entries: updatedEntries}));
+        handleLogChange('entries', updatedEntries);
     };
 
     const getTasksForProject = (projectId: string) => {
@@ -133,18 +156,18 @@ function EmployeeAttendanceCard({
             <input type="hidden" name="date" value={format(date, 'yyyy-MM-dd')} />
             <input type="hidden" name="employeeId" value={labourer.id} />
             <input type="hidden" name="attendanceData" value={JSON.stringify(log)} />
-            <Card className="p-4">
+            <Card className={cn("p-4 transition-colors duration-300", isSaved && "bg-green-500/10 border-green-500/30")}>
                 <div className="flex items-center justify-between">
                     <h3 className="font-semibold text-lg">{labourer.name}</h3>
-                     <Button type="submit" disabled={!isBalanced || log.totalHours === 0 || isPending} size="sm">
+                     <Button type="submit" disabled={!isBalanced || log.totalHours === 0 || isPending || !isDirty} size="sm">
                         <Save className="mr-2 h-4 w-4" />
                         {isPending ? 'Saving...' : 'Save'}
                     </Button>
                 </div>
                 <div className="grid grid-cols-4 gap-4 mt-2 border-b pb-4">
-                    <div className="space-y-1"><Label>Start Time</Label><Input type="time" value={log.startTime} onChange={e => setLog(prev => ({...prev, startTime: e.target.value }))} /></div>
-                    <div className="space-y-1"><Label>End Time</Label><Input type="time" value={log.endTime} onChange={e => setLog(prev => ({...prev, endTime: e.target.value }))} /></div>
-                    <div className="space-y-1"><Label>Break (hrs)</Label><Input type="number" step="0.5" value={log.breakHours} onChange={e => setLog(prev => ({...prev, breakHours: Number(e.target.value) }))} /></div>
+                    <div className="space-y-1"><Label>Start Time</Label><Input type="time" value={log.startTime} onChange={e => handleLogChange('startTime', e.target.value)} /></div>
+                    <div className="space-y-1"><Label>End Time</Label><Input type="time" value={log.endTime} onChange={e => handleLogChange('endTime', e.target.value)} /></div>
+                    <div className="space-y-1"><Label>Break (hrs)</Label><Input type="number" step="0.5" value={log.breakHours} onChange={e => handleLogChange('breakHours', Number(e.target.value))} /></div>
                     <div className="space-y-1"><Label>Total Hours</Label><div className="flex items-center justify-center h-10 rounded-md border bg-muted font-bold text-lg">{log.totalHours.toFixed(2)}</div></div>
                 </div>
                 
@@ -268,4 +291,3 @@ export function DailyAttendanceForm({ labourers, projects, tasks, initialAttenda
 }
 
     
-
