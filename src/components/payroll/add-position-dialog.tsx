@@ -23,6 +23,18 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 
 const initialState = { message: '', errors: {} };
 
+const departments = [
+  "Administration",
+  "Finance",
+  "Human Resources",
+  "IT",
+  "Labour",
+  "Management",
+  "Operations",
+  "Sales",
+  "Marketing"
+];
+
 export function AddPositionDialog() {
   const [state, dispatch] = useActionState(createPosition, initialState);
   const [isOpen, setIsOpen] = React.useState(false);
@@ -72,7 +84,16 @@ export function AddPositionDialog() {
 
           <div className="space-y-2">
             <Label htmlFor="department">Department</Label>
-            <Input id="department" name="department" />
+            <Select name="department">
+                <SelectTrigger>
+                    <SelectValue placeholder="Select a department" />
+                </SelectTrigger>
+                <SelectContent>
+                    {departments.map(dep => (
+                        <SelectItem key={dep} value={dep}>{dep}</SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
             {state.errors?.department && <p className="text-red-500 text-xs">{state.errors.department[0]}</p>}
           </div>
 

@@ -22,6 +22,18 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 
 const initialState = { message: '', errors: {} };
 
+const departments = [
+  "Administration",
+  "Finance",
+  "Human Resources",
+  "IT",
+  "Labour",
+  "Management",
+  "Operations",
+  "Sales",
+  "Marketing"
+];
+
 interface EditPositionDialogProps {
   isOpen: boolean;
   setIsOpen: (open: boolean) => void;
@@ -61,7 +73,16 @@ export function EditPositionDialog({ isOpen, setIsOpen, position }: EditPosition
 
           <div className="space-y-2">
             <Label htmlFor="department">Department</Label>
-            <Input id="department" name="department" defaultValue={position.department} />
+            <Select name="department" defaultValue={position.department}>
+                <SelectTrigger>
+                    <SelectValue placeholder="Select a department" />
+                </SelectTrigger>
+                <SelectContent>
+                    {departments.map(dep => (
+                        <SelectItem key={dep} value={dep}>{dep}</SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
             {state.errors?.department && <p className="text-red-500 text-xs">{state.errors.department[0]}</p>}
           </div>
 
