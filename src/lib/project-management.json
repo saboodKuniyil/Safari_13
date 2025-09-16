@@ -58,9 +58,24 @@
       "priority": "medium",
       "assignee": "Bob",
       "projectId": "PR_9001",
-      "startDate": "2024-08-01",
-      "endDate": "2024-08-15",
-      "completionPercentage": 0
+      "startDate": "2024-07-31T20:00:00.000Z",
+      "endDate": "2024-08-14T20:00:00.000Z",
+      "completionPercentage": 0,
+      "budget": 4995.93,
+      "budgetItems": [
+        {
+          "productId": "FG_FNT_7002",
+          "quantity": 6,
+          "cost": 810.99,
+          "name": "TPR Desk 1700*55"
+        },
+        {
+          "productId": "FG_ELC_7002",
+          "quantity": 1,
+          "cost": 129.99,
+          "name": "Wireless Mechanical Keyboard"
+        }
+      ]
     },
     {
       "id": "TS_72003",

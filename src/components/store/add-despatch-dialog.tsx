@@ -23,7 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { CalendarIcon, PlusCircle, Plus, Trash2 } from 'lucide-react';
+import { CalendarIcon, PlusCircle, Plus, Trash2, AlertTriangle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '../ui/textarea';
 import type { Task, Product, DespatchItem, Project, BudgetItem } from '@/lib/db';
@@ -35,6 +35,8 @@ import { cn } from '@/lib/utils';
 import { ScrollArea } from '../ui/scroll-area';
 import { getNextDespatchId, createDespatch } from '@/app/store/despatches/actions';
 import { Card } from '../ui/card';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
+import { Alert, AlertDescription } from '../ui/alert';
 
 const initialState = { message: '', errors: {} };
 
@@ -64,6 +66,8 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
   const { currency } = useModules();
+
+  const isTotalOverBudget = selectedTask?.budget ? totalCost > selectedTask.budget : false;
 
   const formatCurrency = React.useCallback((amount: number) => {
     if (!currency) {
@@ -129,15 +133,12 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
     const product = products.find(p => p.id === selectedProduct);
     if (!product || productQuantity <= 0) return;
     
-    // Check if item already exists
     const existingItemIndex = items.findIndex(item => item.productId === product.id);
     if (existingItemIndex > -1) {
-        // Update quantity if item exists
         const newItems = [...items];
         newItems[existingItemIndex].quantity += productQuantity;
         setItems(newItems);
     } else {
-        // Add new item
         const newItem: DespatchItem = {
             productId: product.id,
             name: product.name,
@@ -266,24 +267,51 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
                 </div>
 
                 <div className="space-y-2">
-                    {items.map(item => (
-                        <div key={item.productId} className="flex items-center justify-between text-sm p-2 border rounded-md">
-                            <span>{item.name}</span>
-                            <div className="flex items-center gap-4">
-                                <span>{item.quantity} x {formatCurrency(item.cost)}</span>
-                                <span className="font-medium">{formatCurrency(item.quantity * item.cost)}</span>
-                                <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveItem(item.productId)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
-                            </div>
-                        </div>
-                    ))}
+                    <TooltipProvider>
+                        {items.map(item => {
+                            const budgetItem = selectedTask?.budgetItems?.find(bi => bi.productId === item.productId);
+                            const budgetedQty = budgetItem?.quantity ?? 0;
+                            const isOverBudget = item.quantity > budgetedQty;
+                            
+                            return (
+                                <div key={item.productId} className={cn("flex items-center justify-between text-sm p-2 border rounded-md", isOverBudget && "border-destructive bg-destructive/10")}>
+                                    <span>{item.name}</span>
+                                    <div className="flex items-center gap-4">
+                                        <div className="flex items-center gap-1">
+                                            <span>{item.quantity} x {formatCurrency(item.cost)}</span>
+                                            {isOverBudget && (
+                                                <Tooltip>
+                                                    <TooltipTrigger>
+                                                        <AlertTriangle className="h-4 w-4 text-destructive" />
+                                                    </TooltipTrigger>
+                                                    <TooltipContent>
+                                                        <p>Budgeted quantity was {budgetedQty}.</p>
+                                                    </TooltipContent>
+                                                </Tooltip>
+                                            )}
+                                        </div>
+                                        <span className="font-medium">{formatCurrency(item.quantity * item.cost)}</span>
+                                        <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveItem(item.productId)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                                    </div>
+                                </div>
+                            )
+                        })}
+                    </TooltipProvider>
                 </div>
                  {state.errors?.items && <p className="text-red-500 text-xs">{state.errors.items[0]}</p>}
              </Card>
 
              <div className="flex justify-end mt-4">
-                <div className="w-64 space-y-2 text-sm">
+                <div className="w-72 space-y-2 text-sm">
+                    {isTotalOverBudget && (
+                        <Alert variant="destructive" className="p-2">
+                            <AlertDescription className="flex items-center gap-2 text-xs">
+                               <AlertTriangle className="h-4 w-4" /> Total cost exceeds task budget by {formatCurrency(totalCost - (selectedTask?.budget || 0))}.
+                            </AlertDescription>
+                        </Alert>
+                    )}
                     <div className="flex justify-between border-t pt-2 font-semibold text-lg">
-                        <span>Total Cost:</span>
+                        <span>Total Despatch Cost:</span>
                         <span className="font-mono">{formatCurrency(totalCost)}</span>
                     </div>
                 </div>
@@ -299,3 +327,5 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
     </Dialog>
   );
 }
+
+    
