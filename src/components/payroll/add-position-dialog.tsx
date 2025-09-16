@@ -20,27 +20,16 @@ import { PlusCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { createPosition, getNextPositionId } from '@/app/payroll/positions/actions';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { getDepartments } from '@/lib/db';
+import type { Department } from '@/lib/db';
 
 const initialState = { message: '', errors: {} };
-
-const departments = [
-  "Administration",
-  "Finance",
-  "Human Resources",
-  "IT",
-  "Labour",
-  "Management",
-  "Operations",
-  "Sales",
-  "Marketing"
-];
 
 export function AddPositionDialog() {
   const [state, dispatch] = useActionState(createPosition, initialState);
   const [isOpen, setIsOpen] = React.useState(false);
   const [nextId, setNextId] = React.useState('');
-  const [departmentValue, setDepartmentValue] = React.useState('');
-  const [customDepartment, setCustomDepartment] = React.useState('');
+  const [departments, setDepartments] = React.useState<Department[]>([]);
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
 
@@ -52,8 +41,6 @@ export function AddPositionDialog() {
         toast({ title: 'Success', description: state.message });
         setIsOpen(false);
         formRef.current?.reset();
-        setDepartmentValue('');
-        setCustomDepartment('');
       }
     }
   }, [state, toast]);
@@ -61,10 +48,9 @@ export function AddPositionDialog() {
   React.useEffect(() => {
     if (isOpen) {
       getNextPositionId().then(setNextId);
+      getDepartments().then(setDepartments);
     }
   }, [isOpen]);
-
-  const finalDepartmentValue = departmentValue === 'Custom' ? customDepartment : departmentValue;
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -81,7 +67,6 @@ export function AddPositionDialog() {
         </DialogHeader>
         <form ref={formRef} action={dispatch} className="grid gap-4 py-4">
           <Input id="id" name="id" type="hidden" value={nextId} />
-          <input type="hidden" name="department" value={finalDepartmentValue} />
           
           <div className="space-y-2">
             <Label htmlFor="title">Position Title</Label>
@@ -90,26 +75,17 @@ export function AddPositionDialog() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="department-select">Department</Label>
-            <Select onValueChange={setDepartmentValue}>
-                <SelectTrigger id="department-select">
+            <Label htmlFor="department">Department</Label>
+            <Select name="department">
+                <SelectTrigger>
                     <SelectValue placeholder="Select a department" />
                 </SelectTrigger>
                 <SelectContent>
                     {departments.map(dep => (
-                        <SelectItem key={dep} value={dep}>{dep}</SelectItem>
+                        <SelectItem key={dep.name} value={dep.name}>{dep.name}</SelectItem>
                     ))}
-                    <SelectItem value="Custom">Custom...</SelectItem>
                 </SelectContent>
             </Select>
-            {departmentValue === 'Custom' && (
-                <Input 
-                    placeholder="Enter custom department"
-                    value={customDepartment}
-                    onChange={(e) => setCustomDepartment(e.target.value)}
-                    className="mt-2"
-                />
-            )}
             {state.errors?.department && <p className="text-red-500 text-xs">{state.errors.department[0]}</p>}
           </div>
 

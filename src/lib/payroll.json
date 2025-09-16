@@ -1,4 +1,3 @@
-
 {
   "employees": [
     {
@@ -30,6 +29,13 @@
       "department": "Management",
       "baseSalary": 95000,
       "section": "Administration"
+    },
+    {
+      "id": "POS-003",
+      "title": "Senior Carpenter",
+      "department": "Carpentry",
+      "section": "Labour",
+      "baseSalary": 2000
     }
   ]
 }

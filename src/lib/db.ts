@@ -29,6 +29,10 @@ export type Position = {
   baseSalary: number;
 };
 
+export type Department = {
+    name: string;
+};
+
 export type User = {
     id: string;
     name: string;
@@ -205,6 +209,7 @@ const payrollDbPath = path.join(dbDirectory, 'payroll.json');
 const settingsDbPath = path.join(dbDirectory, 'settings.json');
 const accountingDbPath = path.join(dbDirectory, 'accounting.json');
 const storeDbPath = path.join(dbDirectory, 'store.json');
+const departmentsDbPath = path.join(dbDirectory, 'departments.json');
 
 
 // Generic function to read a JSON file
@@ -872,6 +877,30 @@ export async function createDespatch(newDespatch: Despatch): Promise<void> {
     const data = await readDbFile<StoreDb>(storeDbPath, defaultStoreDb);
     data.despatches.push(newDespatch);
     await writeDbFile(storeDbPath, data);
+}
+
+// Department Data
+type DepartmentDb = {
+    departments: Department[];
+}
+
+const defaultDepartmentDb: DepartmentDb = { departments: [{name: "Administration"}, {name: "Finance"}, {name: "Human Resources"}, {name: "IT"}, {name: "Labour"}, {name: "Management"}, {name: "Operations"}, {name: "Sales"}, {name: "Marketing"}] };
+
+export async function getDepartments(): Promise<Department[]> {
+    const data = await readDbFile<DepartmentDb>(departmentsDbPath, defaultDepartmentDb);
+    return data.departments || [];
+}
+
+export async function createDepartment(newDepartment: Department): Promise<void> {
+    const data = await readDbFile<DepartmentDb>(departmentsDbPath, defaultDepartmentDb);
+    data.departments.push(newDepartment);
+    await writeDbFile(departmentsDbPath, data);
+}
+
+export async function deleteDepartment(departmentName: string): Promise<void> {
+    const data = await readDbFile<DepartmentDb>(departmentsDbPath, defaultDepartmentDb);
+    data.departments = data.departments.filter(d => d.name !== departmentName);
+    await writeDbFile(departmentsDbPath, data);
 }
 
 

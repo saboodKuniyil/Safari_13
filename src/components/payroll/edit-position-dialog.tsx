@@ -17,22 +17,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { updatePosition } from '@/app/payroll/positions/actions';
-import type { Position } from '@/lib/db';
+import type { Position, Department } from '@/lib/db';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { getDepartments } from '@/lib/db';
 
 const initialState = { message: '', errors: {} };
-
-const departments = [
-  "Administration",
-  "Finance",
-  "Human Resources",
-  "IT",
-  "Labour",
-  "Management",
-  "Operations",
-  "Sales",
-  "Marketing"
-];
 
 interface EditPositionDialogProps {
   isOpen: boolean;
@@ -43,10 +32,7 @@ interface EditPositionDialogProps {
 export function EditPositionDialog({ isOpen, setIsOpen, position }: EditPositionDialogProps) {
   const [state, dispatch] = useActionState(updatePosition, initialState);
   const { toast } = useToast();
-
-  const isCustomDepartment = !departments.includes(position.department);
-  const [departmentValue, setDepartmentValue] = React.useState(isCustomDepartment ? 'Custom' : position.department);
-  const [customDepartment, setCustomDepartment] = React.useState(isCustomDepartment ? position.department : '');
+  const [departments, setDepartments] = React.useState<Department[]>([]);
 
   React.useEffect(() => {
     if (state.message) {
@@ -60,12 +46,10 @@ export function EditPositionDialog({ isOpen, setIsOpen, position }: EditPosition
   }, [state, toast, setIsOpen]);
   
   React.useEffect(() => {
-    const isCustom = !departments.includes(position.department);
-    setDepartmentValue(isCustom ? 'Custom' : position.department);
-    setCustomDepartment(isCustom ? position.department : '');
-  }, [position]);
-
-  const finalDepartmentValue = departmentValue === 'Custom' ? customDepartment : departmentValue;
+    if (isOpen) {
+        getDepartments().then(setDepartments);
+    }
+  }, [isOpen]);
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -76,7 +60,6 @@ export function EditPositionDialog({ isOpen, setIsOpen, position }: EditPosition
         </DialogHeader>
         <form action={dispatch} className="grid gap-4 py-4">
           <Input id="id" name="id" type="hidden" value={position.id} />
-          <input type="hidden" name="department" value={finalDepartmentValue} />
           
            <div className="space-y-2">
             <Label htmlFor="title">Position Title</Label>
@@ -85,26 +68,17 @@ export function EditPositionDialog({ isOpen, setIsOpen, position }: EditPosition
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="department-select">Department</Label>
-            <Select value={departmentValue} onValueChange={setDepartmentValue}>
-                <SelectTrigger id="department-select">
+            <Label htmlFor="department">Department</Label>
+            <Select name="department" defaultValue={position.department}>
+                <SelectTrigger>
                     <SelectValue placeholder="Select a department" />
                 </SelectTrigger>
                 <SelectContent>
                     {departments.map(dep => (
-                        <SelectItem key={dep} value={dep}>{dep}</SelectItem>
+                        <SelectItem key={dep.name} value={dep.name}>{dep.name}</SelectItem>
                     ))}
-                    <SelectItem value="Custom">Custom...</SelectItem>
                 </SelectContent>
             </Select>
-            {departmentValue === 'Custom' && (
-                <Input
-                    placeholder="Enter custom department"
-                    value={customDepartment}
-                    onChange={(e) => setCustomDepartment(e.target.value)}
-                    className="mt-2"
-                />
-            )}
             {state.errors?.department && <p className="text-red-500 text-xs">{state.errors.department[0]}</p>}
           </div>
 
