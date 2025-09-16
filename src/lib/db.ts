@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import fs from 'fs/promises';
@@ -213,7 +214,7 @@ export type BudgetItem = {
     name: string;
     quantity: number;
     cost: number;
-    type: 'product' | 'expense';
+    type: 'product' | 'labor' | 'expense';
 };
 
 

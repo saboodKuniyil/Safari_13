@@ -1,3 +1,4 @@
+
 {
   "projects": [
     {
@@ -64,16 +65,18 @@
       "budget": 4995.93,
       "budgetItems": [
         {
-          "productId": "FG_FNT_7002",
+          "id": "FG_FNT_7002",
+          "name": "TPR Desk 1700*55",
           "quantity": 6,
           "cost": 810.99,
-          "name": "TPR Desk 1700*55"
+          "type": "product"
         },
         {
-          "productId": "FG_ELC_7002",
+          "id": "FG_ELC_7002",
+          "name": "Wireless Mechanical Keyboard",
           "quantity": 1,
           "cost": 129.99,
-          "name": "Wireless Mechanical Keyboard"
+          "type": "product"
         }
       ]
     },
@@ -178,16 +181,18 @@
       "budget": 1265,
       "budgetItems": [
         {
-          "productId": "RM_MDF_7002",
+          "id": "RM_MDF_7002",
+          "name": "Oak Veneer",
           "quantity": 1,
           "cost": 15,
-          "name": "Oak Veneer"
+          "type": "product"
         },
         {
-          "productId": "SRV_LBR_7001",
+          "id": "SRV_LBR_7001",
+          "name": "Skilled Carpentry",
           "quantity": 25,
           "cost": 50,
-          "name": "Skilled Carpentry"
+          "type": "labor"
         }
       ],
       "completionPercentage": 0

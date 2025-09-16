@@ -80,6 +80,8 @@ export function AddTaskDialog({
   const [productQuantity, setProductQuantity] = React.useState(1);
   const [budgetMode, setBudgetMode] = React.useState('simple');
 
+  const [adhocItem, setAdhocItem] = React.useState({name: '', quantity: 1, cost: 0});
+
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
   
@@ -87,11 +89,8 @@ export function AddTaskDialog({
   const selectedBlueprint = taskBlueprints.find(b => b.id === selectedProject?.taskBlueprintId);
   const availableStatuses = selectedBlueprint?.statuses ?? [];
 
-  const materialProducts = React.useMemo(() => allProducts.filter(p => p.type !== 'Service'), [allProducts]);
+  const materialProducts = React.useMemo(() => allProducts.filter(p => p.type === 'Raw Material'), [allProducts]);
   const serviceProducts = React.useMemo(() => allProducts.filter(p => p.type === 'Service'), [allProducts]);
-  const productForBudget = React.useMemo(() => {
-    return allProducts.find(p => p.id === selectedProduct) || null;
-  }, [selectedProduct, allProducts]);
 
   const formatCurrency = React.useCallback((amount: number) => {
     if (!currency) {
@@ -122,6 +121,7 @@ export function AddTaskDialog({
     setBudgetMode('simple');
     setSelectedProduct('');
     setProductQuantity(1);
+    setAdhocItem({name: '', quantity: 1, cost: 0});
   }, [defaultProjectId]);
 
   React.useEffect(() => {
@@ -161,21 +161,34 @@ export function AddTaskDialog({
     const product = allProducts.find(p => p.id === selectedProduct);
     if (!product) return;
 
-    if (!budgetItems.some(item => item.productId === product.id)) {
+    if (!budgetItems.some(item => item.id === product.id)) {
         const cost = product.type === 'Finished Good' ? product.salesPrice : product.purchasePrice;
         setBudgetItems([...budgetItems, {
-            productId: product.id,
+            id: product.id,
             name: product.name,
             quantity: productQuantity,
-            cost: cost
+            cost: cost,
+            type: product.type === 'Service' ? 'labor' : 'product'
         }]);
         setSelectedProduct('');
         setProductQuantity(1);
     }
   };
+
+  const handleAddAdhocItem = () => {
+    if(!adhocItem.name || adhocItem.quantity <= 0 || adhocItem.cost < 0) return;
+    setBudgetItems([...budgetItems, {
+        id: `adhoc-${Date.now()}`,
+        name: adhocItem.name,
+        quantity: adhocItem.quantity,
+        cost: adhocItem.cost,
+        type: 'expense'
+    }]);
+    setAdhocItem({name: '', quantity: 1, cost: 0});
+  };
   
-  const handleRemoveBudgetItem = (productId: string) => {
-    setBudgetItems(budgetItems.filter(item => item.productId !== productId));
+  const handleRemoveBudgetItem = (itemId: string) => {
+    setBudgetItems(budgetItems.filter(item => item.id !== itemId));
   };
   
   return (
@@ -265,9 +278,10 @@ export function AddTaskDialog({
                         </TabsContent>
                         <TabsContent value="items">
                             <Tabs defaultValue="materials" className="w-full pt-4">
-                                <TabsList className="grid w-full grid-cols-2">
+                                <TabsList className="grid w-full grid-cols-3">
                                     <TabsTrigger value="materials">Materials</TabsTrigger>
                                     <TabsTrigger value="labor">Labor</TabsTrigger>
+                                    <TabsTrigger value="expenses">Other Expenses</TabsTrigger>
                                 </TabsList>
                                 <TabsContent value="materials" className="pt-4">
                                     <div className="flex items-end gap-2">
@@ -305,15 +319,32 @@ export function AddTaskDialog({
                                         <Button type="button" onClick={handleAddBudgetItem} size="icon"><Plus className="h-4 w-4" /></Button>
                                     </div>
                                 </TabsContent>
+                                <TabsContent value="expenses" className="pt-4 space-y-2">
+                                    <div className="flex items-end gap-2">
+                                        <div className="flex-1 space-y-1">
+                                            <Label>Expense Name</Label>
+                                            <Input value={adhocItem.name} onChange={(e) => setAdhocItem(prev => ({...prev, name: e.target.value}))} />
+                                        </div>
+                                        <div className="space-y-1">
+                                            <Label>Qty</Label>
+                                            <Input type="number" value={adhocItem.quantity} onChange={(e) => setAdhocItem(prev => ({...prev, quantity: Number(e.target.value)}))} className="w-20" min="1" />
+                                        </div>
+                                        <div className="space-y-1">
+                                            <Label>Cost</Label>
+                                            <Input type="number" value={adhocItem.cost} onChange={(e) => setAdhocItem(prev => ({...prev, cost: Number(e.target.value)}))} className="w-24" />
+                                        </div>
+                                        <Button type="button" onClick={handleAddAdhocItem} size="icon"><Plus className="h-4 w-4" /></Button>
+                                    </div>
+                                </TabsContent>
                             </Tabs>
                             <div className="space-y-2 mt-4">
                                 {budgetItems.map(item => (
-                                    <div key={item.productId} className="flex items-center justify-between text-sm p-2 border rounded-md">
-                                        <span>{item.name}</span>
+                                    <div key={item.id} className="flex items-center justify-between text-sm p-2 border rounded-md">
+                                        <span>{item.name} <span className="text-muted-foreground text-xs">({item.type})</span></span>
                                         <div className="flex items-center gap-4">
                                             <span>{item.quantity} x {formatCurrency(item.cost)}</span>
                                             <span className="font-medium">{formatCurrency(item.quantity * item.cost)}</span>
-                                            <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveBudgetItem(item.productId)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                                            <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveBudgetItem(item.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                                         </div>
                                     </div>
                                 ))}

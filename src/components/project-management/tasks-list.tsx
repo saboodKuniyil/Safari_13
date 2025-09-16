@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -268,7 +269,6 @@ export function TasksList({ data, projects, taskBlueprints }: TasksListProps) {
   const [columnVisibility, setColumnVisibility] =
     React.useState<VisibilityState>({});
   const [rowSelection, setRowSelection] = React.useState({});
-  const [mounted, setMounted] = React.useState(false);
   const [isPending, startTransition] = React.useTransition();
   const { toast } = useToast();
 
@@ -292,10 +292,6 @@ export function TasksList({ data, projects, taskBlueprints }: TasksListProps) {
   }, [toast]);
   
   const columns = React.useMemo(() => getColumns(projects, taskBlueprints, handleStatusChange), [projects, taskBlueprints, handleStatusChange]);
-
-  React.useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const table = useReactTable({
     data,
@@ -337,7 +333,7 @@ export function TasksList({ data, projects, taskBlueprints }: TasksListProps) {
                 className="max-w-sm h-8"
                 />
                  <div className="flex items-center gap-2">
-                    {mounted && <Select
+                    <Select
                         value={(table.getColumn('projectId')?.getFilterValue() as string) ?? ''}
                         onValueChange={(value) =>
                             table.getColumn('projectId')?.setFilterValue(value === 'all' ? '' : value)
@@ -354,7 +350,7 @@ export function TasksList({ data, projects, taskBlueprints }: TasksListProps) {
                                 </SelectItem>
                             ))}
                         </SelectContent>
-                    </Select>}
+                    </Select>
                 </div>
                 <div className="flex space-x-2">
                 <AddTaskDialog projects={projects} taskBlueprints={taskBlueprints} />
