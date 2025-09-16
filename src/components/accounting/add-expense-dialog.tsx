@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -106,6 +107,7 @@ export function AddExpenseDialog({ tasks, projects }: AddExpenseDialogProps) {
         <form ref={formRef} action={dispatch}>
           <input type="hidden" name="id" value={nextId} />
           <input type="hidden" name="date" value={date?.toISOString() ?? ''} />
+          {/* Ensure taskId is always submitted */}
           <input type="hidden" name="taskId" value={selectedTaskId ?? ''} />
           <ScrollArea className="h-[70vh] pr-4">
             <div className="grid gap-4 py-4">
@@ -143,7 +145,7 @@ export function AddExpenseDialog({ tasks, projects }: AddExpenseDialogProps) {
                 </div>
                 <div className="space-y-2">
                   <Label>Job / Task</Label>
-                  <Select name="taskId" onValueChange={setSelectedTaskId} value={selectedTaskId || ''} disabled={!selectedProjectId}>
+                  <Select onValueChange={setSelectedTaskId} value={selectedTaskId || ''} disabled={!selectedProjectId}>
                       <SelectTrigger><SelectValue placeholder={selectedProjectId ? "Select a task" : "Select a project first"} /></SelectTrigger>
                       <SelectContent>
                           {availableTasks.map(task => <SelectItem key={task.id} value={task.id}>{task.title} ({task.id})</SelectItem>)}

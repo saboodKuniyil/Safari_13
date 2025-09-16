@@ -966,6 +966,9 @@ export async function getExpenses(): Promise<Expense[]> {
 
 export async function createExpense(newExpense: Expense): Promise<void> {
     const data = await readDbFile<AccountingDb>(accountingDbPath, defaultAccountingDb);
+    if (!data.expenses) {
+        data.expenses = [];
+    }
     data.expenses.push(newExpense);
     await writeDbFile(accountingDbPath, data);
 }
