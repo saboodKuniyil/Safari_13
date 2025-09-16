@@ -99,6 +99,7 @@ export type QuotationSettings = {
 };
 
 export type WorkHoursSettings = {
+  id: string;
   name: string;
   dailyWorkingHours: number;
   weeklyHolidays: string[];
@@ -113,7 +114,7 @@ export type AppSettings = {
     dashboard?: DashboardSettings;
     enabled_modules?: EnabledModules;
     quotationSettings?: QuotationSettings;
-    workHoursSettings?: WorkHoursSettings;
+    defaultWorkHoursPreferenceId?: string;
 };
 
 export type EstimationItem = {
@@ -493,6 +494,7 @@ type SettingsDb = {
     companyProfile: CompanyProfile;
     users: User[];
     userRoles: UserRole[];
+    workHoursPreferences: WorkHoursSettings[];
 };
 
 const defaultSettingsDb: SettingsDb = { 
@@ -523,15 +525,7 @@ const defaultSettingsDb: SettingsDb = {
             iban: "AE0000000000000000000000000",
             taxPercentage: 5
         },
-        workHoursSettings: {
-            name: 'Default Schedule',
-            dailyWorkingHours: 8,
-            weeklyHolidays: ['saturday', 'sunday'],
-            monthlyLeaveDates: [],
-            startTime: '09:00',
-            endTime: '18:00',
-            lunchHours: 1,
-        }
+        defaultWorkHoursPreferenceId: 'whp-default',
     }, 
     currencies: [], 
     companyProfile: {
@@ -544,7 +538,17 @@ const defaultSettingsDb: SettingsDb = {
         iban: ""
     }, 
     users: [], 
-    userRoles: [] 
+    userRoles: [],
+    workHoursPreferences: [{
+        id: 'whp-default',
+        name: 'Default Schedule',
+        dailyWorkingHours: 8,
+        weeklyHolidays: ['saturday', 'sunday'],
+        monthlyLeaveDates: [],
+        startTime: '09:00',
+        endTime: '18:00',
+        lunchHours: 1,
+    }]
 };
 
 export async function getCurrencies(): Promise<Currency[]> {
@@ -587,7 +591,6 @@ export async function getAppSettings(): Promise<AppSettings> {
         ...data.appSettings, 
         enabled_modules: { ...defaultSettingsDb.appSettings.enabled_modules, ...data.appSettings?.enabled_modules },
         quotationSettings: { ...defaultSettingsDb.appSettings.quotationSettings, ...data.appSettings?.quotationSettings },
-        workHoursSettings: { ...defaultSettingsDb.appSettings.workHoursSettings, ...data.appSettings?.workHoursSettings }
     };
 }
 
@@ -657,6 +660,35 @@ export async function updateUserRole(updatedRole: Omit<UserRole, 'id'> & { id: s
     throw new Error(`Role with id ${updatedRole.id} not found.`);
   }
 }
+
+export async function getWorkHoursPreferences(): Promise<WorkHoursSettings[]> {
+    const data = await readDbFile<SettingsDb>(settingsDbPath, defaultSettingsDb);
+    return data.workHoursPreferences || defaultSettingsDb.workHoursPreferences;
+}
+
+export async function createWorkHoursPreference(newPreference: WorkHoursSettings): Promise<void> {
+    const data = await readDbFile<SettingsDb>(settingsDbPath, defaultSettingsDb);
+    data.workHoursPreferences.push(newPreference);
+    await writeDbFile(settingsDbPath, data);
+}
+
+export async function updateWorkHoursPreference(updatedPreference: WorkHoursSettings): Promise<void> {
+    const data = await readDbFile<SettingsDb>(settingsDbPath, defaultSettingsDb);
+    const index = data.workHoursPreferences.findIndex(p => p.id === updatedPreference.id);
+    if (index !== -1) {
+        data.workHoursPreferences[index] = updatedPreference;
+        await writeDbFile(settingsDbPath, data);
+    } else {
+        throw new Error(`Work hours preference with id ${updatedPreference.id} not found.`);
+    }
+}
+
+export async function deleteWorkHoursPreference(id: string): Promise<void> {
+    const data = await readDbFile<SettingsDb>(settingsDbPath, defaultSettingsDb);
+    data.workHoursPreferences = data.workHoursPreferences.filter(p => p.id !== id);
+    await writeDbFile(settingsDbPath, data);
+}
+
 
 // Payroll Data
 type PayrollDb = {

@@ -3,7 +3,7 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 import * as React from 'react';
 import { ModulesProvider } from '@/context/modules-context';
-import { getAppSettings, getCompanyProfile, getCurrencies } from '@/lib/db';
+import { getAppSettings, getCompanyProfile, getCurrencies, getWorkHoursPreferences } from '@/lib/db';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
 
 export default async function RootLayout({
@@ -11,10 +11,11 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [appSettings, allCurrencies, companyProfile] = await Promise.all([
+  const [appSettings, allCurrencies, companyProfile, workHoursPreferences] = await Promise.all([
     getAppSettings(),
     getCurrencies(),
     getCompanyProfile(),
+    getWorkHoursPreferences(),
   ]);
 
   return (
@@ -29,6 +30,7 @@ export default async function RootLayout({
           serverAppSettings={appSettings} 
           serverCurrencies={allCurrencies} 
           serverCompanyProfile={companyProfile}
+          serverWorkHoursPreferences={workHoursPreferences}
         >
           <DashboardLayout companyProfile={companyProfile}>
             {children}
