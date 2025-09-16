@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import fs from 'fs/promises';
@@ -668,6 +669,9 @@ export async function getWorkHoursPreferences(): Promise<WorkHoursSettings[]> {
 
 export async function createWorkHoursPreference(newPreference: WorkHoursSettings): Promise<void> {
     const data = await readDbFile<SettingsDb>(settingsDbPath, defaultSettingsDb);
+    if (!data.workHoursPreferences) {
+        data.workHoursPreferences = [];
+    }
     data.workHoursPreferences.push(newPreference);
     await writeDbFile(settingsDbPath, data);
 }
@@ -1051,3 +1055,4 @@ export async function restoreDbFromJsonContent(content: string): Promise<{ succe
     return { success: false, error: `Failed to restore database: ${error.message}` };
   }
 }
+
