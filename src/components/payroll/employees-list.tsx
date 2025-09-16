@@ -76,6 +76,23 @@ export function EmployeesList({ data, positions, workSchedules }: EmployeesListP
     }
     return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
   }, [currency]);
+  
+  const calculateHourlyRate = (employee: Employee) => {
+    const schedule = workSchedules.find(ws => ws.id === employee.workScheduleId);
+    if (!schedule) return 0;
+    
+    const totalSalary = (employee.baseSalary || 0) + (employee.allowances || 0);
+    const dailyHours = schedule.dailyWorkingHours;
+    
+    // Assume average 4.33 weeks in a month
+    const weeklyHolidaysCount = schedule.weeklyHolidays?.length ?? 0;
+    const monthlyWorkingDays = (365.25 / 12) - (weeklyHolidaysCount * 4.33);
+
+    if (dailyHours <= 0 || monthlyWorkingDays <= 0) return 0;
+
+    const hourlyRate = totalSalary / (monthlyWorkingDays * dailyHours);
+    return hourlyRate;
+  }
 
   const handleEdit = (employee: Employee) => {
     setSelectedEmployee(employee);
@@ -112,6 +129,14 @@ export function EmployeesList({ data, positions, workSchedules }: EmployeesListP
         const schedule = workSchedules.find(ws => ws.id === row.original.workScheduleId);
         return <Badge variant="secondary">{schedule?.name || 'N/A'}</Badge>;
       },
+    },
+    {
+        id: 'perHourRate',
+        header: 'Per Hour Rate',
+        cell: ({ row }) => {
+            const rate = calculateHourlyRate(row.original);
+            return <div className="font-mono text-right">{formatCurrency(rate)}</div>
+        },
     },
     {
       accessorKey: 'phone',
