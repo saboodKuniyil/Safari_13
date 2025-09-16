@@ -13,6 +13,13 @@
       "positionId": "POS-002",
       "phone": "098-765-4321",
       "hireDate": "2022-11-20"
+    },
+    {
+      "id": "EMP-003",
+      "name": "Jabil Lal",
+      "phone": "0504787976",
+      "positionId": "POS-003",
+      "hireDate": "2025-09-15"
     }
   ],
   "positions": [
