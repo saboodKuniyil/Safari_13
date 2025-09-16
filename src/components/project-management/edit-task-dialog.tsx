@@ -2,7 +2,7 @@
 'use client';
 
 import * as React from 'react';
-import { useActionState } from 'react';
+import { useActionState, useEffect } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -22,7 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { CalendarIcon } from 'lucide-react';
+import { CalendarIcon, Plus, Trash2 } from 'lucide-react';
 import { updateTask } from '@/app/project-management/tasks/actions';
 import { useToast } from '@/hooks/use-toast';
 import type { Project } from './projects-list';
@@ -34,6 +34,13 @@ import { Calendar } from '../ui/calendar';
 import { format, parseISO } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { useModules } from '@/context/modules-context';
+import { ScrollArea } from '../ui/scroll-area';
+import { getProducts as fetchProducts } from '@/lib/db';
+import type { Product } from '../purchase/products-list';
+import { Skeleton } from '../ui/skeleton';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
+import { Card } from '../ui/card';
+import type { BudgetItem } from '@/lib/db';
 
 const initialState = { message: '', errors: {} };
 
@@ -60,13 +67,46 @@ export function EditTaskDialog({ task, projects, taskBlueprints, isOpen, setIsOp
   );
   const [selectedProjectId, setSelectedProjectId] = React.useState<string>(task.projectId);
   const { currency } = useModules();
+
+  const [allProducts, setAllProducts] = React.useState<Product[]>([]);
+  const [isLoading, setIsLoading] = React.useState(true);
+
+  // Unified budgeting state
+  const [budget, setBudget] = React.useState<number | undefined>(task.budget);
+  const [budgetItems, setBudgetItems] = React.useState<BudgetItem[]>(task.budgetItems || []);
+  const [selectedProduct, setSelectedProduct] = React.useState('');
+  const [productQuantity, setProductQuantity] = React.useState(1);
+  const [budgetMode, setBudgetMode] = React.useState(task.budgetItems && task.budgetItems.length > 0 ? 'items' : 'simple');
   
   const selectedProject = projects.find(p => p.id === selectedProjectId);
   const selectedBlueprint = taskBlueprints.find(b => b.id === selectedProject?.taskBlueprintId);
   const availableStatuses = selectedBlueprint?.statuses ?? [];
 
+  const productForBudget = React.useMemo(() => {
+    return allProducts.find(p => p.id === selectedProduct) || null;
+  }, [selectedProduct, allProducts]);
+
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
+
+  const formatCurrency = React.useCallback((amount: number) => {
+    if (!currency) {
+        return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+    }
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
+  }, [currency]);
+
+  React.useEffect(() => {
+    async function fetchData() {
+        if (isOpen) {
+            setIsLoading(true);
+            const fetchedProducts = await fetchProducts();
+            setAllProducts(fetchedProducts);
+            setIsLoading(false);
+        }
+    }
+    fetchData();
+  }, [isOpen]);
 
   React.useEffect(() => {
     if (state.message) {
@@ -90,19 +130,62 @@ export function EditTaskDialog({ task, projects, taskBlueprints, isOpen, setIsOp
     setStartDate(task.startDate ? parseISO(task.startDate) : undefined);
     setEndDate(task.endDate ? parseISO(task.endDate) : undefined);
     setSelectedProjectId(task.projectId);
-  }, [task]);
+    setBudget(task.budget);
+    setBudgetItems(task.budgetItems || []);
+    setBudgetMode(task.budgetItems && task.budgetItems.length > 0 ? 'items' : 'simple');
+  }, [task, isOpen]);
+  
+  useEffect(() => {
+    if (budgetMode === 'items') {
+        const total = budgetItems.reduce((acc, item) => acc + item.cost * item.quantity, 0);
+        setBudget(total);
+    }
+  }, [budgetItems, budgetMode]);
+
+  const handleAddBudgetItem = () => {
+    const product = allProducts.find(p => p.id === selectedProduct);
+    if (!product) return;
+
+    if (!budgetItems.some(item => item.productId === product.id)) {
+        const cost = product.type === 'Finished Good' ? product.salesPrice : product.purchasePrice;
+        setBudgetItems([...budgetItems, {
+            productId: product.id,
+            name: product.name,
+            quantity: productQuantity,
+            cost: cost
+        }]);
+        setSelectedProduct('');
+        setProductQuantity(1);
+    }
+  };
+  
+  const handleRemoveBudgetItem = (productId: string) => {
+    setBudgetItems(budgetItems.filter(item => item.productId !== productId));
+  };
+
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Edit Task</DialogTitle>
           <DialogDescription>
             Update the task details below.
           </DialogDescription>
         </DialogHeader>
-        <form ref={formRef} action={dispatch} className="grid gap-4 py-4">
+        <form ref={formRef} action={dispatch}>
           <input type="hidden" name="id" value={task.id} />
+          <input type="hidden" name="budgetItems" value={JSON.stringify(budgetItems)} />
+          <ScrollArea className="h-[70vh] pr-4">
+              {isLoading ? (
+                  <div className="space-y-4 py-4">
+                      <Skeleton className="h-10 w-full" />
+                      <Skeleton className="h-10 w-full" />
+                      <Skeleton className="h-20 w-full" />
+                      <Skeleton className="h-10 w-full" />
+                  </div>
+              ) : (
+                <div className="grid gap-4 py-4">
           <div className="grid grid-cols-4 items-center gap-4">
             <Label htmlFor="id-display" className="text-right">
               Task ID
@@ -142,11 +225,61 @@ export function EditTaskDialog({ task, projects, taskBlueprints, isOpen, setIsOp
             </Label>
             <Textarea id="description" name="description" className="col-span-3" defaultValue={task.description} />
           </div>
-           <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="budget" className="text-right">
-                  Budget ({currency?.symbol})
-                </Label>
-                <Input id="budget" name="budget" type="number" step="0.01" className="col-span-3" defaultValue={task.budget} />
+           <div className="grid grid-cols-1 gap-4 rounded-lg border p-4">
+                 <Label>Budget</Label>
+                 <input type="hidden" name="budget" value={budget ?? 0} />
+                 <Tabs value={budgetMode} onValueChange={setBudgetMode} className="w-full">
+                    <TabsList className="grid w-full grid-cols-2">
+                       <TabsTrigger value="simple">Simple</TabsTrigger>
+                       <TabsTrigger value="items">From Items</TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="simple">
+                         <div className="space-y-2 pt-4">
+                            <Label htmlFor="budget-simple" className="text-sm text-muted-foreground">Enter a total budget for this task.</Label>
+                            <Input id="budget-simple" type="number" step="0.01" placeholder="e.g., 500.00" value={budget ?? ''} onChange={(e) => setBudget(parseFloat(e.target.value) || undefined)} />
+                         </div>
+                    </TabsContent>
+                    <TabsContent value="items">
+                        <div className="space-y-4 pt-4">
+                            <div className="flex items-end gap-2">
+                                <div className="flex-1 space-y-1">
+                                    <Label htmlFor="budget-item-select">Product / Service</Label>
+                                    <Select onValueChange={setSelectedProduct} value={selectedProduct}>
+                                        <SelectTrigger><SelectValue placeholder="Select an item" /></SelectTrigger>
+                                        <SelectContent>
+                                            {allProducts.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({p.id})</SelectItem>)}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                {productForBudget && (
+                                    <div className="text-sm text-muted-foreground">
+                                        Price: {formatCurrency(productForBudget.type === 'Finished Good' ? productForBudget.salesPrice : productForBudget.purchasePrice)}
+                                    </div>
+                                )}
+                                <div className="space-y-1">
+                                    <Label>Qty</Label>
+                                    <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-20" min="1" />
+                                </div>
+                                <Button type="button" onClick={handleAddBudgetItem} size="icon"><Plus className="h-4 w-4" /></Button>
+                            </div>
+                            <div className="space-y-2">
+                                {budgetItems.map(item => (
+                                    <div key={item.productId} className="flex items-center justify-between text-sm p-2 border rounded-md">
+                                        <span>{item.name}</span>
+                                        <div className="flex items-center gap-4">
+                                            <span>{item.quantity} x {formatCurrency(item.cost)}</span>
+                                            <span className="font-medium">{formatCurrency(item.quantity * item.cost)}</span>
+                                            <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveBudgetItem(item.productId)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                            <div className="flex justify-end font-semibold text-lg border-t pt-2">
+                                Total Budget: {formatCurrency(budget ?? 0)}
+                            </div>
+                        </div>
+                    </TabsContent>
+                 </Tabs>
               </div>
           <div className="grid grid-cols-4 items-center gap-4">
             <Label htmlFor="assignee" className="text-right">
@@ -255,6 +388,9 @@ export function EditTaskDialog({ task, projects, taskBlueprints, isOpen, setIsOp
                 </SelectContent>
                 </Select>
             </div>
+            </div>
+              )}
+          </ScrollArea>
           <DialogFooter>
             <DialogClose asChild>
               <Button variant="outline">Cancel</Button>
