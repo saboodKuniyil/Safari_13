@@ -102,6 +102,7 @@ export type WorkHoursSettings = {
   name: string;
   dailyWorkingHours: number;
   weeklyHolidays: string[];
+  monthlyLeaveDates?: string[];
   startTime: string;
   endTime: string;
   lunchHours: number;
@@ -526,6 +527,7 @@ const defaultSettingsDb: SettingsDb = {
             name: 'Default Schedule',
             dailyWorkingHours: 8,
             weeklyHolidays: ['saturday', 'sunday'],
+            monthlyLeaveDates: [],
             startTime: '09:00',
             endTime: '18:00',
             lunchHours: 1,

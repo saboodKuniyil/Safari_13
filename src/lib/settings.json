@@ -27,6 +27,7 @@
       "taxPercentage": 5
     },
     "workHoursSettings": {
+      "name": "Safari Schedule",
       "dailyWorkingHours": 9,
       "weeklyHolidays": [
         "sunday"

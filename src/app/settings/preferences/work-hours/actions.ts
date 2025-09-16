@@ -9,6 +9,7 @@ const workHoursSettingsSchema = z.object({
   name: z.string().min(1, 'Preference name is required'),
   dailyWorkingHours: z.coerce.number().min(0, 'Daily working hours must be non-negative').max(24),
   weeklyHolidays: z.array(z.string()).optional(),
+  monthlyLeaveDates: z.array(z.string()).optional(),
   startTime: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, "Invalid start time format"),
   endTime: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, "Invalid end time format"),
   lunchHours: z.coerce.number().min(0, "Lunch hours must be non-negative"),
@@ -20,6 +21,7 @@ export type WorkHoursFormState = {
     name?: string[];
     dailyWorkingHours?: string[];
     weeklyHolidays?: string[];
+    monthlyLeaveDates?: string[];
     startTime?: string[];
     endTime?: string[];
     lunchHours?: string[];
@@ -36,6 +38,7 @@ export async function updateWorkHoursSettings(
     name: formData.get('name'),
     dailyWorkingHours: formData.get('dailyWorkingHours'),
     weeklyHolidays: formData.getAll('weeklyHolidays'),
+    monthlyLeaveDates: formData.getAll('monthlyLeaveDates'),
     startTime: formData.get('startTime'),
     endTime: formData.get('endTime'),
     lunchHours: formData.get('lunchHours'),
@@ -54,6 +57,7 @@ export async function updateWorkHoursSettings(
         name: validatedFields.data.name,
         dailyWorkingHours: validatedFields.data.dailyWorkingHours,
         weeklyHolidays: validatedFields.data.weeklyHolidays || [],
+        monthlyLeaveDates: validatedFields.data.monthlyLeaveDates || [],
         startTime: validatedFields.data.startTime,
         endTime: validatedFields.data.endTime,
         lunchHours: validatedFields.data.lunchHours,

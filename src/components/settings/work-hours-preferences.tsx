@@ -12,6 +12,9 @@ import { useToast } from '@/hooks/use-toast';
 import type { AppSettings } from '@/lib/db';
 import { useModules } from '@/context/modules-context';
 import { updateWorkHoursSettings } from '@/app/settings/preferences/work-hours/actions';
+import { Calendar } from '../ui/calendar';
+import { format, parseISO } from 'date-fns';
+import { Separator } from '../ui/separator';
 
 const initialState = { message: '', errors: {} };
 
@@ -32,6 +35,9 @@ export function WorkHoursPreferences({ settings }: WorkHoursPreferencesProps) {
   const [endTime, setEndTime] = React.useState(settings.workHoursSettings?.endTime ?? '18:00');
   const [lunchHours, setLunchHours] = React.useState(settings.workHoursSettings?.lunchHours ?? 1);
   const [holidays, setHolidays] = React.useState<string[]>(settings.workHoursSettings?.weeklyHolidays ?? ['sunday']);
+  const [monthlyLeaves, setMonthlyLeaves] = React.useState<Date[]>(
+    settings.workHoursSettings?.monthlyLeaveDates?.map(d => parseISO(d)) ?? []
+  );
 
   React.useEffect(() => {
     if (state.message) {
@@ -72,8 +78,17 @@ export function WorkHoursPreferences({ settings }: WorkHoursPreferencesProps) {
     calculateWorkHours();
   }, [startTime, endTime, lunchHours]);
 
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    monthlyLeaves.forEach(date => {
+        formData.append('monthlyLeaveDates', format(date, 'yyyy-MM-dd'));
+    });
+    dispatch(formData);
+  };
+
   return (
-    <form action={dispatch}>
+    <form onSubmit={handleSubmit}>
       <Card>
         <CardHeader>
           <CardTitle>Working Hours &amp; Leave</CardTitle>
@@ -127,6 +142,20 @@ export function WorkHoursPreferences({ settings }: WorkHoursPreferencesProps) {
               ))}
             </div>
              {state.errors?.weeklyHolidays && <p className="text-red-500 text-xs">{state.errors.weeklyHolidays[0]}</p>}
+          </div>
+
+          <Separator />
+
+          <div className="space-y-3">
+            <Label>Monthly Holidays</Label>
+            <Card className="p-4 flex justify-center">
+                <Calendar
+                    mode="multiple"
+                    min={1}
+                    selected={monthlyLeaves}
+                    onSelect={setMonthlyLeaves}
+                />
+            </Card>
           </div>
 
           <div className="flex justify-end pt-4">
