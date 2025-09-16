@@ -88,9 +88,9 @@ export function WorkHoursPreferences({ settings }: WorkHoursPreferencesProps) {
   };
   
   const disabledDays = React.useMemo(() => {
-    return [
-        ...holidays.map(day => ({ dayOfWeek: daysOfWeek.indexOf(day) }))
-    ];
+    return {
+        dayOfWeek: holidays.map(day => daysOfWeek.indexOf(day))
+    };
   }, [holidays]);
 
   return (
