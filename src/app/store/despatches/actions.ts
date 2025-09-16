@@ -1,7 +1,8 @@
+
 'use server';
 
 import { z } from 'zod';
-import { createDespatch as createDbDespatch, getDespatches } from '@/lib/db';
+import { createDespatch as createDbDespatch, getDespatches, getProducts, updateProductStock } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 
 const despatchItemSchema = z.object({
@@ -77,6 +78,9 @@ export async function createDespatch(
   }
   
   try {
+    const { items } = validatedFields.data;
+
+    // Start transaction: Create despatch and update stock
     await createDbDespatch({
         id: validatedFields.data.id,
         taskId: validatedFields.data.taskId,
@@ -85,11 +89,26 @@ export async function createDespatch(
         notes: validatedFields.data.notes,
         totalCost: validatedFields.data.totalCost,
     });
+    
+    // Update stock levels
+    const allProducts = await getProducts();
+    for (const item of items) {
+        const product = allProducts.find(p => p.id === item.productId);
+        if (product) {
+            const newStock = product.stock - item.quantity;
+            await updateProductStock(product.id, newStock);
+        } else {
+            console.warn(`Product with ID ${item.productId} not found. Could not update stock.`);
+        }
+    }
+
     revalidatePath('/store/despatches');
+    revalidatePath('/purchase/products'); // Revalidate products page to show updated stock
     revalidatePath(`/project-management/tasks/${validatedFields.data.taskId}`); // Revalidate task detail view
-    return { message: 'Despatch created successfully.' };
+    return { message: 'Despatch created and stock updated successfully.' };
   } catch (error) {
     console.error('Database Error:', error);
+    // TODO: In a real app, you would implement a transaction rollback here
     return { message: 'Failed to create despatch.' };
   }
 }

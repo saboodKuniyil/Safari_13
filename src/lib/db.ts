@@ -407,6 +407,17 @@ export async function createProduct(newProduct: Product): Promise<void> {
     await writeDbFile(purchaseDbPath, data);
 }
 
+export async function updateProductStock(productId: string, newStock: number): Promise<void> {
+    const data = await readDbFile<PurchaseDb>(purchaseDbPath, defaultPurchaseDb);
+    const productIndex = data.products.findIndex(p => p.id === productId);
+    if (productIndex !== -1) {
+        data.products[productIndex].stock = newStock;
+        await writeDbFile(purchaseDbPath, data);
+    } else {
+        throw new Error(`Product with id ${productId} not found for stock update.`);
+    }
+}
+
 export async function getUnits(): Promise<any[]> {
     const data = await readDbFile<PurchaseDb>(purchaseDbPath, defaultPurchaseDb);
     return data.units || [];
