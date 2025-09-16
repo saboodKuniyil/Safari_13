@@ -36,6 +36,7 @@ import { AddPositionDialog } from './add-position-dialog';
 import { EditPositionDialog } from './edit-position-dialog';
 import { DeletePositionDialog } from './delete-position-dialog';
 import { useModules } from '@/context/modules-context';
+import { Badge } from '../ui/badge';
 
 
 interface PositionsListProps {
@@ -79,6 +80,11 @@ export function PositionsList({ data }: PositionsListProps) {
     {
       accessorKey: 'department',
       header: 'Department',
+    },
+    {
+      accessorKey: 'section',
+      header: 'Section',
+      cell: ({ row }) => <Badge variant="secondary">{row.original.section}</Badge>
     },
     {
       accessorKey: 'baseSalary',

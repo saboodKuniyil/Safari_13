@@ -79,12 +79,6 @@ export function EditEmployeeDialog({ isOpen, setIsOpen, employee, positions }: E
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input id="email" name="email" type="email" defaultValue={employee.email} />
-            {state.errors?.email && <p className="text-red-500 text-xs">{state.errors.email[0]}</p>}
-          </div>
-
-          <div className="space-y-2">
             <Label htmlFor="phone">Phone</Label>
             <Input id="phone" name="phone" type="tel" defaultValue={employee.phone} />
             {state.errors?.phone && <p className="text-red-500 text-xs">{state.errors.phone[0]}</p>}

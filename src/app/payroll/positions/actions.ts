@@ -9,6 +9,7 @@ const positionSchema = z.object({
   id: z.string(),
   title: z.string().min(1, 'Title is required'),
   department: z.string().min(1, 'Department is required'),
+  section: z.enum(['Administration', 'Labour']),
   baseSalary: z.coerce.number().min(0, 'Base salary must be non-negative'),
 });
 
@@ -18,6 +19,7 @@ export type PositionFormState = {
     id?: string[];
     title?: string[];
     department?: string[];
+    section?: string[];
     baseSalary?: string[];
   };
 };
@@ -43,6 +45,7 @@ export async function createPosition(
     id: formData.get('id'),
     title: formData.get('title'),
     department: formData.get('department'),
+    section: formData.get('section'),
     baseSalary: formData.get('baseSalary'),
   });
 
@@ -78,6 +81,7 @@ export async function updatePosition(
         id: formData.get('id'),
         title: formData.get('title'),
         department: formData.get('department'),
+        section: formData.get('section'),
         baseSalary: formData.get('baseSalary'),
     });
 

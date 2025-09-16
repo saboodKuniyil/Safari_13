@@ -19,6 +19,7 @@ import { Label } from '@/components/ui/label';
 import { PlusCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { createPosition, getNextPositionId } from '@/app/payroll/positions/actions';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 
 const initialState = { message: '', errors: {} };
 
@@ -73,6 +74,20 @@ export function AddPositionDialog() {
             <Label htmlFor="department">Department</Label>
             <Input id="department" name="department" />
             {state.errors?.department && <p className="text-red-500 text-xs">{state.errors.department[0]}</p>}
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="section">Section</Label>
+            <Select name="section">
+                <SelectTrigger>
+                    <SelectValue placeholder="Select a section" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="Administration">Administration</SelectItem>
+                    <SelectItem value="Labour">Labour</SelectItem>
+                </SelectContent>
+            </Select>
+            {state.errors?.section && <p className="text-red-500 text-xs">{state.errors.section[0]}</p>}
           </div>
 
           <div className="space-y-2">

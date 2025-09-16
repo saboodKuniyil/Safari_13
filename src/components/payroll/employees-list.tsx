@@ -87,10 +87,6 @@ export function EmployeesList({ data, positions }: EmployeesListProps) {
       }
     },
     {
-      accessorKey: 'email',
-      header: 'Email',
-    },
-    {
       accessorKey: 'phone',
       header: 'Phone',
     },

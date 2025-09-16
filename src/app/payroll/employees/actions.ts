@@ -8,7 +8,6 @@ import { revalidatePath } from 'next/cache';
 const employeeSchema = z.object({
   id: z.string(),
   name: z.string().min(1, 'Name is required'),
-  email: z.string().email('Invalid email address'),
   phone: z.string().min(1, 'Phone number is required'),
   positionId: z.string().min(1, 'Position is required'),
   hireDate: z.string().refine((val) => !isNaN(Date.parse(val)), { message: "Invalid date" }),
@@ -19,7 +18,6 @@ export type EmployeeFormState = {
   errors?: {
     id?: string[];
     name?: string[];
-    email?: string[];
     phone?: string[];
     positionId?: string[];
     hireDate?: string[];
@@ -46,7 +44,6 @@ export async function createEmployee(
   const validatedFields = employeeSchema.safeParse({
     id: formData.get('id'),
     name: formData.get('name'),
-    email: formData.get('email'),
     phone: formData.get('phone'),
     positionId: formData.get('positionId'),
     hireDate: formData.get('hireDate'),
@@ -60,12 +57,6 @@ export async function createEmployee(
   }
 
   try {
-     const employees = await getEmployees();
-     const emailExists = employees.some(u => u.email === validatedFields.data.email);
-     if (emailExists) {
-        return { message: 'Failed to create employee. Email already exists.' };
-     }
-
     await createDbEmployee(validatedFields.data);
 
     revalidatePath('/payroll/employees');
@@ -83,7 +74,6 @@ export async function updateEmployee(
     const validatedFields = employeeSchema.safeParse({
         id: formData.get('id'),
         name: formData.get('name'),
-        email: formData.get('email'),
         phone: formData.get('phone'),
         positionId: formData.get('positionId'),
         hireDate: formData.get('hireDate'),
@@ -97,19 +87,6 @@ export async function updateEmployee(
     }
 
     try {
-        const employees = await getEmployees();
-        const existingEmployee = employees.find(u => u.id === validatedFields.data.id);
-        if (!existingEmployee) {
-            return { message: 'Employee not found.' };
-        }
-
-        if (validatedFields.data.email !== existingEmployee.email) {
-            const emailExists = employees.some(u => u.email === validatedFields.data.email);
-            if (emailExists) {
-                return { message: 'Failed to update employee. Email already exists.' };
-            }
-        }
-
         await updateDbEmployee(validatedFields.data);
         revalidatePath('/payroll/employees');
         return { message: 'Employee updated successfully.' };

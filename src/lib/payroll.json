@@ -1,10 +1,10 @@
+
 {
   "employees": [
     {
       "id": "EMP-001",
       "name": "John Doe",
       "positionId": "POS-001",
-      "email": "john.doe@example.com",
       "phone": "123-456-7890",
       "hireDate": "2023-01-15"
     },
@@ -12,7 +12,6 @@
       "id": "EMP-002",
       "name": "Jane Smith",
       "positionId": "POS-002",
-      "email": "jane.smith@example.com",
       "phone": "098-765-4321",
       "hireDate": "2022-11-20"
     }
@@ -22,13 +21,15 @@
       "id": "POS-001",
       "title": "Software Engineer",
       "department": "Technology",
-      "baseSalary": 80000
+      "baseSalary": 80000,
+      "section": "Administration"
     },
     {
       "id": "POS-002",
       "title": "Project Manager",
       "department": "Management",
-      "baseSalary": 95000
+      "baseSalary": 95000,
+      "section": "Administration"
     }
   ]
 }

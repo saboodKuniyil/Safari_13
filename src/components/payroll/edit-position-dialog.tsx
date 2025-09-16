@@ -18,6 +18,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { updatePosition } from '@/app/payroll/positions/actions';
 import type { Position } from '@/lib/db';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 
 const initialState = { message: '', errors: {} };
 
@@ -62,6 +63,20 @@ export function EditPositionDialog({ isOpen, setIsOpen, position }: EditPosition
             <Label htmlFor="department">Department</Label>
             <Input id="department" name="department" defaultValue={position.department} />
             {state.errors?.department && <p className="text-red-500 text-xs">{state.errors.department[0]}</p>}
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="section">Section</Label>
+             <Select name="section" defaultValue={position.section}>
+                <SelectTrigger>
+                    <SelectValue placeholder="Select a section" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="Administration">Administration</SelectItem>
+                    <SelectItem value="Labour">Labour</SelectItem>
+                </SelectContent>
+            </Select>
+            {state.errors?.section && <p className="text-red-500 text-xs">{state.errors.section[0]}</p>}
           </div>
 
           <div className="space-y-2">

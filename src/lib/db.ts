@@ -17,7 +17,6 @@ export type Employee = {
   id: string;
   name: string;
   positionId: string;
-  email: string;
   phone: string;
   hireDate: string;
 };
@@ -26,6 +25,7 @@ export type Position = {
   id: string;
   title: string;
   department: string;
+  section: 'Administration' | 'Labour';
   baseSalary: number;
 };
 
@@ -643,17 +643,17 @@ export async function getEmployees(): Promise<Employee[]> {
   return data.employees || [];
 }
 
-export async function createEmployee(newEmployee: Employee): Promise<void> {
+export async function createEmployee(newEmployee: Omit<Employee, 'email'>): Promise<void> {
     const data = await readDbFile<PayrollDb>(payrollDbPath, defaultPayrollDb);
-    data.employees.push(newEmployee);
+    data.employees.push(newEmployee as Employee);
     await writeDbFile(payrollDbPath, data);
 }
 
-export async function updateEmployee(updatedEmployee: Employee): Promise<void> {
+export async function updateEmployee(updatedEmployee: Omit<Employee, 'email'>): Promise<void> {
     const data = await readDbFile<PayrollDb>(payrollDbPath, defaultPayrollDb);
     const employeeIndex = data.employees.findIndex(e => e.id === updatedEmployee.id);
     if (employeeIndex !== -1) {
-        data.employees[employeeIndex] = updatedEmployee;
+        data.employees[employeeIndex] = updatedEmployee as Employee;
         await writeDbFile(payrollDbPath, data);
     } else {
         throw new Error(`Employee with id ${updatedEmployee.id} not found.`);
