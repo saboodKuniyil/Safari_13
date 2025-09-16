@@ -67,7 +67,7 @@ export function DailyAttendanceForm({ labourers, projects, tasks, initialAttenda
     
      React.useEffect(() => {
         if (state.message) {
-            if (state.errors) {
+            if (state.errors && Object.keys(state.errors).length > 0) {
                 toast({ variant: 'destructive', title: 'Error', description: state.message });
             } else {
                 toast({ title: 'Success', description: state.message });
@@ -96,22 +96,35 @@ export function DailyAttendanceForm({ labourers, projects, tasks, initialAttenda
     };
 
     React.useEffect(() => {
-        attendanceLogs.forEach((log, employeeId) => {
+        const newLogs = new Map(attendanceLogs);
+        let hasChanged = false;
+
+        newLogs.forEach((log, employeeId) => {
             try {
                 const start = new Date(`1970-01-01T${log.startTime}:00`);
                 const end = new Date(`1970-01-01T${log.endTime}:00`);
+                if(isNaN(start.getTime()) || isNaN(end.getTime())) return;
+
                 let diffHours = (end.getTime() - start.getTime()) / (1000 * 60 * 60);
                 if (diffHours < 0) diffHours += 24; // Handles overnight shifts
-                const workHours = Math.max(0, diffHours - log.breakHours);
+                
+                const workHours = parseFloat(Math.max(0, diffHours - log.breakHours).toFixed(2));
+                
                 if (log.totalHours !== workHours) {
-                    updateLog(employeeId, { totalHours: parseFloat(workHours.toFixed(2)) });
+                    const currentLog = newLogs.get(employeeId);
+                    if(currentLog){
+                        newLogs.set(employeeId, { ...currentLog, totalHours: workHours });
+                        hasChanged = true;
+                    }
                 }
             } catch(e) {
                  // Invalid time format, do nothing
             }
         });
-    // We only want to run this when time inputs change, not totalHours itself
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
+        if (hasChanged) {
+            setAttendanceLogs(newLogs);
+        }
     }, [attendanceLogs]);
 
 
