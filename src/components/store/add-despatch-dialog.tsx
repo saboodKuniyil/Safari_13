@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -25,7 +26,7 @@ import {
 import { CalendarIcon, PlusCircle, Plus, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '../ui/textarea';
-import type { Task, Product, DespatchItem, Project } from '@/lib/db';
+import type { Task, Product, DespatchItem, Project, BudgetItem } from '@/lib/db';
 import { useModules } from '@/context/modules-context';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
@@ -54,6 +55,8 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
   const [selectedProjectId, setSelectedProjectId] = React.useState<string | null>(null);
   const [availableTasks, setAvailableTasks] = React.useState<Task[]>([]);
   const [selectedTaskId, setSelectedTaskId] = React.useState<string | null>(null);
+  const [selectedTask, setSelectedTask] = React.useState<Task | null>(null);
+
 
   const [selectedProduct, setSelectedProduct] = React.useState('');
   const [productQuantity, setProductQuantity] = React.useState(1);
@@ -76,6 +79,7 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
     setSelectedProjectId(null);
     setAvailableTasks([]);
     setSelectedTaskId(null);
+    setSelectedTask(null);
   }, []);
 
   React.useEffect(() => {
@@ -105,11 +109,21 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
     if (selectedProjectId) {
       setAvailableTasks(tasks.filter(t => t.projectId === selectedProjectId));
       setSelectedTaskId(null);
+      setSelectedTask(null);
     } else {
       setAvailableTasks([]);
       setSelectedTaskId(null);
+       setSelectedTask(null);
     }
   }, [selectedProjectId, tasks]);
+
+  React.useEffect(() => {
+    if (selectedTaskId) {
+      setSelectedTask(tasks.find(t => t.id === selectedTaskId) || null);
+    } else {
+      setSelectedTask(null);
+    }
+  }, [selectedTaskId, tasks]);
   
   const handleAddItem = () => {
     const product = products.find(p => p.id === selectedProduct);
@@ -150,7 +164,7 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
           New Despatch
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-3xl">
         <DialogHeader>
           <DialogTitle>New Material Despatch</DialogTitle>
           <DialogDescription>Record materials and goods despatched for a job.</DialogDescription>
@@ -161,7 +175,7 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
           <input type="hidden" name="items" value={JSON.stringify(items)} />
           <input type="hidden" name="totalCost" value={totalCost} />
           <input type="hidden" name="taskId" value={selectedTaskId || ''} />
-          <ScrollArea className="h-[60vh] pr-4">
+          <ScrollArea className="h-[70vh] pr-4">
             <div className="grid gap-4 py-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
@@ -211,6 +225,26 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
                 <Label>Notes</Label>
                 <Textarea name="notes" placeholder="Add any notes for this despatch..." />
              </div>
+
+            {selectedTask && selectedTask.budgetItems && selectedTask.budgetItems.length > 0 && (
+                <Card className="p-4 space-y-2 bg-muted/50">
+                    <Label>Budgeted Items for Task: <span className="font-semibold">{selectedTask.title}</span></Label>
+                    <div className="rounded-md border bg-background">
+                         {selectedTask.budgetItems.map(item => (
+                            <div key={item.productId} className="flex items-center justify-between text-sm p-2 border-b">
+                                <span>{item.name}</span>
+                                <div className="flex items-center gap-4">
+                                    <span>Qty: {item.quantity}</span>
+                                    <span className="font-medium">{formatCurrency(item.quantity * item.cost)}</span>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                     <div className="flex justify-end font-semibold text-base border-t pt-2 mt-2">
+                        Total Budget: {formatCurrency(selectedTask.budget ?? 0)}
+                    </div>
+                </Card>
+            )}
              
              <Card className="p-4 space-y-4">
                 <Label>Items to Despatch</Label>

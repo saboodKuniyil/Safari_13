@@ -5,6 +5,14 @@ import { z } from 'zod';
 import { getTasks, createTask as createDbTask, updateTask as updateDbTask, deleteTask as deleteDbTask, getProjects, getTaskBlueprints } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import type { BudgetItem } from '@/lib/db';
+
+const budgetItemSchema = z.object({
+  productId: z.string(),
+  quantity: z.coerce.number(),
+  cost: z.coerce.number(),
+  name: z.string(),
+});
 
 const taskSchema = z.object({
   id: z.string(),
@@ -18,6 +26,7 @@ const taskSchema = z.object({
   startDate: z.string().optional(),
   endDate: z.string().optional(),
   budget: z.coerce.number().optional(),
+  budgetItems: z.string().transform(val => val ? JSON.parse(val) : []).pipe(z.array(budgetItemSchema)).optional(),
 });
 
 export type TaskFormState = {
@@ -34,6 +43,7 @@ export type TaskFormState = {
     startDate?: string[];
     endDate?: string[];
     budget?: string[];
+    budgetItems?: string[];
     completionPercentage?: string[];
   };
 };
@@ -101,6 +111,7 @@ export async function createTask(
     startDate: formData.get('startDate') || undefined,
     endDate: formData.get('endDate') || undefined,
     budget: formData.get('budget') || undefined,
+    budgetItems: formData.get('budgetItems') || undefined,
   };
 
   // Handle empty strings for optional fields
@@ -145,6 +156,7 @@ export async function createTask(
         startDate: taskData.startDate,
         endDate: taskData.endDate,
         budget: taskData.budget,
+        budgetItems: taskData.budgetItems,
         completionPercentage: completionPercentage ?? 0,
     });
 
@@ -172,6 +184,7 @@ export async function updateTask(
         startDate: formData.get('startDate') || undefined,
         endDate: formData.get('endDate') || undefined,
         budget: formData.get('budget') || undefined,
+        budgetItems: formData.get('budgetItems') || undefined,
     };
 
     if (rawData.label === '') rawData.label = undefined;
@@ -202,7 +215,7 @@ export async function updateTask(
             label: taskData.label ?? 'feature',
             priority: taskData.priority ?? 'medium',
             assignee: taskData.assignee || 'Unassigned',
-            completionPercentage: completionPercentage ?? 0
+            completionPercentage: completionPercentage ?? 0,
         });
 
         revalidatePath(`/project-management/tasks/${id}`);

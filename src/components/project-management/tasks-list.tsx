@@ -51,6 +51,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Progress } from '../ui/progress';
 import { updateTaskStatus } from '@/app/project-management/tasks/actions';
 import { useToast } from '@/hooks/use-toast';
+import type { BudgetItem } from '@/lib/db';
 
 export type Task = {
   id: string;
@@ -65,6 +66,7 @@ export type Task = {
   endDate?: string;
   completionPercentage?: number;
   budget?: number;
+  budgetItems?: BudgetItem[];
   actualAmount?: number;
 };
 

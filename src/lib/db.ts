@@ -1,3 +1,4 @@
+
 'use server';
 
 import fs from 'fs/promises';
@@ -185,6 +186,13 @@ export type Despatch = {
     totalCost: number;
     notes?: string;
 }
+
+export type BudgetItem = {
+    productId: string;
+    quantity: number;
+    cost: number;
+    name: string;
+};
 
 
 // Define paths for the new database files
