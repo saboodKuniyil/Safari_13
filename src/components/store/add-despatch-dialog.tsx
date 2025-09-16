@@ -50,7 +50,7 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
   const [state, dispatch] = useActionState(createDespatch, initialState);
   const [isOpen, setIsOpen] = React.useState(false);
   const [nextId, setNextId] = React.useState('');
-  const [despatchDate, setDespatchDate] = React.useState<Date>();
+  const [despatchDate, setDespatchDate] = React.useState<Date | undefined>(new Date());
   const [items, setItems] = React.useState<DespatchItem[]>([]);
   const [totalCost, setTotalCost] = React.useState(0);
   
@@ -78,7 +78,7 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
 
   const resetForm = React.useCallback(() => {
     formRef.current?.reset();
-    setDespatchDate(undefined);
+    setDespatchDate(new Date());
     setItems([]);
     setSelectedProjectId(null);
     setAvailableTasks([]);
@@ -101,6 +101,7 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
   React.useEffect(() => {
     if (isOpen) {
       getNextDespatchId().then(setNextId);
+      setDespatchDate(new Date());
     }
   }, [isOpen]);
   
