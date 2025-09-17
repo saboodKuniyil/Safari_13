@@ -75,7 +75,7 @@ export type Product = {
   imageUrl?: string;
 };
 
-const productTypes = ["Raw Material", "Service", "Finished Good"];
+const productTypes = ["Raw Material", "Miscellaneous Product", "Finished Good"];
 const MISC_STOCK_POOL_ID = 'RM_MISC_0001';
 
 const getColumns = (
@@ -249,8 +249,13 @@ const getColumns = (
       ),
     cell: ({ row }) => {
         const product = row.original;
+        const { currency } = useModules();
+        const formatCurrency = (amount: number) => {
+            if (!currency) return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+            return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
+        };
         if (product.category === 'Miscellaneous' && typeof miscStockValue !== 'undefined') {
-            return <div className="font-semibold">{miscStockValue.toFixed(2)} (Pool)</div>
+            return <div className="font-semibold">{formatCurrency(miscStockValue)} (Pool)</div>
         }
         return <div>{row.getValue('stock')}</div>
     },

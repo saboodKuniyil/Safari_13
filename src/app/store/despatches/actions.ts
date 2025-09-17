@@ -6,7 +6,6 @@ import { createDespatch as createDbDespatch, getDespatches, getProducts, updateP
 import { revalidatePath } from 'next/cache';
 
 const MISC_STOCK_POOL_ID = 'RM_MISC_0001';
-const MISC_STOCK_REDUCTION_PERCENTAGE = 0.01; // 1% of cost
 
 const despatchItemSchema = z.object({
   productId: z.string(),
@@ -102,7 +101,7 @@ export async function createDespatch(
         if (product) {
             // Check if the product is in the "Miscellaneous" category
             if (product.category === 'Miscellaneous') {
-                 miscStockReduction += item.cost * item.quantity * MISC_STOCK_REDUCTION_PERCENTAGE;
+                 miscStockReduction += item.cost * item.quantity;
             } else {
                 const newStock = product.stock - item.quantity;
                 await updateProductStock(product.id, newStock);
