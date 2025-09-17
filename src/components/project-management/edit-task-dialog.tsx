@@ -306,6 +306,10 @@ export function EditTaskDialog({ task, projects, taskBlueprints, isOpen, setIsOp
                                         </Select>
                                     </div>
                                     <div className="space-y-1">
+                                        <Label>Price</Label>
+                                        <Input readOnly value={formatCurrency(allProducts.find(p => p.id === selectedProduct)?.purchasePrice || 0)} className="w-24 bg-muted" />
+                                    </div>
+                                    <div className="space-y-1">
                                         <Label>Qty</Label>
                                         <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-20" min="1" />
                                     </div>
@@ -324,15 +328,19 @@ export function EditTaskDialog({ task, projects, taskBlueprints, isOpen, setIsOp
                                         </Select>
                                     </div>
                                     <div className="space-y-1">
+                                        <Label>Rate/hr</Label>
+                                        <Input readOnly value={formatCurrency(allProducts.find(p => p.id === selectedProduct)?.purchasePrice || 0)} className="w-24 bg-muted" />
+                                    </div>
+                                    <div className="space-y-1">
                                         <Label>Hours</Label>
                                         <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-20" min="1" />
                                     </div>
                                     <Button type="button" onClick={handleAddBudgetItem} size="icon"><Plus className="h-4 w-4" /></Button>
                                 </div>
                             </TabsContent>
-                            <TabsContent value="consumables" className="pt-4 space-y-2">
+                             <TabsContent value="consumables" className="pt-4 space-y-2">
                                 <div className="flex items-end gap-2">
-                                    <div className="flex-1 space-y-1">
+                                  <div className="flex-1 space-y-1">
                                     <Label htmlFor="misc-category">Category</Label>
                                     <Select onValueChange={setMiscCategory} value={miscCategory}>
                                         <SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger>
@@ -340,12 +348,12 @@ export function EditTaskDialog({ task, projects, taskBlueprints, isOpen, setIsOp
                                             {miscSubcategories.map(s => <SelectItem key={s.name} value={s.name}>{s.name}</SelectItem>)}
                                         </SelectContent>
                                     </Select>
-                                    </div>
-                                    <div className="space-y-1">
+                                  </div>
+                                  <div className="space-y-1">
                                     <Label htmlFor="misc-cost">Budgeted Amount</Label>
                                     <Input id="misc-cost" type="number" value={miscCost} onChange={e => setMiscCost(parseFloat(e.target.value) || '')} placeholder="e.g. 100.00" />
-                                    </div>
-                                    <Button type="button" onClick={handleAddMiscItem} size="icon"><Plus className="h-4 w-4" /></Button>
+                                  </div>
+                                  <Button type="button" onClick={handleAddMiscItem} size="icon"><Plus className="h-4 w-4" /></Button>
                                 </div>
                             </TabsContent>
                            <TabsContent value="expenses" className="pt-4 space-y-2">
@@ -499,8 +507,4 @@ export function EditTaskDialog({ task, projects, taskBlueprints, isOpen, setIsOp
     </Dialog>
   );
 }
-
-
-
-
 
