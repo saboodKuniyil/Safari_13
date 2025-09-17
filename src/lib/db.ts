@@ -344,16 +344,23 @@ async function readDb(): Promise<Database> {
     const data = await fs.readFile(dbPath, 'utf-8');
     const diskData = JSON.parse(data);
 
-    // Deep merge function
+    // Deep merge function to handle nested objects and arrays
     const mergeDeep = (target: any, source: any): any => {
       const output = { ...target };
       if (isObject(target) && isObject(source)) {
         Object.keys(source).forEach(key => {
           if (isObject(source[key])) {
-            if (!(key in target))
+            if (!(key in target)) {
               Object.assign(output, { [key]: source[key] });
-            else
+            } else {
               output[key] = mergeDeep(target[key], source[key]);
+            }
+          } else if (Array.isArray(source[key])) {
+            // If source has an array, and it's not empty, use it. Otherwise, keep target.
+            // This favors the saved data in db.json over empty arrays in defaultDb.
+            if (source[key].length > 0) {
+               Object.assign(output, { [key]: source[key] });
+            }
           } else {
             Object.assign(output, { [key]: source[key] });
           }
@@ -1038,17 +1045,3 @@ export async function restoreDbFromJsonContent(content: string): Promise<{ succe
     return { success: false, error: `Failed to restore database: ${error.message}` };
   }
 }
-
-// Delete legacy file if it exists
-(async () => {
-    try {
-        const legacyFilePath = path.join(dbDirectory, 'db.json');
-        await fs.access(legacyFilePath);
-        await fs.unlink(legacyFilePath);
-        console.log('Legacy db.json file deleted.');
-    } catch (error) {
-        // File doesn't exist, which is fine
-    }
-})();
-
-    
