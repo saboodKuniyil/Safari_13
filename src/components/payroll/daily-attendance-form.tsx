@@ -84,7 +84,6 @@ function EmployeeAttendanceCard({
 }) {
     const [state, dispatch] = useActionState(saveEmployeeAttendance, initialState);
     const { toast } = useToast();
-    const [isPending, startTransition] = React.useTransition();
     
     const [log, setLog] = React.useState<DailyLog>(() => getInitialLogState(initialAttendance, labourer, workSchedules));
     const [isEditing, setIsEditing] = React.useState(!initialAttendance);
@@ -98,20 +97,14 @@ function EmployeeAttendanceCard({
     const distributedHours = log.entries.reduce((sum, e) => sum + (Number(e.hours) || 0), 0);
     const difference = log.totalHours - distributedHours;
     const isBalanced = Math.abs(difference) < 0.01;
-    const isSaved = !!initialAttendance;
+    const isSaved = !!initialAttendance || (state.message.includes('success') && Object.keys(state.errors || {}).length === 0);
+    const isFrozen = log.onLeave;
 
     React.useEffect(() => {
         const currentLogState = getInitialLogState(initialAttendance, labourer, workSchedules);
         setLog(currentLogState);
         setIsEditing(!initialAttendance);
-        // Set the original state to compare against for the `isDirty` check
-        if (!initialAttendance) { // New entry
-            setOriginalLogOnEdit(JSON.parse(JSON.stringify(currentLogState)));
-        } else { // Existing entry
-            setOriginalLogOnEdit(currentLogState);
-        }
     }, [initialAttendance, labourer, workSchedules]);
-
 
     React.useEffect(() => {
         if (state.message) {
@@ -120,12 +113,12 @@ function EmployeeAttendanceCard({
             } else {
                 toast({ title: 'Success', description: state.message });
                 setIsEditing(false);
-                // The action was successful, so the current `log` is the new "saved" state.
-                // We update originalLogOnEdit to reflect this, so `isDirty` becomes false.
                 setOriginalLogOnEdit(log);
             }
         }
-    }, [state, toast, log]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [state]);
+
 
     const handleTimeChange = (field: 'startTime' | 'endTime' | 'breakHours', value: any) => {
         const newLog = { ...log, [field]: value };
@@ -146,7 +139,7 @@ function EmployeeAttendanceCard({
             let diffHours = (end.getTime() - start.getTime()) / (1000 * 60 * 60);
             if (diffHours < 0) diffHours += 24; 
             
-            const totalWorkHours = parseFloat(Math.max(0, diffHours - newLog.breakHours).toFixed(2));
+            const totalWorkHours = parseFloat(Math.max(0, diffHours - Number(newLog.breakHours)).toFixed(2));
             
             const currentSchedule = workSchedules.find(ws => ws.id === labourer.workScheduleId);
             const currentStandardHours = currentSchedule?.dailyWorkingHours ?? 8;
@@ -191,11 +184,9 @@ function EmployeeAttendanceCard({
 
     const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        startTransition(() => {
-            const formData = new FormData(e.currentTarget);
-            formData.set('attendanceData', JSON.stringify(log));
-            dispatch(formData);
-        });
+        const formData = new FormData(e.currentTarget);
+        formData.set('attendanceData', JSON.stringify(log));
+        dispatch(formData);
     };
     
     const handleEditClick = () => {
@@ -223,23 +214,19 @@ function EmployeeAttendanceCard({
         const leaveLog: DailyLog = { ...log, onLeave: true };
         setLog(leaveLog);
         
-        startTransition(() => {
-            const formData = new FormData();
-            formData.set('date', format(date, 'yyyy-MM-dd'));
-            formData.set('employeeId', labourer.id);
-            formData.set('attendanceData', JSON.stringify(leaveLog));
-            dispatch(formData);
-        });
+        const formData = new FormData();
+        formData.set('date', format(date, 'yyyy-MM-dd'));
+        formData.set('employeeId', labourer.id);
+        formData.set('attendanceData', JSON.stringify(leaveLog));
+        dispatch(formData);
     };
-    
-    const isFrozen = log.onLeave && !isEditing;
 
     return (
         <form onSubmit={handleSubmit}>
             <input type="hidden" name="date" value={format(date, 'yyyy-MM-dd')} />
             <input type="hidden" name="employeeId" value={labourer.id} />
             <Card className={cn("p-4 transition-colors duration-300", 
-                isSaved && !isEditing && !log.onLeave && "bg-green-500/10 border-green-500/30",
+                isSaved && !isEditing && !isFrozen && "bg-green-500/10 border-green-500/30",
                 isFrozen && "bg-orange-500/10 border-orange-500/30"
             )}>
                 <div className="flex items-center justify-between">
@@ -254,20 +241,20 @@ function EmployeeAttendanceCard({
                                     <X className="mr-2 h-4 w-4" />
                                     Cancel
                                 </Button>}
-                                <Button type="submit" disabled={!isBalanced || (log.totalHours === 0 && !log.onLeave) || isPending || !isDirty} size="sm">
+                                <Button type="submit" disabled={!isBalanced || (log.totalHours === 0 && !log.onLeave) || !isDirty} size="sm">
                                     <Save className="mr-2 h-4 w-4" />
-                                    {isPending ? 'Saving...' : (isSaved ? 'Update' : 'Save')}
+                                    {isSaved ? 'Update' : 'Save'}
                                 </Button>
                             </>
                         ) : (
-                            <Button type="button" variant="outline" size="sm" onClick={log.onLeave ? handleUndoLeave : handleEditClick}>
+                            <Button type="button" variant="outline" size="sm" onClick={isFrozen ? handleUndoLeave : handleEditClick}>
                                 <Edit className="mr-2 h-4 w-4" />
-                                {log.onLeave ? 'Undo Leave' : 'Edit'}
+                                {isFrozen ? 'Undo Leave' : 'Edit'}
                             </Button>
                         )}
                     </div>
                 </div>
-                 {isFrozen ? (
+                 {isFrozen && !isEditing ? (
                     <div className="text-center py-12">
                         <p className="text-lg font-semibold text-orange-600">ON LEAVE</p>
                     </div>
@@ -284,7 +271,7 @@ function EmployeeAttendanceCard({
                             </div>
                             <div className="space-y-1">
                                 <Label>Break (hrs)</Label>
-                                {isEditing ? <Input type="number" step="0.5" value={log.breakHours} onChange={e => handleTimeChange('breakHours', Number(e.target.value))} /> : <p className="font-semibold text-sm pt-2">{log.breakHours}</p>}
+                                {isEditing ? <Input type="number" step="0.5" value={log.breakHours} onChange={e => handleTimeChange('breakHours', e.target.value)} /> : <p className="font-semibold text-sm pt-2">{log.breakHours}</p>}
                             </div>
                             <div className="space-y-1">
                                 <Label>Overtime</Label>
