@@ -217,7 +217,7 @@
         "subcategory": "Sheets",
         "purchasePrice": 50,
         "salesPrice": 75,
-        "stock": 100,
+        "stock": 99,
         "unit": "pcs",
         "imageUrl": "https://picsum.photos/seed/plywood/800/800"
       },
@@ -480,6 +480,17 @@
         "baseSalary": 45000,
         "allowances": 2000,
         "otherDeductions": 500
+      },
+      {
+        "id": "EMP-003",
+        "name": "VimalKumar",
+        "phone": "0504787976",
+        "positionId": "POS-002",
+        "hireDate": "2025-09-15",
+        "workScheduleId": "whp-default",
+        "baseSalary": 2500,
+        "allowances": 300,
+        "otherDeductions": 0
       }
     ],
     "positions": [
@@ -608,9 +619,64 @@
     "expenses": []
   },
   "store": {
-    "despatches": []
+    "despatches": [
+      {
+        "id": "DES-1001",
+        "taskId": "TS_72004",
+        "items": [
+          {
+            "productId": "RM_WOOD_7001",
+            "quantity": 1,
+            "cost": 50,
+            "name": "Plywood Sheet 4x8"
+          },
+          {
+            "productId": "misc-cat-fasteners",
+            "quantity": 1,
+            "cost": 150,
+            "name": "Fasteners: Miscellaneous Cost"
+          }
+        ],
+        "despatchDate": "2025-09-17T09:00:54.587Z",
+        "notes": "",
+        "totalCost": 200
+      }
+    ]
   },
   "attendance": {
-    "attendance": []
+    "attendance": [
+      {
+        "id": "ATT-2025-09-17-EMP-002",
+        "date": "2025-09-17",
+        "employeeId": "EMP-002",
+        "startTime": "08:00",
+        "endTime": "17:00",
+        "breakHours": 1,
+        "totalHours": 8,
+        "entries": [
+          {
+            "projectId": "PR_9001",
+            "taskId": "TS_72004",
+            "hours": 8
+          }
+        ]
+      },
+      {
+        "id": "ATT-2025-09-17-EMP-003",
+        "date": "2025-09-17",
+        "employeeId": "EMP-003",
+        "startTime": "08:00",
+        "endTime": "17:00",
+        "breakHours": 1,
+        "totalHours": 8,
+        "entries": [
+          {
+            "projectId": "PR_9001",
+            "taskId": "TS_72004",
+            "hours": 8
+          }
+        ]
+      }
+    ]
   }
 }

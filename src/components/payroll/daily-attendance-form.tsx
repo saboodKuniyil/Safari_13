@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { CalendarIcon, Plus, Trash2, Clock, Minus, Divide, Save } from 'lucide-react';
+import { CalendarIcon, Plus, Trash2, Clock, Minus, Divide, Save, RefreshCw } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { cn } from '@/lib/utils';
 import type { Employee, Project, Task } from '@/lib/db';
@@ -150,6 +150,10 @@ function EmployeeAttendanceCard({
             dispatch(formData);
         });
     };
+    
+    const actionText = initialAttendance ? 'Update' : 'Save';
+    const pendingText = initialAttendance ? 'Updating...' : 'Saving...';
+    const Icon = initialAttendance ? RefreshCw : Save;
 
     return (
         <form ref={formRef} onSubmit={handleSubmit}>
@@ -160,8 +164,8 @@ function EmployeeAttendanceCard({
                 <div className="flex items-center justify-between">
                     <h3 className="font-semibold text-lg">{labourer.name}</h3>
                      <Button type="submit" disabled={!isBalanced || log.totalHours === 0 || isPending || !isDirty} size="sm">
-                        <Save className="mr-2 h-4 w-4" />
-                        {isPending ? 'Saving...' : 'Save'}
+                        <Icon className="mr-2 h-4 w-4" />
+                        {isPending ? pendingText : actionText}
                     </Button>
                 </div>
                 <div className="grid grid-cols-4 gap-4 mt-2 border-b pb-4">
