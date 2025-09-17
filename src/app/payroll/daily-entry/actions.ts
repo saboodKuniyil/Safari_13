@@ -17,8 +17,10 @@ const employeeAttendanceSchema = z.object({
     endTime: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, "Invalid end time"),
     breakHours: z.coerce.number().min(0, "Break hours must be non-negative"),
     totalHours: z.coerce.number(),
+    onLeave: z.boolean(),
     entries: z.array(attendanceEntrySchema),
 }).refine(data => {
+    if (data.onLeave) return true; // If on leave, no need to check hours
     const distributedHours = data.entries.reduce((sum, entry) => sum + entry.hours, 0);
     // Allow for small floating point discrepancies
     return Math.abs(data.totalHours - distributedHours) < 0.01;
@@ -79,5 +81,7 @@ export async function saveEmployeeAttendance(
     return { message: 'Failed to save attendance.' };
   }
 }
+
+    
 
     

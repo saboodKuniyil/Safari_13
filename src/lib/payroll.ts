@@ -15,6 +15,9 @@ export type Attendance = {
     breakHours: number;
     totalHours: number;
     entries: AttendanceEntry[];
+    onLeave: boolean;
 };
+
+    
 
     

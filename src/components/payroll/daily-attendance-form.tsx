@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { CalendarIcon, Plus, Trash2, Clock, Minus, Divide, Save, RefreshCw, Edit, X } from 'lucide-react';
+import { CalendarIcon, Plus, Trash2, Clock, Minus, Divide, Save, RefreshCw, Edit, X, LogOut } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { cn } from '@/lib/utils';
 import type { Employee, Project, Task } from '@/lib/db';
@@ -38,6 +38,7 @@ type DailyLog = {
     breakHours: number;
     totalHours: number;
     entries: AttendanceEntry[];
+    onLeave: boolean;
 }
 
 function getInitialLogState(initialAttendance?: Attendance): DailyLog {
@@ -47,6 +48,7 @@ function getInitialLogState(initialAttendance?: Attendance): DailyLog {
     breakHours: initialAttendance?.breakHours ?? 1,
     totalHours: initialAttendance?.totalHours ?? 8,
     entries: initialAttendance?.entries ?? [],
+    onLeave: initialAttendance?.onLeave ?? false,
   };
 }
 
@@ -71,7 +73,6 @@ function EmployeeAttendanceCard({
     const [log, setLog] = React.useState<DailyLog>(() => getInitialLogState(initialAttendance));
     const [isEditing, setIsEditing] = React.useState(!initialAttendance);
     
-    // This state will hold the form's state when editing began
     const [originalLogOnEdit, setOriginalLogOnEdit] = React.useState<DailyLog | null>(null);
     
     const isDirty = React.useMemo(() => {
@@ -90,11 +91,7 @@ function EmployeeAttendanceCard({
         const currentLogState = getInitialLogState(initialAttendance);
         setLog(currentLogState);
         setIsEditing(!initialAttendance);
-        if (initialAttendance) {
-            setOriginalLogOnEdit(currentLogState);
-        } else {
-            setOriginalLogOnEdit(getInitialLogState()); // Set for new entries too
-        }
+        setOriginalLogOnEdit(currentLogState);
     }, [initialAttendance]);
 
 
@@ -105,21 +102,20 @@ function EmployeeAttendanceCard({
             } else {
                 toast({ title: 'Success', description: state.message });
                 setIsEditing(false); 
-                // After successful save, update the originalLogOnEdit to match the new state
                 setOriginalLogOnEdit(log);
             }
         }
     }, [state, toast, log]);
 
      React.useEffect(() => {
-        if (!isEditing) return; // Only calculate when editing
+        if (!isEditing || log.onLeave) return;
         try {
             const start = new Date(`1970-01-01T${log.startTime}:00`);
             const end = new Date(`1970-01-01T${log.endTime}:00`);
             if(isNaN(start.getTime()) || isNaN(end.getTime())) return;
 
             let diffHours = (end.getTime() - start.getTime()) / (1000 * 60 * 60);
-            if (diffHours < 0) diffHours += 24; // Handles overnight shifts
+            if (diffHours < 0) diffHours += 24; 
             
             const workHours = parseFloat(Math.max(0, diffHours - log.breakHours).toFixed(2));
             
@@ -129,7 +125,7 @@ function EmployeeAttendanceCard({
         } catch(e) {
                 // Invalid time format, do nothing
         }
-    }, [log.startTime, log.endTime, log.breakHours, log.totalHours, isEditing]);
+    }, [log.startTime, log.endTime, log.breakHours, isEditing, log.onLeave]);
 
     const handleLogChange = (field: keyof DailyLog, value: any) => {
         setLog(prev => ({ ...prev, [field]: value }));
@@ -167,23 +163,54 @@ function EmployeeAttendanceCard({
     };
     
     const handleEditClick = () => {
-        setOriginalLogOnEdit(log);
+        if (log.onLeave) {
+             // If on leave, reset to default working day
+            const defaultLog = getInitialLogState();
+            setLog({ ...defaultLog, onLeave: false });
+            setOriginalLogOnEdit({ ...defaultLog, onLeave: false });
+        } else {
+             setOriginalLogOnEdit(log);
+        }
         setIsEditing(true);
     };
 
     const handleCancelEdit = () => {
         if(originalLogOnEdit) {
-            setLog(originalLogOnEdit); // Revert changes
+            setLog(originalLogOnEdit); 
         }
         setIsEditing(false);
     };
+
+    const handleMarkAsLeave = () => {
+        const leaveLog = {
+            ...log,
+            totalHours: 0,
+            entries: [],
+            onLeave: true,
+        };
+        setLog(leaveLog);
+        
+        // Auto-save this state
+        startTransition(() => {
+            const formData = new FormData();
+            formData.set('date', format(date, 'yyyy-MM-dd'));
+            formData.set('employeeId', labourer.id);
+            formData.set('attendanceData', JSON.stringify(leaveLog));
+            dispatch(formData);
+        });
+    };
     
+    const isFrozen = log.onLeave && !isEditing;
+
     return (
         <form ref={formRef} onSubmit={handleSubmit}>
             <input type="hidden" name="date" value={format(date, 'yyyy-MM-dd')} />
             <input type="hidden" name="employeeId" value={labourer.id} />
             <input type="hidden" name="attendanceData" value={JSON.stringify(log)} />
-            <Card className={cn("p-4 transition-colors duration-300", isSaved && !isEditing && "bg-green-500/10 border-green-500/30")}>
+            <Card className={cn("p-4 transition-colors duration-300", 
+                isSaved && !isEditing && "bg-green-500/10 border-green-500/30",
+                isFrozen && "bg-red-500/10 border-red-500/30"
+            )}>
                 <div className="flex items-center justify-between">
                     <h3 className="font-semibold text-lg">{labourer.name}</h3>
                     <div className="flex gap-2">
@@ -193,100 +220,113 @@ function EmployeeAttendanceCard({
                                     <X className="mr-2 h-4 w-4" />
                                     Cancel
                                 </Button>}
-                                <Button type="submit" disabled={!isBalanced || log.totalHours === 0 || isPending || (isSaved && !isDirty)} size="sm">
+                                <Button type="submit" disabled={!isBalanced || (log.totalHours === 0 && !log.onLeave) || isPending || (isSaved && !isDirty)} size="sm">
                                     <Save className="mr-2 h-4 w-4" />
                                     {isPending ? 'Saving...' : (isSaved ? 'Update' : 'Save')}
                                 </Button>
                             </>
                         ) : (
-                            <Button type="button" variant="outline" size="sm" onClick={handleEditClick}>
-                                <Edit className="mr-2 h-4 w-4" />
-                                Edit
-                            </Button>
+                            <>
+                                <Button type="button" variant="outline" size="sm" onClick={handleMarkAsLeave} disabled={log.onLeave}>
+                                    <LogOut className="mr-2 h-4 w-4" /> Mark as Leave
+                                </Button>
+                                <Button type="button" variant="outline" size="sm" onClick={handleEditClick}>
+                                    <Edit className="mr-2 h-4 w-4" />
+                                    {log.onLeave ? 'Undo Leave' : 'Edit'}
+                                </Button>
+                            </>
                         )}
                     </div>
                 </div>
-                <div className="grid grid-cols-4 gap-4 mt-2 border-b pb-4">
-                    <div className="space-y-1">
-                        <Label>Start Time</Label>
-                        {isEditing ? <Input type="time" value={log.startTime} onChange={e => handleLogChange('startTime', e.target.value)} /> : <p className="font-semibold text-sm pt-2">{log.startTime}</p>}
+                 {isFrozen ? (
+                    <div className="text-center py-12">
+                        <p className="text-lg font-semibold text-destructive">ON LEAVE</p>
                     </div>
-                    <div className="space-y-1">
-                        <Label>End Time</Label>
-                        {isEditing ? <Input type="time" value={log.endTime} onChange={e => handleLogChange('endTime', e.target.value)} /> : <p className="font-semibold text-sm pt-2">{log.endTime}</p>}
-                    </div>
-                    <div className="space-y-1">
-                        <Label>Break (hrs)</Label>
-                        {isEditing ? <Input type="number" step="0.5" value={log.breakHours} onChange={e => handleLogChange('breakHours', Number(e.target.value))} /> : <p className="font-semibold text-sm pt-2">{log.breakHours}</p>}
-                    </div>
-                    <div className="space-y-1">
-                        <Label>Total Hours</Label>
-                        <div className="flex items-center justify-center h-10 rounded-md border bg-muted font-bold text-lg">{log.totalHours.toFixed(2)}</div>
-                    </div>
-                </div>
-                
-                <div className="space-y-2 mt-4">
-                    <h4 className="font-medium text-sm">Distribute Hours</h4>
-                    {log.entries.map((entry, index) => (
-                        <div key={index} className="grid grid-cols-[1fr_1fr_100px_40px] items-end gap-2">
-                             {isEditing ? (
-                                <>
-                                    <div className="space-y-1">
-                                        {index === 0 && <Label className="text-xs">Project</Label>}
-                                        <Select value={entry.projectId} onValueChange={value => handleEntryChange(index, 'projectId', value)}>
-                                            <SelectTrigger><SelectValue placeholder="Select Project" /></SelectTrigger>
-                                            <SelectContent>{projects.map(p => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}</SelectContent>
-                                        </Select>
-                                    </div>
-                                    <div className="space-y-1">
-                                        {index === 0 && <Label className="text-xs">Job/Task</Label>}
-                                        <Select value={entry.taskId} onValueChange={value => handleEntryChange(index, 'taskId', value)} disabled={!entry.projectId}>
-                                            <SelectTrigger><SelectValue placeholder="Select Task" /></SelectTrigger>
-                                            <SelectContent>{getTasksForProject(entry.projectId).map(t => <SelectItem key={t.id} value={t.id}>{t.title}</SelectItem>)}</SelectContent>
-                                        </Select>
-                                    </div>
-                                    <div className="space-y-1">
-                                        {index === 0 && <Label className="text-xs">Hours</Label>}
-                                        <Input type="number" step="0.5" placeholder="Hours" value={entry.hours || ''} onChange={e => handleEntryChange(index, 'hours', Number(e.target.value))} />
-                                    </div>
-                                    <Button type="button" variant="ghost" size="icon" onClick={() => handleRemoveEntry(index)}>
-                                        <Trash2 className="h-4 w-4 text-destructive" />
-                                    </Button>
-                                </>
-                            ) : (
-                                <>
-                                    <div className="space-y-1">
-                                         <p className="text-sm font-semibold">{projects.find(p => p.id === entry.projectId)?.title}</p>
-                                         <p className="text-xs text-muted-foreground">{tasks.find(t => t.id === entry.taskId)?.title}</p>
-                                    </div>
-                                    <div/>
-                                    <div className="text-right">
-                                        <p className="text-sm font-semibold">{entry.hours} hrs</p>
-                                    </div>
-                                    <div/>
-                                </>
+                ) : (
+                    <>
+                        <div className="grid grid-cols-4 gap-4 mt-2 border-b pb-4">
+                            <div className="space-y-1">
+                                <Label>Start Time</Label>
+                                {isEditing ? <Input type="time" value={log.startTime} onChange={e => handleLogChange('startTime', e.target.value)} /> : <p className="font-semibold text-sm pt-2">{log.startTime}</p>}
+                            </div>
+                            <div className="space-y-1">
+                                <Label>End Time</Label>
+                                {isEditing ? <Input type="time" value={log.endTime} onChange={e => handleLogChange('endTime', e.target.value)} /> : <p className="font-semibold text-sm pt-2">{log.endTime}</p>}
+                            </div>
+                            <div className="space-y-1">
+                                <Label>Break (hrs)</Label>
+                                {isEditing ? <Input type="number" step="0.5" value={log.breakHours} onChange={e => handleLogChange('breakHours', Number(e.target.value))} /> : <p className="font-semibold text-sm pt-2">{log.breakHours}</p>}
+                            </div>
+                            <div className="space-y-1">
+                                <Label>Total Hours</Label>
+                                <div className="flex items-center justify-center h-10 rounded-md border bg-muted font-bold text-lg">{log.totalHours.toFixed(2)}</div>
+                            </div>
+                        </div>
+                        
+                        <div className="space-y-2 mt-4">
+                            <h4 className="font-medium text-sm">Distribute Hours</h4>
+                            {log.entries.map((entry, index) => (
+                                <div key={index} className="grid grid-cols-[1fr_1fr_100px_40px] items-end gap-2">
+                                    {isEditing ? (
+                                        <>
+                                            <div className="space-y-1">
+                                                {index === 0 && <Label className="text-xs">Project</Label>}
+                                                <Select value={entry.projectId} onValueChange={value => handleEntryChange(index, 'projectId', value)}>
+                                                    <SelectTrigger><SelectValue placeholder="Select Project" /></SelectTrigger>
+                                                    <SelectContent>{projects.map(p => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}</SelectContent>
+                                                </Select>
+                                            </div>
+                                            <div className="space-y-1">
+                                                {index === 0 && <Label className="text-xs">Job/Task</Label>}
+                                                <Select value={entry.taskId} onValueChange={value => handleEntryChange(index, 'taskId', value)} disabled={!entry.projectId}>
+                                                    <SelectTrigger><SelectValue placeholder="Select Task" /></SelectTrigger>
+                                                    <SelectContent>{getTasksForProject(entry.projectId).map(t => <SelectItem key={t.id} value={t.id}>{t.title}</SelectItem>)}</SelectContent>
+                                                </Select>
+                                            </div>
+                                            <div className="space-y-1">
+                                                {index === 0 && <Label className="text-xs">Hours</Label>}
+                                                <Input type="number" step="0.5" placeholder="Hours" value={entry.hours || ''} onChange={e => handleEntryChange(index, 'hours', Number(e.target.value))} />
+                                            </div>
+                                            <Button type="button" variant="ghost" size="icon" onClick={() => handleRemoveEntry(index)}>
+                                                <Trash2 className="h-4 w-4 text-destructive" />
+                                            </Button>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <div className="space-y-1">
+                                                <p className="text-sm font-semibold">{projects.find(p => p.id === entry.projectId)?.title}</p>
+                                                <p className="text-xs text-muted-foreground">{tasks.find(t => t.id === entry.taskId)?.title}</p>
+                                            </div>
+                                            <div/>
+                                            <div className="text-right">
+                                                <p className="text-sm font-semibold">{entry.hours} hrs</p>
+                                            </div>
+                                            <div/>
+                                        </>
+                                    )}
+                                </div>
+                            ))}
+                            {isEditing && (
+                                <Button type="button" variant="outline" size="sm" onClick={() => handleAddEntry()}>
+                                    <Plus className="h-4 w-4 mr-2"/> Add Distribution
+                                </Button>
                             )}
                         </div>
-                    ))}
-                    {isEditing && (
-                        <Button type="button" variant="outline" size="sm" onClick={() => handleAddEntry()}>
-                            <Plus className="h-4 w-4 mr-2"/> Add Distribution
-                        </Button>
-                    )}
-                </div>
-                <Separator className="my-4" />
-                <div className="flex justify-end text-sm">
-                    <div className="grid grid-cols-3 gap-x-4 gap-y-1 w-80">
-                        <div className="font-medium">Total Calculated</div>
-                        <div className="font-medium text-right col-span-2">{log.totalHours.toFixed(2)} hrs</div>
-                        
-                        <div className="font-medium">Total Distributed</div>
-                        <div className="font-medium text-right col-span-2">{distributedHours.toFixed(2)} hrs</div>
-                        
-                        <div className={cn("font-bold", !isBalanced && "text-destructive")}>Difference</div>
-                        <div className={cn("font-bold text-right col-span-2", !isBalanced && "text-destructive")}>{difference.toFixed(2)} hrs</div>
-                    </div>
-                </div>
+                        <Separator className="my-4" />
+                        <div className="flex justify-end text-sm">
+                            <div className="grid grid-cols-3 gap-x-4 gap-y-1 w-80">
+                                <div className="font-medium">Total Calculated</div>
+                                <div className="font-medium text-right col-span-2">{log.totalHours.toFixed(2)} hrs</div>
+                                
+                                <div className="font-medium">Total Distributed</div>
+                                <div className="font-medium text-right col-span-2">{distributedHours.toFixed(2)} hrs</div>
+                                
+                                <div className={cn("font-bold", !isBalanced && "text-destructive")}>Difference</div>
+                                <div className={cn("font-bold text-right col-span-2", !isBalanced && "text-destructive")}>{difference.toFixed(2)} hrs</div>
+                            </div>
+                        </div>
+                    </>
+                )}
             </Card>
         </form>
     );
@@ -357,5 +397,7 @@ export function DailyAttendanceForm({ labourers, projects, tasks, initialAttenda
         </Card>
     );
 }
+
+    
 
     
