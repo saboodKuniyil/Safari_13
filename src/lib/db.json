@@ -473,10 +473,10 @@
       {
         "id": "EMP-002",
         "name": "Bob Williams",
-        "positionId": "POS-002",
         "phone": "555-2222",
-        "hireDate": "2023-03-20",
-        "workScheduleId": "whp-default",
+        "positionId": "POS-002",
+        "hireDate": "2023-03-19",
+        "workScheduleId": "whp-1",
         "baseSalary": 45000,
         "allowances": 2000,
         "otherDeductions": 500
@@ -486,8 +486,8 @@
         "name": "VimalKumar",
         "phone": "0504787976",
         "positionId": "POS-002",
-        "hireDate": "2025-09-13",
-        "workScheduleId": "whp-default",
+        "hireDate": "2025-09-12",
+        "workScheduleId": "whp-1",
         "baseSalary": 2500,
         "allowances": 300,
         "otherDeductions": 0
@@ -572,6 +572,18 @@
       {
         "id": "whp-default",
         "name": "Safari Schedule",
+        "dailyWorkingHours": 9,
+        "weeklyHolidays": [
+          "sunday"
+        ],
+        "monthlyLeaveDates": [],
+        "startTime": "08:00",
+        "endTime": "18:00",
+        "lunchHours": 1
+      },
+      {
+        "id": "whp-1",
+        "name": "Safari Schedule 02",
         "dailyWorkingHours": 9,
         "weeklyHolidays": [
           "sunday"

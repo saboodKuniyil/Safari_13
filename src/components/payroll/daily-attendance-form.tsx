@@ -103,7 +103,8 @@ function EmployeeAttendanceCard({
         setLog(currentLogState);
         setIsEditing(!initialAttendance);
         if(!initialAttendance) {
-            setOriginalLogOnEdit(getInitialLogState());
+            const defaultLog = getInitialLogState();
+            setOriginalLogOnEdit(defaultLog);
         } else {
             setOriginalLogOnEdit(currentLogState);
         }
@@ -124,6 +125,10 @@ function EmployeeAttendanceCard({
 
      React.useEffect(() => {
         if (!isEditing || log.onLeave) return;
+
+        const currentSchedule = workSchedules.find(ws => ws.id === labourer.workScheduleId) || workSchedules[0];
+        const currentStandardHours = currentSchedule?.dailyWorkingHours ?? 8;
+
         try {
             const start = new Date(`1970-01-01T${log.startTime}:00`);
             const end = new Date(`1970-01-01T${log.endTime}:00`);
@@ -133,7 +138,7 @@ function EmployeeAttendanceCard({
             if (diffHours < 0) diffHours += 24; 
             
             const totalWorkHours = parseFloat(Math.max(0, diffHours - log.breakHours).toFixed(2));
-            const overtime = parseFloat(Math.max(0, totalWorkHours - standardDailyHours).toFixed(2));
+            const overtime = parseFloat(Math.max(0, totalWorkHours - currentStandardHours).toFixed(2));
             
             setLog(prev => ({
                 ...prev,
@@ -143,7 +148,7 @@ function EmployeeAttendanceCard({
         } catch(e) {
                 // Invalid time format, do nothing
         }
-    }, [log.startTime, log.endTime, log.breakHours, isEditing, log.onLeave, standardDailyHours]);
+    }, [log.startTime, log.endTime, log.breakHours, isEditing, log.onLeave, labourer.workScheduleId, workSchedules]);
 
     const handleLogChange = (field: keyof DailyLog, value: any) => {
         setLog(prev => ({ ...prev, [field]: value }));
@@ -187,12 +192,16 @@ function EmployeeAttendanceCard({
     
     const handleUndoLeave = () => {
         const defaultLog = getInitialLogState();
+        
+        const currentSchedule = workSchedules.find(ws => ws.id === labourer.workScheduleId) || workSchedules[0];
+        const currentStandardHours = currentSchedule?.dailyWorkingHours ?? 8;
+        
         const start = new Date(`1970-01-01T${defaultLog.startTime}:00`);
         const end = new Date(`1970-01-01T${defaultLog.endTime}:00`);
         let diffHours = (end.getTime() - start.getTime()) / (1000 * 60 * 60);
         if (diffHours < 0) diffHours += 24; 
         const totalWorkHours = parseFloat(Math.max(0, diffHours - defaultLog.breakHours).toFixed(2));
-        const overtime = parseFloat(Math.max(0, totalWorkHours - standardDailyHours).toFixed(2));
+        const overtime = parseFloat(Math.max(0, totalWorkHours - currentStandardHours).toFixed(2));
         
         const restoredLog: DailyLog = {
             ...defaultLog,
@@ -215,7 +224,7 @@ function EmployeeAttendanceCard({
     };
 
     const handleMarkAsLeave = () => {
-        const leaveLog = {
+        const leaveLog: DailyLog = {
             ...log,
             totalHours: 0,
             overtimeHours: 0,
