@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -21,6 +22,7 @@ import type { Attendance, AttendanceEntry } from '@/lib/payroll';
 import { Skeleton } from '../ui/skeleton';
 import { Separator } from '../ui/separator';
 import isEqual from 'lodash.isequal';
+import { useModules } from '@/context/modules-context';
 
 
 const initialState = { message: '', errors: {} };
@@ -37,6 +39,7 @@ type DailyLog = {
     endTime: string;
     breakHours: number;
     totalHours: number;
+    overtimeHours: number;
     entries: AttendanceEntry[];
     onLeave: boolean;
 }
@@ -47,6 +50,7 @@ function getInitialLogState(initialAttendance?: Attendance): DailyLog {
     endTime: initialAttendance?.endTime ?? '17:00',
     breakHours: initialAttendance?.breakHours ?? 1,
     totalHours: initialAttendance?.totalHours ?? 8,
+    overtimeHours: initialAttendance?.overtimeHours ?? 0,
     entries: initialAttendance?.entries ?? [],
     onLeave: initialAttendance?.onLeave ?? false,
   };
@@ -70,6 +74,9 @@ function EmployeeAttendanceCard({
     const formRef = React.useRef<HTMLFormElement>(null);
     const [isPending, startTransition] = React.useTransition();
     
+    const { workHoursSettings } = useModules();
+    const standardDailyHours = workHoursSettings?.dailyWorkingHours ?? 8;
+
     const [log, setLog] = React.useState<DailyLog>(() => getInitialLogState(initialAttendance));
     const [isEditing, setIsEditing] = React.useState(!initialAttendance);
     
@@ -82,6 +89,7 @@ function EmployeeAttendanceCard({
         return !isEqual(log, originalLogOnEdit);
     }, [log, originalLogOnEdit, isEditing]);
     
+    const regularHours = Math.max(0, log.totalHours - log.overtimeHours);
     const distributedHours = log.entries.reduce((sum, e) => sum + (Number(e.hours) || 0), 0);
     const difference = log.totalHours - distributedHours;
     const isBalanced = Math.abs(difference) < 0.01;
@@ -91,7 +99,11 @@ function EmployeeAttendanceCard({
         const currentLogState = getInitialLogState(initialAttendance);
         setLog(currentLogState);
         setIsEditing(!initialAttendance);
-        setOriginalLogOnEdit(currentLogState);
+        if(!initialAttendance) {
+            setOriginalLogOnEdit(getInitialLogState());
+        } else {
+            setOriginalLogOnEdit(currentLogState);
+        }
     }, [initialAttendance]);
 
 
@@ -117,15 +129,18 @@ function EmployeeAttendanceCard({
             let diffHours = (end.getTime() - start.getTime()) / (1000 * 60 * 60);
             if (diffHours < 0) diffHours += 24; 
             
-            const workHours = parseFloat(Math.max(0, diffHours - log.breakHours).toFixed(2));
+            const totalWorkHours = parseFloat(Math.max(0, diffHours - log.breakHours).toFixed(2));
+            const overtime = parseFloat(Math.max(0, totalWorkHours - standardDailyHours).toFixed(2));
             
-            if (log.totalHours !== workHours) {
-                setLog(prev => ({...prev, totalHours: workHours }));
-            }
+            setLog(prev => ({
+                ...prev,
+                totalHours: totalWorkHours,
+                overtimeHours: overtime
+            }));
         } catch(e) {
                 // Invalid time format, do nothing
         }
-    }, [log.startTime, log.endTime, log.breakHours, isEditing, log.onLeave]);
+    }, [log.startTime, log.endTime, log.breakHours, isEditing, log.onLeave, standardDailyHours]);
 
     const handleLogChange = (field: keyof DailyLog, value: any) => {
         setLog(prev => ({ ...prev, [field]: value }));
@@ -163,14 +178,14 @@ function EmployeeAttendanceCard({
     };
     
     const handleEditClick = () => {
-        if (log.onLeave) {
-             // If on leave, reset to default working day
-            const defaultLog = getInitialLogState();
-            setLog({ ...defaultLog, onLeave: false });
-            setOriginalLogOnEdit({ ...defaultLog, onLeave: false });
-        } else {
-             setOriginalLogOnEdit(log);
-        }
+        setOriginalLogOnEdit(log);
+        setIsEditing(true);
+    };
+    
+    const handleUndoLeave = () => {
+        const defaultLog = getInitialLogState();
+        setLog({ ...defaultLog, onLeave: false });
+        setOriginalLogOnEdit({ ...defaultLog, onLeave: false });
         setIsEditing(true);
     };
 
@@ -185,6 +200,7 @@ function EmployeeAttendanceCard({
         const leaveLog = {
             ...log,
             totalHours: 0,
+            overtimeHours: 0,
             entries: [],
             onLeave: true,
         };
@@ -209,7 +225,7 @@ function EmployeeAttendanceCard({
             <input type="hidden" name="attendanceData" value={JSON.stringify(log)} />
             <Card className={cn("p-4 transition-colors duration-300", 
                 isSaved && !isEditing && "bg-green-500/10 border-green-500/30",
-                isFrozen && "bg-red-500/10 border-red-500/30"
+                isFrozen && "bg-orange-500/10 border-orange-500/30"
             )}>
                 <div className="flex items-center justify-between">
                     <h3 className="font-semibold text-lg">{labourer.name}</h3>
@@ -220,7 +236,7 @@ function EmployeeAttendanceCard({
                                     <X className="mr-2 h-4 w-4" />
                                     Cancel
                                 </Button>}
-                                <Button type="submit" disabled={!isBalanced || (log.totalHours === 0 && !log.onLeave) || isPending || (isSaved && !isDirty)} size="sm">
+                                <Button type="submit" disabled={!isBalanced || (log.totalHours === 0 && !log.onLeave) || isPending || !isDirty} size="sm">
                                     <Save className="mr-2 h-4 w-4" />
                                     {isPending ? 'Saving...' : (isSaved ? 'Update' : 'Save')}
                                 </Button>
@@ -230,7 +246,7 @@ function EmployeeAttendanceCard({
                                 <Button type="button" variant="outline" size="sm" onClick={handleMarkAsLeave} disabled={log.onLeave}>
                                     <LogOut className="mr-2 h-4 w-4" /> Mark as Leave
                                 </Button>
-                                <Button type="button" variant="outline" size="sm" onClick={handleEditClick}>
+                                <Button type="button" variant="outline" size="sm" onClick={log.onLeave ? handleUndoLeave : handleEditClick}>
                                     <Edit className="mr-2 h-4 w-4" />
                                     {log.onLeave ? 'Undo Leave' : 'Edit'}
                                 </Button>
@@ -240,11 +256,11 @@ function EmployeeAttendanceCard({
                 </div>
                  {isFrozen ? (
                     <div className="text-center py-12">
-                        <p className="text-lg font-semibold text-destructive">ON LEAVE</p>
+                        <p className="text-lg font-semibold text-orange-600">ON LEAVE</p>
                     </div>
                 ) : (
                     <>
-                        <div className="grid grid-cols-4 gap-4 mt-2 border-b pb-4">
+                        <div className="grid grid-cols-5 gap-4 mt-2 border-b pb-4">
                             <div className="space-y-1">
                                 <Label>Start Time</Label>
                                 {isEditing ? <Input type="time" value={log.startTime} onChange={e => handleLogChange('startTime', e.target.value)} /> : <p className="font-semibold text-sm pt-2">{log.startTime}</p>}
@@ -256,6 +272,10 @@ function EmployeeAttendanceCard({
                             <div className="space-y-1">
                                 <Label>Break (hrs)</Label>
                                 {isEditing ? <Input type="number" step="0.5" value={log.breakHours} onChange={e => handleLogChange('breakHours', Number(e.target.value))} /> : <p className="font-semibold text-sm pt-2">{log.breakHours}</p>}
+                            </div>
+                            <div className="space-y-1">
+                                <Label>Overtime</Label>
+                                <div className="flex items-center justify-center h-10 rounded-md border bg-muted font-bold text-base">{log.overtimeHours.toFixed(2)}</div>
                             </div>
                             <div className="space-y-1">
                                 <Label>Total Hours</Label>
@@ -314,15 +334,18 @@ function EmployeeAttendanceCard({
                         </div>
                         <Separator className="my-4" />
                         <div className="flex justify-end text-sm">
-                            <div className="grid grid-cols-3 gap-x-4 gap-y-1 w-80">
-                                <div className="font-medium">Total Calculated</div>
-                                <div className="font-medium text-right col-span-2">{log.totalHours.toFixed(2)} hrs</div>
+                            <div className="grid grid-cols-2 gap-x-4 gap-y-1 w-80">
+                                <div className="font-medium">Total Regular Hours</div>
+                                <div className="font-medium text-right">{regularHours.toFixed(2)} hrs</div>
+
+                                <div className="font-medium">Total Overtime Hours</div>
+                                <div className="font-medium text-right">{log.overtimeHours.toFixed(2)} hrs</div>
                                 
                                 <div className="font-medium">Total Distributed</div>
-                                <div className="font-medium text-right col-span-2">{distributedHours.toFixed(2)} hrs</div>
+                                <div className="font-medium text-right">{distributedHours.toFixed(2)} hrs</div>
                                 
                                 <div className={cn("font-bold", !isBalanced && "text-destructive")}>Difference</div>
-                                <div className={cn("font-bold text-right col-span-2", !isBalanced && "text-destructive")}>{difference.toFixed(2)} hrs</div>
+                                <div className={cn("font-bold text-right", !isBalanced && "text-destructive")}>{difference.toFixed(2)} hrs</div>
                             </div>
                         </div>
                     </>

@@ -14,6 +14,7 @@ export type Attendance = {
     endTime: string; // HH:mm
     breakHours: number;
     totalHours: number;
+    overtimeHours: number;
     entries: AttendanceEntry[];
     onLeave: boolean;
 };

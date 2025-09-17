@@ -572,13 +572,12 @@
       {
         "id": "whp-default",
         "name": "Default Schedule (Mon-Fri)",
-        "dailyWorkingHours": 8,
+        "dailyWorkingHours": 9,
         "weeklyHolidays": [
-          "saturday",
           "sunday"
         ],
         "monthlyLeaveDates": [],
-        "startTime": "09:00",
+        "startTime": "08:00",
         "endTime": "18:00",
         "lunchHours": 1
       }
@@ -652,14 +651,9 @@
         "startTime": "08:00",
         "endTime": "17:00",
         "breakHours": 1,
-        "totalHours": 8,
-        "entries": [
-          {
-            "projectId": "PR_9001",
-            "taskId": "TS_72004",
-            "hours": 8
-          }
-        ]
+        "totalHours": 0,
+        "onLeave": true,
+        "entries": []
       },
       {
         "id": "ATT-2025-09-17-EMP-003",
@@ -669,11 +663,17 @@
         "endTime": "17:00",
         "breakHours": 1,
         "totalHours": 8,
+        "onLeave": false,
         "entries": [
           {
             "projectId": "PR_9001",
             "taskId": "TS_72004",
-            "hours": 8
+            "hours": 4
+          },
+          {
+            "projectId": "PR_9001",
+            "taskId": "TS_72003",
+            "hours": 4
           }
         ]
       }
