@@ -86,8 +86,8 @@ function EmployeeAttendanceCard({
     const { toast } = useToast();
     
     const [initialAttendance, setInitialAttendance] = React.useState(initialAttendanceForDate);
-    const [log, setLog] = React.useState<DailyLog>(() => getInitialLogState(initialAttendance, labourer, workSchedules));
-    const [isEditing, setIsEditing] = React.useState(!initialAttendance);
+    const [log, setLog] = React.useState<DailyLog>(() => getInitialLogState(initialAttendanceForDate, labourer, workSchedules));
+    const [isEditing, setIsEditing] = React.useState(!initialAttendanceForDate);
     const [originalLogOnEdit, setOriginalLogOnEdit] = React.useState<DailyLog | null>(null);
     
     const isDirty = React.useMemo(() => {
@@ -109,7 +109,7 @@ function EmployeeAttendanceCard({
     }, [initialAttendanceForDate, labourer, workSchedules]);
 
 
-    React.useEffect(() => {
+     React.useEffect(() => {
         if (actionState.message) {
             if (actionState.errors && Object.keys(actionState.errors).length > 0) {
                 toast({ variant: 'destructive', title: 'Error', description: actionState.message });
@@ -126,7 +126,7 @@ function EmployeeAttendanceCard({
                 setInitialAttendance(newSavedAttendance);
             }
         }
-    }, [actionState, log, toast, date, labourer.id]);
+    }, [actionState, date, labourer.id, log, toast]);
 
 
     const handleTimeChange = (field: 'startTime' | 'endTime' | 'breakHours', value: any) => {
@@ -220,13 +220,16 @@ function EmployeeAttendanceCard({
     };
 
     const handleMarkAsLeave = () => {
-        const leaveLog: DailyLog = { ...log, onLeave: true, totalHours: 0, overtimeHours: 0, entries: [] };
-        setLog(leaveLog);
+        const leaveLog: DailyLog = { ...getInitialLogState(undefined, labourer, workSchedules), onLeave: true };
         
         const formData = new FormData();
         formData.set('date', format(date, 'yyyy-MM-dd'));
         formData.set('employeeId', labourer.id);
         formData.set('attendanceData', JSON.stringify(leaveLog));
+        
+        // Directly update state before dispatching for immediate feedback
+        setLog(leaveLog);
+        
         dispatch(formData);
     };
 

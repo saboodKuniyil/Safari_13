@@ -670,7 +670,12 @@
           {
             "projectId": "PR_9001",
             "taskId": "TS_72001",
-            "hours": 9
+            "hours": 7.5
+          },
+          {
+            "projectId": "PR_9001",
+            "taskId": "TS_72002",
+            "hours": 1.5
           }
         ]
       },
