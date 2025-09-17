@@ -71,9 +71,15 @@ function EmployeeAttendanceCard({
     const [log, setLog] = React.useState<DailyLog>(() => getInitialLogState(initialAttendance));
     const [isEditing, setIsEditing] = React.useState(!initialAttendance);
     
-    const initialLogState = React.useMemo(() => getInitialLogState(initialAttendance), [initialAttendance]);
+    // This state will hold the form's state when editing began
+    const [originalLogOnEdit, setOriginalLogOnEdit] = React.useState<DailyLog | null>(null);
     
-    const isDirty = React.useMemo(() => !isEqual(log, initialLogState), [log, initialLogState]);
+    const isDirty = React.useMemo(() => {
+        if (!isEditing || !originalLogOnEdit) {
+            return false;
+        }
+        return !isEqual(log, originalLogOnEdit);
+    }, [log, originalLogOnEdit, isEditing]);
     
     const distributedHours = log.entries.reduce((sum, e) => sum + (Number(e.hours) || 0), 0);
     const difference = log.totalHours - distributedHours;
@@ -81,8 +87,14 @@ function EmployeeAttendanceCard({
     const isSaved = !!initialAttendance;
 
     React.useEffect(() => {
-        setLog(getInitialLogState(initialAttendance));
+        const currentLogState = getInitialLogState(initialAttendance);
+        setLog(currentLogState);
         setIsEditing(!initialAttendance);
+        if (initialAttendance) {
+            setOriginalLogOnEdit(currentLogState);
+        } else {
+            setOriginalLogOnEdit(getInitialLogState()); // Set for new entries too
+        }
     }, [initialAttendance]);
 
 
@@ -92,10 +104,12 @@ function EmployeeAttendanceCard({
                 toast({ variant: 'destructive', title: 'Error', description: state.message });
             } else {
                 toast({ title: 'Success', description: state.message });
-                setIsEditing(false); // Switch to view mode on successful save
+                setIsEditing(false); 
+                // After successful save, update the originalLogOnEdit to match the new state
+                setOriginalLogOnEdit(log);
             }
         }
-    }, [state, toast]);
+    }, [state, toast, log]);
 
      React.useEffect(() => {
         if (!isEditing) return; // Only calculate when editing
@@ -151,9 +165,16 @@ function EmployeeAttendanceCard({
             dispatch(formData);
         });
     };
+    
+    const handleEditClick = () => {
+        setOriginalLogOnEdit(log);
+        setIsEditing(true);
+    };
 
     const handleCancelEdit = () => {
-        setLog(initialLogState); // Revert changes
+        if(originalLogOnEdit) {
+            setLog(originalLogOnEdit); // Revert changes
+        }
         setIsEditing(false);
     };
     
@@ -168,17 +189,17 @@ function EmployeeAttendanceCard({
                     <div className="flex gap-2">
                          {isEditing ? (
                             <>
-                                <Button type="button" variant="outline" size="sm" onClick={handleCancelEdit}>
+                                {isSaved && <Button type="button" variant="outline" size="sm" onClick={handleCancelEdit}>
                                     <X className="mr-2 h-4 w-4" />
                                     Cancel
-                                </Button>
-                                <Button type="submit" disabled={!isBalanced || log.totalHours === 0 || isPending || !isDirty} size="sm">
+                                </Button>}
+                                <Button type="submit" disabled={!isBalanced || log.totalHours === 0 || isPending || (isSaved && !isDirty)} size="sm">
                                     <Save className="mr-2 h-4 w-4" />
-                                    {isPending ? 'Saving...' : 'Save'}
+                                    {isPending ? 'Saving...' : (isSaved ? 'Update' : 'Save')}
                                 </Button>
                             </>
                         ) : (
-                            <Button type="button" variant="outline" size="sm" onClick={() => setIsEditing(true)}>
+                            <Button type="button" variant="outline" size="sm" onClick={handleEditClick}>
                                 <Edit className="mr-2 h-4 w-4" />
                                 Edit
                             </Button>
