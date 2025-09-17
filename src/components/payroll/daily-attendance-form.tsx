@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -77,9 +76,6 @@ function EmployeeAttendanceCard({
     const formRef = React.useRef<HTMLFormElement>(null);
     const [isPending, startTransition] = React.useTransition();
     
-    const employeeWorkSchedule = workSchedules.find(ws => ws.id === labourer.workScheduleId) || workSchedules[0];
-    const standardDailyHours = employeeWorkSchedule?.dailyWorkingHours ?? 8;
-
     const [log, setLog] = React.useState<DailyLog>(() => getInitialLogState(initialAttendance));
     const [isEditing, setIsEditing] = React.useState(!initialAttendance);
     
@@ -126,7 +122,7 @@ function EmployeeAttendanceCard({
      React.useEffect(() => {
         if (!isEditing || log.onLeave) return;
 
-        const currentSchedule = workSchedules.find(ws => ws.id === labourer.workScheduleId) || workSchedules[0];
+        const currentSchedule = workSchedules.find(ws => ws.id === labourer.workScheduleId);
         const currentStandardHours = currentSchedule?.dailyWorkingHours ?? 8;
 
         try {
@@ -191,27 +187,20 @@ function EmployeeAttendanceCard({
     };
     
     const handleUndoLeave = () => {
-        const defaultLog = getInitialLogState();
-        
-        const currentSchedule = workSchedules.find(ws => ws.id === labourer.workScheduleId) || workSchedules[0];
-        const currentStandardHours = currentSchedule?.dailyWorkingHours ?? 8;
-        
-        const start = new Date(`1970-01-01T${defaultLog.startTime}:00`);
-        const end = new Date(`1970-01-01T${defaultLog.endTime}:00`);
-        let diffHours = (end.getTime() - start.getTime()) / (1000 * 60 * 60);
-        if (diffHours < 0) diffHours += 24; 
-        const totalWorkHours = parseFloat(Math.max(0, diffHours - defaultLog.breakHours).toFixed(2));
-        const overtime = parseFloat(Math.max(0, totalWorkHours - currentStandardHours).toFixed(2));
+        const currentSchedule = workSchedules.find(ws => ws.id === labourer.workScheduleId);
         
         const restoredLog: DailyLog = {
-            ...defaultLog,
-            totalHours: totalWorkHours,
-            overtimeHours: overtime,
+            startTime: currentSchedule?.startTime ?? '08:00',
+            endTime: currentSchedule?.endTime ?? '17:00',
+            breakHours: currentSchedule?.lunchHours ?? 1,
+            totalHours: currentSchedule?.dailyWorkingHours ?? 8,
+            overtimeHours: 0,
+            entries: [],
             onLeave: false,
         };
 
         setLog(restoredLog);
-        setOriginalLogOnEdit(restoredLog);
+        setOriginalLogOnEdit(restoredLog); // Set the original state to this restored version
         setIsEditing(true);
     };
 
@@ -251,7 +240,7 @@ function EmployeeAttendanceCard({
             <input type="hidden" name="employeeId" value={labourer.id} />
             <input type="hidden" name="attendanceData" value={JSON.stringify(log)} />
             <Card className={cn("p-4 transition-colors duration-300", 
-                isSaved && !isEditing && "bg-green-500/10 border-green-500/30",
+                isSaved && !isEditing && !log.onLeave && "bg-green-500/10 border-green-500/30",
                 isFrozen && "bg-orange-500/10 border-orange-500/30"
             )}>
                 <div className="flex items-center justify-between">
@@ -452,3 +441,4 @@ export function DailyAttendanceForm({ labourers, projects, tasks, initialAttenda
     
 
     
+
