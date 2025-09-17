@@ -661,16 +661,16 @@
         "date": "2025-09-17",
         "employeeId": "EMP-002",
         "startTime": "08:00",
-        "endTime": "18:00",
+        "endTime": "22:00",
         "breakHours": 1,
-        "totalHours": 9,
-        "overtimeHours": 0,
+        "totalHours": 13,
+        "overtimeHours": 4,
         "onLeave": false,
         "entries": [
           {
             "projectId": "PR_9001",
             "taskId": "TS_72001",
-            "hours": 4.5
+            "hours": 8.5
           },
           {
             "projectId": "PR_9001",
