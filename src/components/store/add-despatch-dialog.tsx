@@ -26,7 +26,7 @@ import {
 import { CalendarIcon, PlusCircle, Plus, Trash2, AlertTriangle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '../ui/textarea';
-import type { Task, Product, DespatchItem, Project, BudgetItem } from '@/lib/db';
+import type { Task, Product, DespatchItem, Project, BudgetItem, ProductCategory } from '@/lib/db';
 import { useModules } from '@/context/modules-context';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
@@ -37,6 +37,8 @@ import { getNextDespatchId, createDespatch } from '@/app/store/despatches/action
 import { Card } from '../ui/card';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 import { Alert, AlertDescription } from '../ui/alert';
+import { getProductCategories } from '@/lib/db';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 
 const initialState = { message: '', errors: {} };
 
@@ -59,15 +61,26 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
   const [selectedTaskId, setSelectedTaskId] = React.useState<string | null>(null);
   const [selectedTask, setSelectedTask] = React.useState<Task | null>(null);
 
-
   const [selectedProduct, setSelectedProduct] = React.useState('');
   const [productQuantity, setProductQuantity] = React.useState(1);
+  
+  const [productCategories, setProductCategories] = React.useState<ProductCategory[]>([]);
+  const [miscCategory, setMiscCategory] = React.useState('');
+  const [miscCost, setMiscCost] = React.useState(0);
+  const [miscDescription, setMiscDescription] = React.useState('');
+
 
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
   const { currency } = useModules();
 
   const isTotalOverBudget = selectedTask?.budget ? totalCost > selectedTask.budget : false;
+
+  const miscSubcategories = React.useMemo(() => {
+    const miscCat = productCategories.find(c => c.name === 'Miscellaneous');
+    return miscCat ? miscCat.subcategories : [];
+  }, [productCategories]);
+
 
   const formatCurrency = React.useCallback((amount: number) => {
     if (!currency) {
@@ -84,7 +97,20 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
     setAvailableTasks([]);
     setSelectedTaskId(null);
     setSelectedTask(null);
+    setMiscCategory('');
+    setMiscCost(0);
+    setMiscDescription('');
   }, []);
+  
+  React.useEffect(() => {
+    async function fetchCategories() {
+        if(isOpen) {
+            const categories = await getProductCategories();
+            setProductCategories(categories);
+        }
+    }
+    fetchCategories();
+  }, [isOpen]);
 
   React.useEffect(() => {
     if (state.message) {
@@ -130,7 +156,7 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
     }
   }, [selectedTaskId, tasks]);
   
-  const handleAddItem = () => {
+  const handleAddProductItem = () => {
     const product = products.find(p => p.id === selectedProduct);
     if (!product || productQuantity <= 0) return;
     
@@ -152,6 +178,21 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
     setSelectedProduct('');
     setProductQuantity(1);
   };
+  
+  const handleAddMiscCostItem = () => {
+    if(!miscCategory || miscCost <= 0) return;
+    const newItem: DespatchItem = {
+      productId: `misc-cat-${miscCategory.toLowerCase().replace(/\s/g, '-')}`,
+      name: `${miscCategory}: ${miscDescription || 'Miscellaneous Cost'}`,
+      quantity: 1, // Quantity is always 1 for cost-based entries
+      cost: miscCost,
+    };
+    setItems([...items, newItem]);
+    setMiscCategory('');
+    setMiscCost(0);
+    setMiscDescription('');
+  };
+
 
   const handleRemoveItem = (productId: string) => {
     setItems(items.filter(item => item.productId !== productId));
@@ -233,7 +274,7 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
                     <Label>Budgeted Items for Task: <span className="font-semibold">{selectedTask.title}</span></Label>
                     <div className="rounded-md border bg-background">
                          {selectedTask.budgetItems.map(item => (
-                            <div key={item.productId} className="flex items-center justify-between text-sm p-2 border-b">
+                            <div key={item.id} className="flex items-center justify-between text-sm p-2 border-b">
                                 <span>{item.name}</span>
                                 <div className="flex items-center gap-4">
                                     <span>Qty: {item.quantity}</span>
@@ -250,29 +291,63 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
              
              <Card className="p-4 space-y-4">
                 <Label>Items to Despatch</Label>
-                 <div className="flex items-end gap-2">
-                    <div className="flex-1 space-y-1">
-                        <Label htmlFor="product-select" className="text-xs">Product</Label>
-                        <Select onValueChange={setSelectedProduct} value={selectedProduct}>
-                            <SelectTrigger><SelectValue placeholder="Select a product" /></SelectTrigger>
-                            <SelectContent>
-                                {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({p.id})</SelectItem>)}
-                            </SelectContent>
-                        </Select>
-                    </div>
-                    <div className="space-y-1">
-                        <Label className="text-xs">Quantity</Label>
-                        <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-20" min="1" />
-                    </div>
-                    <Button type="button" onClick={handleAddItem}><Plus className="h-4 w-4 mr-2" />Add</Button>
-                </div>
+                <Tabs defaultValue="product">
+                    <TabsList className="grid w-full grid-cols-2">
+                        <TabsTrigger value="product">Add Product</TabsTrigger>
+                        <TabsTrigger value="misc">Add Miscellaneous Cost</TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="product" className="pt-4">
+                         <div className="flex items-end gap-2">
+                            <div className="flex-1 space-y-1">
+                                <Label htmlFor="product-select" className="text-xs">Product</Label>
+                                <Select onValueChange={setSelectedProduct} value={selectedProduct}>
+                                    <SelectTrigger><SelectValue placeholder="Select a product" /></SelectTrigger>
+                                    <SelectContent>
+                                        {products.filter(p => p.category !== 'Miscellaneous').map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({p.id})</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="space-y-1">
+                                <Label className="text-xs">Quantity</Label>
+                                <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-20" min="1" />
+                            </div>
+                            <Button type="button" onClick={handleAddProductItem}><Plus className="h-4 w-4 mr-2" />Add</Button>
+                        </div>
+                    </TabsContent>
+                    <TabsContent value="misc" className="pt-4 space-y-2">
+                         <div className="flex items-end gap-2">
+                            <div className="flex-1 space-y-1">
+                                <Label className="text-xs">Category</Label>
+                                <Select onValueChange={setMiscCategory} value={miscCategory}>
+                                    <SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger>
+                                    <SelectContent>
+                                        {miscSubcategories.map(s => <SelectItem key={s.name} value={s.name}>{s.name}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                             <div className="space-y-1">
+                                <Label className="text-xs">Total Cost</Label>
+                                <Input type="number" value={miscCost} onChange={(e) => setMiscCost(Number(e.target.value))} className="w-32" />
+                            </div>
+                        </div>
+                        <div className="space-y-1">
+                            <Label className="text-xs">Description (Optional)</Label>
+                            <Input placeholder="e.g., box of assorted screws" value={miscDescription} onChange={(e) => setMiscDescription(e.target.value)} />
+                        </div>
+                         <div className="flex justify-end">
+                            <Button type="button" onClick={handleAddMiscCostItem}><Plus className="h-4 w-4 mr-2" />Add Cost</Button>
+                        </div>
+                    </TabsContent>
+                </Tabs>
 
-                <div className="space-y-2">
+
+                <div className="space-y-2 pt-4">
                     <TooltipProvider>
                         {items.map(item => {
-                            const budgetItem = selectedTask?.budgetItems?.find(bi => bi.productId === item.productId);
+                            const isMisc = item.productId.startsWith('misc-cat-');
+                            const budgetItem = !isMisc ? selectedTask?.budgetItems?.find(bi => bi.id === item.productId) : undefined;
                             const budgetedQty = budgetItem?.quantity ?? 0;
-                            const isOverBudget = item.quantity > budgetedQty;
+                            const isOverBudget = budgetItem ? item.quantity > budgetedQty : false;
                             
                             return (
                                 <div key={item.productId} className={cn("flex items-center justify-between text-sm p-2 border rounded-md", isOverBudget && "border-destructive bg-destructive/10")}>

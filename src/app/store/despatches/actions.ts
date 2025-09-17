@@ -97,17 +97,18 @@ export async function createDespatch(
     let miscStockReduction = 0;
 
     for (const item of items) {
-        const product = allProducts.find(p => p.id === item.productId);
-        if (product) {
-            // Check if the product is in the "Miscellaneous" category
-            if (product.category === 'Miscellaneous') {
-                 miscStockReduction += item.cost * item.quantity;
-            } else {
+        const isMiscCategoryItem = item.productId.startsWith('misc-cat-');
+        
+        if (isMiscCategoryItem) {
+            miscStockReduction += item.cost * item.quantity;
+        } else {
+            const product = allProducts.find(p => p.id === item.productId);
+            if (product) {
                 const newStock = product.stock - item.quantity;
                 await updateProductStock(product.id, newStock);
+            } else {
+                console.warn(`Product with ID ${item.productId} not found. Could not update stock.`);
             }
-        } else {
-            console.warn(`Product with ID ${item.productId} not found. Could not update stock.`);
         }
     }
 
@@ -132,3 +133,5 @@ export async function createDespatch(
     return { message: 'Failed to create despatch.' };
   }
 }
+
+    
