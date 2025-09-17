@@ -74,9 +74,16 @@ export default async function TaskDetailPage({ params }: { params: { id: string 
   
   const project = projects.find(p => p.id === task.projectId);
   
+  // Calculate Budget Costs
+  const budgetProducts = task.budgetItems?.filter(i => i.type === 'product').reduce((s, i) => s + i.cost * i.quantity, 0) ?? 0;
+  const budgetLabor = task.budgetItems?.filter(i => i.type === 'labor').reduce((s, i) => s + i.cost * i.quantity, 0) ?? 0;
+  const budgetConsumables = task.budgetItems?.filter(i => i.id.startsWith('misc-')).reduce((s, i) => s + i.cost * i.quantity, 0) ?? 0;
+  const budgetOtherExpenses = task.budgetItems?.filter(i => i.type === 'expense').reduce((s, i) => s + i.cost * i.quantity, 0) ?? 0;
+  
   // Calculate Actual Costs
-  const actualMaterialCost = despatches.reduce((sum, despatch) => sum + despatch.totalCost, 0);
-
+  const actualMaterialCost = despatches.flatMap(d => d.items).filter(i => !i.productId.startsWith('misc-cat-')).reduce((sum, item) => sum + item.cost * item.quantity, 0);
+  const actualConsumableCost = despatches.flatMap(d => d.items).filter(i => i.productId.startsWith('misc-cat-')).reduce((sum, item) => sum + item.cost * item.quantity, 0);
+  
   const employeeRates: Record<string, number> = allEmployees.reduce((acc, emp) => {
     acc[emp.id] = calculateEmployeeHourlyRate(emp, workSchedules);
     return acc;
@@ -91,18 +98,20 @@ export default async function TaskDetailPage({ params }: { params: { id: string 
 
   const actualOtherExpenseCost = otherExpenses.reduce((sum, expense) => sum + expense.amount, 0);
   
-  const actualAmount = actualMaterialCost + actualLaborCost + actualOtherExpenseCost;
+  const actualAmount = actualMaterialCost + actualLaborCost + actualConsumableCost + actualOtherExpenseCost;
 
   const costDetails: CostDetails = {
     budget: {
-        product: task.budgetItems?.filter(i => i.type === 'product').reduce((s, i) => s + i.cost * i.quantity, 0) ?? 0,
-        labor: task.budgetItems?.filter(i => i.type === 'labor').reduce((s, i) => s + i.cost * i.quantity, 0) ?? 0,
-        expense: task.budgetItems?.filter(i => i.type === 'expense').reduce((s, i) => s + i.cost * i.quantity, 0) ?? 0,
+        product: budgetProducts,
+        labor: budgetLabor,
+        consumable: budgetConsumables,
+        expense: budgetOtherExpenses,
         total: task.budget ?? 0,
     },
     actual: {
         product: actualMaterialCost,
         labor: actualLaborCost,
+        consumable: actualConsumableCost,
         expense: actualOtherExpenseCost,
         total: actualAmount,
     }

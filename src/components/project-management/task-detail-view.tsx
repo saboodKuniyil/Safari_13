@@ -21,8 +21,8 @@ import { useModules } from "@/context/modules-context"
 import { cn } from "@/lib/utils"
 
 export type CostDetails = {
-    budget: { product: number; labor: number; expense: number; total: number };
-    actual: { product: number; labor: number; expense: number; total: number };
+    budget: { product: number; labor: number; consumable: number; expense: number; total: number };
+    actual: { product: number; labor: number; consumable: number; expense: number; total: number };
 };
 
 interface TaskDetailViewProps {
@@ -81,6 +81,7 @@ export function TaskDetailView({ task, project, issues, projects, taskBlueprints
     const costData = [
         { category: 'Products / Materials', budget: costDetails.budget.product, actual: costDetails.actual.product },
         { category: 'Labor', budget: costDetails.budget.labor, actual: costDetails.actual.labor },
+        { category: 'Consumable Materials', budget: costDetails.budget.consumable, actual: costDetails.actual.consumable },
         { category: 'Other Expenses', budget: costDetails.budget.expense, actual: costDetails.actual.expense },
     ];
     const totalVariance = costDetails.budget.total - costDetails.actual.total;

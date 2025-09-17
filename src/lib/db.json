@@ -99,6 +99,57 @@
         "completionPercentage": 0,
         "budget": 3000,
         "budgetItems": []
+      },
+      {
+        "id": "TS_72004",
+        "projectId": "PR_9001",
+        "title": "Consumable task added",
+        "description": "ddd",
+        "label": "bug",
+        "status": "to-do",
+        "priority": "low",
+        "assignee": "Alice",
+        "startDate": "2025-09-16T20:00:00.000Z",
+        "endDate": "2025-09-17T20:00:00.000Z",
+        "budget": 1425,
+        "budgetItems": [
+          {
+            "id": "RM_WOOD_7001",
+            "name": "Plywood Sheet 4x8",
+            "quantity": 1,
+            "cost": 50,
+            "type": "product"
+          },
+          {
+            "id": "RM_ELEC_7002",
+            "name": "12/2 Romex Wire (250ft)",
+            "quantity": 1,
+            "cost": 150,
+            "type": "product"
+          },
+          {
+            "id": "SRV_LABR_7006",
+            "name": "Plumbing Services",
+            "quantity": 3,
+            "cost": 75,
+            "type": "labor"
+          },
+          {
+            "id": "misc-Fasteners-1758099268805",
+            "name": "Consumables: Fasteners",
+            "quantity": 1,
+            "cost": 250,
+            "type": "expense"
+          },
+          {
+            "id": "expense-1758099287318",
+            "name": "Delivery charges",
+            "quantity": 1,
+            "cost": 750,
+            "type": "expense"
+          }
+        ],
+        "completionPercentage": 0
       }
     ],
     "issues": [
