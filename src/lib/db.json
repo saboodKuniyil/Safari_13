@@ -665,13 +665,8 @@
         "breakHours": 1,
         "totalHours": 13,
         "overtimeHours": 4,
-        "onLeave": false,
+        "onLeave": true,
         "entries": [
-          {
-            "projectId": "PR_9001",
-            "taskId": "TS_72001",
-            "hours": 8.5
-          },
           {
             "projectId": "PR_9001",
             "taskId": "TS_72002",
@@ -680,7 +675,7 @@
           {
             "projectId": "PR_9001",
             "taskId": "TS_72004",
-            "hours": 3
+            "hours": 11.5
           }
         ]
       },

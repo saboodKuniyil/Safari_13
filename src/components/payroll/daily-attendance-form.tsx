@@ -100,7 +100,7 @@ function EmployeeAttendanceCard({
     const isBalanced = Math.abs(difference) < 0.01;
     const isSaved = !!initialAttendance;
     const isFrozen = log.onLeave;
-
+    
     React.useEffect(() => {
         const newInitialState = getInitialLogState(initialAttendanceForDate, labourer, workSchedules);
         setInitialAttendance(initialAttendanceForDate);
@@ -108,14 +108,12 @@ function EmployeeAttendanceCard({
         setIsEditing(!initialAttendanceForDate);
     }, [initialAttendanceForDate, labourer, workSchedules]);
 
-
      React.useEffect(() => {
         if (actionState.message) {
             if (actionState.errors && Object.keys(actionState.errors).length > 0) {
                 toast({ variant: 'destructive', title: 'Error', description: actionState.message });
             } else {
                 toast({ title: 'Success', description: actionState.message });
-                setIsEditing(false);
                 const newSavedAttendance: Attendance = {
                     id: `ATT-${format(date, 'yyyy-MM-dd')}-${labourer.id}`,
                     date: format(date, 'yyyy-MM-dd'),
@@ -123,6 +121,7 @@ function EmployeeAttendanceCard({
                     ...log
                 };
                 setInitialAttendance(newSavedAttendance);
+                setIsEditing(false);
             }
         }
     }, [actionState, date, labourer.id, log, toast]);
