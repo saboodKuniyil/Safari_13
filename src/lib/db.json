@@ -1,4 +1,3 @@
-
 {
   "projectManagement": {
     "projects": [
@@ -235,6 +234,19 @@
         "stock": 1000,
         "unit": "hour",
         "imageUrl": ""
+      },
+      {
+        "id": "MISC_MISC_7001",
+        "name": "Screws",
+        "description": "",
+        "imageUrl": "",
+        "type": "Miscellaneous Product",
+        "category": "Miscellaneous",
+        "subcategory": "Fasteners",
+        "purchasePrice": 2,
+        "salesPrice": 202,
+        "stock": 0,
+        "unit": "Pieces"
       }
     ],
     "units": [
