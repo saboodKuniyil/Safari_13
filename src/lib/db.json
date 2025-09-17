@@ -1,3 +1,4 @@
+
 {
   "projectManagement": {
     "projects": [
@@ -40,15 +41,15 @@
         "budget": 1500,
         "budgetItems": [
           {
-            "id": "SRV_LABR_7003",
-            "name": "Demolition Labor",
-            "quantity": 40,
-            "cost": 25,
-            "type": "labor"
+            "id": "misc-cat-labor",
+            "name": "Labor (Misc. Category)",
+            "quantity": 1,
+            "cost": 1000,
+            "type": "expense"
           },
           {
-            "id": "adhoc-1721293393836",
-            "name": "Debris Disposal Bin Rental",
+            "id": "misc-cat-rentals",
+            "name": "Rentals (Misc. Category)",
             "quantity": 1,
             "cost": 500,
             "type": "expense"
@@ -70,18 +71,18 @@
         "budget": 8500,
         "budgetItems": [
           {
-            "id": "FG_FURN_7008",
-            "name": "Shaker Style Kitchen Cabinets",
+            "id": "FG_CAB_1001",
+            "name": "Oak Kitchen Cabinet Set",
             "quantity": 1,
             "cost": 6500,
             "type": "product"
           },
           {
-            "id": "SRV_LABR_7002",
-            "name": "Carpentry Services",
-            "quantity": 80,
-            "cost": 25,
-            "type": "labor"
+            "id": "misc-cat-labor",
+            "name": "Labor (Misc. Category)",
+            "quantity": 1,
+            "cost": 2000,
+            "type": "expense"
           }
         ]
       },
@@ -98,7 +99,22 @@
         "endDate": "2024-07-12",
         "completionPercentage": 0,
         "budget": 3000,
-        "budgetItems": []
+        "budgetItems": [
+          {
+            "id": "misc-cat-electrical",
+            "name": "Electrical (Misc. Category)",
+            "quantity": 1,
+            "cost": 1500,
+            "type": "expense"
+          },
+          {
+            "id": "misc-cat-labor",
+            "name": "Labor (Misc. Category)",
+            "quantity": 1,
+            "cost": 1500,
+            "type": "expense"
+          }
+        ]
       }
     ],
     "issues": [
@@ -158,101 +174,140 @@
   "purchase": {
     "products": [
       {
-        "id": "RM_WOOD_7001",
+        "id": "RM_BLDG_7001",
         "name": "Plywood Sheet 4x8",
         "description": "Standard 3/4 inch plywood sheet for construction.",
         "type": "Raw Material",
-        "category": "Wood",
-        "subcategory": "Sheets",
-        "purchasePrice": 50,
+        "category": "Building Materials",
+        "subcategory": "Lumber",
+        "purchasePrice": 55,
         "salesPrice": 75,
-        "stock": 100,
+        "stock": 150,
         "unit": "pcs",
         "imageUrl": "https://picsum.photos/seed/plywood/800/800"
       },
       {
-        "id": "RM_MISC_0001",
-        "name": "Miscellaneous Stock Pool",
-        "description": "A shared stock pool for low-value, high-volume items like screws, nuts, bolts, etc. Stock is reduced by a percentage of cost from despatched miscellaneous items.",
+        "id": "RM_ELEC_7002",
+        "name": "12/2 Romex Cable - 250ft",
+        "description": "Standard 12-gauge, 2-conductor electrical wire for residential wiring.",
         "type": "Raw Material",
-        "category": "Miscellaneous",
-        "subcategory": "Pool",
-        "purchasePrice": 1000,
-        "salesPrice": 1000,
-        "stock": 1000,
-        "unit": "value"
+        "category": "Electrical",
+        "subcategory": "Wiring",
+        "purchasePrice": 150,
+        "salesPrice": 220,
+        "stock": 40,
+        "unit": "roll",
+        "imageUrl": "https://picsum.photos/seed/romex/800/800"
       },
       {
-        "id": "RM_MISC_7004",
-        "name": "Wood Screws (Box of 100)",
-        "description": "1.5 inch wood screws.",
-        "type": "Raw Material",
-        "category": "Miscellaneous",
-        "subcategory": "Fasteners",
-        "purchasePrice": 10,
-        "salesPrice": 15,
-        "stock": 0,
-        "unit": "box",
-        "imageUrl": "https://picsum.photos/seed/screws/800/800"
-      },
-      {
-        "id": "SRV_LABR_7002",
-        "name": "Carpentry Services",
-        "description": "Skilled carpentry labor.",
+        "id": "MISC_LABR_7003",
+        "name": "Skilled Labor - Carpentry",
+        "description": "Hourly rate for skilled carpentry services.",
         "type": "Miscellaneous Product",
         "category": "Labor",
         "subcategory": "Skilled",
-        "purchasePrice": 20,
-        "salesPrice": 45,
-        "stock": 1000,
-        "unit": "hour"
+        "purchasePrice": 45,
+        "salesPrice": 75,
+        "stock": 9999,
+        "unit": "hour",
+        "imageUrl": "https://picsum.photos/seed/carpentry/800/800"
       },
       {
-        "id": "SRV_LABR_7003",
-        "name": "Demolition Labor",
-        "description": "General labor for site demolition and cleanup.",
+        "id": "MISC_CONS_7004",
+        "name": "Drill Bit Set",
+        "description": "Assorted high-speed steel drill bits for various applications.",
         "type": "Miscellaneous Product",
-        "category": "Labor",
-        "subcategory": "General",
-        "purchasePrice": 15,
-        "salesPrice": 25,
-        "stock": 1000,
-        "unit": "hour"
+        "category": "Consumables",
+        "subcategory": "Tools",
+        "purchasePrice": 25,
+        "salesPrice": 40,
+        "stock": 9999,
+        "unit": "set",
+        "imageUrl": "https://picsum.photos/seed/drillbits/800/800"
       },
       {
-        "id": "FG_FURN_7008",
-        "name": "Shaker Style Kitchen Cabinets",
+        "id": "FG_CAB_1001",
+        "name": "Oak Kitchen Cabinet Set",
+        "description": "Complete set of pre-assembled oak cabinets for a standard 10x10 kitchen.",
         "type": "Finished Good",
-        "category": "Furniture",
+        "category": "Cabinetry",
         "subcategory": "Kitchen",
-        "purchasePrice": 5100,
-        "salesPrice": 7035,
-        "stock": 5,
+        "purchasePrice": 4500,
+        "salesPrice": 6500,
+        "stock": 10,
         "unit": "set",
-        "billOfMaterials": [
-          {
-            "productId": "RM_WOOD_7001",
-            "quantity": 20
-          },
-          {
-            "productId": "RM_MISC_7004",
-            "quantity": 10
-          }
-        ],
-        "billOfServices": [
-          {
-            "productId": "SRV_LABR_7002",
-            "quantity": 80
-          }
-        ],
-        "imageUrl": "https://picsum.photos/seed/cabinets/800/800"
+        "imageUrl": "https://picsum.photos/seed/kitchencabinets/800/800",
+        "billOfMaterials": [],
+        "billOfServices": []
+      },
+      {
+        "id": "FG_DOOR_1002",
+        "name": "Solid Core Interior Door",
+        "description": "32-inch solid core interior door, pre-hung in frame.",
+        "type": "Finished Good",
+        "category": "Doors & Windows",
+        "subcategory": "Interior Doors",
+        "purchasePrice": 250,
+        "salesPrice": 400,
+        "stock": 25,
+        "unit": "pcs",
+        "imageUrl": "https://picsum.photos/seed/interiordoor/800/800",
+        "billOfMaterials": [],
+        "billOfServices": []
       }
     ],
-    "units": [],
+    "units": [
+      {
+        "name": "Pieces",
+        "abbreviation": "pcs"
+      },
+      {
+        "name": "Hours",
+        "abbreviation": "hr"
+      },
+      {
+        "name": "Set",
+        "abbreviation": "set"
+      },
+      {
+        "name": "Roll",
+        "abbreviation": "roll"
+      }
+    ],
     "productCategories": [
       {
+        "name": "Building Materials",
+        "abbreviation": "BLDG",
+        "productType": "Raw Material",
+        "subcategories": [
+          {
+            "name": "Lumber",
+            "abbreviation": "LMB"
+          },
+          {
+            "name": "Drywall",
+            "abbreviation": "DRW"
+          }
+        ]
+      },
+      {
+        "name": "Electrical",
+        "abbreviation": "ELEC",
+        "productType": "Raw Material",
+        "subcategories": [
+          {
+            "name": "Wiring",
+            "abbreviation": "WIR"
+          },
+          {
+            "name": "Fixtures",
+            "abbreviation": "FIX"
+          }
+        ]
+      },
+      {
         "name": "Labor",
-        "abbreviation": "LBR",
+        "abbreviation": "LABR",
         "productType": "Miscellaneous Product",
         "subcategories": [
           {
@@ -262,6 +317,51 @@
           {
             "name": "General",
             "abbreviation": "GEN"
+          }
+        ]
+      },
+      {
+        "name": "Consumables",
+        "abbreviation": "CONS",
+        "productType": "Miscellaneous Product",
+        "subcategories": [
+          {
+            "name": "Fasteners",
+            "abbreviation": "FAS"
+          },
+          {
+            "name": "Tools",
+            "abbreviation": "TLS"
+          }
+        ]
+      },
+      {
+        "name": "Cabinetry",
+        "abbreviation": "CAB",
+        "productType": "Finished Good",
+        "subcategories": [
+          {
+            "name": "Kitchen",
+            "abbreviation": "KIT"
+          },
+          {
+            "name": "Bathroom",
+            "abbreviation": "BTH"
+          }
+        ]
+      },
+      {
+        "name": "Doors & Windows",
+        "abbreviation": "DOOR",
+        "productType": "Finished Good",
+        "subcategories": [
+          {
+            "name": "Interior Doors",
+            "abbreviation": "INT"
+          },
+          {
+            "name": "Exterior Doors",
+            "abbreviation": "EXT"
           }
         ]
       }
@@ -274,11 +374,70 @@
     "salesOrders": []
   },
   "crm": {
-    "customers": []
+    "customers": [
+      {
+        "id": "CUS-001",
+        "name": "John Smith",
+        "email": "john.smith@example.com",
+        "phone": "555-1234",
+        "address": "123 Main St, Anytown, USA",
+        "status": "active",
+        "companyName": "",
+        "trnNumber": ""
+      },
+      {
+        "id": "CUS-002",
+        "name": "Innovate Inc.",
+        "email": "contact@innovate.com",
+        "phone": "555-5678",
+        "address": "456 Corporate Blvd, Tech City, USA",
+        "status": "active",
+        "companyName": "Innovate Inc.",
+        "trnNumber": "100-200-300"
+      }
+    ]
   },
   "payroll": {
-    "employees": [],
-    "positions": []
+    "employees": [
+      {
+        "id": "EMP-001",
+        "name": "Alice Johnson",
+        "positionId": "POS-001",
+        "phone": "555-1111",
+        "hireDate": "2023-01-15",
+        "workScheduleId": "whp-default",
+        "baseSalary": 75000,
+        "allowances": 5000,
+        "otherDeductions": 2000
+      },
+      {
+        "id": "EMP-002",
+        "name": "Bob Williams",
+        "positionId": "POS-002",
+        "phone": "555-2222",
+        "hireDate": "2023-03-20",
+        "workScheduleId": "whp-default",
+        "baseSalary": 45000,
+        "allowances": 2000,
+        "otherDeductions": 500
+      }
+    ],
+    "positions": [
+      {
+        "id": "POS-001",
+        "title": "Project Manager",
+        "department": "Management",
+        "section": "Administration",
+        "baseSalary": 75000
+      },
+      {
+        "id": "POS-002",
+        "title": "Lead Carpenter",
+        "department": "Labour",
+        "section": "Labour",
+        "baseSalary": 45000
+      }
+    ]
   },
   "settings": {
     "appSettings": {
