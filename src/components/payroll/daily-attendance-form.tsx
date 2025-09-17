@@ -57,8 +57,7 @@ function EmployeeAttendanceCard({
     const { toast } = useToast();
     const formRef = React.useRef<HTMLFormElement>(null);
     const [isPending, startTransition] = React.useTransition();
-    const [isDirty, setIsDirty] = React.useState(false);
-
+    
     const [log, setLog] = React.useState<DailyLog>({
         startTime: initialAttendance?.startTime ?? '08:00',
         endTime: initialAttendance?.endTime ?? '17:00',
@@ -75,11 +74,8 @@ function EmployeeAttendanceCard({
         entries: initialAttendance?.entries ?? []
     }), [initialAttendance]);
     
-    React.useEffect(() => {
-        setIsDirty(!isEqual(log, initialLogState));
-    }, [log, initialLogState]);
-
-
+    const isDirty = React.useMemo(() => !isEqual(log, initialLogState), [log, initialLogState]);
+    
     const distributedHours = log.entries.reduce((sum, e) => sum + (Number(e.hours) || 0), 0);
     const difference = log.totalHours - distributedHours;
     const isBalanced = Math.abs(difference) < 0.01;
@@ -92,7 +88,6 @@ function EmployeeAttendanceCard({
                 toast({ variant: 'destructive', title: 'Error', description: state.message });
             } else {
                 toast({ title: 'Success', description: state.message });
-                setIsDirty(false);
             }
         }
     }, [state, toast]);
