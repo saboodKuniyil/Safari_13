@@ -118,8 +118,10 @@ function EmployeeAttendanceCard({
                 toast({ variant: 'destructive', title: 'Error', description: state.message });
             } else {
                 toast({ title: 'Success', description: state.message });
-                setIsEditing(false); 
-                // Set the newly saved log as the original state for future edits
+                // If the saved state was a leave state, we want to exit editing mode.
+                if (log.onLeave) {
+                    setIsEditing(false);
+                }
                 setOriginalLogOnEdit(log);
             }
         }
@@ -194,7 +196,8 @@ function EmployeeAttendanceCard({
     };
     
     const handleUndoLeave = () => {
-        const newLog = { ...log, onLeave: false };
+        const newLog = getInitialLogState(undefined, labourer, workSchedules);
+        newLog.onLeave = false;
         setLog(newLog);
         setIsEditing(true);
         setOriginalLogOnEdit(JSON.parse(JSON.stringify(newLog)));
@@ -423,3 +426,5 @@ export function DailyAttendanceForm({ labourers, projects, tasks, initialAttenda
         </Card>
     );
 }
+
+    
