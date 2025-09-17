@@ -120,7 +120,7 @@ function EmployeeAttendanceCard({
     }, [state, toast, log]);
 
      React.useEffect(() => {
-        if (!isEditing || log.onLeave) return;
+        if (log.onLeave) return;
 
         const currentSchedule = workSchedules.find(ws => ws.id === labourer.workScheduleId);
         const currentStandardHours = currentSchedule?.dailyWorkingHours ?? 8;
@@ -144,7 +144,7 @@ function EmployeeAttendanceCard({
         } catch(e) {
                 // Invalid time format, do nothing
         }
-    }, [log.startTime, log.endTime, log.breakHours, isEditing, log.onLeave, labourer.workScheduleId, workSchedules]);
+    }, [log.startTime, log.endTime, log.breakHours, log.onLeave, labourer.workScheduleId, workSchedules]);
 
     const handleLogChange = (field: keyof DailyLog, value: any) => {
         setLog(prev => ({ ...prev, [field]: value }));
@@ -193,11 +193,22 @@ function EmployeeAttendanceCard({
             startTime: currentSchedule?.startTime ?? '08:00',
             endTime: currentSchedule?.endTime ?? '17:00',
             breakHours: currentSchedule?.lunchHours ?? 1,
-            totalHours: currentSchedule?.dailyWorkingHours ?? 8,
-            overtimeHours: 0,
+            totalHours: 0, // Will be recalculated by useEffect
+            overtimeHours: 0, // Will be recalculated by useEffect
             entries: [],
             onLeave: false,
         };
+        
+        const start = new Date(`1970-01-01T${restoredLog.startTime}:00`);
+        const end = new Date(`1970-01-01T${restoredLog.endTime}:00`);
+        let diffHours = (end.getTime() - start.getTime()) / (1000 * 60 * 60);
+        if (diffHours < 0) diffHours += 24;
+        const totalWorkHours = parseFloat(Math.max(0, diffHours - restoredLog.breakHours).toFixed(2));
+        const standardHours = currentSchedule?.dailyWorkingHours ?? 8;
+        const overtime = parseFloat(Math.max(0, totalWorkHours - standardHours).toFixed(2));
+
+        restoredLog.totalHours = totalWorkHours;
+        restoredLog.overtimeHours = overtime;
 
         setLog(restoredLog);
         setOriginalLogOnEdit(JSON.parse(JSON.stringify(restoredLog))); // Deep copy
@@ -441,5 +452,6 @@ export function DailyAttendanceForm({ labourers, projects, tasks, initialAttenda
     
 
     
+
 
 
