@@ -483,10 +483,10 @@
       },
       {
         "id": "EMP-003",
-        "name": "VimalKumar",
+        "name": "Vimal Kumar",
         "phone": "0504787976",
         "positionId": "POS-002",
-        "hireDate": "2025-09-12",
+        "hireDate": "2024-05-12",
         "workScheduleId": "whp-1",
         "baseSalary": 2500,
         "allowances": 300,
@@ -675,6 +675,7 @@
         "endTime": "17:00",
         "breakHours": 1,
         "totalHours": 8,
+        "overtimeHours": 0,
         "onLeave": false,
         "entries": [
           {
