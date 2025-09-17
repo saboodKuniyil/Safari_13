@@ -200,7 +200,7 @@ function EmployeeAttendanceCard({
         };
 
         setLog(restoredLog);
-        setOriginalLogOnEdit(restoredLog); // Set the original state to this restored version
+        setOriginalLogOnEdit(JSON.parse(JSON.stringify(restoredLog))); // Deep copy
         setIsEditing(true);
     };
 
@@ -248,6 +248,9 @@ function EmployeeAttendanceCard({
                     <div className="flex gap-2">
                          {isEditing ? (
                             <>
+                                <Button type="button" variant="outline" size="sm" onClick={handleMarkAsLeave}>
+                                    <LogOut className="mr-2 h-4 w-4" /> Mark as Leave
+                                </Button>
                                 {isSaved && <Button type="button" variant="outline" size="sm" onClick={handleCancelEdit}>
                                     <X className="mr-2 h-4 w-4" />
                                     Cancel
@@ -259,9 +262,6 @@ function EmployeeAttendanceCard({
                             </>
                         ) : (
                             <>
-                                <Button type="button" variant="outline" size="sm" onClick={handleMarkAsLeave} disabled={log.onLeave}>
-                                    <LogOut className="mr-2 h-4 w-4" /> Mark as Leave
-                                </Button>
                                 <Button type="button" variant="outline" size="sm" onClick={log.onLeave ? handleUndoLeave : handleEditClick}>
                                     <Edit className="mr-2 h-4 w-4" />
                                     {log.onLeave ? 'Undo Leave' : 'Edit'}
@@ -441,4 +441,5 @@ export function DailyAttendanceForm({ labourers, projects, tasks, initialAttenda
     
 
     
+
 
