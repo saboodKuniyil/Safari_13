@@ -118,41 +118,46 @@ function EmployeeAttendanceCard({
                 toast({ variant: 'destructive', title: 'Error', description: state.message });
             } else {
                 toast({ title: 'Success', description: state.message });
-                // If the saved state was a leave state, we want to exit editing mode.
-                if (log.onLeave) {
-                    setIsEditing(false);
-                }
+                setIsEditing(false);
                 setOriginalLogOnEdit(log);
             }
         }
     }, [state, toast, log]);
 
-     React.useEffect(() => {
-        if (log.onLeave) return;
+    const handleTimeChange = (field: 'startTime' | 'endTime' | 'breakHours', value: any) => {
+        const newLog = { ...log, [field]: value };
 
-        const currentSchedule = workSchedules.find(ws => ws.id === labourer.workScheduleId);
-        const currentStandardHours = currentSchedule?.dailyWorkingHours ?? 8;
+        if (newLog.onLeave) {
+            setLog(newLog);
+            return;
+        }
 
         try {
-            const start = new Date(`1970-01-01T${log.startTime}:00`);
-            const end = new Date(`1970-01-01T${log.endTime}:00`);
-            if(isNaN(start.getTime()) || isNaN(end.getTime())) return;
+            const start = new Date(`1970-01-01T${newLog.startTime}:00`);
+            const end = new Date(`1970-01-01T${newLog.endTime}:00`);
+            if(isNaN(start.getTime()) || isNaN(end.getTime())) {
+                setLog(newLog); // Update time input but don't calculate
+                return;
+            }
 
             let diffHours = (end.getTime() - start.getTime()) / (1000 * 60 * 60);
             if (diffHours < 0) diffHours += 24; 
             
-            const totalWorkHours = parseFloat(Math.max(0, diffHours - log.breakHours).toFixed(2));
+            const totalWorkHours = parseFloat(Math.max(0, diffHours - newLog.breakHours).toFixed(2));
+            
+            const currentSchedule = workSchedules.find(ws => ws.id === labourer.workScheduleId);
+            const currentStandardHours = currentSchedule?.dailyWorkingHours ?? 8;
             const overtime = parseFloat(Math.max(0, totalWorkHours - currentStandardHours).toFixed(2));
             
-            setLog(prev => ({
-                ...prev,
+            setLog({
+                ...newLog,
                 totalHours: totalWorkHours,
                 overtimeHours: overtime
-            }));
+            });
         } catch(e) {
-                // Invalid time format, do nothing
+            setLog(newLog); // Invalid time format, just update the input
         }
-    }, [log.startTime, log.endTime, log.breakHours, log.onLeave, labourer.workScheduleId, workSchedules]);
+    };
 
     const handleLogChange = (field: keyof DailyLog, value: any) => {
         setLog(prev => ({ ...prev, [field]: value }));
@@ -268,15 +273,15 @@ function EmployeeAttendanceCard({
                         <div className="grid grid-cols-5 gap-4 mt-2 border-b pb-4">
                             <div className="space-y-1">
                                 <Label>Start Time</Label>
-                                {isEditing ? <Input type="time" value={log.startTime} onChange={e => handleLogChange('startTime', e.target.value)} /> : <p className="font-semibold text-sm pt-2">{log.startTime}</p>}
+                                {isEditing ? <Input type="time" value={log.startTime} onChange={e => handleTimeChange('startTime', e.target.value)} /> : <p className="font-semibold text-sm pt-2">{log.startTime}</p>}
                             </div>
                             <div className="space-y-1">
                                 <Label>End Time</Label>
-                                {isEditing ? <Input type="time" value={log.endTime} onChange={e => handleLogChange('endTime', e.target.value)} /> : <p className="font-semibold text-sm pt-2">{log.endTime}</p>}
+                                {isEditing ? <Input type="time" value={log.endTime} onChange={e => handleTimeChange('endTime', e.target.value)} /> : <p className="font-semibold text-sm pt-2">{log.endTime}</p>}
                             </div>
                             <div className="space-y-1">
                                 <Label>Break (hrs)</Label>
-                                {isEditing ? <Input type="number" step="0.5" value={log.breakHours} onChange={e => handleLogChange('breakHours', Number(e.target.value))} /> : <p className="font-semibold text-sm pt-2">{log.breakHours}</p>}
+                                {isEditing ? <Input type="number" step="0.5" value={log.breakHours} onChange={e => handleTimeChange('breakHours', Number(e.target.value))} /> : <p className="font-semibold text-sm pt-2">{log.breakHours}</p>}
                             </div>
                             <div className="space-y-1">
                                 <Label>Overtime</Label>
@@ -426,5 +431,3 @@ export function DailyAttendanceForm({ labourers, projects, tasks, initialAttenda
         </Card>
     );
 }
-
-    
