@@ -3,15 +3,15 @@
 
 import * as React from 'react';
 import { useActionState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { CalendarIcon, Plus, Trash2, Clock, Minus, Divide, Save, RefreshCw, Edit, X, LogOut } from 'lucide-react';
-import { format, parseISO } from 'date-fns';
+import { CalendarIcon, Plus, Trash2, Save, Edit, X, LogOut } from 'lucide-react';
+import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import type { Employee, Project, Task, WorkHoursSettings } from '@/lib/db';
 import { saveEmployeeAttendance } from '@/app/payroll/daily-entry/actions';
@@ -21,8 +21,6 @@ import type { Attendance, AttendanceEntry } from '@/lib/payroll';
 import { Skeleton } from '../ui/skeleton';
 import { Separator } from '../ui/separator';
 import isEqual from 'lodash.isequal';
-import { useModules } from '@/context/modules-context';
-
 
 const initialState = { message: '', errors: {} };
 
@@ -44,17 +42,30 @@ type DailyLog = {
     onLeave: boolean;
 }
 
-function getInitialLogState(initialAttendance?: Attendance): DailyLog {
-  return {
-    startTime: initialAttendance?.startTime ?? '08:00',
-    endTime: initialAttendance?.endTime ?? '17:00',
-    breakHours: initialAttendance?.breakHours ?? 1,
-    totalHours: initialAttendance?.totalHours ?? 8,
-    overtimeHours: initialAttendance?.overtimeHours ?? 0,
-    entries: initialAttendance?.entries ?? [],
-    onLeave: initialAttendance?.onLeave ?? false,
-  };
-}
+const getInitialLogState = (initialAttendance?: Attendance, labourer?: Employee, workSchedules?: WorkHoursSettings[]): DailyLog => {
+    if (initialAttendance) {
+        return {
+            startTime: initialAttendance.startTime,
+            endTime: initialAttendance.endTime,
+            breakHours: initialAttendance.breakHours,
+            totalHours: initialAttendance.totalHours,
+            overtimeHours: initialAttendance.overtimeHours,
+            entries: initialAttendance.entries,
+            onLeave: initialAttendance.onLeave,
+        };
+    }
+
+    const schedule = workSchedules?.find(ws => ws.id === labourer?.workScheduleId);
+    return {
+        startTime: schedule?.startTime ?? '08:00',
+        endTime: schedule?.endTime ?? '17:00',
+        breakHours: schedule?.lunchHours ?? 1,
+        totalHours: schedule?.dailyWorkingHours ?? 8,
+        overtimeHours: 0,
+        entries: [],
+        onLeave: false,
+    };
+};
 
 function EmployeeAttendanceCard({
     labourer,
@@ -73,38 +84,35 @@ function EmployeeAttendanceCard({
 }) {
     const [state, dispatch] = useActionState(saveEmployeeAttendance, initialState);
     const { toast } = useToast();
-    const formRef = React.useRef<HTMLFormElement>(null);
     const [isPending, startTransition] = React.useTransition();
     
-    const [log, setLog] = React.useState<DailyLog>(() => getInitialLogState(initialAttendance));
+    const [log, setLog] = React.useState<DailyLog>(() => getInitialLogState(initialAttendance, labourer, workSchedules));
     const [isEditing, setIsEditing] = React.useState(!initialAttendance);
-    
     const [originalLogOnEdit, setOriginalLogOnEdit] = React.useState<DailyLog | null>(null);
     
     const isDirty = React.useMemo(() => {
-        if (!isEditing || !originalLogOnEdit) {
-            return false;
-        }
+        if (!isEditing || !originalLogOnEdit) return false;
         return !isEqual(log, originalLogOnEdit);
     }, [log, originalLogOnEdit, isEditing]);
     
-    const regularHours = Math.max(0, log.totalHours - log.overtimeHours);
     const distributedHours = log.entries.reduce((sum, e) => sum + (Number(e.hours) || 0), 0);
     const difference = log.totalHours - distributedHours;
     const isBalanced = Math.abs(difference) < 0.01;
     const isSaved = !!initialAttendance;
 
+    // This effect synchronizes the component's state with its props.
+    // It runs when the component first mounts and also whenever the key props change.
     React.useEffect(() => {
-        const currentLogState = getInitialLogState(initialAttendance);
+        const currentLogState = getInitialLogState(initialAttendance, labourer, workSchedules);
         setLog(currentLogState);
         setIsEditing(!initialAttendance);
-        if(!initialAttendance) {
-            const defaultLog = getInitialLogState();
-            setOriginalLogOnEdit(defaultLog);
+        // Set the 'original' state for comparison, enabling the save button correctly.
+        if (!initialAttendance) {
+            setOriginalLogOnEdit(getInitialLogState(undefined, labourer, workSchedules));
         } else {
             setOriginalLogOnEdit(currentLogState);
         }
-    }, [initialAttendance]);
+    }, [initialAttendance, labourer, workSchedules]);
 
 
     React.useEffect(() => {
@@ -177,6 +185,7 @@ function EmployeeAttendanceCard({
         e.preventDefault();
         startTransition(() => {
             const formData = new FormData(e.currentTarget);
+            formData.set('attendanceData', JSON.stringify(log));
             dispatch(formData);
         });
     };
@@ -187,31 +196,9 @@ function EmployeeAttendanceCard({
     };
     
     const handleUndoLeave = () => {
-        const currentSchedule = workSchedules.find(ws => ws.id === labourer.workScheduleId);
-        
-        const restoredLog: DailyLog = {
-            startTime: currentSchedule?.startTime ?? '08:00',
-            endTime: currentSchedule?.endTime ?? '17:00',
-            breakHours: currentSchedule?.lunchHours ?? 1,
-            totalHours: 0, // Will be recalculated by useEffect
-            overtimeHours: 0, // Will be recalculated by useEffect
-            entries: [],
-            onLeave: false,
-        };
-        
-        const start = new Date(`1970-01-01T${restoredLog.startTime}:00`);
-        const end = new Date(`1970-01-01T${restoredLog.endTime}:00`);
-        let diffHours = (end.getTime() - start.getTime()) / (1000 * 60 * 60);
-        if (diffHours < 0) diffHours += 24;
-        const totalWorkHours = parseFloat(Math.max(0, diffHours - restoredLog.breakHours).toFixed(2));
-        const standardHours = currentSchedule?.dailyWorkingHours ?? 8;
-        const overtime = parseFloat(Math.max(0, totalWorkHours - standardHours).toFixed(2));
-
-        restoredLog.totalHours = totalWorkHours;
-        restoredLog.overtimeHours = overtime;
-
-        setLog(restoredLog);
-        setOriginalLogOnEdit(JSON.parse(JSON.stringify(restoredLog))); // Deep copy
+        const defaultLog = getInitialLogState(undefined, labourer, workSchedules);
+        setLog(defaultLog);
+        setOriginalLogOnEdit(JSON.parse(JSON.stringify(defaultLog))); // Store a fresh default state
         setIsEditing(true);
     };
 
@@ -225,7 +212,7 @@ function EmployeeAttendanceCard({
 
     const handleMarkAsLeave = () => {
         const leaveLog: DailyLog = {
-            ...log,
+            ...getInitialLogState(undefined, labourer, workSchedules),
             totalHours: 0,
             overtimeHours: 0,
             entries: [],
@@ -246,10 +233,9 @@ function EmployeeAttendanceCard({
     const isFrozen = log.onLeave && !isEditing;
 
     return (
-        <form ref={formRef} onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit}>
             <input type="hidden" name="date" value={format(date, 'yyyy-MM-dd')} />
             <input type="hidden" name="employeeId" value={labourer.id} />
-            <input type="hidden" name="attendanceData" value={JSON.stringify(log)} />
             <Card className={cn("p-4 transition-colors duration-300", 
                 isSaved && !isEditing && !log.onLeave && "bg-green-500/10 border-green-500/30",
                 isFrozen && "bg-orange-500/10 border-orange-500/30"
@@ -272,12 +258,10 @@ function EmployeeAttendanceCard({
                                 </Button>
                             </>
                         ) : (
-                            <>
-                                <Button type="button" variant="outline" size="sm" onClick={log.onLeave ? handleUndoLeave : handleEditClick}>
-                                    <Edit className="mr-2 h-4 w-4" />
-                                    {log.onLeave ? 'Undo Leave' : 'Edit'}
-                                </Button>
-                            </>
+                            <Button type="button" variant="outline" size="sm" onClick={log.onLeave ? handleUndoLeave : handleEditClick}>
+                                <Edit className="mr-2 h-4 w-4" />
+                                {log.onLeave ? 'Undo Leave' : 'Edit'}
+                            </Button>
                         )}
                     </div>
                 </div>
@@ -363,7 +347,7 @@ function EmployeeAttendanceCard({
                         <div className="flex justify-end text-sm">
                             <div className="grid grid-cols-2 gap-x-4 gap-y-1 w-80">
                                 <div className="font-medium">Total Regular Hours</div>
-                                <div className="font-medium text-right">{regularHours.toFixed(2)} hrs</div>
+                                <div className="font-medium text-right">{(log.totalHours - log.overtimeHours).toFixed(2)} hrs</div>
 
                                 <div className="font-medium">Total Overtime Hours</div>
                                 <div className="font-medium text-right">{log.overtimeHours.toFixed(2)} hrs</div>
@@ -425,15 +409,15 @@ export function DailyAttendanceForm({ labourers, projects, tasks, initialAttenda
             </CardHeader>
             <CardContent className="space-y-4">
                 {isLoading ? (
-                        <div className="space-y-4">
+                    <div className="space-y-4">
                         {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-40 w-full" />)}
-                        </div>
+                    </div>
                 ) : (
                     labourers.map(labourer => {
                         const record = attendanceData.find(r => r.employeeId === labourer.id);
                         return (
                            <EmployeeAttendanceCard 
-                                key={`${labourer.id}-${date.toISOString()}`} // Add date to key to force re-render on date change
+                                key={`${labourer.id}-${date.toISOString()}`} // Force re-render on date change
                                 labourer={labourer}
                                 projects={projects}
                                 tasks={tasks}
@@ -448,10 +432,3 @@ export function DailyAttendanceForm({ labourers, projects, tasks, initialAttenda
         </Card>
     );
 }
-
-    
-
-    
-
-
-
