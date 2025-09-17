@@ -36,8 +36,8 @@ import { format, parseISO } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { useModules } from '@/context/modules-context';
 import { ScrollArea } from '../ui/scroll-area';
-import { getProducts as fetchProducts } from '@/lib/db';
-import type { Product } from '../purchase/products-list';
+import { getProducts as fetchProducts, getProductCategories } from '@/lib/db';
+import type { Product, ProductCategory } from '@/lib/db';
 import { Skeleton } from '../ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { Card } from '../ui/card';
@@ -70,6 +70,7 @@ export function EditTaskDialog({ task, projects, taskBlueprints, isOpen, setIsOp
   const { currency } = useModules();
 
   const [allProducts, setAllProducts] = React.useState<Product[]>([]);
+  const [productCategories, setProductCategories] = React.useState<ProductCategory[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
 
   // Unified budgeting state
@@ -78,14 +79,21 @@ export function EditTaskDialog({ task, projects, taskBlueprints, isOpen, setIsOp
   const [selectedProduct, setSelectedProduct] = React.useState('');
   const [productQuantity, setProductQuantity] = React.useState(1);
   const [budgetMode, setBudgetMode] = React.useState(task.budgetItems && task.budgetItems.length > 0 ? 'items' : 'simple');
-  const [adhocItem, setAdhocItem] = React.useState({name: '', quantity: 1, cost: 0});
+  
+  const [miscCategory, setMiscCategory] = React.useState('');
+  const [miscCost, setMiscCost] = React.useState(0);
   
   const selectedProject = projects.find(p => p.id === selectedProjectId);
   const selectedBlueprint = taskBlueprints.find(b => b.id === selectedProject?.taskBlueprintId);
   const availableStatuses = selectedBlueprint?.statuses ?? [];
 
   const materialProducts = React.useMemo(() => allProducts.filter(p => p.type === 'Raw Material'), [allProducts]);
-  const serviceProducts = React.useMemo(() => allProducts.filter(p => p.type === 'Service'), [allProducts]);
+  const serviceProducts = React.useMemo(() => allProducts.filter(p => p.type === 'Miscellaneous Product'), [allProducts]);
+   const miscSubcategories = React.useMemo(() => {
+    const miscCat = productCategories.find(c => c.productType === 'Miscellaneous Product');
+    return miscCat ? miscCat.subcategories : [];
+  }, [productCategories]);
+
 
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
@@ -101,8 +109,12 @@ export function EditTaskDialog({ task, projects, taskBlueprints, isOpen, setIsOp
     async function fetchData() {
         if (isOpen) {
             setIsLoading(true);
-            const fetchedProducts = await fetchProducts();
+             const [fetchedProducts, fetchedCategories] = await Promise.all([
+                fetchProducts(),
+                getProductCategories(),
+            ]);
             setAllProducts(fetchedProducts);
+            setProductCategories(fetchedCategories);
             setIsLoading(false);
         }
     }
@@ -161,16 +173,17 @@ export function EditTaskDialog({ task, projects, taskBlueprints, isOpen, setIsOp
     }
   };
 
-  const handleAddAdhocItem = () => {
-    if(!adhocItem.name || adhocItem.quantity <= 0 || adhocItem.cost < 0) return;
+  const handleAddMiscCategory = () => {
+    if(!miscCategory || miscCost <= 0) return;
     setBudgetItems([...budgetItems, {
-        id: `adhoc-${Date.now()}`,
-        name: adhocItem.name,
-        quantity: adhocItem.quantity,
-        cost: adhocItem.cost,
+        id: `misc-cat-${miscCategory.toLowerCase().replace(' ', '-')}`,
+        name: `${miscCategory} (Misc. Category)`,
+        quantity: 1, // Quantity is always 1 for category-based costs
+        cost: miscCost,
         type: 'expense'
     }]);
-    setAdhocItem({name: '', quantity: 1, cost: 0});
+    setMiscCategory('');
+    setMiscCost(0);
   };
   
   const handleRemoveBudgetItem = (itemId: string) => {
@@ -299,18 +312,19 @@ export function EditTaskDialog({ task, projects, taskBlueprints, isOpen, setIsOp
                             <TabsContent value="expenses" className="pt-4 space-y-2">
                                 <div className="flex items-end gap-2">
                                     <div className="flex-1 space-y-1">
-                                        <Label>Expense Name</Label>
-                                        <Input value={adhocItem.name} onChange={(e) => setAdhocItem(prev => ({...prev, name: e.target.value}))} />
+                                        <Label>Misc. Category</Label>
+                                        <Select onValueChange={setMiscCategory} value={miscCategory}>
+                                            <SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger>
+                                            <SelectContent>
+                                                {miscSubcategories.map(s => <SelectItem key={s.name} value={s.name}>{s.name}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
                                     </div>
                                     <div className="space-y-1">
-                                        <Label>Qty</Label>
-                                        <Input type="number" value={adhocItem.quantity} onChange={(e) => setAdhocItem(prev => ({...prev, quantity: Number(e.target.value)}))} className="w-20" min="1" />
+                                        <Label>Budgeted Cost</Label>
+                                        <Input type="number" value={miscCost} onChange={(e) => setMiscCost(Number(e.target.value))} className="w-32" />
                                     </div>
-                                    <div className="space-y-1">
-                                        <Label>Cost</Label>
-                                        <Input type="number" value={adhocItem.cost} onChange={(e) => setAdhocItem(prev => ({...prev, cost: Number(e.target.value)}))} className="w-24" />
-                                    </div>
-                                    <Button type="button" onClick={handleAddAdhocItem} size="icon"><Plus className="h-4 w-4" /></Button>
+                                    <Button type="button" onClick={handleAddMiscCategory} size="icon"><Plus className="h-4 w-4" /></Button>
                                 </div>
                             </TabsContent>
                         </Tabs>
@@ -443,9 +457,7 @@ export function EditTaskDialog({ task, projects, taskBlueprints, isOpen, setIsOp
               )}
           </ScrollArea>
           <DialogFooter>
-            <DialogClose asChild>
-              <Button variant="outline">Cancel</Button>
-            </DialogClose>
+            <DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose>
             <SubmitButton />
           </DialogFooter>
         </form>

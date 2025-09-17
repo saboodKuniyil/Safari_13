@@ -94,7 +94,7 @@ export function AddTaskDialog({
   const materialProducts = React.useMemo(() => allProducts.filter(p => p.type === 'Raw Material'), [allProducts]);
   const serviceProducts = React.useMemo(() => allProducts.filter(p => p.type === 'Miscellaneous Product'), [allProducts]);
   const miscSubcategories = React.useMemo(() => {
-    const miscCat = productCategories.find(c => c.name === 'Miscellaneous');
+    const miscCat = productCategories.find(c => c.productType === 'Miscellaneous Product');
     return miscCat ? miscCat.subcategories : [];
   }, [productCategories]);
 
