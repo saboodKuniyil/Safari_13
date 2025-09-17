@@ -104,9 +104,10 @@ function EmployeeAttendanceCard({
         const currentLogState = getInitialLogState(initialAttendance, labourer, workSchedules);
         setLog(currentLogState);
         setIsEditing(!initialAttendance);
-        if (!initialAttendance) {
+        // Set the original state to compare against for the `isDirty` check
+        if (!initialAttendance) { // New entry
             setOriginalLogOnEdit(JSON.parse(JSON.stringify(currentLogState)));
-        } else {
+        } else { // Existing entry
             setOriginalLogOnEdit(currentLogState);
         }
     }, [initialAttendance, labourer, workSchedules]);
@@ -119,6 +120,8 @@ function EmployeeAttendanceCard({
             } else {
                 toast({ title: 'Success', description: state.message });
                 setIsEditing(false);
+                // The action was successful, so the current `log` is the new "saved" state.
+                // We update originalLogOnEdit to reflect this, so `isDirty` becomes false.
                 setOriginalLogOnEdit(log);
             }
         }
