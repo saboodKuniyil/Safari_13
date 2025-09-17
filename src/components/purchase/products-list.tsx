@@ -75,7 +75,7 @@ export type Product = {
   imageUrl?: string;
 };
 
-const productTypes = ["Raw Material", "Miscellaneous Product", "Finished Good"];
+const productTypes = ["Raw Material", "Finished Good", "Miscellaneous Product", "Service"];
 const MISC_STOCK_POOL_ID = 'RM_MISC_0001';
 
 const getColumns = (

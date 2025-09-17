@@ -74,12 +74,11 @@ export function EditTaskDialog({ task, projects, taskBlueprints, isOpen, setIsOp
 
   // Unified budgeting state
   const [budget, setBudget] = React.useState<number | undefined>(task.budget);
-  const [budgetItems, setBudgetItems] = React.useState<BudgetItem[]>(task.budgetItems?.filter(i => i.type !== 'expense') || []);
+  const [budgetItems, setBudgetItems] = React.useState<BudgetItem[]>(task.budgetItems || []);
   const [selectedProduct, setSelectedProduct] = React.useState('');
   const [productQuantity, setProductQuantity] = React.useState(1);
   const [budgetMode, setBudgetMode] = React.useState(task.budgetItems && task.budgetItems.length > 0 ? 'items' : 'simple');
   
-  const [otherExpenses, setOtherExpenses] = React.useState<Omit<BudgetItem, 'type' | 'id'>[]>(task.budgetItems?.filter(i => i.type === 'expense').map(i => ({ name: i.name, quantity: i.quantity, cost: i.cost })) || []);
   const [expenseName, setExpenseName] = React.useState('');
   const [expenseCost, setExpenseCost] = React.useState<number | ''>('');
   
@@ -88,7 +87,7 @@ export function EditTaskDialog({ task, projects, taskBlueprints, isOpen, setIsOp
   const availableStatuses = selectedBlueprint?.statuses ?? [];
 
   const materialProducts = React.useMemo(() => allProducts.filter(p => p.type === 'Raw Material'), [allProducts]);
-  const serviceProducts = React.useMemo(() => allProducts.filter(p => p.type === 'Miscellaneous Product'), [allProducts]);
+  const serviceProducts = React.useMemo(() => allProducts.filter(p => p.type === 'Service'), [allProducts]);
 
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
@@ -137,18 +136,16 @@ export function EditTaskDialog({ task, projects, taskBlueprints, isOpen, setIsOp
     setEndDate(task.endDate ? parseISO(task.endDate) : undefined);
     setSelectedProjectId(task.projectId);
     setBudget(task.budget);
-    setBudgetItems(task.budgetItems?.filter(i => i.type !== 'expense') || []);
-    setOtherExpenses(task.budgetItems?.filter(i => i.type === 'expense').map(i => ({ name: i.name, quantity: i.quantity, cost: i.cost })) || []);
+    setBudgetItems(task.budgetItems || []);
     setBudgetMode(task.budgetItems && task.budgetItems.length > 0 ? 'items' : 'simple');
   }, [task, isOpen]);
   
   useEffect(() => {
     if (budgetMode === 'items') {
         const itemTotal = budgetItems.reduce((acc, item) => acc + item.cost * item.quantity, 0);
-        const expenseTotal = otherExpenses.reduce((acc, item) => acc + item.cost * item.quantity, 0);
-        setBudget(itemTotal + expenseTotal);
+        setBudget(itemTotal);
     }
-  }, [budgetItems, otherExpenses, budgetMode]);
+  }, [budgetItems, budgetMode]);
 
   const handleAddBudgetItem = () => {
     const product = allProducts.find(p => p.id === selectedProduct);
@@ -161,7 +158,7 @@ export function EditTaskDialog({ task, projects, taskBlueprints, isOpen, setIsOp
             name: product.name,
             quantity: productQuantity,
             cost: cost,
-            type: product.type === 'Miscellaneous Product' ? 'labor' : 'product'
+            type: product.type === 'Service' ? 'labor' : 'product'
         }]);
         setSelectedProduct('');
         setProductQuantity(1);
@@ -171,22 +168,21 @@ export function EditTaskDialog({ task, projects, taskBlueprints, isOpen, setIsOp
   const handleRemoveBudgetItem = (itemId: string) => {
     setBudgetItems(budgetItems.filter(item => item.id !== itemId));
   };
-
+  
   const handleAddOtherExpense = () => {
     if(expenseName.trim() && typeof expenseCost === 'number' && expenseCost > 0) {
-        setOtherExpenses([...otherExpenses, {
+        setBudgetItems([...budgetItems, {
+            id: `expense-${Date.now()}`,
             name: expenseName,
             quantity: 1,
-            cost: expenseCost
+            cost: expenseCost,
+            type: 'expense'
         }]);
         setExpenseName('');
         setExpenseCost('');
     }
   };
 
-  const handleRemoveOtherExpense = (index: number) => {
-    setOtherExpenses(otherExpenses.filter((_, i) => i !== index));
-  };
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -198,9 +194,7 @@ export function EditTaskDialog({ task, projects, taskBlueprints, isOpen, setIsOp
           </DialogDescription>
         </DialogHeader>
         <form ref={formRef} action={(formData) => {
-            const expenseItems: BudgetItem[] = otherExpenses.map((exp, i) => ({...exp, id: `expense-${task.id}-${i}`, type: 'expense'}));
-            const finalBudgetItems = [...budgetItems, ...expenseItems];
-            formData.set('budgetItems', JSON.stringify(finalBudgetItems));
+            formData.set('budgetItems', JSON.stringify(budgetItems));
             dispatch(formData);
         }}>
           <input type="hidden" name="id" value={task.id} />
@@ -310,7 +304,7 @@ export function EditTaskDialog({ task, projects, taskBlueprints, isOpen, setIsOp
                                     <Button type="button" onClick={handleAddBudgetItem} size="icon"><Plus className="h-4 w-4" /></Button>
                                 </div>
                             </TabsContent>
-                            <TabsContent value="expenses" className="pt-4 space-y-2">
+                           <TabsContent value="expenses" className="pt-4 space-y-2">
                                 <div className="flex items-end gap-2">
                                   <div className="flex-1 space-y-1">
                                     <Label htmlFor="expense-name">Expense Name</Label>
@@ -325,13 +319,13 @@ export function EditTaskDialog({ task, projects, taskBlueprints, isOpen, setIsOp
                             </TabsContent>
                         </Tabs>
                         <div className="space-y-2 mt-4">
-                            {[...budgetItems, ...otherExpenses.map(e => ({...e, id: e.name, type: 'expense' as const}))].map((item, index) => (
+                            {budgetItems.map(item => (
                                 <div key={item.id} className="flex items-center justify-between text-sm p-2 border rounded-md">
                                     <span>{item.name} <span className="text-muted-foreground text-xs">({item.type})</span></span>
                                     <div className="flex items-center gap-4">
                                         <span>{item.quantity} x {formatCurrency(item.cost)}</span>
                                         <span className="font-medium">{formatCurrency(item.quantity * item.cost)}</span>
-                                        <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => item.type === 'expense' ? handleRemoveOtherExpense(index) : handleRemoveBudgetItem(item.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                                        <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveBudgetItem(item.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                                     </div>
                                 </div>
                             ))}
@@ -461,5 +455,6 @@ export function EditTaskDialog({ task, projects, taskBlueprints, isOpen, setIsOp
     </Dialog>
   );
 }
+
 
 

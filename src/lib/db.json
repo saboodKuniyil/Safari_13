@@ -1,3 +1,4 @@
+
 {
   "projectManagement": {
     "projects": [
@@ -34,31 +35,24 @@
         "priority": "high",
         "assignee": "Bob Williams",
         "projectId": "PR_9001",
-        "startDate": "2024-06-30T20:00:00.000Z",
-        "endDate": "2024-07-04T20:00:00.000Z",
+        "startDate": "2024-07-01",
+        "endDate": "2024-07-05",
         "completionPercentage": 100,
-        "budget": 1720,
+        "budget": 1500,
         "budgetItems": [
           {
-            "id": "misc-cat-labor",
-            "name": "Labor (Misc. Category)",
-            "quantity": 1,
-            "cost": 1000,
-            "type": "expense"
+            "id": "SRV_LABR_7003",
+            "name": "Demolition Labor",
+            "quantity": 40,
+            "cost": 25,
+            "type": "labor"
           },
           {
-            "id": "misc-cat-rentals",
-            "name": "Rentals (Misc. Category)",
+            "id": "adhoc-1721293393836",
+            "name": "Debris Disposal Bin Rental",
             "quantity": 1,
             "cost": 500,
             "type": "expense"
-          },
-          {
-            "id": "RM_BLDG_7001",
-            "name": "Plywood Sheet 4x8",
-            "quantity": 4,
-            "cost": 55,
-            "type": "product"
           }
         ]
       },
@@ -77,18 +71,18 @@
         "budget": 8500,
         "budgetItems": [
           {
-            "id": "FG_CAB_1001",
-            "name": "Oak Kitchen Cabinet Set",
+            "id": "FG_FURN_7008",
+            "name": "Shaker Style Kitchen Cabinets",
             "quantity": 1,
             "cost": 6500,
             "type": "product"
           },
           {
-            "id": "misc-cat-labor",
-            "name": "Labor (Misc. Category)",
-            "quantity": 1,
-            "cost": 2000,
-            "type": "expense"
+            "id": "SRV_LABR_7002",
+            "name": "Carpentry Services",
+            "quantity": 80,
+            "cost": 25,
+            "type": "labor"
           }
         ]
       },
@@ -105,22 +99,7 @@
         "endDate": "2024-07-12",
         "completionPercentage": 0,
         "budget": 3000,
-        "budgetItems": [
-          {
-            "id": "misc-cat-electrical",
-            "name": "Electrical (Misc. Category)",
-            "quantity": 1,
-            "cost": 1500,
-            "type": "expense"
-          },
-          {
-            "id": "misc-cat-labor",
-            "name": "Labor (Misc. Category)",
-            "quantity": 1,
-            "cost": 1500,
-            "type": "expense"
-          }
-        ]
+        "budgetItems": []
       }
     ],
     "issues": [
@@ -180,151 +159,131 @@
   "purchase": {
     "products": [
       {
-        "id": "RM_BLDG_7001",
+        "id": "RM_WOOD_7001",
         "name": "Plywood Sheet 4x8",
         "description": "Standard 3/4 inch plywood sheet for construction.",
         "type": "Raw Material",
-        "category": "Building Materials",
-        "subcategory": "Lumber",
-        "purchasePrice": 55,
+        "category": "Wood",
+        "subcategory": "Sheets",
+        "purchasePrice": 50,
         "salesPrice": 75,
-        "stock": 150,
+        "stock": 100,
         "unit": "pcs",
         "imageUrl": "https://picsum.photos/seed/plywood/800/800"
       },
       {
-        "id": "RM_ELEC_7002",
-        "name": "12/2 Romex Cable - 250ft",
-        "description": "Standard 12-gauge, 2-conductor electrical wire for residential wiring.",
+        "id": "RM_MISC_0001",
+        "name": "Miscellaneous Stock Pool",
+        "description": "A shared stock pool for low-value, high-volume items like screws, nuts, bolts, etc. Stock is reduced by a percentage of cost from despatched miscellaneous items.",
         "type": "Raw Material",
-        "category": "Electrical",
-        "subcategory": "Wiring",
-        "purchasePrice": 150,
-        "salesPrice": 220,
-        "stock": 40,
-        "unit": "roll",
-        "imageUrl": "https://picsum.photos/seed/romex/800/800"
+        "category": "Miscellaneous",
+        "subcategory": "Pool",
+        "purchasePrice": 1000,
+        "salesPrice": 1000,
+        "stock": 1000,
+        "unit": "value"
       },
       {
-        "id": "MISC_LABR_7003",
-        "name": "Skilled Labor - Carpentry",
-        "description": "Hourly rate for skilled carpentry services.",
-        "type": "Miscellaneous Product",
+        "id": "RM_MISC_7004",
+        "name": "Wood Screws (Box of 100)",
+        "description": "1.5 inch wood screws.",
+        "type": "Raw Material",
+        "category": "Miscellaneous",
+        "subcategory": "Fasteners",
+        "purchasePrice": 10,
+        "salesPrice": 15,
+        "stock": 0,
+        "unit": "box",
+        "imageUrl": "https://picsum.photos/seed/screws/800/800"
+      },
+      {
+        "id": "SRV_LABR_7002",
+        "name": "Carpentry Services",
+        "description": "Skilled carpentry labor.",
+        "type": "Service",
         "category": "Labor",
         "subcategory": "Skilled",
-        "purchasePrice": 45,
-        "salesPrice": 75,
-        "stock": 9999,
-        "unit": "hour",
-        "imageUrl": "https://picsum.photos/seed/carpentry/800/800"
+        "purchasePrice": 20,
+        "salesPrice": 45,
+        "stock": 1000,
+        "unit": "hour"
       },
       {
-        "id": "MISC_CONS_7004",
-        "name": "Drill Bit Set",
-        "description": "Assorted high-speed steel drill bits for various applications.",
-        "type": "Miscellaneous Product",
-        "category": "Consumables",
-        "subcategory": "Tools",
-        "purchasePrice": 25,
-        "salesPrice": 40,
-        "stock": 9999,
-        "unit": "set",
-        "imageUrl": "https://picsum.photos/seed/drillbits/800/800"
+        "id": "SRV_LABR_7003",
+        "name": "Demolition Labor",
+        "description": "General labor for site demolition and cleanup.",
+        "type": "Service",
+        "category": "Labor",
+        "subcategory": "General",
+        "purchasePrice": 15,
+        "salesPrice": 25,
+        "stock": 1000,
+        "unit": "hour"
       },
       {
-        "id": "FG_CAB_1001",
-        "name": "Oak Kitchen Cabinet Set",
-        "description": "Complete set of pre-assembled oak cabinets for a standard 10x10 kitchen.",
+        "id": "FG_FURN_7008",
+        "name": "Shaker Style Kitchen Cabinets",
         "type": "Finished Good",
-        "category": "Cabinetry",
+        "category": "Furniture",
         "subcategory": "Kitchen",
-        "purchasePrice": 4500,
-        "salesPrice": 6500,
-        "stock": 10,
+        "purchasePrice": 5100,
+        "salesPrice": 7035,
+        "stock": 5,
         "unit": "set",
-        "imageUrl": "https://picsum.photos/seed/kitchencabinets/800/800",
-        "billOfMaterials": [],
-        "billOfServices": []
-      },
-      {
-        "id": "FG_DOOR_1002",
-        "name": "Solid Core Interior Door",
-        "description": "32-inch solid core interior door, pre-hung in frame.",
-        "type": "Finished Good",
-        "category": "Doors & Windows",
-        "subcategory": "Interior Doors",
-        "purchasePrice": 250,
-        "salesPrice": 400,
-        "stock": 25,
-        "unit": "pcs",
-        "imageUrl": "https://picsum.photos/seed/interiordoor/800/800",
-        "billOfMaterials": [],
-        "billOfServices": []
+        "billOfMaterials": [
+          {
+            "productId": "RM_WOOD_7001",
+            "quantity": 20
+          },
+          {
+            "productId": "RM_MISC_7004",
+            "quantity": 10
+          }
+        ],
+        "billOfServices": [
+          {
+            "productId": "SRV_LABR_7002",
+            "quantity": 80
+          }
+        ],
+        "imageUrl": "https://picsum.photos/seed/cabinets/800/800"
       }
     ],
-    "units": [
-      {
-        "name": "Pieces",
-        "abbreviation": "pcs"
-      },
-      {
-        "name": "Hours",
-        "abbreviation": "hr"
-      },
-      {
-        "name": "Set",
-        "abbreviation": "set"
-      },
-      {
-        "name": "Roll",
-        "abbreviation": "roll"
-      }
-    ],
+    "units": [],
     "productCategories": [
       {
-        "name": "Building Materials",
-        "abbreviation": "BLDG",
+        "name": "Wood",
+        "abbreviation": "WOOD",
         "productType": "Raw Material",
         "subcategories": [
           {
-            "name": "Lumber",
-            "abbreviation": "LMB"
+            "name": "Sheets",
+            "abbreviation": "SHT"
           },
           {
-            "name": "Drywall",
-            "abbreviation": "DRW"
+            "name": "Beams",
+            "abbreviation": "BMS"
           }
         ]
       },
       {
-        "name": "Electrical",
-        "abbreviation": "ELEC",
-        "productType": "Raw Material",
+        "name": "Furniture",
+        "abbreviation": "FURN",
+        "productType": "Finished Good",
         "subcategories": [
           {
-            "name": "Wiring",
-            "abbreviation": "WIR"
+            "name": "Kitchen",
+            "abbreviation": "KTN"
           },
           {
-            "name": "Fixtures",
-            "abbreviation": "FIX"
+            "name": "Bedroom",
+            "abbreviation": "BDR"
           }
         ]
       },
       {
-        "name": "Upohlistery Material",
-        "abbreviation": "Ms2",
-        "productType": "Miscellaneous Product",
-        "subcategories": [
-          {
-            "name": "Upholister materil",
-            "abbreviation": "UPH"
-          }
-        ]
-      },
-      {
-        "name": "Consumables",
-        "abbreviation": "CONS",
+        "name": "Miscellaneous",
+        "abbreviation": "MISC",
         "productType": "Miscellaneous Product",
         "subcategories": [
           {
@@ -332,38 +291,23 @@
             "abbreviation": "FAS"
           },
           {
-            "name": "Tools",
-            "abbreviation": "TLS"
+            "name": "Adhesives",
+            "abbreviation": "ADH"
           }
         ]
       },
       {
-        "name": "Cabinetry",
-        "abbreviation": "CAB",
-        "productType": "Finished Good",
+        "name": "Labor",
+        "abbreviation": "LABR",
+        "productType": "Service",
         "subcategories": [
           {
-            "name": "Kitchen",
-            "abbreviation": "KIT"
+            "name": "Skilled",
+            "abbreviation": "SKL"
           },
           {
-            "name": "Bathroom",
-            "abbreviation": "BTH"
-          }
-        ]
-      },
-      {
-        "name": "Doors & Windows",
-        "abbreviation": "DOOR",
-        "productType": "Finished Good",
-        "subcategories": [
-          {
-            "name": "Interior Doors",
-            "abbreviation": "INT"
-          },
-          {
-            "name": "Exterior Doors",
-            "abbreviation": "EXT"
+            "name": "General",
+            "abbreviation": "GEN"
           }
         ]
       }
