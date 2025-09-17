@@ -572,13 +572,13 @@
       {
         "id": "whp-default",
         "name": "Safari Schedule",
-        "dailyWorkingHours": 9,
+        "dailyWorkingHours": 5,
         "weeklyHolidays": [
           "sunday"
         ],
         "monthlyLeaveDates": [],
-        "startTime": "08:00",
-        "endTime": "18:00",
+        "startTime": "10:00",
+        "endTime": "16:00",
         "lunchHours": 1
       },
       {

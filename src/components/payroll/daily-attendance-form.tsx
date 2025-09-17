@@ -100,15 +100,12 @@ function EmployeeAttendanceCard({
     const isBalanced = Math.abs(difference) < 0.01;
     const isSaved = !!initialAttendance;
 
-    // This effect synchronizes the component's state with its props.
-    // It runs when the component first mounts and also whenever the key props change.
     React.useEffect(() => {
         const currentLogState = getInitialLogState(initialAttendance, labourer, workSchedules);
         setLog(currentLogState);
         setIsEditing(!initialAttendance);
-        // Set the 'original' state for comparison, enabling the save button correctly.
         if (!initialAttendance) {
-            setOriginalLogOnEdit(getInitialLogState(undefined, labourer, workSchedules));
+            setOriginalLogOnEdit(JSON.parse(JSON.stringify(currentLogState)));
         } else {
             setOriginalLogOnEdit(currentLogState);
         }
@@ -122,6 +119,7 @@ function EmployeeAttendanceCard({
             } else {
                 toast({ title: 'Success', description: state.message });
                 setIsEditing(false); 
+                // Set the newly saved log as the original state for future edits
                 setOriginalLogOnEdit(log);
             }
         }
@@ -198,8 +196,10 @@ function EmployeeAttendanceCard({
     const handleUndoLeave = () => {
         const defaultLog = getInitialLogState(undefined, labourer, workSchedules);
         setLog(defaultLog);
-        setOriginalLogOnEdit(JSON.parse(JSON.stringify(defaultLog))); // Store a fresh default state
         setIsEditing(true);
+        // Important: Set the originalLogOnEdit to this new default state
+        // so that the component knows we started from a non-leave state for this edit session.
+        setOriginalLogOnEdit(JSON.parse(JSON.stringify(defaultLog)));
     };
 
 
@@ -218,6 +218,7 @@ function EmployeeAttendanceCard({
             entries: [],
             onLeave: true,
         };
+        // Update state visually first
         setLog(leaveLog);
         
         // Auto-save this state
