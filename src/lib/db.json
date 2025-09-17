@@ -1,12 +1,253 @@
 {
   "projectManagement": {
-    "projects": [],
-    "tasks": [],
-    "issues": [],
-    "taskBlueprints": []
+    "projects": [
+      {
+        "id": "PR_9001",
+        "title": "Modern Kitchen Renovation",
+        "description": "Complete renovation of a residential kitchen, including custom cabinetry, new countertops, and modern appliances.",
+        "status": "in-progress",
+        "manager": "Alice Johnson",
+        "customer": "John Smith",
+        "startDate": "2024-07-01",
+        "endDate": "2024-09-30",
+        "taskBlueprintId": "bp-construction"
+      },
+      {
+        "id": "PR_9002",
+        "title": "Office Space Build-Out",
+        "description": "Build-out of a new 5,000 sq. ft. office space, including partitioning, electrical, and finishing.",
+        "status": "completed",
+        "manager": "Alice Johnson",
+        "customer": "Innovate Inc.",
+        "startDate": "2024-05-15",
+        "endDate": "2024-08-15",
+        "taskBlueprintId": "bp-construction"
+      }
+    ],
+    "tasks": [
+      {
+        "id": "TS_72001",
+        "title": "Demolition and Site Prep",
+        "description": "Clear existing kitchen fixtures and prepare the site for new installations.",
+        "status": "done",
+        "label": "feature",
+        "priority": "high",
+        "assignee": "Bob Williams",
+        "projectId": "PR_9001",
+        "startDate": "2024-07-01",
+        "endDate": "2024-07-05",
+        "completionPercentage": 100,
+        "budget": 1500,
+        "budgetItems": [
+          {
+            "id": "SRV_LABR_7003",
+            "name": "Demolition Labor",
+            "quantity": 40,
+            "cost": 25,
+            "type": "labor"
+          },
+          {
+            "id": "adhoc-1721293393836",
+            "name": "Debris Disposal Bin Rental",
+            "quantity": 1,
+            "cost": 500,
+            "type": "expense"
+          }
+        ]
+      },
+      {
+        "id": "TS_72002",
+        "title": "Install Custom Cabinetry",
+        "description": "Assemble and install all upper and lower kitchen cabinets as per the design.",
+        "status": "in-progress",
+        "label": "feature",
+        "priority": "high",
+        "assignee": "Charlie Brown",
+        "projectId": "PR_9001",
+        "startDate": "2024-07-15",
+        "endDate": "2024-07-30",
+        "completionPercentage": 50,
+        "budget": 8500,
+        "budgetItems": [
+          {
+            "id": "FG_FURN_7008",
+            "name": "Shaker Style Kitchen Cabinets",
+            "quantity": 1,
+            "cost": 6500,
+            "type": "product"
+          },
+          {
+            "id": "SRV_LABR_7002",
+            "name": "Carpentry Services",
+            "quantity": 80,
+            "cost": 25,
+            "type": "labor"
+          }
+        ]
+      },
+      {
+        "id": "TS_72003",
+        "title": "Electrical Rough-in",
+        "description": "Run new wiring for outlets, lighting, and appliances.",
+        "status": "todo",
+        "label": "feature",
+        "priority": "medium",
+        "assignee": "Diana Prince",
+        "projectId": "PR_9001",
+        "startDate": "2024-07-08",
+        "endDate": "2024-07-12",
+        "completionPercentage": 0,
+        "budget": 3000,
+        "budgetItems": []
+      }
+    ],
+    "issues": [
+      {
+        "id": "ISSUE-284",
+        "title": "Cabinet door hinge is misaligned",
+        "status": "open",
+        "type": "bug",
+        "priority": "medium",
+        "created": "2024-07-18",
+        "taskId": "TS_72002"
+      }
+    ],
+    "taskBlueprints": [
+      {
+        "id": "bp-construction",
+        "name": "Standard Construction",
+        "statuses": [
+          {
+            "name": "To Do",
+            "completionPercentage": 0
+          },
+          {
+            "name": "In Progress",
+            "completionPercentage": 50
+          },
+          {
+            "name": "Done",
+            "completionPercentage": 100
+          }
+        ]
+      },
+      {
+        "id": "bp-software",
+        "name": "Software Development",
+        "statuses": [
+          {
+            "name": "Backlog",
+            "completionPercentage": 0
+          },
+          {
+            "name": "In Development",
+            "completionPercentage": 25
+          },
+          {
+            "name": "In Review",
+            "completionPercentage": 75
+          },
+          {
+            "name": "Done",
+            "completionPercentage": 100
+          }
+        ]
+      }
+    ]
   },
   "purchase": {
-    "products": [],
+    "products": [
+      {
+        "id": "RM_WOOD_7001",
+        "name": "Plywood Sheet 4x8",
+        "description": "Standard 3/4 inch plywood sheet for construction.",
+        "type": "Raw Material",
+        "category": "Wood",
+        "subcategory": "Sheets",
+        "purchasePrice": 50,
+        "salesPrice": 75,
+        "stock": 100,
+        "unit": "pcs",
+        "imageUrl": "https://picsum.photos/seed/plywood/800/800"
+      },
+      {
+        "id": "RM_MISC_0001",
+        "name": "Miscellaneous Stock Pool",
+        "description": "A shared stock pool for low-value, high-volume items like screws, nuts, bolts, etc. Stock is reduced by a percentage of cost from despatched miscellaneous items.",
+        "type": "Raw Material",
+        "category": "Miscellaneous",
+        "subcategory": "Pool",
+        "purchasePrice": 1000,
+        "salesPrice": 1000,
+        "stock": 1000,
+        "unit": "value"
+      },
+      {
+        "id": "RM_MISC_7004",
+        "name": "Wood Screws (Box of 100)",
+        "description": "1.5 inch wood screws.",
+        "type": "Raw Material",
+        "category": "Miscellaneous",
+        "subcategory": "Fasteners",
+        "purchasePrice": 10,
+        "salesPrice": 15,
+        "stock": 0,
+        "unit": "box",
+        "imageUrl": "https://picsum.photos/seed/screws/800/800"
+      },
+      {
+        "id": "SRV_LABR_7002",
+        "name": "Carpentry Services",
+        "description": "Skilled carpentry labor.",
+        "type": "Service",
+        "category": "Labor",
+        "subcategory": "Skilled",
+        "purchasePrice": 20,
+        "salesPrice": 45,
+        "stock": 1000,
+        "unit": "hour"
+      },
+      {
+        "id": "SRV_LABR_7003",
+        "name": "Demolition Labor",
+        "description": "General labor for site demolition and cleanup.",
+        "type": "Service",
+        "category": "Labor",
+        "subcategory": "General",
+        "purchasePrice": 15,
+        "salesPrice": 25,
+        "stock": 1000,
+        "unit": "hour"
+      },
+      {
+        "id": "FG_FURN_7008",
+        "name": "Shaker Style Kitchen Cabinets",
+        "type": "Finished Good",
+        "category": "Furniture",
+        "subcategory": "Kitchen",
+        "purchasePrice": 5100,
+        "salesPrice": 7035,
+        "stock": 5,
+        "unit": "set",
+        "billOfMaterials": [
+          {
+            "productId": "RM_WOOD_7001",
+            "quantity": 20
+          },
+          {
+            "productId": "RM_MISC_7004",
+            "quantity": 10
+          }
+        ],
+        "billOfServices": [
+          {
+            "productId": "SRV_LABR_7002",
+            "quantity": 80
+          }
+        ],
+        "imageUrl": "https://picsum.photos/seed/cabinets/800/800"
+      }
+    ],
     "units": [],
     "productCategories": [],
     "vendors": []
@@ -46,29 +287,45 @@
       },
       "quotationSettings": {
         "termsAndConditions": "1. Payment to be made within 30 days of the invoice date.\\n2. This quotation is valid for 15 days.",
-        "bankName": "Default Bank",
-        "accountNumber": "0000-0000-0000-0000",
-        "iban": "AE000000000000000000000",
+        "bankName": "Global Biz Bank",
+        "accountNumber": "1234-5678-9012-3456",
+        "iban": "AE991230000123456789012",
         "taxPercentage": 5
       },
       "defaultWorkHoursPreferenceId": "whp-default"
     },
-    "currencies": [],
+    "currencies": [
+      {
+        "name": "United States Dollar",
+        "code": "USD",
+        "symbol": "$"
+      },
+      {
+        "name": "Euro",
+        "code": "EUR",
+        "symbol": "€"
+      },
+      {
+        "name": "Indian Rupee",
+        "code": "INR",
+        "symbol": "₹"
+      }
+    ],
     "companyProfile": {
-      "companyName": "",
-      "trnNumber": "",
-      "logoUrl": "",
-      "address": "",
-      "bankName": "",
-      "accountNumber": "",
-      "iban": ""
+      "companyName": "BizView Solutions",
+      "trnNumber": "1234567890123",
+      "logoUrl": "https://raw.githubusercontent.com/firebase/firebase-studio/main/demo-app--biz-view/docs/logo.png",
+      "address": "123 Innovation Drive, Tech City, 12345",
+      "bankName": "Global Biz Bank",
+      "accountNumber": "1234-5678-9012-3456",
+      "iban": "AE991230000123456789012"
     },
     "users": [],
     "userRoles": [],
     "workHoursPreferences": [
       {
         "id": "whp-default",
-        "name": "Default Schedule",
+        "name": "Default Schedule (Mon-Fri)",
         "dailyWorkingHours": 8,
         "weeklyHolidays": [
           "saturday",
