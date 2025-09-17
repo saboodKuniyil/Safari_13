@@ -59,6 +59,11 @@ export type BillOfServiceItem = {
     quantity: number;
 };
 
+export type Unit = {
+    name: string;
+    abbreviation: string;
+};
+
 export type Product = {
   id: string;
   name: string;

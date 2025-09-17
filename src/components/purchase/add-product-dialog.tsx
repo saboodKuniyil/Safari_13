@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -28,7 +29,7 @@ import { createProduct, getNextProductId } from '@/app/purchase/products/actions
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '../ui/textarea';
 import type { ProductCategory, Subcategory } from '../settings/product-preferences';
-import type { Unit } from '../settings/units-management';
+import type { Unit } from './products-list';
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '../ui/scroll-area';

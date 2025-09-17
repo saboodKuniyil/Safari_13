@@ -7,7 +7,7 @@ import type { Project } from '@/components/project-management/projects-list';
 import type { Task } from '@/components/project-management/tasks-list';
 import type { Issue } from '@/components/project-management/issues-list';
 import type { TaskBlueprint } from '@/components/project-management/task-blueprints-list';
-import type { Product } from '@/components/purchase/products-list';
+import type { Product, Unit } from '@/components/purchase/products-list';
 import type { Currency } from '@/components/settings/currency-management';
 import type { Estimation } from '@/components/sales/estimations-list';
 import type { Quotation, QuotationItem } from '@/components/sales/quotations-list';
@@ -233,7 +233,7 @@ type ProjectManagementDb = {
 
 type PurchaseDb = {
     products: Product[];
-    units: any[];
+    units: Unit[];
     productCategories: any[];
     vendors: Vendor[];
 };
@@ -527,18 +527,18 @@ export async function updateProductStock(productId: string, newStock: number): P
     }
 }
 
-export async function getUnits(): Promise<any[]> {
+export async function getUnits(): Promise<Unit[]> {
     const db = await readDb();
     return db.purchase.units;
 }
 
-export async function createUnit(newUnit: any): Promise<void> {
+export async function createUnit(newUnit: Unit): Promise<void> {
     const db = await readDb();
     db.purchase.units.push(newUnit);
     await writeDb(db);
 }
 
-export async function updateUnit(originalName: string, updatedUnit: any): Promise<void> {
+export async function updateUnit(originalName: string, updatedUnit: Unit): Promise<void> {
     const db = await readDb();
     const index = db.purchase.units.findIndex(u => u.name === originalName);
     if (index !== -1) {

@@ -48,7 +48,7 @@
             "type": "labor"
           },
           {
-            "id": "adhoc-1721293393836",
+            "id": "expense-1721303867011",
             "name": "Debris Disposal Bin Rental",
             "quantity": 1,
             "cost": 500,
@@ -172,84 +172,105 @@
         "imageUrl": "https://picsum.photos/seed/plywood/800/800"
       },
       {
-        "id": "RM_MISC_0001",
-        "name": "Miscellaneous Stock Pool",
-        "description": "A shared stock pool for low-value, high-volume items like screws, nuts, bolts, etc. Stock is reduced by a percentage of cost from despatched miscellaneous items.",
+        "id": "RM_ELEC_7002",
+        "name": "12/2 Romex Wire (250ft)",
+        "description": "Standard electrical wiring for residential applications.",
         "type": "Raw Material",
-        "category": "Miscellaneous",
-        "subcategory": "Pool",
-        "purchasePrice": 1000,
-        "salesPrice": 1000,
-        "stock": 1000,
-        "unit": "value"
+        "category": "Electrical",
+        "subcategory": "Wiring",
+        "purchasePrice": 150,
+        "salesPrice": 225,
+        "stock": 20,
+        "unit": "roll",
+        "imageUrl": "https://picsum.photos/seed/romex/800/800"
       },
       {
-        "id": "RM_MISC_7004",
-        "name": "Wood Screws (Box of 100)",
-        "description": "1.5 inch wood screws.",
-        "type": "Raw Material",
+        "id": "FG_APPL_7003",
+        "name": "Stainless Steel Refrigerator",
+        "description": "25 cu. ft. French door refrigerator.",
+        "type": "Finished Good",
+        "category": "Appliances",
+        "subcategory": "Kitchen",
+        "purchasePrice": 1800,
+        "salesPrice": 2500,
+        "stock": 10,
+        "unit": "pcs",
+        "imageUrl": "https://picsum.photos/seed/fridge/800/800"
+      },
+      {
+        "id": "FG_FURN_7004",
+        "name": "Modern Sectional Sofa",
+        "description": "Large L-shaped sectional sofa in grey fabric.",
+        "type": "Finished Good",
+        "category": "Furniture",
+        "subcategory": "Living Room",
+        "purchasePrice": 1200,
+        "salesPrice": 1999,
+        "stock": 8,
+        "unit": "pcs",
+        "imageUrl": "https://picsum.photos/seed/sofa/800/800"
+      },
+      {
+        "id": "MISC_FAST_7005",
+        "name": "Drywall Screws (1 lb)",
+        "description": "1-1/4 inch drywall screws.",
+        "type": "Miscellaneous Product",
         "category": "Miscellaneous",
         "subcategory": "Fasteners",
-        "purchasePrice": 10,
-        "salesPrice": 15,
-        "stock": 0,
+        "purchasePrice": 8,
+        "salesPrice": 12,
+        "stock": 50,
         "unit": "box",
-        "imageUrl": "https://picsum.photos/seed/screws/800/800"
+        "imageUrl": "https://picsum.photos/seed/drywallscrews/800/800"
       },
       {
-        "id": "SRV_LABR_7002",
-        "name": "Carpentry Services",
-        "description": "Skilled carpentry labor.",
+        "id": "SRV_LABR_7006",
+        "name": "Plumbing Services",
+        "description": "Licensed plumbing services.",
         "type": "Service",
         "category": "Labor",
         "subcategory": "Skilled",
-        "purchasePrice": 20,
-        "salesPrice": 45,
+        "purchasePrice": 75,
+        "salesPrice": 120,
         "stock": 1000,
-        "unit": "hour"
-      },
-      {
-        "id": "SRV_LABR_7003",
-        "name": "Demolition Labor",
-        "description": "General labor for site demolition and cleanup.",
-        "type": "Service",
-        "category": "Labor",
-        "subcategory": "General",
-        "purchasePrice": 15,
-        "salesPrice": 25,
-        "stock": 1000,
-        "unit": "hour"
-      },
-      {
-        "id": "FG_FURN_7008",
-        "name": "Shaker Style Kitchen Cabinets",
-        "type": "Finished Good",
-        "category": "Furniture",
-        "subcategory": "Kitchen",
-        "purchasePrice": 5100,
-        "salesPrice": 7035,
-        "stock": 5,
-        "unit": "set",
-        "billOfMaterials": [
-          {
-            "productId": "RM_WOOD_7001",
-            "quantity": 20
-          },
-          {
-            "productId": "RM_MISC_7004",
-            "quantity": 10
-          }
-        ],
-        "billOfServices": [
-          {
-            "productId": "SRV_LABR_7002",
-            "quantity": 80
-          }
-        ],
-        "imageUrl": "https://picsum.photos/seed/cabinets/800/800"
+        "unit": "hour",
+        "imageUrl": ""
       }
     ],
-    "units": [],
+    "units": [
+      {
+        "name": "Pieces",
+        "abbreviation": "pcs"
+      },
+      {
+        "name": "Kilogram",
+        "abbreviation": "kg"
+      },
+      {
+        "name": "Meter",
+        "abbreviation": "m"
+      },
+      {
+        "name": "Square Meter",
+        "abbreviation": "sqm"
+      },
+      {
+        "name": "Hour",
+        "abbreviation": "hr"
+      },
+      {
+        "name": "Roll",
+        "abbreviation": "roll"
+      },
+      {
+        "name": "Box",
+        "abbreviation": "box"
+      },
+      {
+        "name": "Set",
+        "abbreviation": "set"
+      }
+    ],
     "productCategories": [
       {
         "name": "Wood",
@@ -278,6 +299,10 @@
           {
             "name": "Bedroom",
             "abbreviation": "BDR"
+          },
+          {
+            "name": "Living Room",
+            "abbreviation": "LVR"
           }
         ]
       },
@@ -308,6 +333,32 @@
           {
             "name": "General",
             "abbreviation": "GEN"
+          }
+        ]
+      },
+      {
+        "name": "Electrical",
+        "abbreviation": "ELEC",
+        "productType": "Raw Material",
+        "subcategories": [
+          {
+            "name": "Wiring",
+            "abbreviation": "WIR"
+          },
+          {
+            "name": "Fixtures",
+            "abbreviation": "FIX"
+          }
+        ]
+      },
+      {
+        "name": "Appliances",
+        "abbreviation": "APPL",
+        "productType": "Finished Good",
+        "subcategories": [
+          {
+            "name": "Kitchen",
+            "abbreviation": "KTN"
           }
         ]
       }
