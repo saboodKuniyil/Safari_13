@@ -472,23 +472,23 @@
       },
       {
         "id": "EMP-002",
-        "name": "Bob Williams",
-        "phone": "555-2222",
-        "positionId": "POS-002",
-        "hireDate": "2023-03-19",
-        "workScheduleId": "whp-1",
-        "baseSalary": 45000,
-        "allowances": 2000,
-        "otherDeductions": 500
-      },
-      {
-        "id": "EMP-003",
         "name": "Vimal Kumar",
         "phone": "0504787976",
         "positionId": "POS-002",
-        "hireDate": "2024-05-12",
+        "hireDate": "2024-09-16",
         "workScheduleId": "whp-1",
-        "baseSalary": 2500,
+        "baseSalary": 1800,
+        "allowances": 300,
+        "otherDeductions": 0
+      },
+      {
+        "id": "EMP-003",
+        "name": "Ram Mughrn",
+        "phone": "(202)332-3903",
+        "positionId": "POS-002",
+        "hireDate": "2025-09-16",
+        "workScheduleId": "whp-default",
+        "baseSalary": 2600,
         "allowances": 300,
         "otherDeductions": 0
       }
@@ -655,41 +655,6 @@
     ]
   },
   "attendance": {
-    "attendance": [
-      {
-        "id": "ATT-2025-09-17-EMP-002",
-        "date": "2025-09-17",
-        "employeeId": "EMP-002",
-        "startTime": "08:00",
-        "endTime": "17:00",
-        "breakHours": 1,
-        "totalHours": 0,
-        "onLeave": true,
-        "entries": []
-      },
-      {
-        "id": "ATT-2025-09-17-EMP-003",
-        "date": "2025-09-17",
-        "employeeId": "EMP-003",
-        "startTime": "08:00",
-        "endTime": "17:00",
-        "breakHours": 1,
-        "totalHours": 8,
-        "overtimeHours": 0,
-        "onLeave": false,
-        "entries": [
-          {
-            "projectId": "PR_9001",
-            "taskId": "TS_72004",
-            "hours": 4
-          },
-          {
-            "projectId": "PR_9001",
-            "taskId": "TS_72003",
-            "hours": 4
-          }
-        ]
-      }
-    ]
+    "attendance": []
   }
 }
