@@ -3,7 +3,34 @@
     "projects": [],
     "tasks": [],
     "issues": [],
-    "taskBlueprints": []
+    "taskBlueprints": [
+      {
+        "id": "bp-1",
+        "name": "Factory Work",
+        "statuses": [
+          {
+            "name": "Start",
+            "completionPercentage": 0
+          },
+          {
+            "name": "Approved",
+            "completionPercentage": 18
+          },
+          {
+            "name": "Working progress",
+            "completionPercentage": 41
+          },
+          {
+            "name": "Work completed",
+            "completionPercentage": 90
+          },
+          {
+            "name": "Delivered",
+            "completionPercentage": 100
+          }
+        ]
+      }
+    ]
   },
   "purchase": {
     "products": [],
