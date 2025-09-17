@@ -335,56 +335,70 @@ const defaultDb: Database = {
 const dbDirectory = path.join(process.cwd(), 'src', 'lib');
 const dbPath = path.join(dbDirectory, 'db.json');
 
-// Core Read/Write Functions
-// Helper function for deep merging objects
-function deepMerge<T>(target: T, source: Partial<T>): T {
-    const output = { ...target };
-    if (isObject(target) && isObject(source)) {
-        Object.keys(source).forEach(key => {
-            const targetValue = (target as any)[key];
-            const sourceValue = (source as any)[key];
-            if (isObject(sourceValue)) {
-                if (isObject(targetValue)) {
-                    (output as any)[key] = deepMerge(targetValue, sourceValue);
-                } else {
-                    (output as any)[key] = sourceValue;
-                }
-            } else {
-                (output as any)[key] = sourceValue;
-            }
-        });
-    }
-    return output;
-}
-
-function isObject(item: any): item is object {
-    return (item && typeof item === 'object' && !Array.isArray(item));
-}
+const isObject = (item: any): item is object => {
+  return (item && typeof item === 'object' && !Array.isArray(item));
+};
 
 async function readDb(): Promise<Database> {
-    try {
-        await fs.access(dbPath);
-        const data = await fs.readFile(dbPath, 'utf-8');
-        const parsedData = JSON.parse(data);
-        // Use deepMerge to ensure new keys in defaultDb are added
-        // and existing data is preserved.
-        return deepMerge(defaultDb, parsedData);
-    } catch (error) {
-        if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-            await writeDb(defaultDb);
-            return defaultDb;
-        }
-        console.error("Error reading database file:", error);
-        // Fallback to default DB in case of other read errors
-        return defaultDb;
-    }
-}
+  try {
+    const data = await fs.readFile(dbPath, 'utf-8');
+    const diskData = JSON.parse(data);
 
+    // Deep merge function
+    const mergeDeep = (target: any, source: any): any => {
+      const output = { ...target };
+      if (isObject(target) && isObject(source)) {
+        Object.keys(source).forEach(key => {
+          if (isObject(source[key])) {
+            if (!(key in target))
+              Object.assign(output, { [key]: source[key] });
+            else
+              output[key] = mergeDeep(target[key], source[key]);
+          } else {
+            Object.assign(output, { [key]: source[key] });
+          }
+        });
+      }
+      return output;
+    };
+    
+    return mergeDeep(defaultDb, diskData);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      // File doesn't exist, create it with default data
+      await writeDb(defaultDb);
+      return defaultDb;
+    }
+    console.error("Error reading database file, returning default DB:", error);
+    // In case of parsing errors or other issues, return the default structure
+    return defaultDb;
+  }
+}
 
 async function writeDb(data: Database): Promise<void> {
     await fs.writeFile(dbPath, JSON.stringify(data, null, 2), 'utf-8');
 }
 
+function deepMerge<T>(target: T, source: Partial<T>): T {
+    const output = { ...target };
+
+    if (isObject(target) && isObject(source)) {
+        Object.keys(source).forEach(key => {
+            const sourceValue = (source as any)[key];
+            if (isObject(sourceValue)) {
+                if (key in target && isObject((target as any)[key])) {
+                    (output as any)[key] = deepMerge((target as any)[key], sourceValue);
+                } else {
+                    (output as any)[key] = sourceValue;
+                }
+            } else {
+                 (output as any)[key] = sourceValue;
+            }
+        });
+    }
+
+    return output;
+}
 
 // Refactored Data Access Functions
 
@@ -1036,3 +1050,5 @@ export async function restoreDbFromJsonContent(content: string): Promise<{ succe
         // File doesn't exist, which is fine
     }
 })();
+
+    
