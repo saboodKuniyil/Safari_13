@@ -199,7 +199,7 @@
         "id": "SRV_LABR_7002",
         "name": "Carpentry Services",
         "description": "Skilled carpentry labor.",
-        "type": "Service",
+        "type": "Miscellaneous Product",
         "category": "Labor",
         "subcategory": "Skilled",
         "purchasePrice": 20,
@@ -211,7 +211,7 @@
         "id": "SRV_LABR_7003",
         "name": "Demolition Labor",
         "description": "General labor for site demolition and cleanup.",
-        "type": "Service",
+        "type": "Miscellaneous Product",
         "category": "Labor",
         "subcategory": "General",
         "purchasePrice": 15,
@@ -249,7 +249,23 @@
       }
     ],
     "units": [],
-    "productCategories": [],
+    "productCategories": [
+      {
+        "name": "Labor",
+        "abbreviation": "LBR",
+        "productType": "Miscellaneous Product",
+        "subcategories": [
+          {
+            "name": "Skilled",
+            "abbreviation": "SKL"
+          },
+          {
+            "name": "General",
+            "abbreviation": "GEN"
+          }
+        ]
+      }
+    ],
     "vendors": []
   },
   "sales": {

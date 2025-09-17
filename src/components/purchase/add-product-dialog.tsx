@@ -43,7 +43,7 @@ const initialState = { message: '', errors: {} };
 
 const productTypes = [
     { name: 'Raw Material', abbreviation: 'RM' },
-    { name: 'Service', abbreviation: 'SRV' },
+    { name: 'Miscellaneous Product', abbreviation: 'MISC' },
     { name: 'Finished Good', abbreviation: 'FG' },
 ];
 
@@ -102,7 +102,7 @@ export function AddProductDialog() {
 
 
   const rawMaterials = React.useMemo(() => allProducts.filter(p => p.type === 'Raw Material'), [allProducts]);
-  const services = React.useMemo(() => allProducts.filter(p => p.type === 'Service'), [allProducts]);
+  const services = React.useMemo(() => allProducts.filter(p => p.type === 'Miscellaneous Product'), [allProducts]);
   
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);

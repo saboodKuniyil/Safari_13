@@ -53,13 +53,13 @@ export type Subcategory = {
 export type ProductCategory = {
   name: string;
   abbreviation: string;
-  productType: 'Raw Material' | 'Service' | 'Finished Good';
+  productType: 'Raw Material' | 'Miscellaneous Product' | 'Finished Good';
   subcategories: Subcategory[];
 };
 
 const productTypes: ProductCategory['productType'][] = [
   'Raw Material',
-  'Service',
+  'Miscellaneous Product',
   'Finished Good',
 ];
 

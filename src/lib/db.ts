@@ -358,7 +358,7 @@ async function readDb(): Promise<Database> {
           } else if (Array.isArray(source[key])) {
             // If source has an array, and it's not empty, use it. Otherwise, keep target.
             // This favors the saved data in db.json over empty arrays in defaultDb.
-            if (source[key].length > 0) {
+            if (source[key].length > 0 || Object.keys(source[key]).length > 0) {
                Object.assign(output, { [key]: source[key] });
             }
           } else {
@@ -384,27 +384,6 @@ async function readDb(): Promise<Database> {
 
 async function writeDb(data: Database): Promise<void> {
     await fs.writeFile(dbPath, JSON.stringify(data, null, 2), 'utf-8');
-}
-
-function deepMerge<T>(target: T, source: Partial<T>): T {
-    const output = { ...target };
-
-    if (isObject(target) && isObject(source)) {
-        Object.keys(source).forEach(key => {
-            const sourceValue = (source as any)[key];
-            if (isObject(sourceValue)) {
-                if (key in target && isObject((target as any)[key])) {
-                    (output as any)[key] = deepMerge((target as any)[key], sourceValue);
-                } else {
-                    (output as any)[key] = sourceValue;
-                }
-            } else {
-                 (output as any)[key] = sourceValue;
-            }
-        });
-    }
-
-    return output;
 }
 
 // Refactored Data Access Functions
@@ -669,7 +648,7 @@ export async function getAppSettings(): Promise<AppSettings> {
 export async function updateAppSettings(newSettings: Partial<AppSettings>): Promise<{ message: string; }> {
     try {
         const db = await readDb();
-        db.settings.appSettings = deepMerge(db.settings.appSettings, newSettings);
+        db.settings.appSettings = { ...db.settings.appSettings, ...newSettings };
         await writeDb(db);
         return { message: 'Settings updated successfully.' };
     } catch (error) {
