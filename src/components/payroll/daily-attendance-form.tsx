@@ -194,12 +194,10 @@ function EmployeeAttendanceCard({
     };
     
     const handleUndoLeave = () => {
-        const defaultLog = getInitialLogState(undefined, labourer, workSchedules);
-        setLog(defaultLog);
+        const newLog = { ...log, onLeave: false };
+        setLog(newLog);
         setIsEditing(true);
-        // Important: Set the originalLogOnEdit to this new default state
-        // so that the component knows we started from a non-leave state for this edit session.
-        setOriginalLogOnEdit(JSON.parse(JSON.stringify(defaultLog)));
+        setOriginalLogOnEdit(JSON.parse(JSON.stringify(newLog)));
     };
 
 
@@ -211,17 +209,9 @@ function EmployeeAttendanceCard({
     };
 
     const handleMarkAsLeave = () => {
-        const leaveLog: DailyLog = {
-            ...getInitialLogState(undefined, labourer, workSchedules),
-            totalHours: 0,
-            overtimeHours: 0,
-            entries: [],
-            onLeave: true,
-        };
-        // Update state visually first
+        const leaveLog: DailyLog = { ...log, onLeave: true };
         setLog(leaveLog);
         
-        // Auto-save this state
         startTransition(() => {
             const formData = new FormData();
             formData.set('date', format(date, 'yyyy-MM-dd'));
