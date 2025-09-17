@@ -1,546 +1,27 @@
 {
   "projectManagement": {
-    "projects": [
-      {
-        "id": "PR_9001",
-        "title": "Modern Kitchen Renovation",
-        "description": "Complete renovation of a residential kitchen, including custom cabinetry, new countertops, and modern appliances.",
-        "status": "in-progress",
-        "manager": "Alice Johnson",
-        "customer": "John Smith",
-        "startDate": "2024-07-01",
-        "endDate": "2024-09-30",
-        "taskBlueprintId": "bp-construction"
-      },
-      {
-        "id": "PR_9002",
-        "title": "Office Space Build-Out",
-        "description": "Build-out of a new 5,000 sq. ft. office space, including partitioning, electrical, and finishing.",
-        "status": "completed",
-        "manager": "Alice Johnson",
-        "customer": "Innovate Inc.",
-        "startDate": "2024-05-15",
-        "endDate": "2024-08-15",
-        "taskBlueprintId": "bp-construction"
-      }
-    ],
-    "tasks": [
-      {
-        "id": "TS_72001",
-        "title": "Demolition and Site Prep",
-        "description": "Clear existing kitchen fixtures and prepare the site for new installations.",
-        "status": "done",
-        "label": "feature",
-        "priority": "high",
-        "assignee": "Bob Williams",
-        "projectId": "PR_9001",
-        "startDate": "2024-07-01",
-        "endDate": "2024-07-05",
-        "completionPercentage": 100,
-        "budget": 1500,
-        "budgetItems": [
-          {
-            "id": "SRV_LABR_7003",
-            "name": "Demolition Labor",
-            "quantity": 40,
-            "cost": 25,
-            "type": "labor"
-          },
-          {
-            "id": "adhoc-1721293393836",
-            "name": "Debris Disposal Bin Rental",
-            "quantity": 1,
-            "cost": 500,
-            "type": "expense"
-          }
-        ]
-      },
-      {
-        "id": "TS_72002",
-        "title": "Install Custom Cabinetry",
-        "description": "Assemble and install all upper and lower kitchen cabinets as per the design.",
-        "status": "in-progress",
-        "label": "feature",
-        "priority": "high",
-        "assignee": "Charlie Brown",
-        "projectId": "PR_9001",
-        "startDate": "2024-07-15",
-        "endDate": "2024-07-30",
-        "completionPercentage": 50,
-        "budget": 8500,
-        "budgetItems": [
-          {
-            "id": "FG_FURN_7008",
-            "name": "Shaker Style Kitchen Cabinets",
-            "quantity": 1,
-            "cost": 6500,
-            "type": "product"
-          },
-          {
-            "id": "SRV_LABR_7002",
-            "name": "Carpentry Services",
-            "quantity": 80,
-            "cost": 25,
-            "type": "labor"
-          }
-        ]
-      },
-      {
-        "id": "TS_72003",
-        "title": "Electrical Rough-in",
-        "description": "Run new wiring for outlets, lighting, and appliances.",
-        "status": "todo",
-        "label": "feature",
-        "priority": "medium",
-        "assignee": "Diana Prince",
-        "projectId": "PR_9001",
-        "startDate": "2024-07-08",
-        "endDate": "2024-07-12",
-        "completionPercentage": 0,
-        "budget": 3000,
-        "budgetItems": []
-      }
-    ],
-    "issues": [
-      {
-        "id": "ISSUE-284",
-        "title": "Cabinet door hinge is misaligned",
-        "status": "open",
-        "type": "bug",
-        "priority": "medium",
-        "created": "2024-07-18",
-        "taskId": "TS_72002"
-      }
-    ],
-    "taskBlueprints": [
-      {
-        "id": "bp-construction",
-        "name": "Standard Construction Workflow",
-        "statuses": [
-          {
-            "name": "To Do",
-            "completionPercentage": 0
-          },
-          {
-            "name": "In Progress",
-            "completionPercentage": 50
-          },
-          {
-            "name": "Done",
-            "completionPercentage": 100
-          }
-        ]
-      },
-      {
-        "id": "bp-software",
-        "name": "Agile Software Development",
-        "statuses": [
-          {
-            "name": "Backlog",
-            "completionPercentage": 0
-          },
-          {
-            "name": "In Development",
-            "completionPercentage": 40
-          },
-          {
-            "name": "In Review",
-            "completionPercentage": 80
-          },
-          {
-            "name": "Merged",
-            "completionPercentage": 100
-          }
-        ]
-      }
-    ]
+    "projects": [],
+    "tasks": [],
+    "issues": [],
+    "taskBlueprints": []
   },
   "purchase": {
-    "products": [
-      {
-        "id": "RM_WOOD_7001",
-        "name": "Plywood Sheet 4x8",
-        "description": "Standard 3/4 inch plywood sheet for construction.",
-        "type": "Raw Material",
-        "category": "Wood",
-        "subcategory": "Sheets",
-        "purchasePrice": 50,
-        "salesPrice": 75,
-        "stock": 100,
-        "unit": "pcs",
-        "imageUrl": "https://picsum.photos/seed/plywood/800/800"
-      },
-      {
-        "id": "RM_MISC_0001",
-        "name": "Miscellaneous Stock Pool",
-        "description": "A shared stock pool for low-value, high-volume items like screws, nuts, bolts, etc. Stock is reduced by a percentage of cost from despatched miscellaneous items.",
-        "type": "Raw Material",
-        "category": "Miscellaneous",
-        "subcategory": "Pool",
-        "purchasePrice": 1000,
-        "salesPrice": 1000,
-        "stock": 1000,
-        "unit": "value"
-      },
-      {
-        "id": "RM_MISC_7004",
-        "name": "Wood Screws (Box of 100)",
-        "description": "1.5 inch wood screws.",
-        "type": "Raw Material",
-        "category": "Miscellaneous",
-        "subcategory": "Fasteners",
-        "purchasePrice": 10,
-        "salesPrice": 15,
-        "stock": 0,
-        "unit": "box",
-        "imageUrl": "https://picsum.photos/seed/screws/800/800"
-      },
-      {
-        "id": "SRV_LABR_7002",
-        "name": "Carpentry Services",
-        "description": "Skilled carpentry labor.",
-        "type": "Service",
-        "category": "Labor",
-        "subcategory": "Skilled",
-        "purchasePrice": 20,
-        "salesPrice": 45,
-        "stock": 1000,
-        "unit": "hour"
-      },
-      {
-        "id": "SRV_LABR_7003",
-        "name": "Demolition Labor",
-        "description": "General labor for site demolition and cleanup.",
-        "type": "Service",
-        "category": "Labor",
-        "subcategory": "General",
-        "purchasePrice": 15,
-        "salesPrice": 25,
-        "stock": 1000,
-        "unit": "hour"
-      },
-      {
-        "id": "FG_FURN_7008",
-        "name": "Shaker Style Kitchen Cabinets",
-        "type": "Finished Good",
-        "category": "Furniture",
-        "subcategory": "Kitchen",
-        "purchasePrice": 5100,
-        "salesPrice": 7035,
-        "stock": 5,
-        "unit": "set",
-        "billOfMaterials": [
-          {
-            "productId": "RM_WOOD_7001",
-            "quantity": 20
-          },
-          {
-            "productId": "RM_MISC_7004",
-            "quantity": 10
-          }
-        ],
-        "billOfServices": [
-          {
-            "productId": "SRV_LABR_7002",
-            "quantity": 80
-          }
-        ],
-        "imageUrl": "https://picsum.photos/seed/cabinets/800/800"
-      }
-    ],
-    "units": [
-      {
-        "name": "piece",
-        "abbreviation": "pcs"
-      },
-      {
-        "name": "kilogram",
-        "abbreviation": "kg"
-      },
-      {
-        "name": "meter",
-        "abbreviation": "m"
-      },
-      {
-        "name": "liter",
-        "abbreviation": "ltr"
-      },
-      {
-        "name": "hour",
-        "abbreviation": "hr"
-      },
-      {
-        "name": "box",
-        "abbreviation": "box"
-      },
-      {
-        "name": "set",
-        "abbreviation": "set"
-      },
-       {
-        "name": "value",
-        "abbreviation": "val"
-      }
-    ],
-    "productCategories": [
-      {
-        "name": "Wood",
-        "abbreviation": "WOOD",
-        "productType": "Raw Material",
-        "subcategories": [
-          {
-            "name": "Lumber",
-            "abbreviation": "LMB"
-          },
-          {
-            "name": "Sheets",
-            "abbreviation": "SHT"
-          }
-        ]
-      },
-      {
-        "name": "Miscellaneous",
-        "abbreviation": "MISC",
-        "productType": "Raw Material",
-        "subcategories": [
-          {
-            "name": "Fasteners",
-            "abbreviation": "FST"
-          },
-          {
-             "name": "Pool",
-             "abbreviation": "POL"
-          }
-        ]
-      },
-      {
-        "name": "Labor",
-        "abbreviation": "LABR",
-        "productType": "Service",
-        "subcategories": [
-          {
-            "name": "Skilled",
-            "abbreviation": "SKL"
-          },
-          {
-            "name": "General",
-            "abbreviation": "GEN"
-          }
-        ]
-      },
-      {
-        "name": "Furniture",
-        "abbreviation": "FURN",
-        "productType": "Finished Good",
-        "subcategories": [
-          {
-            "name": "Kitchen",
-            "abbreviation": "KIT"
-          },
-          {
-            "name": "Office",
-            "abbreviation": "OFF"
-          }
-        ]
-      }
-    ],
-    "vendors": [
-      {
-        "id": "VND-001",
-        "name": "Building Supplies Co.",
-        "email": "sales@buildingsupplies.com",
-        "phone": "555-0101",
-        "address": "123 Industrial Way",
-        "status": "active"
-      },
-      {
-        "id": "VND-002",
-        "name": "Fine Woods Inc.",
-        "email": "contact@finewoods.com",
-        "phone": "555-0102",
-        "address": "456 Timber Lane",
-        "status": "active"
-      }
-    ]
+    "products": [],
+    "units": [],
+    "productCategories": [],
+    "vendors": []
   },
   "sales": {
-    "estimations": [
-      {
-        "id": "EST-1001",
-        "title": "Kitchen Renovation Cost Sheet",
-        "customerId": "CS_4001",
-        "customerName": "John Smith",
-        "tasks": [
-          {
-            "id": "ET-1001",
-            "title": "Cabinetry & Installation",
-            "items": [
-              {
-                "id": "FG_FURN_7008",
-                "name": "Shaker Style Kitchen Cabinets",
-                "quantity": 1,
-                "cost": 7035,
-                "type": "product"
-              },
-               {
-                "id": "SRV_LABR_7002",
-                "name": "Carpentry Services",
-                "quantity": 80,
-                "cost": 45,
-                "type": "product"
-              }
-            ],
-            "totalCost": 10635
-          },
-           {
-            "id": "ET-1002",
-            "title": "Demolition",
-            "items": [
-              {
-                "id": "SRV_LABR_7003",
-                "name": "Demolition Labor",
-                "quantity": 40,
-                "cost": 25,
-                "type": "product"
-              }
-            ],
-            "totalCost": 1000
-          }
-        ],
-        "totalCost": 11635,
-        "createdDate": "2024-06-20"
-      }
-    ],
-    "quotations": [
-       {
-        "id": "QUO-1001",
-        "title": "Kitchen Renovation Cost Sheet",
-        "estimationId": "EST-1001",
-        "items": [
-          {
-            "id": "ET-1001",
-            "title": "Cabinetry & Installation",
-            "description": "Supply and installation of custom shaker style kitchen cabinets.",
-            "quantity": 1,
-            "rate": 10635
-          },
-          {
-            "id": "ET-1002",
-            "title": "Demolition",
-            "description": "Demolition of existing kitchen and disposal of debris.",
-            "quantity": 1,
-            "rate": 1000
-          }
-        ],
-        "totalCost": 11635,
-        "status": "approved",
-        "customer": "John Smith",
-        "createdDate": "2024-06-22"
-      }
-    ],
+    "estimations": [],
+    "quotations": [],
     "salesOrders": []
   },
   "crm": {
-    "customers": [
-      {
-        "id": "CS_4001",
-        "name": "John Smith",
-        "email": "john.smith@example.com",
-        "phone": "555-0111",
-        "address": "101 Maple Street, Anytown",
-        "status": "active",
-        "companyName": "",
-        "trnNumber": ""
-      },
-      {
-        "id": "CS_4002",
-        "name": "Jane Doe",
-        "email": "jane.doe@innovate.com",
-        "phone": "555-0112",
-        "address": "202 Oak Avenue, Sometown",
-        "status": "active",
-        "companyName": "Innovate Inc.",
-        "trnNumber": "100200300400"
-      }
-    ]
+    "customers": []
   },
   "payroll": {
-    "employees": [
-      {
-        "id": "EMP-001",
-        "name": "Alice Johnson",
-        "positionId": "POS-001",
-        "phone": "555-1001",
-        "hireDate": "2022-01-15",
-        "workScheduleId": "whp-default",
-        "baseSalary": 75000,
-        "allowances": 5000,
-        "otherDeductions": 1000
-      },
-       {
-        "id": "EMP-002",
-        "name": "Bob Williams",
-        "positionId": "POS-002",
-        "phone": "555-1002",
-        "hireDate": "2023-03-20",
-        "workScheduleId": "whp-default",
-        "baseSalary": 48000,
-        "allowances": 2000,
-        "otherDeductions": 500
-      },
-      {
-        "id": "EMP-003",
-        "name": "Charlie Brown",
-        "positionId": "POS-003",
-        "phone": "555-1003",
-        "hireDate": "2023-05-10",
-        "workScheduleId": "whp-default",
-        "baseSalary": 60000,
-        "allowances": 2500,
-        "otherDeductions": 600
-      },
-       {
-        "id": "EMP-004",
-        "name": "Diana Prince",
-        "positionId": "POS-004",
-        "phone": "555-1004",
-        "hireDate": "2024-01-02",
-        "workScheduleId": "whp-default",
-        "baseSalary": 55000,
-        "allowances": 2200,
-        "otherDeductions": 550
-      }
-    ],
-    "positions": [
-      {
-        "id": "POS-001",
-        "title": "Project Manager",
-        "department": "Management",
-        "section": "Administration",
-        "baseSalary": 75000
-      },
-       {
-        "id": "POS-002",
-        "title": "General Foreman",
-        "department": "Operations",
-        "section": "Labour",
-        "baseSalary": 48000
-      },
-      {
-        "id": "POS-003",
-        "title": "Lead Carpenter",
-        "department": "Labour",
-        "section": "Labour",
-        "baseSalary": 60000
-      },
-      {
-        "id": "POS-004",
-        "title": "Electrician",
-        "department": "Labour",
-        "section": "Labour",
-        "baseSalary": 55000
-      }
-    ]
+    "employees": [],
+    "positions": []
   },
   "settings": {
     "appSettings": {
@@ -565,106 +46,29 @@
       },
       "quotationSettings": {
         "termsAndConditions": "1. Payment to be made within 30 days of the invoice date.\\n2. This quotation is valid for 15 days.",
-        "bankName": "Global Biz Bank",
-        "accountNumber": "1234-5678-9012-3456",
-        "iban": "AE991230000123456789012",
+        "bankName": "Default Bank",
+        "accountNumber": "0000-0000-0000-0000",
+        "iban": "AE000000000000000000000",
         "taxPercentage": 5
       },
       "defaultWorkHoursPreferenceId": "whp-default"
     },
-    "currencies": [
-      {
-        "name": "United States Dollar",
-        "code": "USD",
-        "symbol": "$"
-      },
-      {
-        "name": "Euro",
-        "code": "EUR",
-        "symbol": "€"
-      },
-      {
-        "name": "Indian Rupee",
-        "code": "INR",
-        "symbol": "₹"
-      }
-    ],
+    "currencies": [],
     "companyProfile": {
-      "companyName": "BizView Solutions",
-      "trnNumber": "1234567890123",
-      "logoUrl": "https://raw.githubusercontent.com/firebase/firebase-studio/main/demo-app--biz-view/docs/logo.png",
-      "address": "123 Innovation Drive, Tech City, 12345",
-      "bankName": "Global Biz Bank",
-      "accountNumber": "1234-5678-9012-3456",
-      "iban": "AE991230000123456789012"
+      "companyName": "",
+      "trnNumber": "",
+      "logoUrl": "",
+      "address": "",
+      "bankName": "",
+      "accountNumber": "",
+      "iban": ""
     },
-    "users": [
-      {
-        "id": "USR-001",
-        "name": "Admin User",
-        "email": "admin@example.com",
-        "role": "Admin",
-        "status": "active"
-      },
-       {
-        "id": "USR-002",
-        "name": "Manager User",
-        "email": "manager@example.com",
-        "role": "Manager",
-        "status": "active"
-      }
-    ],
-    "userRoles": [
-       {
-        "id": "role-admin",
-        "name": "Admin",
-        "description": "Full access to all modules and settings.",
-        "permissions": {
-          "view_dashboard": true,
-          "manage_projects": true,
-          "manage_tasks": true,
-          "manage_purchase_module": true,
-          "manage_crm_module": true,
-          "manage_payroll_module": true,
-          "manage_settings": true,
-          "manage_users": true
-        }
-      },
-      {
-        "id": "role-manager",
-        "name": "Manager",
-        "description": "Access to project management and operational modules.",
-        "permissions": {
-          "view_dashboard": true,
-          "manage_projects": true,
-          "manage_tasks": true,
-          "manage_purchase_module": true,
-          "manage_crm_module": true,
-          "manage_payroll_module": true,
-          "manage_settings": false,
-          "manage_users": false
-        }
-      },
-      {
-        "id": "role-user",
-        "name": "User",
-        "description": "Limited access to view assigned tasks and basic information.",
-        "permissions": {
-          "view_dashboard": true,
-          "manage_projects": false,
-          "manage_tasks": false,
-          "manage_purchase_module": false,
-          "manage_crm_module": false,
-          "manage_payroll_module": false,
-          "manage_settings": false,
-          "manage_users": false
-        }
-      }
-    ],
+    "users": [],
+    "userRoles": [],
     "workHoursPreferences": [
       {
         "id": "whp-default",
-        "name": "Default Schedule (Mon-Fri)",
+        "name": "Default Schedule",
         "dailyWorkingHours": 8,
         "weeklyHolidays": [
           "saturday",
@@ -677,120 +81,44 @@
       }
     ],
     "departments": [
-      { "name": "Administration" },
-      { "name": "Finance" },
-      { "name": "Human Resources" },
-      { "name": "IT" },
-      { "name": "Labour" },
-      { "name": "Management" },
-      { "name": "Operations" },
-      { "name": "Sales" },
-      { "name": "Marketing" }
+      {
+        "name": "Administration"
+      },
+      {
+        "name": "Finance"
+      },
+      {
+        "name": "Human Resources"
+      },
+      {
+        "name": "IT"
+      },
+      {
+        "name": "Labour"
+      },
+      {
+        "name": "Management"
+      },
+      {
+        "name": "Operations"
+      },
+      {
+        "name": "Sales"
+      },
+      {
+        "name": "Marketing"
+      }
     ]
   },
   "accounting": {
-    "accounts": [
-      {
-        "id": "ASS-1001",
-        "name": "Cash on Hand",
-        "type": "Assets",
-        "description": "Physical cash held by the company.",
-        "balance": 5000
-      },
-      {
-        "id": "LIA-2001",
-        "name": "Accounts Payable",
-        "type": "Liabilities",
-        "description": "Money owed to suppliers.",
-        "balance": 12000
-      },
-       {
-        "id": "EQU-3001",
-        "name": "Owner's Equity",
-        "type": "Equity",
-        "description": "The owner's stake in the company.",
-        "balance": 50000
-      },
-      {
-        "id": "INC-4001",
-        "name": "Service Revenue",
-        "type": "Income",
-        "description": "Revenue generated from services.",
-        "balance": 150000
-      },
-      {
-        "id": "EXP-5001",
-        "name": "Salaries Expense",
-        "type": "Expense",
-        "description": "Cost of employee salaries.",
-        "balance": 65000
-      }
-    ],
+    "accounts": [],
     "journals": [],
-    "expenses": [
-       {
-        "id": "EXP-1001",
-        "taskId": "TS_72001",
-        "description": "Fuel for generator during demolition",
-        "amount": 75.50,
-        "date": "2024-07-03",
-        "notes": "Purchased 15 gallons of diesel."
-      }
-    ]
+    "expenses": []
   },
   "store": {
-    "despatches": [
-      {
-        "id": "DES-1001",
-        "taskId": "TS_72002",
-        "items": [
-          {
-            "productId": "RM_WOOD_7001",
-            "quantity": 10,
-            "cost": 50,
-            "name": "Plywood Sheet 4x8"
-          }
-        ],
-        "despatchDate": "2024-07-16",
-        "totalCost": 500,
-        "notes": "Initial batch of plywood for cabinet frames."
-      }
-    ]
+    "despatches": []
   },
   "attendance": {
-    "attendance": [
-       {
-        "id": "ATT-2024-07-16-EMP-003",
-        "date": "2024-07-16",
-        "employeeId": "EMP-003",
-        "startTime": "08:00",
-        "endTime": "17:00",
-        "breakHours": 1,
-        "totalHours": 8,
-        "entries": [
-          {
-            "projectId": "PR_9001",
-            "taskId": "TS_72002",
-            "hours": 8
-          }
-        ]
-      },
-      {
-        "id": "ATT-2024-07-17-EMP-003",
-        "date": "2024-07-17",
-        "employeeId": "EMP-003",
-        "startTime": "08:00",
-        "endTime": "17:00",
-        "breakHours": 1,
-        "totalHours": 8,
-        "entries": [
-          {
-            "projectId": "PR_9001",
-            "taskId": "TS_72002",
-            "hours": 8
-          }
-        ]
-      }
-    ]
+    "attendance": []
   }
 }
