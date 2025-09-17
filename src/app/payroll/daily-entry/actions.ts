@@ -14,15 +14,15 @@ const attendanceEntrySchema = z.object({
 });
 
 const employeeAttendanceSchema = z.object({
-    startTime: z.string().regex(/^([01]\\d|2[0-3]):([0-5]\\d)$/, "Invalid start time"),
-    endTime: z.string().regex(/^([01]\\d|2[0-3]):([0-5]\\d)$/, "Invalid end time"),
+    startTime: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, "Invalid start time"),
+    endTime: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, "Invalid end time"),
     breakHours: z.coerce.number().min(0, "Break hours must be non-negative"),
     totalHours: z.coerce.number(),
     overtimeHours: z.coerce.number(),
     onLeave: z.boolean(),
     entries: z.array(attendanceEntrySchema),
 }).refine(data => {
-    if (data.onLeave) return true; // If on leave, no need to check hours
+    if (data.onLeave || data.totalHours === 0) return true; // If on leave or no hours worked, no need to check hour distribution
     const distributedHours = data.entries.reduce((sum, entry) => sum + entry.hours, 0);
     // Allow for small floating point discrepancies
     return Math.abs(data.totalHours - distributedHours) < 0.01;
