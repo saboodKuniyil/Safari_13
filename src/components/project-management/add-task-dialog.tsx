@@ -80,7 +80,9 @@ export function AddTaskDialog({
   const [productQuantity, setProductQuantity] = React.useState(1);
   const [budgetMode, setBudgetMode] = React.useState('simple');
 
-  const [otherExpense, setOtherExpense] = React.useState(0);
+  const [otherExpenses, setOtherExpenses] = React.useState<Omit<BudgetItem, 'type'>[]>([]);
+  const [expenseName, setExpenseName] = React.useState('');
+  const [expenseCost, setExpenseCost] = React.useState<number | ''>('');
   
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
@@ -123,7 +125,9 @@ export function AddTaskDialog({
     setBudgetMode('simple');
     setSelectedProduct('');
     setProductQuantity(1);
-    setOtherExpense(0);
+    setOtherExpenses([]);
+    setExpenseName('');
+    setExpenseCost('');
   }, [defaultProjectId]);
 
   React.useEffect(() => {
@@ -155,9 +159,10 @@ export function AddTaskDialog({
   useEffect(() => {
     if (budgetMode === 'items') {
         const itemTotal = budgetItems.reduce((acc, item) => acc + item.cost * item.quantity, 0);
-        setBudget(itemTotal + otherExpense);
+        const expenseTotal = otherExpenses.reduce((acc, item) => acc + item.cost * item.quantity, 0);
+        setBudget(itemTotal + expenseTotal);
     }
-  }, [budgetItems, otherExpense, budgetMode]);
+  }, [budgetItems, otherExpenses, budgetMode]);
 
   const handleAddBudgetItem = () => {
     const product = allProducts.find(p => p.id === selectedProduct);
@@ -180,6 +185,23 @@ export function AddTaskDialog({
   const handleRemoveBudgetItem = (itemId: string) => {
     setBudgetItems(budgetItems.filter(item => item.id !== itemId));
   };
+
+  const handleAddOtherExpense = () => {
+    if(expenseName.trim() && typeof expenseCost === 'number' && expenseCost > 0) {
+        setOtherExpenses([...otherExpenses, {
+            id: `expense-${Date.now()}`,
+            name: expenseName,
+            quantity: 1,
+            cost: expenseCost
+        }]);
+        setExpenseName('');
+        setExpenseCost('');
+    }
+  };
+
+  const handleRemoveOtherExpense = (id: string) => {
+    setOtherExpenses(otherExpenses.filter(exp => exp.id !== id));
+  };
   
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -199,16 +221,8 @@ export function AddTaskDialog({
           </DialogDescription>
         </DialogHeader>
         <form ref={formRef} action={(formData) => {
-            const finalBudgetItems = [...budgetItems];
-            if(otherExpense > 0) {
-                finalBudgetItems.push({
-                    id: 'other-expense',
-                    name: 'Other Expenses',
-                    quantity: 1,
-                    cost: otherExpense,
-                    type: 'expense'
-                });
-            }
+            const expenseItems: BudgetItem[] = otherExpenses.map(exp => ({...exp, type: 'expense'}));
+            const finalBudgetItems = [...budgetItems, ...expenseItems];
             formData.set('budgetItems', JSON.stringify(finalBudgetItems));
             dispatch(formData);
         }}>
@@ -322,20 +336,27 @@ export function AddTaskDialog({
                                     </div>
                                 </TabsContent>
                                 <TabsContent value="expenses" className="pt-4 space-y-2">
-                                    <div className="space-y-1">
-                                        <Label>Total Other Expenses</Label>
-                                        <Input type="number" value={otherExpense} onChange={(e) => setOtherExpense(Number(e.target.value))} placeholder="e.g. 250.00" />
+                                    <div className="flex items-end gap-2">
+                                      <div className="flex-1 space-y-1">
+                                        <Label htmlFor="expense-name">Expense Name</Label>
+                                        <Input id="expense-name" value={expenseName} onChange={e => setExpenseName(e.target.value)} placeholder="e.g. Permit Fees"/>
+                                      </div>
+                                      <div className="space-y-1">
+                                        <Label htmlFor="expense-cost">Amount</Label>
+                                        <Input id="expense-cost" type="number" value={expenseCost} onChange={e => setExpenseCost(parseFloat(e.target.value) || '')} placeholder="e.g. 250.00" />
+                                      </div>
+                                      <Button type="button" onClick={handleAddOtherExpense} size="icon"><Plus className="h-4 w-4" /></Button>
                                     </div>
                                 </TabsContent>
                             </Tabs>
                             <div className="space-y-2 mt-4">
-                                {budgetItems.map(item => (
+                                {[...budgetItems, ...otherExpenses.map(e => ({...e, type: 'expense' as const}))].map(item => (
                                     <div key={item.id} className="flex items-center justify-between text-sm p-2 border rounded-md">
                                         <span>{item.name} <span className="text-muted-foreground text-xs">({item.type})</span></span>
                                         <div className="flex items-center gap-4">
                                             <span>{item.quantity} x {formatCurrency(item.cost)}</span>
                                             <span className="font-medium">{formatCurrency(item.quantity * item.cost)}</span>
-                                            <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveBudgetItem(item.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                                            <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => item.type === 'expense' ? handleRemoveOtherExpense(item.id) : handleRemoveBudgetItem(item.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                                         </div>
                                     </div>
                                 ))}
@@ -468,4 +489,5 @@ export function AddTaskDialog({
     </Dialog>
   );
 }
+
 
