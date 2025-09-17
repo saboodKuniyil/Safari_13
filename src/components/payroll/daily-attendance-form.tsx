@@ -72,19 +72,20 @@ function EmployeeAttendanceCard({
     projects,
     tasks,
     date,
-    initialAttendance,
+    initialAttendanceForDate,
     workSchedules,
 }: {
     labourer: Employee;
     projects: Project[];
     tasks: Task[];
     date: Date;
-    initialAttendance?: Attendance;
+    initialAttendanceForDate?: Attendance;
     workSchedules: WorkHoursSettings[];
 }) {
-    const [state, dispatch] = useActionState(saveEmployeeAttendance, initialState);
+    const [actionState, dispatch] = useActionState(saveEmployeeAttendance, initialState);
     const { toast } = useToast();
     
+    const [initialAttendance, setInitialAttendance] = React.useState(initialAttendanceForDate);
     const [log, setLog] = React.useState<DailyLog>(() => getInitialLogState(initialAttendance, labourer, workSchedules));
     const [isEditing, setIsEditing] = React.useState(!initialAttendance);
     const [originalLogOnEdit, setOriginalLogOnEdit] = React.useState<DailyLog | null>(null);
@@ -97,27 +98,35 @@ function EmployeeAttendanceCard({
     const distributedHours = log.entries.reduce((sum, e) => sum + (Number(e.hours) || 0), 0);
     const difference = log.totalHours - distributedHours;
     const isBalanced = Math.abs(difference) < 0.01;
-    const isSaved = !!initialAttendance || (state.message.includes('success') && Object.keys(state.errors || {}).length === 0);
+    const isSaved = !!initialAttendance;
     const isFrozen = log.onLeave;
 
     React.useEffect(() => {
-        const currentLogState = getInitialLogState(initialAttendance, labourer, workSchedules);
+        setInitialAttendance(initialAttendanceForDate);
+        const currentLogState = getInitialLogState(initialAttendanceForDate, labourer, workSchedules);
         setLog(currentLogState);
-        setIsEditing(!initialAttendance);
-    }, [initialAttendance, labourer, workSchedules]);
+        setIsEditing(!initialAttendanceForDate);
+    }, [initialAttendanceForDate, labourer, workSchedules]);
+
 
     React.useEffect(() => {
-        if (state.message) {
-            if (state.errors && Object.keys(state.errors).length > 0) {
-                toast({ variant: 'destructive', title: 'Error', description: state.message });
+        if (actionState.message) {
+            if (actionState.errors && Object.keys(actionState.errors).length > 0) {
+                toast({ variant: 'destructive', title: 'Error', description: actionState.message });
             } else {
-                toast({ title: 'Success', description: state.message });
+                toast({ title: 'Success', description: actionState.message });
                 setIsEditing(false);
-                setOriginalLogOnEdit(log);
+                // The log is now the "saved" state. Update initialAttendance to reflect this.
+                const newSavedAttendance: Attendance = {
+                    id: `ATT-${format(date, 'yyyy-MM-dd')}-${labourer.id}`,
+                    date: format(date, 'yyyy-MM-dd'),
+                    employeeId: labourer.id,
+                    ...log
+                };
+                setInitialAttendance(newSavedAttendance);
             }
         }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [state]);
+    }, [actionState, log, toast, date, labourer.id]);
 
 
     const handleTimeChange = (field: 'startTime' | 'endTime' | 'breakHours', value: any) => {
@@ -211,7 +220,7 @@ function EmployeeAttendanceCard({
     };
 
     const handleMarkAsLeave = () => {
-        const leaveLog: DailyLog = { ...log, onLeave: true };
+        const leaveLog: DailyLog = { ...log, onLeave: true, totalHours: 0, overtimeHours: 0, entries: [] };
         setLog(leaveLog);
         
         const formData = new FormData();
@@ -411,7 +420,7 @@ export function DailyAttendanceForm({ labourers, projects, tasks, initialAttenda
                                 projects={projects}
                                 tasks={tasks}
                                 date={date}
-                                initialAttendance={record}
+                                initialAttendanceForDate={record}
                                 workSchedules={workSchedules}
                            />
                         )

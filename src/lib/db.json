@@ -669,18 +669,8 @@
         "entries": [
           {
             "projectId": "PR_9001",
-            "taskId": "TS_72002",
-            "hours": 8
-          },
-          {
-            "projectId": "PR_9001",
-            "taskId": "TS_72003",
-            "hours": 0.5
-          },
-          {
-            "projectId": "PR_9001",
             "taskId": "TS_72001",
-            "hours": 0.5
+            "hours": 9
           }
         ]
       },
