@@ -40,6 +40,16 @@ type DailyLog = {
     entries: AttendanceEntry[];
 }
 
+function getInitialLogState(initialAttendance?: Attendance): DailyLog {
+  return {
+    startTime: initialAttendance?.startTime ?? '08:00',
+    endTime: initialAttendance?.endTime ?? '17:00',
+    breakHours: initialAttendance?.breakHours ?? 1,
+    totalHours: initialAttendance?.totalHours ?? 8,
+    entries: initialAttendance?.entries ?? [],
+  };
+}
+
 function EmployeeAttendanceCard({
     labourer,
     projects,
@@ -58,21 +68,10 @@ function EmployeeAttendanceCard({
     const formRef = React.useRef<HTMLFormElement>(null);
     const [isPending, startTransition] = React.useTransition();
     
-    const [log, setLog] = React.useState<DailyLog>({
-        startTime: initialAttendance?.startTime ?? '08:00',
-        endTime: initialAttendance?.endTime ?? '17:00',
-        breakHours: initialAttendance?.breakHours ?? 1,
-        totalHours: initialAttendance?.totalHours ?? 8,
-        entries: initialAttendance?.entries ?? []
-    });
-
-    const initialLogState = React.useMemo(() => ({
-        startTime: initialAttendance?.startTime ?? '08:00',
-        endTime: initialAttendance?.endTime ?? '17:00',
-        breakHours: initialAttendance?.breakHours ?? 1,
-        totalHours: initialAttendance?.totalHours ?? 8,
-        entries: initialAttendance?.entries ?? []
-    }), [initialAttendance]);
+    const [log, setLog] = React.useState<DailyLog>(getInitialLogState(initialAttendance));
+    
+    // This will now correctly re-evaluate when initialAttendance changes (e.g., on date change)
+    const initialLogState = React.useMemo(() => getInitialLogState(initialAttendance), [initialAttendance]);
     
     const isDirty = React.useMemo(() => !isEqual(log, initialLogState), [log, initialLogState]);
     
@@ -81,6 +80,12 @@ function EmployeeAttendanceCard({
     const isBalanced = Math.abs(difference) < 0.01;
     const isSaved = !!initialAttendance && !isDirty;
 
+    // Effect to reset the log state when the initialAttendance prop changes.
+    // This is crucial for when the user changes the date.
+    React.useEffect(() => {
+        setLog(getInitialLogState(initialAttendance));
+    }, [initialAttendance]);
+
 
     React.useEffect(() => {
         if (state.message) {
@@ -88,6 +93,7 @@ function EmployeeAttendanceCard({
                 toast({ variant: 'destructive', title: 'Error', description: state.message });
             } else {
                 toast({ title: 'Success', description: state.message });
+                // Do not reset the form here, the parent component will re-fetch data and re-render
             }
         }
     }, [state, toast]);
@@ -274,7 +280,7 @@ export function DailyAttendanceForm({ labourers, projects, tasks, initialAttenda
                         const record = attendanceData.find(r => r.employeeId === labourer.id);
                         return (
                            <EmployeeAttendanceCard 
-                                key={labourer.id}
+                                key={`${labourer.id}-${date.toISOString()}`} // Add date to key to force re-render on date change
                                 labourer={labourer}
                                 projects={projects}
                                 tasks={tasks}
