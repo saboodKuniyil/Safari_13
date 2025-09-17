@@ -14,7 +14,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { CalendarIcon, Plus, Trash2, Clock, Minus, Divide, Save, RefreshCw, Edit, X, LogOut } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { cn } from '@/lib/utils';
-import type { Employee, Project, Task } from '@/lib/db';
+import type { Employee, Project, Task, WorkHoursSettings } from '@/lib/db';
 import { saveEmployeeAttendance } from '@/app/payroll/daily-entry/actions';
 import { useToast } from '@/hooks/use-toast';
 import { getAttendanceByDate } from '@/lib/db';
@@ -32,6 +32,7 @@ interface DailyAttendanceFormProps {
     projects: Project[];
     tasks: Task[];
     initialAttendance: Attendance[];
+    workSchedules: WorkHoursSettings[];
 }
 
 type DailyLog = {
@@ -61,21 +62,23 @@ function EmployeeAttendanceCard({
     projects,
     tasks,
     date,
-    initialAttendance
+    initialAttendance,
+    workSchedules,
 }: {
     labourer: Employee;
     projects: Project[];
     tasks: Task[];
     date: Date;
     initialAttendance?: Attendance;
+    workSchedules: WorkHoursSettings[];
 }) {
     const [state, dispatch] = useActionState(saveEmployeeAttendance, initialState);
     const { toast } = useToast();
     const formRef = React.useRef<HTMLFormElement>(null);
     const [isPending, startTransition] = React.useTransition();
     
-    const { workHoursSettings } = useModules();
-    const standardDailyHours = workHoursSettings?.dailyWorkingHours ?? 8;
+    const employeeWorkSchedule = workSchedules.find(ws => ws.id === labourer.workScheduleId) || workSchedules[0];
+    const standardDailyHours = employeeWorkSchedule?.dailyWorkingHours ?? 8;
 
     const [log, setLog] = React.useState<DailyLog>(() => getInitialLogState(initialAttendance));
     const [isEditing, setIsEditing] = React.useState(!initialAttendance);
@@ -178,16 +181,31 @@ function EmployeeAttendanceCard({
     };
     
     const handleEditClick = () => {
-        setOriginalLogOnEdit(log);
+        setOriginalLogOnEdit(JSON.parse(JSON.stringify(log)));
         setIsEditing(true);
     };
     
     const handleUndoLeave = () => {
         const defaultLog = getInitialLogState();
-        setLog({ ...defaultLog, onLeave: false });
-        setOriginalLogOnEdit({ ...defaultLog, onLeave: false });
+        const start = new Date(`1970-01-01T${defaultLog.startTime}:00`);
+        const end = new Date(`1970-01-01T${defaultLog.endTime}:00`);
+        let diffHours = (end.getTime() - start.getTime()) / (1000 * 60 * 60);
+        if (diffHours < 0) diffHours += 24; 
+        const totalWorkHours = parseFloat(Math.max(0, diffHours - defaultLog.breakHours).toFixed(2));
+        const overtime = parseFloat(Math.max(0, totalWorkHours - standardDailyHours).toFixed(2));
+        
+        const restoredLog: DailyLog = {
+            ...defaultLog,
+            totalHours: totalWorkHours,
+            overtimeHours: overtime,
+            onLeave: false,
+        };
+
+        setLog(restoredLog);
+        setOriginalLogOnEdit(restoredLog);
         setIsEditing(true);
     };
+
 
     const handleCancelEdit = () => {
         if(originalLogOnEdit) {
@@ -356,7 +374,7 @@ function EmployeeAttendanceCard({
 }
 
 
-export function DailyAttendanceForm({ labourers, projects, tasks, initialAttendance }: DailyAttendanceFormProps) {
+export function DailyAttendanceForm({ labourers, projects, tasks, initialAttendance, workSchedules }: DailyAttendanceFormProps) {
     const [date, setDate] = React.useState<Date>(new Date());
     const [attendanceData, setAttendanceData] = React.useState(initialAttendance);
     const [isLoading, setIsLoading] = React.useState(false);
@@ -412,6 +430,7 @@ export function DailyAttendanceForm({ labourers, projects, tasks, initialAttenda
                                 tasks={tasks}
                                 date={date}
                                 initialAttendance={record}
+                                workSchedules={workSchedules}
                            />
                         )
                     })

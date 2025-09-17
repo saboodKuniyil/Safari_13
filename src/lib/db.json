@@ -486,7 +486,7 @@
         "name": "VimalKumar",
         "phone": "0504787976",
         "positionId": "POS-002",
-        "hireDate": "2025-09-15",
+        "hireDate": "2025-09-13",
         "workScheduleId": "whp-default",
         "baseSalary": 2500,
         "allowances": 300,
@@ -571,7 +571,7 @@
     "workHoursPreferences": [
       {
         "id": "whp-default",
-        "name": "Default Schedule (Mon-Fri)",
+        "name": "Safari Schedule",
         "dailyWorkingHours": 9,
         "weeklyHolidays": [
           "sunday"
