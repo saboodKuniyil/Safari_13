@@ -286,11 +286,11 @@ function EmployeeAttendanceCard({
                             </div>
                             <div className="space-y-1">
                                 <Label>Overtime</Label>
-                                <div className="flex items-center justify-center h-10 rounded-md border bg-muted font-bold text-base">{log.overtimeHours.toFixed(2)}</div>
+                                <div className="flex items-center justify-center h-10 rounded-md border bg-muted font-bold text-base">{(log.overtimeHours || 0).toFixed(2)}</div>
                             </div>
                             <div className="space-y-1">
                                 <Label>Total Hours</Label>
-                                <div className="flex items-center justify-center h-10 rounded-md border bg-muted font-bold text-lg">{log.totalHours.toFixed(2)}</div>
+                                <div className="flex items-center justify-center h-10 rounded-md border bg-muted font-bold text-lg">{(log.totalHours || 0).toFixed(2)}</div>
                             </div>
                         </div>
                         
@@ -347,10 +347,10 @@ function EmployeeAttendanceCard({
                         <div className="flex justify-end text-sm">
                             <div className="grid grid-cols-2 gap-x-4 gap-y-1 w-80">
                                 <div className="font-medium">Total Regular Hours</div>
-                                <div className="font-medium text-right">{(log.totalHours - log.overtimeHours).toFixed(2)} hrs</div>
+                                <div className="font-medium text-right">{((log.totalHours || 0) - (log.overtimeHours || 0)).toFixed(2)} hrs</div>
 
                                 <div className="font-medium">Total Overtime Hours</div>
-                                <div className="font-medium text-right">{log.overtimeHours.toFixed(2)} hrs</div>
+                                <div className="font-medium text-right">{(log.overtimeHours || 0).toFixed(2)} hrs</div>
                                 
                                 <div className="font-medium">Total Distributed</div>
                                 <div className="font-medium text-right">{distributedHours.toFixed(2)} hrs</div>
