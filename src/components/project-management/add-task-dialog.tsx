@@ -71,7 +71,6 @@ export function AddTaskDialog({
   const { currency } = useModules();
   
   const [allProducts, setAllProducts] = React.useState<Product[]>([]);
-  const [productCategories, setProductCategories] = React.useState<ProductCategory[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
 
   // Unified budgeting state
@@ -81,9 +80,8 @@ export function AddTaskDialog({
   const [productQuantity, setProductQuantity] = React.useState(1);
   const [budgetMode, setBudgetMode] = React.useState('simple');
 
-  const [miscCategory, setMiscCategory] = React.useState('');
-  const [miscCost, setMiscCost] = React.useState(0);
-
+  const [otherExpense, setOtherExpense] = React.useState(0);
+  
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
   
@@ -93,11 +91,6 @@ export function AddTaskDialog({
 
   const materialProducts = React.useMemo(() => allProducts.filter(p => p.type === 'Raw Material'), [allProducts]);
   const serviceProducts = React.useMemo(() => allProducts.filter(p => p.type === 'Miscellaneous Product'), [allProducts]);
-  const miscSubcategories = React.useMemo(() => {
-    const miscCat = productCategories.find(c => c.productType === 'Miscellaneous Product');
-    return miscCat ? miscCat.subcategories : [];
-  }, [productCategories]);
-
 
   const formatCurrency = React.useCallback((amount: number) => {
     if (!currency) {
@@ -110,12 +103,10 @@ export function AddTaskDialog({
     async function fetchData() {
         if (isOpen) {
             setIsLoading(true);
-            const [fetchedProducts, fetchedCategories] = await Promise.all([
+            const [fetchedProducts] = await Promise.all([
                 fetchProducts(),
-                getProductCategories(),
             ]);
             setAllProducts(fetchedProducts);
-            setProductCategories(fetchedCategories);
             setIsLoading(false);
         }
     }
@@ -132,8 +123,7 @@ export function AddTaskDialog({
     setBudgetMode('simple');
     setSelectedProduct('');
     setProductQuantity(1);
-    setMiscCategory('');
-    setMiscCost(0);
+    setOtherExpense(0);
   }, [defaultProjectId]);
 
   React.useEffect(() => {
@@ -164,10 +154,10 @@ export function AddTaskDialog({
 
   useEffect(() => {
     if (budgetMode === 'items') {
-        const total = budgetItems.reduce((acc, item) => acc + item.cost * item.quantity, 0);
-        setBudget(total);
+        const itemTotal = budgetItems.reduce((acc, item) => acc + item.cost * item.quantity, 0);
+        setBudget(itemTotal + otherExpense);
     }
-  }, [budgetItems, budgetMode]);
+  }, [budgetItems, otherExpense, budgetMode]);
 
   const handleAddBudgetItem = () => {
     const product = allProducts.find(p => p.id === selectedProduct);
@@ -180,26 +170,13 @@ export function AddTaskDialog({
             name: product.name,
             quantity: productQuantity,
             cost: cost,
-            type: product.type === 'Service' ? 'labor' : 'product'
+            type: product.type === 'Miscellaneous Product' ? 'labor' : 'product'
         }]);
         setSelectedProduct('');
         setProductQuantity(1);
     }
   };
 
-  const handleAddMiscCategory = () => {
-    if(!miscCategory || miscCost <= 0) return;
-    setBudgetItems([...budgetItems, {
-        id: `misc-cat-${miscCategory.toLowerCase().replace(' ', '-')}`,
-        name: `${miscCategory} (Misc. Category)`,
-        quantity: 1, // Quantity is always 1 for category-based costs
-        cost: miscCost,
-        type: 'expense'
-    }]);
-    setMiscCategory('');
-    setMiscCost(0);
-  };
-  
   const handleRemoveBudgetItem = (itemId: string) => {
     setBudgetItems(budgetItems.filter(item => item.id !== itemId));
   };
@@ -221,8 +198,21 @@ export function AddTaskDialog({
             Fill in the details below to create a new task.
           </DialogDescription>
         </DialogHeader>
-        <form ref={formRef} action={dispatch}>
-          <input type="hidden" name="budgetItems" value={JSON.stringify(budgetItems)} />
+        <form ref={formRef} action={(formData) => {
+            const finalBudgetItems = [...budgetItems];
+            if(otherExpense > 0) {
+                finalBudgetItems.push({
+                    id: 'other-expense',
+                    name: 'Other Expenses',
+                    quantity: 1,
+                    cost: otherExpense,
+                    type: 'expense'
+                });
+            }
+            formData.set('budgetItems', JSON.stringify(finalBudgetItems));
+            dispatch(formData);
+        }}>
+          <input type="hidden" name="budget" value={budget ?? 0} />
           <ScrollArea className="h-[70vh] pr-4">
              {isLoading ? (
                   <div className="space-y-4 py-4">
@@ -277,7 +267,6 @@ export function AddTaskDialog({
                   
                   <div className="grid grid-cols-1 gap-4 rounded-lg border p-4">
                      <Label>Budget</Label>
-                     <input type="hidden" name="budget" value={budget ?? 0} />
                      <Tabs value={budgetMode} onValueChange={setBudgetMode} className="w-full">
                         <TabsList className="grid w-full grid-cols-2">
                            <TabsTrigger value="simple">Simple</TabsTrigger>
@@ -286,7 +275,7 @@ export function AddTaskDialog({
                         <TabsContent value="simple">
                              <div className="space-y-2 pt-4">
                                 <Label htmlFor="budget-simple" className="text-sm text-muted-foreground">Enter a total budget for this task.</Label>
-                                <Input id="budget-simple" type="number" step="0.01" placeholder="e.g., 500.00" value={budget ?? ''} onChange={(e) => setBudget(parseFloat(e.target.value) || undefined)} />
+                                <Input id="budget-simple" name="budget" type="number" step="0.01" placeholder="e.g., 500.00" value={budget ?? ''} onChange={(e) => setBudget(parseFloat(e.target.value) || undefined)} />
                              </div>
                         </TabsContent>
                         <TabsContent value="items">
@@ -333,21 +322,9 @@ export function AddTaskDialog({
                                     </div>
                                 </TabsContent>
                                 <TabsContent value="expenses" className="pt-4 space-y-2">
-                                    <div className="flex items-end gap-2">
-                                        <div className="flex-1 space-y-1">
-                                            <Label>Misc. Category</Label>
-                                            <Select onValueChange={setMiscCategory} value={miscCategory}>
-                                                <SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger>
-                                                <SelectContent>
-                                                    {miscSubcategories.map(s => <SelectItem key={s.name} value={s.name}>{s.name}</SelectItem>)}
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-                                        <div className="space-y-1">
-                                            <Label>Budgeted Cost</Label>
-                                            <Input type="number" value={miscCost} onChange={(e) => setMiscCost(Number(e.target.value))} className="w-32" />
-                                        </div>
-                                        <Button type="button" onClick={handleAddMiscCategory} size="icon"><Plus className="h-4 w-4" /></Button>
+                                    <div className="space-y-1">
+                                        <Label>Total Other Expenses</Label>
+                                        <Input type="number" value={otherExpense} onChange={(e) => setOtherExpense(Number(e.target.value))} placeholder="e.g. 250.00" />
                                     </div>
                                 </TabsContent>
                             </Tabs>
@@ -491,3 +468,4 @@ export function AddTaskDialog({
     </Dialog>
   );
 }
+
