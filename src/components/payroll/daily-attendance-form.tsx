@@ -102,9 +102,9 @@ function EmployeeAttendanceCard({
     const isFrozen = log.onLeave;
 
     React.useEffect(() => {
+        const newInitialState = getInitialLogState(initialAttendanceForDate, labourer, workSchedules);
         setInitialAttendance(initialAttendanceForDate);
-        const currentLogState = getInitialLogState(initialAttendanceForDate, labourer, workSchedules);
-        setLog(currentLogState);
+        setLog(newInitialState);
         setIsEditing(!initialAttendanceForDate);
     }, [initialAttendanceForDate, labourer, workSchedules]);
 
@@ -116,7 +116,6 @@ function EmployeeAttendanceCard({
             } else {
                 toast({ title: 'Success', description: actionState.message });
                 setIsEditing(false);
-                // The log is now the "saved" state. Update initialAttendance to reflect this.
                 const newSavedAttendance: Attendance = {
                     id: `ATT-${format(date, 'yyyy-MM-dd')}-${labourer.id}`,
                     date: format(date, 'yyyy-MM-dd'),
@@ -204,8 +203,7 @@ function EmployeeAttendanceCard({
     };
     
     const handleUndoLeave = () => {
-        const newLog = getInitialLogState(undefined, labourer, workSchedules);
-        newLog.onLeave = false;
+        const newLog = { ...log, onLeave: false };
         setLog(newLog);
         setIsEditing(true);
         setOriginalLogOnEdit(JSON.parse(JSON.stringify(newLog)));
@@ -220,14 +218,13 @@ function EmployeeAttendanceCard({
     };
 
     const handleMarkAsLeave = () => {
-        const leaveLog: DailyLog = { ...getInitialLogState(undefined, labourer, workSchedules), onLeave: true };
+        const leaveLog: DailyLog = { ...log, onLeave: true };
         
         const formData = new FormData();
         formData.set('date', format(date, 'yyyy-MM-dd'));
         formData.set('employeeId', labourer.id);
         formData.set('attendanceData', JSON.stringify(leaveLog));
         
-        // Directly update state before dispatching for immediate feedback
         setLog(leaveLog);
         
         dispatch(formData);
