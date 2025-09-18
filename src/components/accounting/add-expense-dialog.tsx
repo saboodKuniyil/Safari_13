@@ -58,10 +58,13 @@ export function AddExpenseDialog({ tasks, projects, accounts, initialExpenseType
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
 
-  const expenseAccounts = React.useMemo(() => 
-    accounts.filter(a => a.type === 'Expense' || a.type === 'Cost of Goods Sold'),
-    [accounts]
-  );
+  const expenseAccounts = React.useMemo(() => {
+    if (expenseType === 'direct') {
+        return accounts.filter(a => a.type === 'Cost of Goods Sold');
+    }
+    return accounts.filter(a => a.type === 'Expense');
+  }, [accounts, expenseType]);
+
   const paymentAccounts = React.useMemo(() =>
     accounts.filter(a => a.type === 'Current Assets' || a.type === 'Current Liability'),
     [accounts]
