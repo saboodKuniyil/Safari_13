@@ -17,7 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PlusCircle, X } from 'lucide-react';
-import { createTaskBlueprint, getNextTaskBlueprintId } from '@/app/project-management/task-blueprints/actions';
+import { createTaskBlueprint, getNextTaskBlueprintId } from '@/app/settings/preferences/project-management/task-blueprints/actions';
 import { useToast } from '@/hooks/use-toast';
 import type { BlueprintStatus } from './task-blueprints-list';
 import { Slider } from '../ui/slider';
