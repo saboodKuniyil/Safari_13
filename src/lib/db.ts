@@ -199,6 +199,25 @@ export type SalesOrder = {
     orderDate: string;
 }
 
+export type SalesReceiptItem = {
+    id: string;
+    name: string;
+    quantity: number;
+    rate: number;
+    type: 'product' | 'adhoc';
+};
+
+export type SalesReceipt = {
+    id: string;
+    customerId: string;
+    receiptDate: string;
+    paymentMethod: string;
+    items: SalesReceiptItem[];
+    totalAmount: number;
+    notes?: string;
+};
+
+
 export type DespatchItem = {
     productId: string;
     quantity: number;
@@ -242,6 +261,7 @@ type SalesDb = {
     estimations: Estimation[];
     quotations: Quotation[];
     salesOrders: SalesOrder[];
+    salesReceipts: SalesReceipt[];
 };
 
 type CrmDb = {
@@ -293,7 +313,7 @@ type Database = {
 const defaultDb: Database = {
     projectManagement: { projects: [], tasks: [], issues: [], taskBlueprints: [] },
     purchase: { products: [], units: [], productCategories: [], vendors: [] },
-    sales: { estimations: [], quotations: [], salesOrders: [] },
+    sales: { estimations: [], quotations: [], salesOrders: [], salesReceipts: [] },
     crm: { customers: [] },
     payroll: { employees: [], positions: [] },
     settings: {
@@ -914,6 +934,18 @@ export async function createSalesOrder(newSalesOrder: SalesOrder): Promise<void>
     db.sales.salesOrders.push(newSalesOrder);
     await writeDb(db);
 }
+
+export async function getSalesReceipts(): Promise<SalesReceipt[]> {
+    const db = await readDb();
+    return db.sales.salesReceipts;
+}
+
+export async function createSalesReceipt(newReceipt: SalesReceipt): Promise<void> {
+    const db = await readDb();
+    db.sales.salesReceipts.push(newReceipt);
+    await writeDb(db);
+}
+
 
 // Accounting
 export async function getAccounts(): Promise<Account[]> {

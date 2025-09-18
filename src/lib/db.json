@@ -1,3 +1,4 @@
+
 {
   "projectManagement": {
     "projects": [
@@ -431,7 +432,8 @@
   "sales": {
     "estimations": [],
     "quotations": [],
-    "salesOrders": []
+    "salesOrders": [],
+    "salesReceipts": []
   },
   "crm": {
     "customers": [

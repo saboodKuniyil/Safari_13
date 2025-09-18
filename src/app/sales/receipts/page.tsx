@@ -1,11 +1,24 @@
 
-import { Card, CardContent } from "@/components/ui/card";
+import { SalesReceiptsList } from "@/components/sales/sales-receipts-list";
+import { getSalesReceipts, getCustomers, getProducts } from '@/lib/db';
+import type { SalesReceipt, Customer, Product } from "@/lib/db";
 
-export default function SalesReceiptsPage() {
+async function fetchData() {
+  const [receipts, customers, products] = await Promise.all([
+    getSalesReceipts(),
+    getCustomers(),
+    getProducts()
+  ]);
+  return { receipts, customers, products };
+}
+
+export default async function SalesReceiptsPage() {
+  const { receipts, customers, products } = await fetchData();
+
   return (
     <Card>
       <CardContent className="pt-6">
-          <p>Manage your sales receipts here.</p>
+          <SalesReceiptsList data={receipts} customers={customers} products={products} />
       </CardContent>
     </Card>
   );
