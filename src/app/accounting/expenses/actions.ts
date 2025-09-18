@@ -2,7 +2,8 @@
 'use server';
 
 import { z } from 'zod';
-import { createExpense as createDbExpense, getExpenses, createJournal, getAccounts, updateAccountBalance, getNextJournalId } from '@/lib/db';
+import { createExpense as createDbExpense, getExpenses, createJournal, getAccounts, updateAccountBalance } from '@/lib/db';
+import { getNextJournalId } from '@/app/accounting/journals/actions';
 import { revalidatePath } from 'next/cache';
 
 const expenseSchema = z.object({

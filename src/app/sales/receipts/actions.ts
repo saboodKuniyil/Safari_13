@@ -2,7 +2,8 @@
 'use server';
 
 import { z } from 'zod';
-import { createSalesReceipt as createDbSalesReceipt, getSalesReceipts, createJournal, getNextJournalId, getAccounts, updateAccountBalance } from '@/lib/db';
+import { createSalesReceipt as createDbSalesReceipt, getSalesReceipts, createJournal, getAccounts, updateAccountBalance } from '@/lib/db';
+import { getNextJournalId } from '@/app/accounting/journals/actions';
 import { revalidatePath } from 'next/cache';
 
 const salesReceiptItemSchema = z.object({
