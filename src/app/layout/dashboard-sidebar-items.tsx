@@ -74,7 +74,7 @@ export function DashboardSidebarItems() {
                   </SidebarMenuItem>
                   <SidebarMenuItem>
                     <SidebarMenuSubButton asChild isActive={pathname === '/accounting/expenses'}>
-                      <Link href="/accounting/expenses"><DollarSign />Other Expenses</Link>
+                      <Link href="/accounting/expenses"><DollarSign />Expenses</Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
                   <SidebarMenuItem>

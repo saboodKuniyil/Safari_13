@@ -178,7 +178,8 @@ export type Journal = {
 
 export type Expense = {
     id: string;
-    taskId: string;
+    type: 'direct' | 'indirect';
+    taskId?: string;
     description: string;
     amount: number;
     date: string;
@@ -254,6 +255,13 @@ export type BudgetItem = {
     cost: number;
     type: 'product' | 'labor' | 'expense';
 };
+
+export type ProductCategory = {
+  name: string;
+  abbreviation: string;
+  productType: 'Raw Material' | 'Miscellaneous Product' | 'Finished Good' | 'Service';
+  subcategories: { name: string; abbreviation: string }[];
+}
 
 // Consolidated Database Structure
 type ProjectManagementDb = {
@@ -948,6 +956,17 @@ export async function getSalesOrderById(id: string): Promise<SalesOrder | undefi
   return db.sales.salesOrders.find(so => so.id === id);
 }
 
+export async function updateSalesOrder(updatedSalesOrder: SalesOrder): Promise<void> {
+    const db = await readDb();
+    const index = db.sales.salesOrders.findIndex(so => so.id === updatedSalesOrder.id);
+    if (index !== -1) {
+        db.sales.salesOrders[index] = updatedSalesOrder;
+        await writeDb(db);
+    } else {
+        throw new Error(`Sales Order with id ${updatedSalesOrder.id} not found.`);
+    }
+}
+
 export async function createSalesOrder(newSalesOrder: SalesOrder): Promise<void> {
     const db = await readDb();
     db.sales.salesOrders.push(newSalesOrder);
@@ -1086,5 +1105,3 @@ export async function restoreDbFromJsonContent(content: string): Promise<{ succe
     return { success: false, error: `Failed to restore database: ${error.message}` };
   }
 }
-
-    

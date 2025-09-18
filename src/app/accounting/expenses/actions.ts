@@ -7,17 +7,27 @@ import { revalidatePath } from 'next/cache';
 
 const expenseSchema = z.object({
   id: z.string(),
-  taskId: z.string().min(1, 'Task is required'),
+  type: z.enum(['direct', 'indirect']),
+  taskId: z.string().optional(),
   description: z.string().min(1, 'Description is required'),
   amount: z.coerce.number().min(0.01, "Amount must be positive"),
   date: z.string().refine((val) => !isNaN(Date.parse(val)), { message: "Invalid date" }),
   notes: z.string().optional(),
+}).refine(data => {
+    if (data.type === 'direct' && !data.taskId) {
+        return false;
+    }
+    return true;
+}, {
+    message: 'A task is required for direct expenses.',
+    path: ['taskId'],
 });
 
 export type ExpenseFormState = {
   message: string;
   errors?: {
     id?: string[];
+    type?: string[];
     taskId?: string[];
     description?: string[];
     amount?: string[];
@@ -51,10 +61,11 @@ export async function createExpense(
   prevState: ExpenseFormState,
   formData: FormData
 ): Promise<ExpenseFormState> {
-
+  
   const validatedFields = expenseSchema.safeParse({
     id: formData.get('id'),
-    taskId: formData.get('taskId'),
+    type: formData.get('type'),
+    taskId: formData.get('type') === 'direct' ? formData.get('taskId') : undefined,
     description: formData.get('description'),
     amount: formData.get('amount'),
     date: formData.get('date'),
@@ -69,9 +80,18 @@ export async function createExpense(
   }
   
   try {
-    await createDbExpense(validatedFields.data);
+    const dataToSave = {
+        ...validatedFields.data,
+        taskId: validatedFields.data.type === 'direct' ? validatedFields.data.taskId : undefined
+    };
+
+    await createDbExpense(dataToSave);
     revalidatePath('/accounting/expenses');
-    revalidatePath(`/project-management/tasks/${validatedFields.data.taskId}`); // Revalidate task detail view
+
+    if (dataToSave.type === 'direct' && dataToSave.taskId) {
+        revalidatePath(`/project-management/tasks/${dataToSave.taskId}`); // Revalidate task detail view
+    }
+    
     return { message: 'Expense created successfully.' };
   } catch (error) {
     console.error('Database Error:', error);

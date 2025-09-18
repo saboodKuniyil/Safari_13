@@ -28,18 +28,21 @@ import {
 } from '@/components/ui/table';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import { useModules } from '@/context/modules-context';
-import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import type { Expense, Task, Project } from '@/lib/db';
 import { AddExpenseDialog } from './add-expense-dialog';
+import { Input } from '../ui/input';
 
 interface ExpensesListProps {
   data: Expense[];
   tasks: Task[];
   projects: Project[];
+  expenseType: 'direct' | 'indirect';
+  title: string;
+  description: string;
 }
 
-export function ExpensesList({ data, tasks, projects }: ExpensesListProps) {
+export function ExpensesList({ data, tasks, projects, expenseType, title, description }: ExpensesListProps) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
   
@@ -52,45 +55,52 @@ export function ExpensesList({ data, tasks, projects }: ExpensesListProps) {
     return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
   }, [currency]);
 
-  const columns: ColumnDef<Expense>[] = React.useMemo(() => [
-    {
-      accessorKey: 'id',
-      header: 'Expense ID',
-    },
-    {
-      accessorKey: 'taskId',
-      header: 'Task / Job',
-      cell: ({ row }) => {
-          const task = tasks.find(t => t.id === row.original.taskId);
-          return (
-            <Link href={`/project-management/tasks/${row.original.taskId}`} className="font-medium hover:underline text-primary">
-                {task?.title ?? row.original.taskId}
-            </Link>
-          )
-      }
-    },
-    {
-        accessorKey: 'description',
-        header: 'Description',
-    },
-    {
-      accessorKey: 'date',
-      header: 'Date'
-    },
-    {
-      accessorKey: 'amount',
-      header: ({ column }) => (
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
-          >
-            Amount
-            <CaretSortIcon className="ml-2 h-4 w-4" />
-          </Button>
-      ),
-      cell: ({ row }) => <div className="text-right">{formatCurrency(row.getValue('amount'))}</div>,
-    },
-  ], [formatCurrency, tasks]);
+  const columns: ColumnDef<Expense>[] = React.useMemo(() => {
+    const baseColumns: ColumnDef<Expense>[] = [
+      {
+        accessorKey: 'id',
+        header: 'Expense ID',
+      },
+      {
+          accessorKey: 'description',
+          header: 'Description',
+      },
+      {
+        accessorKey: 'date',
+        header: 'Date'
+      },
+      {
+        accessorKey: 'amount',
+        header: ({ column }) => (
+            <Button
+              variant="ghost"
+              onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+            >
+              Amount
+              <CaretSortIcon className="ml-2 h-4 w-4" />
+            </Button>
+        ),
+        cell: ({ row }) => <div className="text-right">{formatCurrency(row.getValue('amount'))}</div>,
+      },
+    ];
+
+    if (expenseType === 'direct') {
+      baseColumns.splice(1, 0, {
+        accessorKey: 'taskId',
+        header: 'Task / Job',
+        cell: ({ row }) => {
+            const task = tasks.find(t => t.id === row.original.taskId);
+            return task ? (
+              <Link href={`/project-management/tasks/${row.original.taskId}`} className="font-medium hover:underline text-primary">
+                  {task.title ?? row.original.taskId}
+              </Link>
+            ) : <span className="text-muted-foreground">N/A</span>
+        }
+      });
+    }
+
+    return baseColumns;
+  }, [formatCurrency, tasks, expenseType]);
 
   const table = useReactTable({
     data,
@@ -110,14 +120,24 @@ export function ExpensesList({ data, tasks, projects }: ExpensesListProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Recorded Expenses</CardTitle>
-        <CardDescription>A log of all miscellaneous expenses recorded for jobs.</CardDescription>
+        <div className="flex justify-between items-start">
+            <div>
+                <CardTitle>{title}</CardTitle>
+                <CardDescription>{description}</CardDescription>
+            </div>
+             <AddExpenseDialog tasks={tasks} projects={projects} initialExpenseType={expenseType} />
+        </div>
       </CardHeader>
       <CardContent>
         <div className="w-full">
-          <div className="flex items-center justify-end py-4">
-            <AddExpenseDialog tasks={tasks} projects={projects} />
-          </div>
+           <div className="flex items-center justify-between py-4">
+              <Input
+                  placeholder="Filter by description..."
+                  value={(table.getColumn('description')?.getFilterValue() as string) ?? ''}
+                  onChange={(event) => table.getColumn('description')?.setFilterValue(event.target.value)}
+                  className="max-w-sm"
+                />
+            </div>
           <div className="rounded-md border">
             <Table>
               <TableHeader>

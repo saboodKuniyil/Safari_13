@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -34,19 +33,22 @@ import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '../ui/scroll-area';
 import { getNextExpenseId, createExpense } from '@/app/accounting/expenses/actions';
+import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 
 const initialState = { message: '', errors: {} };
 
 interface AddExpenseDialogProps {
     tasks: Task[];
     projects: Project[];
+    initialExpenseType: 'direct' | 'indirect';
 }
 
-export function AddExpenseDialog({ tasks, projects }: AddExpenseDialogProps) {
+export function AddExpenseDialog({ tasks, projects, initialExpenseType }: AddExpenseDialogProps) {
   const [state, dispatch] = useActionState(createExpense, initialState);
   const [isOpen, setIsOpen] = React.useState(false);
   const [nextId, setNextId] = React.useState('');
   const [date, setDate] = React.useState<Date | undefined>(new Date());
+  const [expenseType, setExpenseType] = React.useState<'direct' | 'indirect'>(initialExpenseType);
   
   const [selectedProjectId, setSelectedProjectId] = React.useState<string | null>(null);
   const [availableTasks, setAvailableTasks] = React.useState<Task[]>([]);
@@ -61,7 +63,8 @@ export function AddExpenseDialog({ tasks, projects }: AddExpenseDialogProps) {
     setSelectedProjectId(null);
     setAvailableTasks([]);
     setSelectedTaskId(null);
-  }, []);
+    setExpenseType(initialExpenseType);
+  }, [initialExpenseType]);
 
   React.useEffect(() => {
     if (state.message) {
@@ -90,6 +93,11 @@ export function AddExpenseDialog({ tasks, projects }: AddExpenseDialogProps) {
       setSelectedTaskId(null);
     }
   }, [selectedProjectId, tasks]);
+  
+   React.useEffect(() => {
+    setExpenseType(initialExpenseType);
+  }, [initialExpenseType]);
+
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -102,15 +110,28 @@ export function AddExpenseDialog({ tasks, projects }: AddExpenseDialogProps) {
       <DialogContent className="max-w-xl">
         <DialogHeader>
           <DialogTitle>Record New Expense</DialogTitle>
-          <DialogDescription>Enter the details for a miscellaneous task-related expense.</DialogDescription>
+          <DialogDescription>Enter the details for a miscellaneous business expense.</DialogDescription>
         </DialogHeader>
         <form ref={formRef} action={dispatch}>
           <input type="hidden" name="id" value={nextId} />
           <input type="hidden" name="date" value={date?.toISOString() ?? ''} />
-          {/* Ensure taskId is always submitted */}
-          <input type="hidden" name="taskId" value={selectedTaskId ?? ''} />
+          {expenseType === 'direct' && <input type="hidden" name="taskId" value={selectedTaskId ?? ''} />}
           <ScrollArea className="h-[70vh] pr-4">
             <div className="grid gap-4 py-4">
+              <div className="space-y-2">
+                  <Label>Expense Type</Label>
+                  <RadioGroup name="type" value={expenseType} onValueChange={(v) => setExpenseType(v as 'direct' | 'indirect')} className="flex gap-4">
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="direct" id="direct" />
+                        <Label htmlFor="direct">Direct</Label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="indirect" id="indirect" />
+                        <Label htmlFor="indirect">Indirect</Label>
+                      </div>
+                  </RadioGroup>
+              </div>
+
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                     <Label>Expense ID</Label>
@@ -133,27 +154,31 @@ export function AddExpenseDialog({ tasks, projects }: AddExpenseDialogProps) {
                     {state.errors?.date && <p className="text-red-500 text-xs">{state.errors.date[0]}</p>}
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>Project</Label>
-                  <Select onValueChange={setSelectedProjectId}>
-                      <SelectTrigger><SelectValue placeholder="Select a project" /></SelectTrigger>
-                      <SelectContent>
-                          {projects.map(project => <SelectItem key={project.id} value={project.id}>{project.title} ({project.id})</SelectItem>)}
-                      </SelectContent>
-                  </Select>
+
+              {expenseType === 'direct' && (
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>Project</Label>
+                    <Select onValueChange={setSelectedProjectId}>
+                        <SelectTrigger><SelectValue placeholder="Select a project" /></SelectTrigger>
+                        <SelectContent>
+                            {projects.map(project => <SelectItem key={project.id} value={project.id}>{project.title} ({project.id})</SelectItem>)}
+                        </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Job / Task</Label>
+                    <Select onValueChange={setSelectedTaskId} value={selectedTaskId || ''} disabled={!selectedProjectId}>
+                        <SelectTrigger><SelectValue placeholder={selectedProjectId ? "Select a task" : "Select a project first"} /></SelectTrigger>
+                        <SelectContent>
+                            {availableTasks.map(task => <SelectItem key={task.id} value={task.id}>{task.title} ({task.id})</SelectItem>)}
+                        </SelectContent>
+                    </Select>
+                    {state.errors?.taskId && <p className="text-red-500 text-xs">{state.errors.taskId[0]}</p>}
+                  </div>
                 </div>
-                <div className="space-y-2">
-                  <Label>Job / Task</Label>
-                  <Select onValueChange={setSelectedTaskId} value={selectedTaskId || ''} disabled={!selectedProjectId}>
-                      <SelectTrigger><SelectValue placeholder={selectedProjectId ? "Select a task" : "Select a project first"} /></SelectTrigger>
-                      <SelectContent>
-                          {availableTasks.map(task => <SelectItem key={task.id} value={task.id}>{task.title} ({task.id})</SelectItem>)}
-                      </SelectContent>
-                  </Select>
-                  {state.errors?.taskId && <p className="text-red-500 text-xs">{state.errors.taskId[0]}</p>}
-                </div>
-              </div>
+              )}
+
                <div className="space-y-2">
                     <Label htmlFor="amount">Amount</Label>
                     <Input id="amount" name="amount" type="number" step="0.01" />
@@ -161,7 +186,7 @@ export function AddExpenseDialog({ tasks, projects }: AddExpenseDialogProps) {
                 </div>
               <div className="space-y-2">
                 <Label htmlFor="description">Description</Label>
-                <Textarea id="description" name="description" placeholder="e.g., Fuel for generator, transportation costs..." />
+                <Textarea id="description" name="description" placeholder={expenseType === 'direct' ? "e.g., Fuel for generator, transportation costs..." : "e.g., Office rent, utility bill..."} />
                  {state.errors?.description && <p className="text-red-500 text-xs">{state.errors.description[0]}</p>}
              </div>
              <div className="space-y-2">
