@@ -10,7 +10,7 @@ import { EstimationsList } from "@/components/sales/estimations-list";
 import { QuotationsList } from "@/components/sales/quotations-list";
 import { SalesOrdersList } from "@/components/sales/sales-orders-list";
 import { Card, CardContent } from "@/components/ui/card";
-import { Users, FileSignature, ClipboardList, ShoppingBag, FileText } from "lucide-react";
+import { Users, FileSignature, ClipboardList, ShoppingBag, FileText, Receipt } from "lucide-react";
 
 async function fetchData() {
   const [quotations, estimations, products, customers, salesOrders] = await Promise.all([
@@ -53,6 +53,10 @@ export default async function AccountingSalesPage() {
               <FileText className="mr-2 h-4 w-4" />
               Invoices
             </TabsTrigger>
+             <TabsTrigger value="receipts">
+              <Receipt className="mr-2 h-4 w-4" />
+              Sales Receipts
+            </TabsTrigger>
           </TabsList>
           <TabsContent value="customers">
             <CustomersList data={customers} />
@@ -70,6 +74,13 @@ export default async function AccountingSalesPage() {
              <Card>
                 <CardContent className="pt-6">
                     <p>Manage your invoices here.</p>
+                </CardContent>
+            </Card>
+          </TabsContent>
+           <TabsContent value="receipts">
+             <Card>
+                <CardContent className="pt-6">
+                    <p>Manage your sales receipts here.</p>
                 </CardContent>
             </Card>
           </TabsContent>
