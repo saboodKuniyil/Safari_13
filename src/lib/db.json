@@ -433,7 +433,8 @@
     "estimations": [],
     "quotations": [],
     "salesOrders": [],
-    "salesReceipts": []
+    "salesReceipts": [],
+    "invoices": []
   },
   "crm": {
     "customers": [
@@ -697,3 +698,5 @@
     ]
   }
 }
+
+    

@@ -217,6 +217,19 @@ export type SalesReceipt = {
     notes?: string;
 };
 
+export type InvoiceItem = SalesOrderItem;
+
+export type Invoice = {
+  id: string;
+  salesOrderId: string;
+  title: string;
+  items: InvoiceItem[];
+  totalAmount: number;
+  status: 'draft' | 'sent' | 'paid' | 'overdue';
+  customer: string;
+  invoiceDate: string;
+  dueDate: string;
+};
 
 export type DespatchItem = {
     productId: string;
@@ -262,6 +275,7 @@ type SalesDb = {
     quotations: Quotation[];
     salesOrders: SalesOrder[];
     salesReceipts: SalesReceipt[];
+    invoices: Invoice[];
 };
 
 type CrmDb = {
@@ -313,7 +327,7 @@ type Database = {
 const defaultDb: Database = {
     projectManagement: { projects: [], tasks: [], issues: [], taskBlueprints: [] },
     purchase: { products: [], units: [], productCategories: [], vendors: [] },
-    sales: { estimations: [], quotations: [], salesOrders: [], salesReceipts: [] },
+    sales: { estimations: [], quotations: [], salesOrders: [], salesReceipts: [], invoices: [] },
     crm: { customers: [] },
     payroll: { employees: [], positions: [] },
     settings: {
@@ -929,6 +943,11 @@ export async function getSalesOrders(): Promise<SalesOrder[]> {
     return db.sales.salesOrders;
 }
 
+export async function getSalesOrderById(id: string): Promise<SalesOrder | undefined> {
+  const db = await readDb();
+  return db.sales.salesOrders.find(so => so.id === id);
+}
+
 export async function createSalesOrder(newSalesOrder: SalesOrder): Promise<void> {
     const db = await readDb();
     db.sales.salesOrders.push(newSalesOrder);
@@ -943,6 +962,17 @@ export async function getSalesReceipts(): Promise<SalesReceipt[]> {
 export async function createSalesReceipt(newReceipt: SalesReceipt): Promise<void> {
     const db = await readDb();
     db.sales.salesReceipts.push(newReceipt);
+    await writeDb(db);
+}
+
+export async function getInvoices(): Promise<Invoice[]> {
+    const db = await readDb();
+    return db.sales.invoices;
+}
+
+export async function createInvoice(newInvoice: Invoice): Promise<void> {
+    const db = await readDb();
+    db.sales.invoices.push(newInvoice);
     await writeDb(db);
 }
 
@@ -1056,3 +1086,5 @@ export async function restoreDbFromJsonContent(content: string): Promise<{ succe
     return { success: false, error: `Failed to restore database: ${error.message}` };
   }
 }
+
+    
