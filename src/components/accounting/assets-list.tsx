@@ -170,3 +170,5 @@ export function AssetsList({ data }: AssetsListProps) {
     </Card>
   );
 }
+
+    
