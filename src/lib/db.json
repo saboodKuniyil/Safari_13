@@ -629,11 +629,11 @@
   },
   "accounting": {
     "accounts": [
-      { "id": "ASS-1001", "name": "Cash", "type": "Assets", "description": "Cash in hand and at bank", "balance": 100000 },
-      { "id": "ASS-1002", "name": "Accounts Receivable", "type": "Assets", "description": "Money owed by customers", "balance": 25000 },
-      { "id": "ASS-1003", "name": "Inventory", "type": "Assets", "description": "Value of raw materials and finished goods", "balance": 75000 },
-      { "id": "LIA-2001", "name": "Accounts Payable", "type": "Liabilities", "description": "Money owed to suppliers", "balance": 15000 },
-      { "id": "LIA-2002", "name": "Loans Payable", "type": "Liabilities", "description": "Bank loans", "balance": 50000 },
+      { "id": "ASS-1001", "name": "Cash", "type": "Current Assets", "description": "Cash in hand and at bank", "balance": 100000 },
+      { "id": "ASS-1002", "name": "Accounts Receivable", "type": "Current Assets", "description": "Money owed by customers", "balance": 25000 },
+      { "id": "ASS-1003", "name": "Inventory", "type": "Current Assets", "description": "Value of raw materials and finished goods", "balance": 75000 },
+      { "id": "LIA-2001", "name": "Accounts Payable", "type": "Current Liability", "description": "Money owed to suppliers", "balance": 15000 },
+      { "id": "LIA-2002", "name": "Loans Payable", "type": "Long term liabilities", "description": "Bank loans", "balance": 50000 },
       { "id": "EQU-3001", "name": "Owner's Equity", "type": "Equity", "description": "Initial investment and retained earnings", "balance": 135000 },
       { "id": "INC-4001", "name": "Sales Revenue", "type": "Income", "description": "Revenue from sales of goods", "balance": 0 },
       { "id": "INC-4002", "name": "Service Revenue", "type": "Income", "description": "Revenue from services rendered", "balance": 0 },

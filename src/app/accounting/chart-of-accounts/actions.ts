@@ -27,10 +27,10 @@ export async function getNextAccountId(type: string): Promise<string> {
     
     let prefix = '';
     switch(type) {
-        case 'Assets':
+        case 'Fixed Assets':
             prefix = 'ASS';
             break;
-        case 'Liabilities':
+        case 'Long term liabilities':
             prefix = 'LIA';
             break;
         case 'Equity':

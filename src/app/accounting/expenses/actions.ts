@@ -79,7 +79,7 @@ async function createJournalEntryForExpense(expense: z.infer<typeof expenseSchem
             const debit = entry.debit || 0;
             const credit = entry.credit || 0;
             let newBalance = account.balance;
-            if (['Assets', 'Expense'].includes(account.type)) {
+            if (['Fixed Assets', 'Current Assets', 'Expense'].includes(account.type)) {
                 newBalance += debit - credit;
             } else {
                 newBalance += credit - debit;

@@ -9,7 +9,7 @@ async function fetchAccounts(): Promise<Account[]> {
 
 export default async function AssetsPage() {
   const allAccounts = await fetchAccounts();
-  const assetAccounts = allAccounts.filter(account => account.type === 'Assets');
+  const assetAccounts = allAccounts.filter(account => account.type === 'Fixed Assets' || account.type === 'Current Assets');
 
   return (
     <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">

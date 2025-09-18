@@ -64,7 +64,7 @@ async function updateBalances(entries: JournalEntry[]) {
             const credit = entry.credit || 0;
             let newBalance = account.balance;
 
-            if (['Assets', 'Expense'].includes(account.type)) {
+            if (['Fixed Assets', 'Current Assets', 'Expense'].includes(account.type)) {
                 newBalance += debit - credit;
             } else { // Liabilities, Equity, Income
                 newBalance += credit - debit;
