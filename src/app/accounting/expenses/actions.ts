@@ -2,7 +2,7 @@
 'use server';
 
 import { z } from 'zod';
-import { createExpense as createDbExpense, getExpenses } from '@/lib/db';
+import { createExpense as createDbExpense, getExpenses, createJournal, getAccounts, updateAccountBalance, getNextJournalId } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 
 const expenseSchema = z.object({
@@ -57,6 +57,37 @@ export async function getNextExpenseId(): Promise<string> {
     return `${prefix}${nextNumber}`;
 }
 
+async function createJournalEntryForExpense(expense: z.infer<typeof expenseSchema>) {
+    const journalId = await getNextJournalId();
+    const journalEntries = [
+        { accountId: 'EXP-5004', debit: expense.amount }, // Debit Utilities Expense (generic for now)
+        { accountId: 'ASS-1001', credit: expense.amount }, // Credit Cash
+    ];
+
+    await createJournal({
+        id: journalId,
+        date: expense.date,
+        notes: `Expense #${expense.id}: ${expense.description}`,
+        entries: journalEntries,
+    });
+
+    const accounts = await getAccounts();
+    for (const entry of journalEntries) {
+        const account = accounts.find(a => a.id === entry.accountId);
+        if (account) {
+            const debit = entry.debit || 0;
+            const credit = entry.credit || 0;
+            let newBalance = account.balance;
+            if (['Assets', 'Expense'].includes(account.type)) {
+                newBalance += debit - credit;
+            } else {
+                newBalance += credit - debit;
+            }
+            await updateAccountBalance(account.id, newBalance);
+        }
+    }
+}
+
 export async function createExpense(
   prevState: ExpenseFormState,
   formData: FormData
@@ -86,7 +117,12 @@ export async function createExpense(
     };
 
     await createDbExpense(dataToSave);
+    await createJournalEntryForExpense(dataToSave);
+
     revalidatePath('/accounting/expenses');
+    revalidatePath('/accounting/journals');
+    revalidatePath('/accounting/chart-of-accounts');
+    revalidatePath('/accounting/assets');
 
     if (dataToSave.type === 'direct' && dataToSave.taskId) {
         revalidatePath(`/project-management/tasks/${dataToSave.taskId}`); // Revalidate task detail view

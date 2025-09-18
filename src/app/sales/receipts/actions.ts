@@ -2,7 +2,7 @@
 'use server';
 
 import { z } from 'zod';
-import { createSalesReceipt as createDbSalesReceipt, getSalesReceipts } from '@/lib/db';
+import { createSalesReceipt as createDbSalesReceipt, getSalesReceipts, createJournal, getNextJournalId, getAccounts, updateAccountBalance } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 
 const salesReceiptItemSchema = z.object({
@@ -60,6 +60,39 @@ export async function getNextSalesReceiptId(): Promise<string> {
     return `${prefix}${nextNumber}`;
 }
 
+async function createJournalEntryForSalesReceipt(receipt: z.infer<typeof salesReceiptSchema>) {
+    const journalId = await getNextJournalId();
+    const journalEntries = [
+        { accountId: 'ASS-1001', debit: receipt.totalAmount }, // Debit Cash
+        { accountId: 'INC-4001', credit: receipt.totalAmount }, // Credit Sales Revenue
+    ];
+
+    await createJournal({
+        id: journalId,
+        date: receipt.receiptDate,
+        notes: `Sales Receipt #${receipt.id}`,
+        entries: journalEntries,
+    });
+
+    // Manually update balances as createJournal doesn't do it for other actions
+    const accounts = await getAccounts();
+    for (const entry of journalEntries) {
+        const account = accounts.find(a => a.id === entry.accountId);
+        if (account) {
+            const debit = entry.debit || 0;
+            const credit = entry.credit || 0;
+            let newBalance = account.balance;
+            if (['Assets', 'Expense'].includes(account.type)) {
+                newBalance += debit - credit;
+            } else { // Liabilities, Equity, Income
+                newBalance += credit - debit;
+            }
+            await updateAccountBalance(account.id, newBalance);
+        }
+    }
+}
+
+
 export async function createSalesReceipt(
   prevState: SalesReceiptFormState,
   formData: FormData
@@ -84,8 +117,14 @@ export async function createSalesReceipt(
   
   try {
     await createDbSalesReceipt(validatedFields.data);
+    await createJournalEntryForSalesReceipt(validatedFields.data);
+
     revalidatePath('/sales/receipts');
     revalidatePath('/accounting/sales');
+    revalidatePath('/accounting/journals');
+    revalidatePath('/accounting/chart-of-accounts');
+    revalidatePath('/accounting/assets');
+
     return { message: 'Sales receipt created successfully.' };
   } catch (error) {
     console.error('Database Error:', error);

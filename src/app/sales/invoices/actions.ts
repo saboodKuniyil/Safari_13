@@ -2,7 +2,7 @@
 'use server';
 
 import { z } from 'zod';
-import { getInvoices, createInvoice, getSalesOrderById, updateSalesOrder } from '@/lib/db';
+import { getInvoices, createInvoice, getSalesOrderById, updateSalesOrder, createJournal, getNextJournalId, getAccounts, updateAccountBalance } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { addDays, format } from 'date-fns';
 import type { Invoice } from '@/lib/db';
@@ -28,6 +28,38 @@ export async function getNextInvoiceId(): Promise<string> {
     return `${prefix}${nextNumber}`;
 }
 
+async function createJournalEntryForInvoice(invoice: Invoice) {
+    const journalId = await getNextJournalId();
+    const journalEntries = [
+        { accountId: 'ASS-1002', debit: invoice.totalAmount }, // Debit Accounts Receivable
+        { accountId: 'INC-4001', credit: invoice.totalAmount }, // Credit Sales Revenue
+    ];
+
+    await createJournal({
+        id: journalId,
+        date: invoice.invoiceDate,
+        notes: `Invoice #${invoice.id} for Sales Order #${invoice.salesOrderId}`,
+        entries: journalEntries,
+    });
+
+    const accounts = await getAccounts();
+    for (const entry of journalEntries) {
+        const account = accounts.find(a => a.id === entry.accountId);
+        if (account) {
+            const debit = entry.debit || 0;
+            const credit = entry.credit || 0;
+            let newBalance = account.balance;
+            if (['Assets', 'Expense'].includes(account.type)) {
+                newBalance += debit - credit;
+            } else {
+                newBalance += credit - debit;
+            }
+            await updateAccountBalance(account.id, newBalance);
+        }
+    }
+}
+
+
 export async function createInvoiceFromSalesOrder(
   salesOrderId: string
 ): Promise<{ invoiceId?: string; message?: string }> {
@@ -52,21 +84,22 @@ export async function createInvoiceFromSalesOrder(
         title: salesOrder.title,
         items: salesOrder.items,
         totalAmount: salesOrder.totalCost,
-        status: 'draft',
+        status: 'sent', // Changed from draft to sent
         customer: salesOrder.customer,
         invoiceDate: format(invoiceDate, 'yyyy-MM-dd'),
         dueDate: format(dueDate, 'yyyy-MM-dd'),
     };
 
     await createInvoice(newInvoice);
-    
-    // Optional: Update sales order status to 'invoiced' if such a status exists
-    // For now, we will just revalidate
+    await createJournalEntryForInvoice(newInvoice);
     
     revalidatePath('/sales/invoices');
     revalidatePath(`/sales/sales-orders/${salesOrderId}`);
     revalidatePath('/sales/sales-orders');
     revalidatePath('/accounting/sales');
+    revalidatePath('/accounting/journals');
+    revalidatePath('/accounting/chart-of-accounts');
+    revalidatePath('/accounting/assets');
 
     return { invoiceId: newInvoiceId, message: 'Invoice created successfully.' };
   } catch (error) {
@@ -74,5 +107,3 @@ export async function createInvoiceFromSalesOrder(
     return { message: 'Failed to create Invoice.' };
   }
 }
-
-    

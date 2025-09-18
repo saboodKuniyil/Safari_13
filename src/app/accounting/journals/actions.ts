@@ -22,9 +22,7 @@ const journalSchema = z.object({
   id: z.string(),
   date: z.string().refine((val) => !isNaN(Date.parse(val)), { message: "Invalid date" }),
   notes: z.string().min(1, "Notes are required"),
-  entries: z.string()
-    .transform(val => JSON.parse(val))
-    .pipe(z.array(journalEntrySchema).min(2, 'At least two entries are required')),
+  entries: z.array(journalEntrySchema).min(2, 'At least two entries are required'),
 }).refine(data => {
     const totalDebits = data.entries.reduce((sum, entry) => sum + (entry.debit || 0), 0);
     const totalCredits = data.entries.reduce((sum, entry) => sum + (entry.credit || 0), 0);
@@ -81,12 +79,15 @@ export async function createJournal(
   prevState: JournalFormState,
   formData: FormData
 ): Promise<JournalFormState> {
-  const validatedFields = journalSchema.safeParse({
+  
+  const rawData = {
     id: formData.get('id'),
     date: formData.get('date'),
     notes: formData.get('notes'),
-    entries: formData.get('entries'),
-  });
+    entries: JSON.parse(formData.get('entries') as string),
+  }
+
+  const validatedFields = journalSchema.safeParse(rawData);
 
   if (!validatedFields.success) {
     return {
@@ -101,6 +102,7 @@ export async function createJournal(
 
     revalidatePath('/accounting/journals');
     revalidatePath('/accounting/chart-of-accounts');
+    revalidatePath('/accounting/assets');
     return { message: 'Journal entry created successfully.' };
   } catch (error) {
     console.error('Database Error:', error);
