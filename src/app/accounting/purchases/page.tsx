@@ -1,21 +1,69 @@
 
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { getVendors, getProducts } from '@/lib/db';
+import type { Vendor, Product } from '@/lib/db';
 import { VendorsList } from '@/components/purchase/vendors-list';
-import { getVendors } from '@/lib/db';
-import type { Vendor } from '@/lib/db';
+import { ProductsList } from '@/components/purchase/products-list';
+import BillsPage from "@/app/purchase/bills/page";
+import PurchaseOrdersPage from "@/app/purchase/orders/page";
+import PaymentPage from "@/app/purchase/payment/page";
+import { Users, Package, Truck, FileText, Landmark } from "lucide-react";
 
-async function fetchVendors(): Promise<Vendor[]> {
-    return getVendors();
+async function fetchData() {
+  const [vendors, products] = await Promise.all([
+    getVendors(),
+    getProducts(),
+  ]);
+  return { vendors, products };
 }
 
 export default async function AccountingPurchasesPage() {
-  const vendors = await fetchVendors();
+  const { vendors, products } = await fetchData();
 
   return (
     <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
       <div className="flex items-center justify-between space-y-2">
         <h1 className="text-3xl font-bold tracking-tight font-headline">Purchases</h1>
       </div>
-      <VendorsList data={vendors} />
+       <Tabs defaultValue="vendors" className="space-y-4">
+          <TabsList>
+            <TabsTrigger value="vendors">
+              <Users className="mr-2 h-4 w-4" />
+              Vendors
+            </TabsTrigger>
+            <TabsTrigger value="products">
+              <Package className="mr-2 h-4 w-4" />
+              Products
+            </TabsTrigger>
+            <TabsTrigger value="orders">
+              <Truck className="mr-2 h-4 w-4" />
+              Purchase Orders
+            </TabsTrigger>
+            <TabsTrigger value="bills">
+              <FileText className="mr-2 h-4 w-4" />
+              Bills
+            </TabsTrigger>
+            <TabsTrigger value="payment">
+              <Landmark className="mr-2 h-4 w-4" />
+              Payment
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent value="vendors">
+            <VendorsList data={vendors} />
+          </TabsContent>
+          <TabsContent value="products">
+            <ProductsList data={products} />
+          </TabsContent>
+           <TabsContent value="orders">
+            <PurchaseOrdersPage />
+          </TabsContent>
+           <TabsContent value="bills">
+            <BillsPage />
+          </TabsContent>
+          <TabsContent value="payment">
+             <PaymentPage />
+          </TabsContent>
+        </Tabs>
     </main>
   );
 }
