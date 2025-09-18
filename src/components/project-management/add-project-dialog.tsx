@@ -31,7 +31,7 @@ import { cn } from '@/lib/utils';
 import { createProject, getNextProjectId } from '@/app/project-management/projects/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '../ui/textarea';
-import type { TaskBlueprint } from './task-blueprints-list';
+import type { TaskBlueprint } from '@/components/project-management/task-blueprints-list';
 
 
 const initialState = { message: '', errors: {} };

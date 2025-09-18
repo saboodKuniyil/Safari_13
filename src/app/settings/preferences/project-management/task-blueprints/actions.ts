@@ -78,7 +78,7 @@ export async function createTaskBlueprint(
         statuses,
     });
 
-    revalidatePath('/project-management/task-blueprints');
+    revalidatePath('/settings/preferences/project-management/task-blueprints');
     return { message: 'Blueprint created successfully.' };
   } catch (error) {
     console.error('Database Error:', error);

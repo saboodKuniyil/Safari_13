@@ -214,11 +214,6 @@ export function DashboardSidebarItems() {
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
                   <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/project-management/task-blueprints')}>
-                      <Link href="/project-management/task-blueprints"><ClipboardList />Task Blueprints</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
                     <SidebarMenuSubButton asChild isActive={pathname.startsWith('/project-management/issues')}>
                       <Link href="/project-management/issues"><AlertTriangle />Issues</Link>
                     </SidebarMenuSubButton>
@@ -441,6 +436,11 @@ export function DashboardSidebarItems() {
                                         <SidebarMenuItem>
                                             <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/product'}>
                                                 <Link href="/settings/preferences/product"><Blocks />Product</Link>
+                                            </SidebarMenuSubButton>
+                                        </SidebarMenuItem>
+                                        <SidebarMenuItem>
+                                            <SidebarMenuSubButton asChild isActive={pathname.startsWith('/settings/preferences/project-management')}>
+                                                <Link href="/settings/preferences/project-management"><Briefcase />Project Management</Link>
                                             </SidebarMenuSubButton>
                                         </SidebarMenuItem>
                                         <SidebarMenuItem>
