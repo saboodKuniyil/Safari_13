@@ -3,7 +3,7 @@ import { ProjectsList } from "@/components/project-management/projects-list";
 import { getProjects as fetchProjects, getTasks as fetchTasks, getTaskBlueprints as fetchTaskBlueprints } from '@/lib/db';
 import type { Project } from "@/components/project-management/projects-list";
 import type { Task } from "@/components/project-management/tasks-list";
-import type { TaskBlueprint } from "@/components/project-management/task-blueprints-list";
+import type { TaskBlueprint } from '@/components/project-management/task-blueprints-list';
 
 async function getProjects(): Promise<Project[]> {
   const projects = await fetchProjects();
