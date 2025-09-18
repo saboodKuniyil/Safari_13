@@ -22,8 +22,36 @@ export type AccountFormState = {
   };
 };
 
-export async function getNextAccountId(prefix: string): Promise<string> {
+export async function getNextAccountId(type: string): Promise<string> {
     const accounts = await getAccounts();
+    
+    let prefix = '';
+    switch(type) {
+        case 'Assets':
+            prefix = 'ASS';
+            break;
+        case 'Liabilities':
+            prefix = 'LIA';
+            break;
+        case 'Equity':
+            prefix = 'EQU';
+            break;
+        case 'Income':
+            prefix = 'INC';
+            break;
+        case 'Expense':
+            prefix = 'EXP';
+            break;
+        case 'Current Assets':
+            prefix = 'CU-ASS';
+            break;
+        case 'Current Liability':
+            prefix = 'CU-LIA';
+            break;
+        default:
+            prefix = type.substring(0, 3).toUpperCase();
+    }
+    
     const accountIds = accounts
       .map(a => a.id)
       .filter(id => id.startsWith(`${prefix}-`))

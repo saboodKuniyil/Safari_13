@@ -31,7 +31,7 @@ import { Textarea } from '../ui/textarea';
 const initialState = { message: '', errors: {} };
 
 const accountTypes = [
-    'Assets', 'Liabilities', 'Equity', 'Income', 'Expense'
+    'Assets', 'Current Assets', 'Liabilities', 'Current Liability', 'Equity', 'Income', 'Expense'
 ];
 
 export function AddAccountDialog() {
@@ -57,8 +57,7 @@ export function AddAccountDialog() {
 
   React.useEffect(() => {
     if (isOpen && selectedType) {
-        const typePrefix = selectedType.substring(0, 3).toUpperCase();
-        getNextAccountId(typePrefix).then(setNextId);
+        getNextAccountId(selectedType).then(setNextId);
     } else {
         setNextId('');
     }
