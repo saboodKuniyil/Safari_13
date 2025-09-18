@@ -20,7 +20,3 @@ export default async function AssetsPage() {
     </main>
   );
 }
-
-    
-
-    
