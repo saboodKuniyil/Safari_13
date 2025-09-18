@@ -15,7 +15,9 @@ const expenseSchema = z.object({
   date: z.string().refine((val) => !isNaN(Date.parse(val)), { message: "Invalid date" }),
   notes: z.string().optional(),
   expenseAccountId: z.string().min(1, 'Expense account is required.'),
-  creditAccountId: z.string().min(1, 'Paid From account is required.'),
+  paymentMethod: z.enum(['cash', 'credit']),
+  creditAccountId: z.string().optional(),
+  vendorId: z.string().optional(),
 }).refine(data => {
     if (data.type === 'direct' && !data.taskId) {
         return false;
@@ -24,6 +26,22 @@ const expenseSchema = z.object({
 }, {
     message: 'A task is required for direct expenses.',
     path: ['taskId'],
+}).refine(data => {
+    if (data.paymentMethod === 'cash' && !data.creditAccountId) {
+        return false;
+    }
+    return true;
+}, {
+    message: 'A "Paid From" account is required for cash expenses.',
+    path: ['creditAccountId'],
+}).refine(data => {
+    if (data.paymentMethod === 'credit' && !data.vendorId) {
+        return false;
+    }
+    return true;
+}, {
+    message: 'A vendor is required for credit expenses.',
+    path: ['vendorId'],
 });
 
 export type ExpenseFormState = {
@@ -38,6 +56,7 @@ export type ExpenseFormState = {
     notes?: string[];
     expenseAccountId?: string[];
     creditAccountId?: string[];
+    vendorId?: string[];
   };
 };
 
@@ -64,15 +83,19 @@ export async function getNextExpenseId(): Promise<string> {
 
 async function createJournalEntryForExpense(expense: z.infer<typeof expenseSchema>) {
     const journalId = await getNextJournalId();
+    
+    // For credit expenses, we credit Accounts Payable. Otherwise, credit the selected cash/bank account.
+    const finalCreditAccountId = expense.paymentMethod === 'credit' ? 'CU-LIA-2001' : expense.creditAccountId!;
+
     const journalEntries = [
-        { accountId: expense.expenseAccountId, debit: expense.amount }, // Debit selected expense account
-        { accountId: expense.creditAccountId, credit: expense.amount }, // Credit selected asset/liability account
+        { accountId: expense.expenseAccountId, debit: expense.amount }, 
+        { accountId: finalCreditAccountId, credit: expense.amount },
     ];
 
     await createJournal({
         id: journalId,
         date: expense.date,
-        notes: `Expense #${expense.id}: ${expense.description}`,
+        notes: `Expense #${expense.id}: ${expense.description}${expense.vendorId ? ` (Vendor: ${expense.vendorId})` : ''}`,
         entries: journalEntries,
     });
 
@@ -107,7 +130,9 @@ export async function createExpense(
     date: formData.get('date'),
     notes: formData.get('notes'),
     expenseAccountId: formData.get('expenseAccountId'),
-    creditAccountId: formData.get('creditAccountId'),
+    paymentMethod: formData.get('paymentMethod'),
+    creditAccountId: formData.get('paymentMethod') === 'cash' ? formData.get('creditAccountId') : undefined,
+    vendorId: formData.get('paymentMethod') === 'credit' ? formData.get('vendorId') : undefined,
   });
 
   if (!validatedFields.success) {
@@ -125,7 +150,7 @@ export async function createExpense(
 
     // We don't save accounting details to the expense record itself,
     // they are only used for the journal entry.
-    const { expenseAccountId, creditAccountId, ...expenseData } = dataToSave;
+    const { expenseAccountId, creditAccountId, vendorId, paymentMethod, ...expenseData } = dataToSave;
 
     await createDbExpense(expenseData);
     await createJournalEntryForExpense(dataToSave);
@@ -134,6 +159,7 @@ export async function createExpense(
     revalidatePath('/accounting/journals');
     revalidatePath('/accounting/chart-of-accounts');
     revalidatePath('/accounting/assets');
+    revalidatePath('/purchase/vendors'); // To see updated vendor balances potentially in the future
 
     if (dataToSave.type === 'direct' && dataToSave.taskId) {
         revalidatePath(`/project-management/tasks/${dataToSave.taskId}`); // Revalidate task detail view

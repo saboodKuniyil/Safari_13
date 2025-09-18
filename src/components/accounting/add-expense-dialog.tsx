@@ -26,7 +26,7 @@ import {
 import { CalendarIcon, PlusCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '../ui/textarea';
-import type { Task, Project, Account } from '@/lib/db';
+import type { Task, Project, Account, Vendor } from '@/lib/db';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
 import { format } from 'date-fns';
@@ -41,15 +41,17 @@ interface AddExpenseDialogProps {
     tasks: Task[];
     projects: Project[];
     accounts: Account[];
+    vendors: Vendor[];
     initialExpenseType: 'direct' | 'indirect';
 }
 
-export function AddExpenseDialog({ tasks, projects, accounts, initialExpenseType }: AddExpenseDialogProps) {
+export function AddExpenseDialog({ tasks, projects, accounts, vendors, initialExpenseType }: AddExpenseDialogProps) {
   const [state, dispatch] = useActionState(createExpense, initialState);
   const [isOpen, setIsOpen] = React.useState(false);
   const [nextId, setNextId] = React.useState('');
   const [date, setDate] = React.useState<Date | undefined>(new Date());
   const [expenseType, setExpenseType] = React.useState<'direct' | 'indirect'>(initialExpenseType);
+  const [paymentMethod, setPaymentMethod] = React.useState<'cash' | 'credit'>('cash');
   
   const [selectedProjectId, setSelectedProjectId] = React.useState<string | null>(null);
   const [availableTasks, setAvailableTasks] = React.useState<Task[]>([]);
@@ -65,8 +67,8 @@ export function AddExpenseDialog({ tasks, projects, accounts, initialExpenseType
     return accounts.filter(a => a.type === 'Expense');
   }, [accounts, expenseType]);
 
-  const paymentAccounts = React.useMemo(() =>
-    accounts.filter(a => a.type === 'Current Assets' || a.type === 'Current Liability'),
+  const cashAccounts = React.useMemo(() =>
+    accounts.filter(a => a.type === 'Current Assets'),
     [accounts]
   );
 
@@ -78,6 +80,7 @@ export function AddExpenseDialog({ tasks, projects, accounts, initialExpenseType
     setAvailableTasks([]);
     setSelectedTaskId(null);
     setExpenseType(initialExpenseType);
+    setPaymentMethod('cash');
   }, [initialExpenseType]);
 
   React.useEffect(() => {
@@ -129,6 +132,7 @@ export function AddExpenseDialog({ tasks, projects, accounts, initialExpenseType
         <form ref={formRef} action={dispatch}>
           <input type="hidden" name="id" value={nextId} />
           <input type="hidden" name="date" value={date?.toISOString() ?? ''} />
+          <input type="hidden" name="paymentMethod" value={paymentMethod} />
           {expenseType === 'direct' && <input type="hidden" name="taskId" value={selectedTaskId ?? ''} />}
           <ScrollArea className="h-[70vh] pr-4">
             <div className="grid gap-4 py-4">
@@ -215,15 +219,43 @@ export function AddExpenseDialog({ tasks, projects, accounts, initialExpenseType
                     {state.errors?.expenseAccountId && <p className="text-red-500 text-xs">{state.errors.expenseAccountId[0]}</p>}
                 </div>
                 <div className="space-y-2">
-                    <Label htmlFor="creditAccountId">Paid From (Credit)</Label>
-                    <Select name="creditAccountId">
-                        <SelectTrigger><SelectValue placeholder="Select a payment account" /></SelectTrigger>
-                        <SelectContent>
-                            {paymentAccounts.map(acc => <SelectItem key={acc.id} value={acc.id}>{acc.name} ({acc.id})</SelectItem>)}
-                        </SelectContent>
-                    </Select>
-                     {state.errors?.creditAccountId && <p className="text-red-500 text-xs">{state.errors.creditAccountId[0]}</p>}
+                    <Label>Payment Method</Label>
+                     <RadioGroup value={paymentMethod} onValueChange={(v) => setPaymentMethod(v as 'cash' | 'credit')} className="flex gap-4 pt-2">
+                        <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="cash" id="cash" />
+                            <Label htmlFor="cash">Cash</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="credit" id="credit" />
+                            <Label htmlFor="credit">Credit</Label>
+                        </div>
+                    </RadioGroup>
                 </div>
+             </div>
+              <div className="space-y-2">
+                {paymentMethod === 'cash' ? (
+                    <>
+                        <Label htmlFor="creditAccountId">Paid From (Credit)</Label>
+                        <Select name="creditAccountId">
+                            <SelectTrigger><SelectValue placeholder="Select a cash/bank account" /></SelectTrigger>
+                            <SelectContent>
+                                {cashAccounts.map(acc => <SelectItem key={acc.id} value={acc.id}>{acc.name} ({acc.id})</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                         {state.errors?.creditAccountId && <p className="text-red-500 text-xs">{state.errors.creditAccountId[0]}</p>}
+                    </>
+                ) : (
+                    <>
+                        <Label htmlFor="vendorId">Vendor</Label>
+                        <Select name="vendorId">
+                            <SelectTrigger><SelectValue placeholder="Select a vendor" /></SelectTrigger>
+                            <SelectContent>
+                                {vendors.map(v => <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                         {state.errors?.vendorId && <p className="text-red-500 text-xs">{state.errors.vendorId[0]}</p>}
+                    </>
+                )}
              </div>
              <div className="space-y-2">
                 <Label>Notes (Optional)</Label>

@@ -1,22 +1,23 @@
 
 import { ExpensesList } from "@/components/accounting/expenses-list";
-import { getExpenses, getTasks, getProjects, getAccounts } from '@/lib/db';
-import type { Expense, Task, Project, Account } from "@/lib/db";
+import { getExpenses, getTasks, getProjects, getAccounts, getVendors } from '@/lib/db';
+import type { Expense, Task, Project, Account, Vendor } from "@/lib/db";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TrendingUp, TrendingDown } from "lucide-react";
 
 async function fetchData() {
-  const [expenses, tasks, projects, accounts] = await Promise.all([
+  const [expenses, tasks, projects, accounts, vendors] = await Promise.all([
     getExpenses(),
     getTasks(),
     getProjects(),
-    getAccounts()
+    getAccounts(),
+    getVendors()
   ]);
-  return { expenses, tasks, projects, accounts };
+  return { expenses, tasks, projects, accounts, vendors };
 }
 
 export default async function ExpensesPage() {
-  const { expenses, tasks, projects, accounts } = await fetchData();
+  const { expenses, tasks, projects, accounts, vendors } = await fetchData();
   
   const directExpenses = expenses.filter(e => e.type === 'direct');
   const indirectExpenses = expenses.filter(e => e.type === 'indirect');
@@ -43,6 +44,7 @@ export default async function ExpensesPage() {
                 tasks={tasks} 
                 projects={projects}
                 accounts={accounts}
+                vendors={vendors}
                 expenseType="direct"
                 title="Direct Expenses"
                 description="Expenses directly attributable to a specific project or task."
@@ -54,6 +56,7 @@ export default async function ExpensesPage() {
                 tasks={tasks} 
                 projects={projects}
                 accounts={accounts}
+                vendors={vendors}
                 expenseType="indirect"
                 title="Indirect Expenses"
                 description="General business expenses not tied to a specific project."
