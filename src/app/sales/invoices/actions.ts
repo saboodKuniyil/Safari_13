@@ -2,7 +2,8 @@
 'use server';
 
 import { z } from 'zod';
-import { getInvoices, createInvoice, getSalesOrderById, updateSalesOrder, createJournal, getNextJournalId, getAccounts, updateAccountBalance } from '@/lib/db';
+import { getInvoices, createInvoice, getSalesOrderById, createJournal, getAccounts, updateAccountBalance } from '@/lib/db';
+import { getNextJournalId } from '@/app/accounting/journals/actions';
 import { revalidatePath } from 'next/cache';
 import { addDays, format } from 'date-fns';
 import type { Invoice } from '@/lib/db';

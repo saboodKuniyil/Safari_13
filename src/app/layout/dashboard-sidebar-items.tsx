@@ -448,6 +448,11 @@ export function DashboardSidebarItems() {
                                                 <Link href="/settings/preferences/project-management"><Briefcase />Project Management</Link>
                                             </SidebarMenuSubButton>
                                         </SidebarMenuItem>
+                                         <SidebarMenuItem>
+                                            <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/accounting'}>
+                                                <Link href="/settings/preferences/accounting"><Scale />Accounting</Link>
+                                            </SidebarMenuSubButton>
+                                        </SidebarMenuItem>
                                         <SidebarMenuItem>
                                             <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/units'}>
                                                 <Link href="/settings/preferences/units"><Ruler />Units</Link>
