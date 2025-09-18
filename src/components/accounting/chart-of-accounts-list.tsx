@@ -47,7 +47,7 @@ interface ChartOfAccountsListProps {
 }
 
 const accountTypes = [
-    'Fixed Assets', 'Current Assets', 'Long term liabilities', 'Current Liability', 'Equity', 'Income', 'Expense'
+    'Fixed Assets', 'Current Assets', 'Long term liabilities', 'Current Liability', 'Equity', 'Income', 'Indirect income', 'Expense', 'Cost of Goods Sold'
 ];
 
 export function ChartOfAccountsList({ data }: ChartOfAccountsListProps) {

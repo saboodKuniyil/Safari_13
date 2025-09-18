@@ -39,8 +39,14 @@ export async function getNextAccountId(type: string): Promise<string> {
         case 'Income':
             prefix = 'INC';
             break;
+        case 'Indirect income':
+            prefix = 'IND-INC';
+            break;
         case 'Expense':
             prefix = 'EXP';
+            break;
+        case 'Cost of Goods Sold':
+            prefix = 'COGS';
             break;
         case 'Current Assets':
             prefix = 'CU-ASS';

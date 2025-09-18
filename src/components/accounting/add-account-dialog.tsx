@@ -31,7 +31,7 @@ import { Textarea } from '../ui/textarea';
 const initialState = { message: '', errors: {} };
 
 const accountTypes = [
-    'Fixed Assets', 'Current Assets', 'Long term liabilities', 'Current Liability', 'Equity', 'Income', 'Expense'
+    'Fixed Assets', 'Current Assets', 'Long term liabilities', 'Current Liability', 'Equity', 'Income', 'Indirect income', 'Expense', 'Cost of Goods Sold'
 ];
 
 export function AddAccountDialog() {
