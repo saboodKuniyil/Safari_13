@@ -26,7 +26,7 @@ export function Logo({ companyName = 'BizView', ...props }: LogoProps) {
         dominantBaseline="middle"
         textAnchor="middle"
         fontSize="24"
-        fontFamily="'PT Sans', sans-serif"
+        fontFamily="'Playfair Display', serif"
         fontWeight="bold"
         fill="url(#grad1)"
       >
