@@ -2,6 +2,7 @@
 import { SalesReceiptsList } from "@/components/sales/sales-receipts-list";
 import { getSalesReceipts, getCustomers, getProducts } from '@/lib/db';
 import type { SalesReceipt, Customer, Product } from "@/lib/db";
+import { Card, CardContent } from "@/components/ui/card";
 
 async function fetchData() {
   const [receipts, customers, products] = await Promise.all([
