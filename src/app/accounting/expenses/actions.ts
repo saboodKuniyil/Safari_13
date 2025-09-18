@@ -14,6 +14,8 @@ const expenseSchema = z.object({
   amount: z.coerce.number().min(0.01, "Amount must be positive"),
   date: z.string().refine((val) => !isNaN(Date.parse(val)), { message: "Invalid date" }),
   notes: z.string().optional(),
+  expenseAccountId: z.string().min(1, 'Expense account is required.'),
+  creditAccountId: z.string().min(1, 'Paid From account is required.'),
 }).refine(data => {
     if (data.type === 'direct' && !data.taskId) {
         return false;
@@ -34,6 +36,8 @@ export type ExpenseFormState = {
     amount?: string[];
     date?: string[];
     notes?: string[];
+    expenseAccountId?: string[];
+    creditAccountId?: string[];
   };
 };
 
@@ -61,8 +65,8 @@ export async function getNextExpenseId(): Promise<string> {
 async function createJournalEntryForExpense(expense: z.infer<typeof expenseSchema>) {
     const journalId = await getNextJournalId();
     const journalEntries = [
-        { accountId: 'EXP-5004', debit: expense.amount }, // Debit Utilities Expense (generic for now)
-        { accountId: 'ASS-1001', credit: expense.amount }, // Credit Cash
+        { accountId: expense.expenseAccountId, debit: expense.amount }, // Debit selected expense account
+        { accountId: expense.creditAccountId, credit: expense.amount }, // Credit selected asset/liability account
     ];
 
     await createJournal({
@@ -79,7 +83,7 @@ async function createJournalEntryForExpense(expense: z.infer<typeof expenseSchem
             const debit = entry.debit || 0;
             const credit = entry.credit || 0;
             let newBalance = account.balance;
-            if (['Fixed Assets', 'Current Assets', 'Expense'].includes(account.type)) {
+            if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold'].includes(account.type)) {
                 newBalance += debit - credit;
             } else {
                 newBalance += credit - debit;
@@ -102,6 +106,8 @@ export async function createExpense(
     amount: formData.get('amount'),
     date: formData.get('date'),
     notes: formData.get('notes'),
+    expenseAccountId: formData.get('expenseAccountId'),
+    creditAccountId: formData.get('creditAccountId'),
   });
 
   if (!validatedFields.success) {
@@ -117,7 +123,11 @@ export async function createExpense(
         taskId: validatedFields.data.type === 'direct' ? validatedFields.data.taskId : undefined
     };
 
-    await createDbExpense(dataToSave);
+    // We don't save accounting details to the expense record itself,
+    // they are only used for the journal entry.
+    const { expenseAccountId, creditAccountId, ...expenseData } = dataToSave;
+
+    await createDbExpense(expenseData);
     await createJournalEntryForExpense(dataToSave);
 
     revalidatePath('/accounting/expenses');

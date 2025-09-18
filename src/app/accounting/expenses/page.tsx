@@ -1,21 +1,22 @@
 
 import { ExpensesList } from "@/components/accounting/expenses-list";
-import { getExpenses, getTasks, getProjects } from '@/lib/db';
-import type { Expense, Task, Project } from "@/lib/db";
+import { getExpenses, getTasks, getProjects, getAccounts } from '@/lib/db';
+import type { Expense, Task, Project, Account } from "@/lib/db";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TrendingUp, TrendingDown } from "lucide-react";
 
 async function fetchData() {
-  const [expenses, tasks, projects] = await Promise.all([
+  const [expenses, tasks, projects, accounts] = await Promise.all([
     getExpenses(),
     getTasks(),
-    getProjects()
+    getProjects(),
+    getAccounts()
   ]);
-  return { expenses, tasks, projects };
+  return { expenses, tasks, projects, accounts };
 }
 
 export default async function ExpensesPage() {
-  const { expenses, tasks, projects } = await fetchData();
+  const { expenses, tasks, projects, accounts } = await fetchData();
   
   const directExpenses = expenses.filter(e => e.type === 'direct');
   const indirectExpenses = expenses.filter(e => e.type === 'indirect');
@@ -40,7 +41,8 @@ export default async function ExpensesPage() {
              <ExpensesList 
                 data={directExpenses} 
                 tasks={tasks} 
-                projects={projects} 
+                projects={projects}
+                accounts={accounts}
                 expenseType="direct"
                 title="Direct Expenses"
                 description="Expenses directly attributable to a specific project or task."
@@ -51,6 +53,7 @@ export default async function ExpensesPage() {
                 data={indirectExpenses} 
                 tasks={tasks} 
                 projects={projects}
+                accounts={accounts}
                 expenseType="indirect"
                 title="Indirect Expenses"
                 description="General business expenses not tied to a specific project."

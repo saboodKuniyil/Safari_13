@@ -29,7 +29,7 @@ import {
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import { useModules } from '@/context/modules-context';
 import Link from 'next/link';
-import type { Expense, Task, Project } from '@/lib/db';
+import type { Expense, Task, Project, Account } from '@/lib/db';
 import { AddExpenseDialog } from './add-expense-dialog';
 import { Input } from '../ui/input';
 
@@ -37,12 +37,13 @@ interface ExpensesListProps {
   data: Expense[];
   tasks: Task[];
   projects: Project[];
+  accounts: Account[];
   expenseType: 'direct' | 'indirect';
   title: string;
   description: string;
 }
 
-export function ExpensesList({ data, tasks, projects, expenseType, title, description }: ExpensesListProps) {
+export function ExpensesList({ data, tasks, projects, accounts, expenseType, title, description }: ExpensesListProps) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
   
@@ -125,7 +126,7 @@ export function ExpensesList({ data, tasks, projects, expenseType, title, descri
                 <CardTitle>{title}</CardTitle>
                 <CardDescription>{description}</CardDescription>
             </div>
-             <AddExpenseDialog tasks={tasks} projects={projects} initialExpenseType={expenseType} />
+             <AddExpenseDialog tasks={tasks} projects={projects} accounts={accounts} initialExpenseType={expenseType} />
         </div>
       </CardHeader>
       <CardContent>

@@ -26,7 +26,7 @@ import {
 import { CalendarIcon, PlusCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '../ui/textarea';
-import type { Task, Project } from '@/lib/db';
+import type { Task, Project, Account } from '@/lib/db';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
 import { format } from 'date-fns';
@@ -40,10 +40,11 @@ const initialState = { message: '', errors: {} };
 interface AddExpenseDialogProps {
     tasks: Task[];
     projects: Project[];
+    accounts: Account[];
     initialExpenseType: 'direct' | 'indirect';
 }
 
-export function AddExpenseDialog({ tasks, projects, initialExpenseType }: AddExpenseDialogProps) {
+export function AddExpenseDialog({ tasks, projects, accounts, initialExpenseType }: AddExpenseDialogProps) {
   const [state, dispatch] = useActionState(createExpense, initialState);
   const [isOpen, setIsOpen] = React.useState(false);
   const [nextId, setNextId] = React.useState('');
@@ -56,6 +57,16 @@ export function AddExpenseDialog({ tasks, projects, initialExpenseType }: AddExp
 
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
+
+  const expenseAccounts = React.useMemo(() => 
+    accounts.filter(a => a.type === 'Expense' || a.type === 'Cost of Goods Sold'),
+    [accounts]
+  );
+  const paymentAccounts = React.useMemo(() =>
+    accounts.filter(a => a.type === 'Current Assets' || a.type === 'Current Liability'),
+    [accounts]
+  );
+
 
   const resetForm = React.useCallback(() => {
     formRef.current?.reset();
@@ -188,6 +199,28 @@ export function AddExpenseDialog({ tasks, projects, initialExpenseType }: AddExp
                 <Label htmlFor="description">Description</Label>
                 <Textarea id="description" name="description" placeholder={expenseType === 'direct' ? "e.g., Fuel for generator, transportation costs..." : "e.g., Office rent, utility bill..."} />
                  {state.errors?.description && <p className="text-red-500 text-xs">{state.errors.description[0]}</p>}
+             </div>
+             <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                    <Label htmlFor="expenseAccountId">Expense Account (Debit)</Label>
+                    <Select name="expenseAccountId">
+                        <SelectTrigger><SelectValue placeholder="Select an expense account" /></SelectTrigger>
+                        <SelectContent>
+                            {expenseAccounts.map(acc => <SelectItem key={acc.id} value={acc.id}>{acc.name} ({acc.id})</SelectItem>)}
+                        </SelectContent>
+                    </Select>
+                    {state.errors?.expenseAccountId && <p className="text-red-500 text-xs">{state.errors.expenseAccountId[0]}</p>}
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="creditAccountId">Paid From (Credit)</Label>
+                    <Select name="creditAccountId">
+                        <SelectTrigger><SelectValue placeholder="Select a payment account" /></SelectTrigger>
+                        <SelectContent>
+                            {paymentAccounts.map(acc => <SelectItem key={acc.id} value={acc.id}>{acc.name} ({acc.id})</SelectItem>)}
+                        </SelectContent>
+                    </Select>
+                     {state.errors?.creditAccountId && <p className="text-red-500 text-xs">{state.errors.creditAccountId[0]}</p>}
+                </div>
              </div>
              <div className="space-y-2">
                 <Label>Notes (Optional)</Label>
