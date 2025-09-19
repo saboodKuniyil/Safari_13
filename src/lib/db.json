@@ -688,7 +688,7 @@
         "name": "Wages Payable",
         "type": "Current Liability",
         "description": "Salaries and wages owed to employees",
-        "balance": 10750
+        "balance": 14121.380000000001
       },
       {
         "id": "LIA-2101",
@@ -744,7 +744,7 @@
         "name": "Direct Labor",
         "type": "Cost of Goods Sold",
         "description": "Direct labor costs for production/service",
-        "balance": 0
+        "balance": 3371.38
       },
       {
         "id": "EXP-6001",
@@ -788,6 +788,21 @@
           {
             "accountId": "CU-LIA-2002",
             "credit": 5750
+          }
+        ]
+      },
+      {
+        "id": "JRN-1002",
+        "date": "2025-09-19",
+        "notes": "Salary for 2025-09 - Vimal Kumar (EMP-002)",
+        "entries": [
+          {
+            "accountId": "COGS-5002",
+            "debit": 3371.38
+          },
+          {
+            "accountId": "CU-LIA-2002",
+            "credit": 3371.38
           }
         ]
       }

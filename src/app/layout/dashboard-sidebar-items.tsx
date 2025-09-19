@@ -93,6 +93,11 @@ export function DashboardSidebarItems() {
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
                    <SidebarMenuItem>
+                    <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports'}>
+                      <Link href="/accounting/reports"><FileText />Reports</Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuItem>
+                   <SidebarMenuItem>
                     <SidebarMenuSubButton asChild isActive={pathname === '/accounting/settings'}>
                       <Link href="/accounting/settings"><Settings />Settings</Link>
                     </SidebarMenuSubButton>
