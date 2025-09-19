@@ -27,10 +27,8 @@ import { PlusCircle, Info, Mail, Phone, Building } from 'lucide-react';
 import { createCustomerAction, getNextCustomerId } from '@/app/crm/customers/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '../ui/textarea';
-import { ScrollArea } from '../ui/scroll-area';
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
-import { Checkbox } from '../ui/checkbox';
 
 const initialState = { message: '', errors: {} };
 
@@ -154,7 +152,7 @@ export function AddCustomerDialog() {
                 <TabsContent value="other_details" className="pt-4">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                          <div className="space-y-2">
-                            <Label className="text-red-500">Tax Treatment*</Label>
+                            <Label>Tax Treatment</Label>
                             <Select name="taxTreatment">
                                 <SelectTrigger><SelectValue placeholder="Select Tax Treatment" /></SelectTrigger>
                                 <SelectContent>
@@ -164,7 +162,7 @@ export function AddCustomerDialog() {
                             </Select>
                         </div>
                         <div className="space-y-2">
-                            <Label className="text-red-500">Place of Supply*</Label>
+                            <Label>Place of Supply</Label>
                             <Select name="placeOfSupply">
                                 <SelectTrigger><SelectValue placeholder="Select a region" /></SelectTrigger>
                                 <SelectContent>
