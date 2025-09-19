@@ -99,21 +99,21 @@ export function CustomersList({ data }: { data: Customer[] }) {
       enableHiding: false,
     },
     {
-      accessorKey: 'companyName',
-      header: 'Company Name'
-    },
-    {
       accessorKey: 'displayName',
       header: ({ column }) => (
         <Button
           variant="ghost"
           onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
         >
-          Contact Person
+          Name
           <CaretSortIcon className="ml-2 h-4 w-4" />
         </Button>
       ),
       cell: ({ row }) => <div className="font-medium">{row.getValue('displayName')}</div>,
+    },
+    {
+      accessorKey: 'companyName',
+      header: 'Company Name'
     },
     {
       accessorKey: 'salesPerson',

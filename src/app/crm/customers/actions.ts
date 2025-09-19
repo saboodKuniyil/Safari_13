@@ -7,7 +7,8 @@ import { revalidatePath } from 'next/cache';
 
 const customerSchema = z.object({
   id: z.string(),
-  name: z.string().min(1, 'Name is required'),
+  // name is deprecated in favor of displayName but kept for compatibility
+  name: z.string().min(1, 'Name is required'), 
   email: z.string().email('Invalid email address').optional().or(z.literal('')),
   phone: z.string().optional(),
   address: z.string().optional(),
@@ -19,7 +20,7 @@ const customerSchema = z.object({
   salutation: z.string().optional(),
   firstName: z.string().optional(),
   lastName: z.string().optional(),
-  displayName: z.string().optional(),
+  displayName: z.string().min(1, 'Display Name is required'),
   workPhone: z.string().optional(),
   mobilePhone: z.string().optional(),
   taxTreatment: z.string().optional(),
@@ -40,6 +41,7 @@ export type CustomerFormState = {
     companyName?: string[];
     salesPerson?: string[];
     trnNumber?: string[];
+    displayName?: string[];
   };
 };
 
@@ -63,7 +65,7 @@ export async function createCustomerAction(
   const data = Object.fromEntries(formData.entries());
   const validatedFields = customerSchema.safeParse({
     ...data,
-    name: data.displayName,
+    name: data.displayName, // Keep name field populated for now
     phone: data.workPhone || data.mobilePhone,
   });
 
@@ -103,7 +105,7 @@ export async function updateCustomerAction(
     const data = Object.fromEntries(formData.entries());
     const validatedFields = customerSchema.safeParse({
         ...data,
-        name: data.displayName,
+        name: data.displayName, // Keep name field populated for now
         phone: data.workPhone || data.mobilePhone,
     });
 

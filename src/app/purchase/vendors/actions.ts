@@ -7,7 +7,8 @@ import { revalidatePath } from 'next/cache';
 
 const vendorSchema = z.object({
   id: z.string(),
-  name: z.string().min(1, 'Name is required'),
+  // name is deprecated in favor of displayName but kept for compatibility
+  name: z.string().min(1, 'Name is required'), 
   email: z.string().email('Invalid email address').optional().or(z.literal('')),
   phone: z.string().optional(),
   address: z.string().optional(),
@@ -19,7 +20,7 @@ const vendorSchema = z.object({
   salutation: z.string().optional(),
   firstName: z.string().optional(),
   lastName: z.string().optional(),
-  displayName: z.string().optional(),
+  displayName: z.string().min(1, 'Display Name is required'),
   workPhone: z.string().optional(),
   mobilePhone: z.string().optional(),
   taxTreatment: z.string().optional(),
@@ -40,6 +41,7 @@ export type VendorFormState = {
     companyName?: string[];
     salesPerson?: string[];
     trnNumber?: string[];
+    displayName?: string[];
   };
 };
 

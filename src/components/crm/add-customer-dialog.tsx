@@ -6,12 +6,11 @@ import { useActionState } from 'react';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
   DialogFooter,
   DialogClose,
+  DialogTrigger,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -118,12 +117,14 @@ export function AddCustomerDialog() {
                  <div className="space-y-2">
                     <Label htmlFor="displayName">Display Name*</Label>
                     <Input id="displayName" name="displayName" />
+                     {state.errors?.displayName && <p className="text-red-500 text-xs">{state.errors.displayName[0]}</p>}
                 </div>
                  <div className="space-y-2">
                     <Label className="flex items-center">Email Address <Info className="ml-1 h-3 w-3 text-muted-foreground" /></Label>
                     <div className="relative">
                         <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                         <Input id="email" name="email" type="email" className="pl-10" />
+                         {state.errors?.email && <p className="text-red-500 text-xs">{state.errors.email[0]}</p>}
                     </div>
                  </div>
             </div>

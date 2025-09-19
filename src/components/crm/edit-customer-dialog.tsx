@@ -6,7 +6,6 @@ import { useActionState } from 'react';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -67,6 +66,7 @@ export function EditCustomerDialog({ isOpen, setIsOpen, customer }: EditCustomer
         </DialogHeader>
         <form action={dispatch}>
           <input type="hidden" name="id" value={customer.id} />
+           <input type="hidden" name="status" value={customer.status} />
           <div className="grid gap-4 py-4">
              <div className="space-y-2">
                 <Label className="flex items-center">Customer Type <Info className="ml-1 h-3 w-3 text-muted-foreground" /></Label>
@@ -110,12 +110,14 @@ export function EditCustomerDialog({ isOpen, setIsOpen, customer }: EditCustomer
                  <div className="space-y-2">
                     <Label htmlFor="displayName">Display Name*</Label>
                     <Input id="displayName" name="displayName" defaultValue={customer.displayName} />
+                    {state.errors?.displayName && <p className="text-red-500 text-xs">{state.errors.displayName[0]}</p>}
                 </div>
                  <div className="space-y-2">
                     <Label className="flex items-center">Email Address <Info className="ml-1 h-3 w-3 text-muted-foreground" /></Label>
                     <div className="relative">
                         <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                         <Input id="email" name="email" type="email" className="pl-10" defaultValue={customer.email} />
+                        {state.errors?.email && <p className="text-red-500 text-xs">{state.errors.email[0]}</p>}
                     </div>
                  </div>
             </div>
