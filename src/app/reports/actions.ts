@@ -52,6 +52,14 @@ export type TrialBalanceData = {
     totalCredits: number;
 };
 
+export type LedgerEntry = {
+    date: string;
+    narration: string;
+    debit?: number;
+    credit?: number;
+    balance: number;
+};
+
 
 async function calculateAccountBalancesForPeriod(from: string, to: string) {
     const accounts = await getAccounts();
@@ -211,4 +219,65 @@ export async function getTrialBalanceData({ asOf }: { asOf: string }): Promise<T
     data.totalCredits = data.accounts.reduce((s, a) => s + a.credit, 0);
 
     return data;
+}
+
+
+export async function getAccountLedgerData({ accountId, from, to }: { accountId: string, from: string, to: string }): Promise<{ entries: LedgerEntry[], openingBalance: number }> {
+    const allAccounts = await getAccounts();
+    const allJournals = await getJournals();
+    const targetAccount = allAccounts.find(a => a.id === accountId);
+    
+    if (!targetAccount) {
+        throw new Error("Account not found");
+    }
+
+    const startDate = startOfDay(parseISO(from));
+    const endDate = endOfDay(parseISO(to));
+    
+    const isDebitNormal = ['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold'].includes(targetAccount.type);
+
+    // 1. Calculate Opening Balance
+    let openingBalance = 0;
+    const priorJournals = allJournals.filter(j => parseISO(j.date) < startDate);
+    
+    for (const journal of priorJournals) {
+        for (const entry of journal.entries) {
+            if (entry.accountId === accountId) {
+                const debit = entry.debit || 0;
+                const credit = entry.credit || 0;
+                openingBalance += isDebitNormal ? (debit - credit) : (credit - debit);
+            }
+        }
+    }
+
+    // 2. Get transactions within the period
+    const periodJournals = allJournals
+        .filter(j => {
+            const journalDate = parseISO(j.date);
+            return isWithinInterval(journalDate, { start: startDate, end: endDate });
+        })
+        .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+
+    const entries: LedgerEntry[] = [];
+    let currentBalance = openingBalance;
+
+    for (const journal of periodJournals) {
+        const relevantEntry = journal.entries.find(e => e.accountId === accountId);
+        if (relevantEntry) {
+            const debit = relevantEntry.debit || 0;
+            const credit = relevantEntry.credit || 0;
+            
+            currentBalance += isDebitNormal ? (debit - credit) : (credit - debit);
+            
+            entries.push({
+                date: journal.date,
+                narration: journal.notes,
+                debit: relevantEntry.debit,
+                credit: relevantEntry.credit,
+                balance: currentBalance,
+            });
+        }
+    }
+
+    return { entries, openingBalance };
 }

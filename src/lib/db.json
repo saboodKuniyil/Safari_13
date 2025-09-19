@@ -217,7 +217,7 @@
         "subcategory": "Sheets",
         "purchasePrice": 50,
         "salesPrice": 75,
-        "stock": 0,
+        "stock": 150,
         "unit": "pcs",
         "imageUrl": "https://picsum.photos/seed/plywood/800/800"
       },
@@ -230,7 +230,7 @@
         "subcategory": "Wiring",
         "purchasePrice": 150,
         "salesPrice": 225,
-        "stock": 0,
+        "stock": 522,
         "unit": "roll",
         "imageUrl": "https://picsum.photos/seed/romex/800/800"
       },
@@ -469,7 +469,31 @@
       }
     ],
     "purchaseOrders": [],
-    "bills": []
+    "bills": [
+      {
+        "id": "BILL-1001",
+        "vendorId": "VND-001",
+        "billDate": "2025-09-19",
+        "dueDate": "2025-10-19",
+        "items": [
+          {
+            "productId": "RM_WOOD_7001",
+            "name": "Plywood Sheet 4x8",
+            "quantity": 150,
+            "unitPrice": 50
+          },
+          {
+            "productId": "RM_ELEC_7002",
+            "name": "12/2 Romex Wire (250ft)",
+            "quantity": 522,
+            "unitPrice": 150
+          }
+        ],
+        "totalAmount": 85800,
+        "notes": "",
+        "status": "open"
+      }
+    ]
   },
   "sales": {
     "estimations": [],
@@ -774,7 +798,7 @@
         "name": "Accounts Payable",
         "type": "Current Liability",
         "description": "Money owed to suppliers",
-        "balance": 0
+        "balance": 85800
       },
       {
         "id": "CU-LIA-2002",
@@ -837,7 +861,7 @@
         "name": "Direct Labor",
         "type": "Cost of Goods Sold",
         "description": "Direct labor costs for production/service",
-        "balance": 0
+        "balance": 85800
       },
       {
         "id": "EXP-6001",
@@ -896,6 +920,21 @@
           {
             "accountId": "INC-4001",
             "credit": 17991
+          }
+        ]
+      },
+      {
+        "id": "JRN-1003",
+        "date": "2025-09-19",
+        "notes": "Vendor Bill #BILL-1001 from VND-001",
+        "entries": [
+          {
+            "accountId": "COGS-5002",
+            "debit": 85800
+          },
+          {
+            "accountId": "CU-LIA-2001",
+            "credit": 85800
           }
         ]
       }
