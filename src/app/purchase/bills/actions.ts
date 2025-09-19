@@ -1,0 +1,139 @@
+
+'use server';
+
+import { z } from 'zod';
+import { 
+    getBills, 
+    createBill as createDbBill, 
+    createJournal, 
+    getAccounts, 
+    updateAccountBalance, 
+    getAppSettings 
+} from '@/lib/db';
+import { getNextJournalId } from '@/app/accounting/journals/actions';
+import { revalidatePath } from 'next/cache';
+
+const billItemSchema = z.object({
+  productId: z.string(),
+  name: z.string(),
+  quantity: z.coerce.number().min(0.01, "Quantity must be positive"),
+  unitPrice: z.coerce.number().min(0, "Unit price must be non-negative"),
+});
+
+const billSchema = z.object({
+  id: z.string(),
+  vendorId: z.string().min(1, 'Vendor is required'),
+  billDate: z.string().refine((val) => !isNaN(Date.parse(val)), { message: "Invalid date" }),
+  dueDate: z.string().refine((val) => !isNaN(Date.parse(val)), { message: "Invalid date" }),
+  items: z.array(billItemSchema).min(1, 'At least one item is required'),
+  totalAmount: z.coerce.number(),
+  status: z.enum(['draft', 'open', 'partially-paid', 'paid', 'void']),
+  purchaseOrderId: z.string().optional(),
+  notes: z.string().optional(),
+  debitAccountId: z.string().min(1, 'A debit account is required.'),
+});
+
+export type BillFormState = {
+  message: string;
+  errors?: z.ZodIssue[];
+};
+
+export async function getNextBillId(): Promise<string> {
+    const bills = await getBills();
+    const prefix = 'BILL-';
+    if (!bills || bills.length === 0) {
+        return `${prefix}1001`;
+    }
+    const billIds = bills
+      .map(p => p.id)
+      .filter(id => id.startsWith(prefix))
+      .map(id => parseInt(id.replace(prefix, ''), 10))
+      .filter(num => !isNaN(num));
+
+    if (billIds.length === 0) {
+        return `${prefix}1001`;
+    }
+
+    const lastNumber = Math.max(...billIds);
+    const nextNumber = lastNumber + 1;
+    return `${prefix}${nextNumber}`;
+}
+
+async function createJournalEntryForBill(bill: z.infer<typeof billSchema>) {
+    const journalId = await getNextJournalId();
+    const settings = await getAppSettings();
+    
+    const accountsPayableId = settings.accountingSettings?.defaultAccountsPayableId || 'CU-LIA-2001';
+
+    const journalEntries = [
+        { accountId: bill.debitAccountId, debit: bill.totalAmount },
+        { accountId: accountsPayableId, credit: bill.totalAmount },
+    ];
+    
+    await createJournal({
+        id: journalId,
+        date: bill.billDate,
+        notes: `Vendor Bill #${bill.id} from ${bill.vendorId}`,
+        entries: journalEntries
+    });
+
+    const accounts = await getAccounts();
+    for (const entry of journalEntries) {
+        const account = accounts.find(a => a.id === entry.accountId);
+        if (account) {
+            const debit = entry.debit || 0;
+            const credit = entry.credit || 0;
+            let newBalance = account.balance;
+            if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold'].includes(account.type)) {
+                newBalance += debit - credit;
+            } else { // Liabilities, Equity, Income
+                newBalance += credit - debit;
+            }
+            await updateAccountBalance(account.id, newBalance);
+        }
+    }
+}
+
+
+export async function createBill(
+  prevState: BillFormState,
+  formData: FormData
+): Promise<BillFormState> {
+    
+  const rawData = {
+    id: formData.get('id'),
+    vendorId: formData.get('vendorId'),
+    billDate: formData.get('billDate'),
+    dueDate: formData.get('dueDate'),
+    items: JSON.parse(formData.get('items') as string || '[]'),
+    totalAmount: formData.get('totalAmount'),
+    status: 'open', // Default to open
+    purchaseOrderId: formData.get('purchaseOrderId') || undefined,
+    notes: formData.get('notes'),
+    debitAccountId: formData.get('debitAccountId'),
+  };
+
+  const validatedFields = billSchema.safeParse(rawData);
+  
+  if (!validatedFields.success) {
+    return {
+      message: 'Failed to create bill. Please check the fields.',
+      errors: validatedFields.error.issues,
+    };
+  }
+  
+  try {
+    const { debitAccountId, ...billData } = validatedFields.data;
+    await createDbBill(billData);
+    await createJournalEntryForBill(validatedFields.data);
+
+    revalidatePath('/purchase/bills');
+    revalidatePath('/accounting/journals');
+    revalidatePath('/accounting/chart-of-accounts');
+    
+    return { message: 'Bill created and posted to accounting successfully.' };
+  } catch (error) {
+    console.error('Database Error:', error);
+    return { message: 'Failed to create bill.' };
+  }
+}
