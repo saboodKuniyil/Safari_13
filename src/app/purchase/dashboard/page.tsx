@@ -1,9 +1,9 @@
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { getVendors, getProducts } from '@/lib/db';
-import type { Vendor, Product } from '@/lib/db';
+import { getVendors, getProducts, getBills } from '@/lib/db';
+import type { Vendor, Product, Bill } from '@/lib/db';
 import { VendorsList } from '@/components/purchase/vendors-list';
-import { ProductsList } from '@/components/purchase/products-list';
+import { ProductsList } from '@/components/products/products-list';
 import BillsPage from "@/app/purchase/bills/page";
 import PurchaseOrdersPage from "@/app/purchase/orders/page";
 import PaymentPage from "@/app/purchase/payment/page";
@@ -12,15 +12,16 @@ import PurchaseSettingsPage from "@/app/purchase/settings/page";
 import { Card, CardContent } from "@/components/ui/card";
 
 async function fetchData() {
-  const [vendors, products] = await Promise.all([
+  const [vendors, products, bills] = await Promise.all([
     getVendors(),
     getProducts(),
+    getBills(),
   ]);
-  return { vendors, products };
+  return { vendors, products, bills };
 }
 
 export default async function PurchaseDashboardPage() {
-  const { vendors, products } = await fetchData();
+  const { vendors, products, bills } = await fetchData();
 
   return (
     <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
@@ -66,7 +67,7 @@ export default async function PurchaseDashboardPage() {
             </Card>
           </TabsContent>
           <TabsContent value="vendors">
-            <VendorsList data={vendors} />
+            <VendorsList data={vendors} bills={bills} />
           </TabsContent>
           <TabsContent value="products">
             <ProductsList data={products} />

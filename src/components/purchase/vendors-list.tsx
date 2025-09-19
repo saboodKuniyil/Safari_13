@@ -44,22 +44,61 @@ import { Badge } from '@/components/ui/badge';
 import { AddVendorDialog } from './add-vendor-dialog';
 import { EditVendorDialog } from './edit-vendor-dialog';
 import { DeleteVendorDialog } from './delete-vendor-dialog';
-import type { Vendor } from '@/lib/db';
+import type { Vendor, Bill } from '@/lib/db';
+import { useModules } from '@/context/modules-context';
 
 const statusColors: Record<Vendor['status'], string> = {
   active: 'bg-green-500/20 text-green-700 dark:text-green-300',
   inactive: 'bg-gray-500/20 text-gray-700 dark:text-gray-300',
 };
 
-export function VendorsList({ data }: { data: Vendor[] }) {
+type VendorWithBalance = Vendor & {
+  billAmount: number;
+  paidAmount: number;
+  balance: number;
+};
+
+export function VendorsList({ data, bills }: { data: Vendor[]; bills: Bill[] }) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
-  const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});
+  const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({
+    address: false,
+    phone: false,
+  });
   const [rowSelection, setRowSelection] = React.useState({});
   
   const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
   const [selectedVendor, setSelectedVendor] = React.useState<Vendor | null>(null);
+
+  const { currency } = useModules();
+
+  const formatCurrency = React.useCallback((amount: number) => {
+    if (!currency) {
+      return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+    }
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
+  }, [currency]);
+  
+  const vendorData = React.useMemo(() => {
+    return data.map(vendor => {
+        const vendorBills = bills.filter(b => b.vendorId === vendor.id);
+        const billAmount = vendorBills.reduce((acc, b) => acc + b.totalAmount, 0);
+        // Simplified: assuming 'paid' or 'partially-paid' means paid.
+        // A real app would have a separate payments table.
+        const paidAmount = vendorBills
+            .filter(b => b.status === 'paid' || b.status === 'partially-paid')
+            .reduce((acc, b) => acc + b.totalAmount, 0); // This is a simplification
+        const balance = billAmount - paidAmount;
+        
+        return {
+            ...vendor,
+            billAmount,
+            paidAmount,
+            balance
+        };
+    })
+  }, [data, bills]);
 
   const handleEdit = (vendor: Vendor) => {
     setSelectedVendor(vendor);
@@ -71,7 +110,7 @@ export function VendorsList({ data }: { data: Vendor[] }) {
     setIsDeleteDialogOpen(true);
   };
   
-  const columns: ColumnDef<Vendor>[] = React.useMemo(() => [
+  const columns: ColumnDef<VendorWithBalance>[] = React.useMemo(() => [
     {
       id: 'select',
       header: ({ table }) => (
@@ -119,6 +158,21 @@ export function VendorsList({ data }: { data: Vendor[] }) {
       accessorKey: 'address',
       header: 'Address',
     },
+     {
+      accessorKey: 'billAmount',
+      header: 'Total Billed',
+      cell: ({ row }) => <div className="text-right">{formatCurrency(row.original.billAmount)}</div>,
+    },
+    {
+      accessorKey: 'paidAmount',
+      header: 'Paid',
+      cell: ({ row }) => <div className="text-right text-green-600">{formatCurrency(row.original.paidAmount)}</div>,
+    },
+    {
+      accessorKey: 'balance',
+      header: 'Balance',
+      cell: ({ row }) => <div className="text-right font-semibold">{formatCurrency(row.original.balance)}</div>,
+    },
     {
       accessorKey: 'status',
       header: 'Status',
@@ -153,10 +207,10 @@ export function VendorsList({ data }: { data: Vendor[] }) {
         );
       },
     },
-  ], []);
+  ], [formatCurrency]);
 
   const table = useReactTable({
-    data,
+    data: vendorData,
     columns,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
