@@ -22,7 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { PlusCircle, FileText } from 'lucide-react';
+import { FileSignature } from 'lucide-react';
 import { createInvoiceFromSalesOrder } from '@/app/sales/invoices/actions';
 import { useToast } from '@/hooks/use-toast';
 import type { SalesOrder } from '@/lib/db';
@@ -31,7 +31,7 @@ import { useRouter } from 'next/navigation';
 const initialState = { invoiceId: undefined, message: undefined };
 
 function SubmitButton() {
-    return <Button type="submit"><FileText className="mr-2 h-4 w-4" />Create Invoice</Button>;
+    return <Button type="submit"><FileSignature className="mr-2 h-4 w-4" />Create From SO</Button>;
 }
 
 interface CreateInvoiceDialogProps {
@@ -65,9 +65,9 @@ export function CreateInvoiceDialog({ salesOrders }: CreateInvoiceDialogProps) {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button>
-            <PlusCircle className="mr-2 h-4 w-4" />
-            New Invoice
+        <Button variant="secondary">
+            <FileSignature className="mr-2 h-4 w-4" />
+            New from Sales Order
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[425px]">
@@ -117,5 +117,3 @@ export function CreateInvoiceDialog({ salesOrders }: CreateInvoiceDialogProps) {
     </Dialog>
   );
 }
-
-    

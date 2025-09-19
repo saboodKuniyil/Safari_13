@@ -26,6 +26,7 @@ import Link from 'next/link';
 import { Badge } from '../ui/badge';
 import type { Invoice, SalesOrder } from '@/lib/db';
 import { CreateInvoiceDialog } from './create-invoice-dialog';
+import { PlusCircle } from 'lucide-react';
 
 interface InvoicesListProps {
   data: Invoice[];
@@ -79,7 +80,7 @@ export function InvoicesList({ data, salesOrders }: InvoicesListProps) {
           <CaretSortIcon className="ml-2 h-4 w-4" />
         </Button>
       ),
-      cell: ({ row }) => <div>{formatCurrency(row.getValue('totalAmount'))}</div>,
+      cell: ({ row }) => <div className="font-medium text-right">{formatCurrency(row.getValue('totalAmount'))}</div>,
     },
     {
       accessorKey: 'invoiceDate',
@@ -93,9 +94,11 @@ export function InvoicesList({ data, salesOrders }: InvoicesListProps) {
       accessorKey: 'salesOrderId',
       header: 'Sales Order ID',
       cell: ({ row }) => (
+        row.original.salesOrderId ? (
         <Link href={`/sales/sales-orders/${row.original.salesOrderId}`} className="font-medium hover:underline text-primary">
           {row.original.salesOrderId}
         </Link>
+        ) : <span className="text-muted-foreground">N/A</span>
       ),
     },
     {
@@ -139,7 +142,15 @@ export function InvoicesList({ data, salesOrders }: InvoicesListProps) {
               onChange={(event) => table.getColumn('title')?.setFilterValue(event.target.value)}
               className="max-w-sm h-8"
             />
-            <CreateInvoiceDialog salesOrders={salesOrders} />
+            <div className="flex gap-2">
+                 <Button asChild>
+                    <Link href="/sales/invoices/new">
+                        <PlusCircle className="mr-2 h-4 w-4" />
+                        Create Manual Invoice
+                    </Link>
+                </Button>
+                <CreateInvoiceDialog salesOrders={salesOrders} />
+            </div>
           </div>
           <div className="rounded-md border">
             <Table>
@@ -188,5 +199,3 @@ export function InvoicesList({ data, salesOrders }: InvoicesListProps) {
     </Card>
   );
 }
-
-    

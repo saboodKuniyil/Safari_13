@@ -6,7 +6,7 @@ import { getInvoices, createInvoice, getSalesOrderById, createJournal, getAccoun
 import { getNextJournalId } from '@/app/accounting/journals/actions';
 import { revalidatePath } from 'next/cache';
 import { addDays, format } from 'date-fns';
-import type { Invoice } from '@/lib/db';
+import type { Invoice, InvoiceItem } from '@/lib/db';
 
 export async function getNextInvoiceId(): Promise<string> {
     const invoices = await getInvoices();
@@ -44,7 +44,7 @@ async function createJournalEntryForInvoice(invoice: Invoice) {
     await createJournal({
         id: journalId,
         date: invoice.invoiceDate,
-        notes: `Invoice #${invoice.id} for Sales Order #${invoice.salesOrderId}`,
+        notes: `Invoice #${invoice.id} for ${invoice.customer}`,
         entries: journalEntries,
     });
 
@@ -64,7 +64,6 @@ async function createJournalEntryForInvoice(invoice: Invoice) {
         }
     }
 }
-
 
 export async function createInvoiceFromSalesOrder(
   salesOrderId: string
@@ -88,7 +87,7 @@ export async function createInvoiceFromSalesOrder(
         id: newInvoiceId,
         salesOrderId: salesOrder.id,
         title: salesOrder.title,
-        items: salesOrder.items,
+        items: salesOrder.items.map(item => ({...item, id: item.id || `item-${Date.now()}`})),
         totalAmount: salesOrder.totalCost,
         status: 'sent', // Changed from draft to sent
         customer: salesOrder.customer,
@@ -105,11 +104,103 @@ export async function createInvoiceFromSalesOrder(
     revalidatePath('/accounting/sales');
     revalidatePath('/accounting/journals');
     revalidatePath('/accounting/chart-of-accounts');
-    revalidatePath('/accounting/assets');
 
     return { invoiceId: newInvoiceId, message: 'Invoice created successfully.' };
   } catch (error) {
     console.error('Database Error:', error);
     return { message: 'Failed to create Invoice.' };
   }
+}
+
+const invoiceItemSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  quantity: z.coerce.number().min(0.001, "Quantity must be positive"),
+  rate: z.coerce.number().min(0, "Rate must be non-negative"),
+  type: z.enum(['product', 'adhoc']),
+});
+
+const createManualInvoiceSchema = z.object({
+  id: z.string(),
+  title: z.string().min(1, 'Title is required'),
+  customerId: z.string().min(1, 'Customer is required'),
+  invoiceDate: z.string(),
+  dueDate: z.string(),
+  items: z.string()
+    .min(1, 'At least one item is required')
+    .transform(val => JSON.parse(val))
+    .pipe(z.array(invoiceItemSchema).min(1, 'At least one item is required')),
+  totalAmount: z.coerce.number(),
+});
+
+export type ManualInvoiceFormState = {
+  message: string;
+  invoiceId?: string;
+  errors?: {
+    id?: string[];
+    title?: string[];
+    customerId?: string[];
+    items?: string[];
+  };
+};
+
+export async function createManualInvoice(
+  prevState: ManualInvoiceFormState,
+  formData: FormData
+): Promise<ManualInvoiceFormState> {
+    const validatedFields = createManualInvoiceSchema.safeParse({
+        id: formData.get('id'),
+        title: formData.get('title'),
+        customerId: formData.get('customerId'),
+        invoiceDate: formData.get('invoiceDate'),
+        dueDate: formData.get('dueDate'),
+        items: formData.get('items'),
+        totalAmount: formData.get('totalAmount'),
+    });
+
+    if (!validatedFields.success) {
+        return { message: 'Failed to create invoice.', errors: validatedFields.error.flatten().fieldErrors };
+    }
+
+    try {
+        const { id, title, customerId, items, totalAmount, invoiceDate, dueDate } = validatedFields.data;
+        const customers = await getCustomers();
+        const customer = customers.find(c => c.id === customerId);
+
+        if (!customer) {
+            return { message: 'Customer not found.' };
+        }
+
+        const newInvoice: Invoice = {
+            id,
+            title,
+            customer: customer.name,
+            items,
+            totalAmount,
+            invoiceDate,
+            dueDate,
+            status: 'sent',
+        };
+
+        await createInvoice(newInvoice);
+        await createJournalEntryForInvoice(newInvoice);
+
+        revalidatePath('/sales/invoices');
+        revalidatePath('/accounting/journals');
+        revalidatePath('/accounting/chart-of-accounts');
+
+        return { message: 'Invoice created successfully.', invoiceId: id };
+
+    } catch (error) {
+        console.error('Database Error:', error);
+        return { message: 'Failed to create invoice.' };
+    }
+}
+async function getCustomers(): Promise<any[]> {
+  const db = await readDb();
+  return db.crm.customers;
+}
+async function readDb(): Promise<any> {
+    const data = await import('@/lib/db.json');
+    return data;
 }
