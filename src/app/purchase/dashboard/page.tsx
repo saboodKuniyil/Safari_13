@@ -8,7 +8,7 @@ import BillsPage from "@/app/purchase/bills/page";
 import PurchaseOrdersPage from "@/app/purchase/orders/page";
 import PaymentPage from "@/app/purchase/payment/page";
 import { Users, Package, Truck, FileText, Landmark, LayoutDashboard, Settings } from "lucide-react";
-import PurchaseSettingsPage from "./settings/page";
+import PurchaseSettingsPage from "@/app/purchase/settings/page";
 import { Card, CardContent } from "@/components/ui/card";
 
 async function fetchData() {
