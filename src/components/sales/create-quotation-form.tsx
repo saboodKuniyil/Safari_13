@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../ui/card';
 import { Textarea } from '../ui/textarea';
 import Link from 'next/link';
-import { Customer, Project, Product } from '@/lib/db';
+import { Customer, Project, Product, Estimation, EstimationItem, EstimationTask } from '@/lib/db';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { useRouter } from 'next/navigation';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
@@ -32,13 +32,14 @@ interface CreateQuotationFormProps {
     customers: Customer[];
     products: Product[];
     projects: Project[];
+    estimations: Estimation[];
 }
 
-export function CreateQuotationForm({ customers, products, projects }: CreateQuotationFormProps) {
+export function CreateQuotationForm({ customers, products, projects, estimations }: CreateQuotationFormProps) {
     const [state, dispatch] = useActionState(createQuotationFromScratch, initialState);
     const [nextId, setNextId] = React.useState('');
     const [items, setItems] = React.useState<QuotationItem[]>([
-        { id: `item-${Date.now()}`, title: '', description: '', quantity: 1, rate: 0, imageUrl: '' },
+        { id: `item-${Date.now()}`, title: '', description: '', quantity: 1, rate: 0, margin: 0, total: 0, imageUrl: '' },
     ]);
     const [subTotal, setSubTotal] = React.useState(0);
     const [roundOff, setRoundOff] = React.useState(0);
@@ -74,7 +75,7 @@ export function CreateQuotationForm({ customers, products, projects }: CreateQuo
     }, []);
 
     React.useEffect(() => {
-        const newSubTotal = items.reduce((acc, item) => acc + (item.quantity * item.rate), 0);
+        const newSubTotal = items.reduce((acc, item) => acc + item.total, 0);
         setSubTotal(newSubTotal);
         setTotalCost(newSubTotal + roundOff);
     }, [items, roundOff]);
@@ -83,8 +84,9 @@ export function CreateQuotationForm({ customers, products, projects }: CreateQuo
         setItems(prevItems =>
             prevItems.map(item => {
                 if (item.id === itemId) {
-                    const updatedValue = typeof value === 'string' && (field === 'quantity' || field === 'rate') ? parseFloat(value) || 0 : value;
-                    return { ...item, [field]: updatedValue };
+                    const updatedItem = { ...item, [field]: typeof value === 'string' && (field === 'quantity' || field === 'rate' || field === 'margin') ? parseFloat(value) || 0 : value };
+                    const itemTotal = updatedItem.quantity * updatedItem.rate * (1 + (updatedItem.margin / 100));
+                    return { ...updatedItem, total: itemTotal };
                 }
                 return item;
             })
@@ -97,12 +99,16 @@ export function CreateQuotationForm({ customers, products, projects }: CreateQuo
             setItems(prevItems =>
                 prevItems.map(item => {
                     if (item.id === itemId) {
+                        const rate = product.salesPrice;
+                        const margin = item.margin || 0;
+                        const total = item.quantity * rate * (1 + (margin / 100));
                         return {
                             ...item,
                             title: product.name,
                             description: product.description || '',
-                            rate: product.salesPrice,
-                            imageUrl: product.imageUrl || ''
+                            rate,
+                            imageUrl: product.imageUrl || '',
+                            total,
                         };
                     }
                     return item;
@@ -110,6 +116,27 @@ export function CreateQuotationForm({ customers, products, projects }: CreateQuo
             );
         }
     }
+    
+    const handleEstimationSelect = (estimationId: string) => {
+        const estimation = estimations.find(e => e.id === estimationId);
+        if (estimation) {
+            const newItems: QuotationItem[] = estimation.tasks.flatMap((task: EstimationTask) => 
+                task.items.map((estItem: EstimationItem) => ({
+                    id: estItem.id,
+                    title: estItem.name,
+                    description: estItem.notes || '',
+                    quantity: estItem.quantity,
+                    rate: estItem.cost,
+                    imageUrl: estItem.imageUrl,
+                    margin: 0,
+                    total: estItem.quantity * estItem.cost
+                }))
+            );
+            setItems(newItems);
+        } else {
+            setItems([ { id: `item-${Date.now()}`, title: '', description: '', quantity: 1, rate: 0, margin: 0, total: 0, imageUrl: '' } ]);
+        }
+    };
 
     const handleAddItem = () => {
         const newItem: QuotationItem = {
@@ -118,6 +145,8 @@ export function CreateQuotationForm({ customers, products, projects }: CreateQuo
             description: '',
             quantity: 1,
             rate: 0,
+            margin: 0,
+            total: 0,
             imageUrl: '',
         };
         setItems(prev => [...prev, newItem]);
@@ -163,6 +192,22 @@ export function CreateQuotationForm({ customers, products, projects }: CreateQuo
                                     </Button>
                                 </div>
                                 {state.errors?.customer && <p className="text-red-500 text-xs">{state.errors.customer[0]}</p>}
+                            </div>
+                            <div className="space-y-1 lg:col-span-2">
+                                <Label htmlFor="estimation">From Estimation (Optional)</Label>
+                                <Select onValueChange={handleEstimationSelect}>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Select an estimation to populate items" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="none">None</SelectItem>
+                                        {estimations.map((est) => (
+                                            <SelectItem key={est.id} value={est.id}>
+                                                {est.title} ({est.id})
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
                             </div>
                         </div>
 
@@ -248,8 +293,8 @@ export function CreateQuotationForm({ customers, products, projects }: CreateQuo
                                         <TableHead className="w-2/5">ITEM DETAILS</TableHead>
                                         <TableHead className="w-[100px] text-right">QUANTITY</TableHead>
                                         <TableHead className="w-[120px] text-right">RATE</TableHead>
-                                        <TableHead className="w-[120px] text-right">TAX</TableHead>
-                                        <TableHead className="w-[120px] text-right">AMOUNT</TableHead>
+                                        <TableHead className="w-[120px] text-right">MARGIN %</TableHead>
+                                        <TableHead className="w-[120px] text-right">TOTAL</TableHead>
                                         <TableHead className="w-[50px]"></TableHead>
                                     </TableRow>
                                 </TableHeader>
@@ -294,17 +339,17 @@ export function CreateQuotationForm({ customers, products, projects }: CreateQuo
                                                     className="text-right h-8"
                                                 />
                                             </TableCell>
-                                             <TableCell className="p-2 align-top text-right">
-                                                <Select>
-                                                    <SelectTrigger className="h-8"><SelectValue placeholder="Select a Tax"/></SelectTrigger>
-                                                    <SelectContent>
-                                                        <SelectItem value="5">VAT (5%)</SelectItem>
-                                                         <SelectItem value="0">No Tax</SelectItem>
-                                                    </SelectContent>
-                                                </Select>
+                                            <TableCell className="p-2 align-top text-right">
+                                                <Input
+                                                    type="number"
+                                                    step="0.01"
+                                                    value={item.margin}
+                                                    onChange={(e) => handleItemChange(item.id, 'margin', e.target.value)}
+                                                    className="text-right h-8"
+                                                />
                                             </TableCell>
                                             <TableCell className="p-2 align-top text-right font-medium">
-                                                {formatCurrency(item.quantity * item.rate)}
+                                                {formatCurrency(item.total)}
                                             </TableCell>
                                             <TableCell className="p-2 align-top text-right">
                                                 <Button variant="ghost" size="icon" type="button" onClick={() => handleRemoveItem(item.id)}>

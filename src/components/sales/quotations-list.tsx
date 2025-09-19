@@ -51,11 +51,13 @@ import { CreateQuotationDialog } from './create-quotation-dialog';
 import { PlusCircle } from 'lucide-react';
 
 export type QuotationItem = {
-    id: string; // Corresponds to the EstimationTask ID
+    id: string; 
     title: string;
     description?: string;
     quantity: number;
-    rate: number; // Corresponds to the EstimationTask totalCost
+    rate: number; 
+    margin: number;
+    total: number;
     imageUrl?: string;
 };
 

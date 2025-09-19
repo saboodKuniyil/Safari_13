@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { z } from 'zod';
@@ -30,6 +31,8 @@ const quotationItemSchema = z.object({
   description: z.string().optional(),
   quantity: z.coerce.number().min(0.001, "Quantity must be positive"),
   rate: z.coerce.number().min(0, "Cost must be a positive number"),
+  margin: z.coerce.number().min(0, "Margin must be non-negative").optional().default(0),
+  total: z.coerce.number(),
   imageUrl: z.string().optional(),
 });
 
@@ -128,7 +131,9 @@ export async function createQuotationFromEstimation(
             description: [item.size, item.color, item.model, item.notes].filter(Boolean).join(' | '),
             quantity: item.quantity,
             rate: item.cost,
-            imageUrl: item.imageUrl
+            imageUrl: item.imageUrl,
+            margin: 0,
+            total: item.quantity * item.cost,
         }))
     );
     
