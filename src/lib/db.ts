@@ -130,6 +130,10 @@ export type QuotationSettings = {
 
 export type AccountingSettings = {
   defaultAccountsPayableId?: string;
+  defaultAccountsReceivableId?: string;
+  defaultSalesRevenueId?: string;
+  defaultCashAccountId?: string;
+  defaultDepreciationExpenseId?: string;
 };
 
 export type WorkHoursSettings = {

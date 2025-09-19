@@ -51,7 +51,7 @@ export function AddAssetDialog({ accounts, vendors }: AddAssetDialogProps) {
   const formRef = React.useRef<HTMLFormElement>(null);
 
   const fixedAssetAccounts = React.useMemo(() => 
-    accounts.filter(a => a.type === 'Fixed Assets' && !a.name.includes('Accumulated Depreciation')), 
+    accounts.filter(a => a.type === 'Fixed Assets' && !a.name.includes('Accumulated')), 
     [accounts]
   );
   

@@ -2,7 +2,7 @@
 'use server';
 
 import { z } from 'zod';
-import { createSalesReceipt as createDbSalesReceipt, getSalesReceipts, createJournal, getAccounts, updateAccountBalance } from '@/lib/db';
+import { createSalesReceipt as createDbSalesReceipt, getSalesReceipts, createJournal, getAccounts, updateAccountBalance, getAppSettings } from '@/lib/db';
 import { getNextJournalId } from '@/app/accounting/journals/actions';
 import { revalidatePath } from 'next/cache';
 
@@ -63,9 +63,14 @@ export async function getNextSalesReceiptId(): Promise<string> {
 
 async function createJournalEntryForSalesReceipt(receipt: z.infer<typeof salesReceiptSchema>) {
     const journalId = await getNextJournalId();
+    const settings = await getAppSettings();
+
+    const cashAccountId = settings.accountingSettings?.defaultCashAccountId || 'CU-ASS-1001';
+    const salesRevenueId = settings.accountingSettings?.defaultSalesRevenueId || 'INC-4001';
+
     const journalEntries = [
-        { accountId: 'ASS-1001', debit: receipt.totalAmount }, // Debit Cash
-        { accountId: 'INC-4001', credit: receipt.totalAmount }, // Credit Sales Revenue
+        { accountId: cashAccountId, debit: receipt.totalAmount }, // Debit Cash
+        { accountId: salesRevenueId, credit: receipt.totalAmount }, // Credit Sales Revenue
     ];
 
     await createJournal({

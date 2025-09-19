@@ -21,12 +21,16 @@ export function AccountingPreferences({ accounts }: AccountingPreferencesProps) 
   const { appSettings, setAppSettings } = useModules();
   
   const [defaultAccountsPayableId, setDefaultAccountsPayableId] = React.useState(appSettings?.accountingSettings?.defaultAccountsPayableId);
+  const [defaultAccountsReceivableId, setDefaultAccountsReceivableId] = React.useState(appSettings?.accountingSettings?.defaultAccountsReceivableId);
+  const [defaultSalesRevenueId, setDefaultSalesRevenueId] = React.useState(appSettings?.accountingSettings?.defaultSalesRevenueId);
+  const [defaultCashAccountId, setDefaultCashAccountId] = React.useState(appSettings?.accountingSettings?.defaultCashAccountId);
+  const [defaultDepreciationExpenseId, setDefaultDepreciationExpenseId] = React.useState(appSettings?.accountingSettings?.defaultDepreciationExpenseId);
 
   // Filter accounts for specific dropdowns
   const liabilityAccounts = accounts.filter(a => a.type === 'Current Liability');
   const incomeAccounts = accounts.filter(a => a.type === 'Income');
   const expenseAccounts = accounts.filter(a => a.type === 'Expense');
-  const assetAccounts = accounts.filter(a => a.type === 'Current Assets' || a.type === 'Fixed Assets');
+  const assetAccounts = accounts.filter(a => a.type === 'Current Assets');
 
 
   const handleSave = async () => {
@@ -36,7 +40,11 @@ export function AccountingPreferences({ accounts }: AccountingPreferencesProps) 
       ...appSettings,
       accountingSettings: {
         ...appSettings.accountingSettings,
-        defaultAccountsPayableId: defaultAccountsPayableId,
+        defaultAccountsPayableId,
+        defaultAccountsReceivableId,
+        defaultSalesRevenueId,
+        defaultCashAccountId,
+        defaultDepreciationExpenseId,
       },
     };
     
@@ -62,7 +70,7 @@ export function AccountingPreferences({ accounts }: AccountingPreferencesProps) 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <div className="space-y-2">
                 <Label>Default Sales Revenue Account</Label>
-                <Select>
+                <Select value={defaultSalesRevenueId} onValueChange={setDefaultSalesRevenueId}>
                     <SelectTrigger><SelectValue placeholder="Select an income account" /></SelectTrigger>
                     <SelectContent>
                         {incomeAccounts.map(acc => (
@@ -73,7 +81,7 @@ export function AccountingPreferences({ accounts }: AccountingPreferencesProps) 
             </div>
              <div className="space-y-2">
                 <Label>Default Accounts Receivable</Label>
-                <Select>
+                <Select value={defaultAccountsReceivableId} onValueChange={setDefaultAccountsReceivableId}>
                     <SelectTrigger><SelectValue placeholder="Select an asset account" /></SelectTrigger>
                     <SelectContent>
                         {assetAccounts.map(acc => (
@@ -93,9 +101,20 @@ export function AccountingPreferences({ accounts }: AccountingPreferencesProps) 
                     </SelectContent>
                 </Select>
             </div>
+            <div className="space-y-2">
+                <Label>Default Cash/Bank Account</Label>
+                 <Select value={defaultCashAccountId} onValueChange={setDefaultCashAccountId}>
+                    <SelectTrigger><SelectValue placeholder="Select a cash/bank account" /></SelectTrigger>
+                    <SelectContent>
+                        {assetAccounts.map(acc => (
+                            <SelectItem key={acc.id} value={acc.id}>{acc.name} ({acc.id})</SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            </div>
              <div className="space-y-2">
-                <Label>Default Utilities Expense Account</Label>
-                 <Select>
+                <Label>Default Depreciation Expense Account</Label>
+                 <Select value={defaultDepreciationExpenseId} onValueChange={setDefaultDepreciationExpenseId}>
                     <SelectTrigger><SelectValue placeholder="Select an expense account" /></SelectTrigger>
                     <SelectContent>
                         {expenseAccounts.map(acc => (

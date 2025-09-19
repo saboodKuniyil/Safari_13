@@ -2,7 +2,7 @@
 'use server';
 
 import { z } from 'zod';
-import { getInvoices, createInvoice, getSalesOrderById, createJournal, getAccounts, updateAccountBalance } from '@/lib/db';
+import { getInvoices, createInvoice, getSalesOrderById, createJournal, getAccounts, updateAccountBalance, getAppSettings } from '@/lib/db';
 import { getNextJournalId } from '@/app/accounting/journals/actions';
 import { revalidatePath } from 'next/cache';
 import { addDays, format } from 'date-fns';
@@ -31,9 +31,14 @@ export async function getNextInvoiceId(): Promise<string> {
 
 async function createJournalEntryForInvoice(invoice: Invoice) {
     const journalId = await getNextJournalId();
+    const settings = await getAppSettings();
+
+    const accountsReceivableId = settings.accountingSettings?.defaultAccountsReceivableId || 'CU-ASS-1002';
+    const salesRevenueId = settings.accountingSettings?.defaultSalesRevenueId || 'INC-4001';
+
     const journalEntries = [
-        { accountId: 'ASS-1002', debit: invoice.totalAmount }, // Debit Accounts Receivable
-        { accountId: 'INC-4001', credit: invoice.totalAmount }, // Credit Sales Revenue
+        { accountId: accountsReceivableId, debit: invoice.totalAmount }, // Debit Accounts Receivable
+        { accountId: salesRevenueId, credit: invoice.totalAmount }, // Credit Sales Revenue
     ];
 
     await createJournal({

@@ -8,7 +8,8 @@ import {
     getAccounts, 
     createJournal, 
     updateAccountBalance, 
-    updateFixedAsset
+    updateFixedAsset,
+    getAppSettings
 } from '@/lib/db';
 import { getNextJournalId } from '@/app/accounting/journals/actions';
 import { revalidatePath } from 'next/cache';
@@ -70,6 +71,9 @@ export async function createAsset(
   }
   
   const { purchaseCost, ...data } = validatedFields.data;
+  
+  const settings = await getAppSettings();
+  const cashAccountId = settings.accountingSettings?.defaultCashAccountId || 'CU-ASS-1001';
 
   const newAsset = {
     ...data,
@@ -90,13 +94,13 @@ export async function createAsset(
         notes: `Purchase of asset: ${newAsset.name} (#${newAsset.id})`,
         entries: [
             { accountId: newAsset.assetAccountId, debit: newAsset.purchaseCost },
-            { accountId: 'CU-ASS-1001', credit: newAsset.purchaseCost } // Assuming paid from Cash
+            { accountId: cashAccountId, credit: newAsset.purchaseCost } // Assuming paid from Cash
         ]
     });
     
     // Update account balances
     const assetAccount = (await getAccounts()).find(a => a.id === newAsset.assetAccountId);
-    const cashAccount = (await getAccounts()).find(a => a.id === 'CU-ASS-1001');
+    const cashAccount = (await getAccounts()).find(a => a.id === cashAccountId);
 
     if(assetAccount) await updateAccountBalance(assetAccount.id, assetAccount.balance + newAsset.purchaseCost);
     if(cashAccount) await updateAccountBalance(cashAccount.id, cashAccount.balance - newAsset.purchaseCost);
@@ -114,11 +118,17 @@ export async function createAsset(
 export async function runDepreciation(currentDateStr: string): Promise<{ message: string; summary: string[] }> {
     const assets = await getFixedAssets();
     const allAccounts = await getAccounts();
-    const depreciationExpenseAccount = allAccounts.find(a => a.name === 'Depreciation Expense');
+    const settings = await getAppSettings();
+    
+    const depreciationExpenseAccountId = settings.accountingSettings?.defaultDepreciationExpenseId;
     let summary: string[] = [];
 
+    if (!depreciationExpenseAccountId) {
+        return { message: 'Default Depreciation Expense account not set in preferences.', summary: [] };
+    }
+    const depreciationExpenseAccount = allAccounts.find(a => a.id === depreciationExpenseAccountId);
     if (!depreciationExpenseAccount) {
-        return { message: 'Depreciation Expense account not found.', summary: [] };
+         return { message: 'Default Depreciation Expense account not found.', summary: [] };
     }
 
     const currentDate = parseISO(currentDateStr);
