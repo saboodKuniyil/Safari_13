@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -200,46 +201,12 @@ export function DashboardSidebarItems() {
 
       {isProjectManagementEnabled && (
          <SidebarMenuItem>
-            <Collapsible defaultOpen={isProjectManagementOpen}>
-              <CollapsibleTrigger asChild>
-                  <SidebarMenuButton className="w-full justify-between">
-                      <div className="flex items-center gap-2">
-                          <Briefcase />
-                          Project Management
-                      </div>
-                      <ChevronDown className={`h-4 w-4 transition-transform data-[state=open]:rotate-180`} />
-                  </SidebarMenuButton>
-              </CollapsibleTrigger>
-              <CollapsibleContent>
-                <SidebarMenuSub>
-                  <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/project-management/dashboard'}>
-                      <Link href="/project-management/dashboard"><Home />Dashboard</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/project-management/projects')}>
-                      <Link href="/project-management/projects"><Briefcase />Projects</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/project-management/tasks')}>
-                      <Link href="/project-management/tasks"><CheckSquare />Tasks</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/project-management/issues')}>
-                      <Link href="/project-management/issues"><AlertTriangle />Issues</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                   <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/project-management/settings')}>
-                      <Link href="/project-management/settings"><Settings />Settings</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                </SidebarMenuSub>
-              </CollapsibleContent>
-            </Collapsible>
+            <SidebarMenuButton asChild isActive={pathname.startsWith('/project-management')}>
+              <Link href="/project-management/dashboard">
+                <Briefcase />
+                Project Management
+              </Link>
+            </SidebarMenuButton>
          </SidebarMenuItem>
       )}
 
@@ -325,46 +292,12 @@ export function DashboardSidebarItems() {
 
       {isPayrollEnabled && (
          <SidebarMenuItem>
-            <Collapsible defaultOpen={isPayrollOpen}>
-              <CollapsibleTrigger asChild>
-                  <SidebarMenuButton className="w-full justify-between">
-                      <div className="flex items-center gap-2">
-                          <Wallet />
-                          Payroll
-                      </div>
-                      <ChevronDown className={`h-4 w-4 transition-transform data-[state=open]:rotate-180`} />
-                  </SidebarMenuButton>
-              </CollapsibleTrigger>
-              <CollapsibleContent>
-                <SidebarMenuSub>
-                  <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/payroll/dashboard'}>
-                      <Link href="/payroll/dashboard"><Home />Dashboard</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                   <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/payroll/employees'}>
-                      <Link href="/payroll/employees"><User />Employees</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/payroll/positions'}>
-                      <Link href="/payroll/positions"><ClipboardSignature />Positions</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/payroll/daily-entry'}>
-                      <Link href="/payroll/daily-entry"><PenSquare />Daily Entry</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                   <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/payroll/settings')}>
-                      <Link href="/payroll/settings"><Settings />Settings</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                </SidebarMenuSub>
-              </CollapsibleContent>
-            </Collapsible>
+            <SidebarMenuButton asChild isActive={pathname.startsWith('/payroll')}>
+              <Link href="/payroll/dashboard">
+                <Wallet />
+                Payroll
+              </Link>
+            </SidebarMenuButton>
          </SidebarMenuItem>
       )}
 
