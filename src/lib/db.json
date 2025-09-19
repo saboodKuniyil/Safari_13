@@ -1,4 +1,3 @@
-
 {
   "projectManagement": {
     "projects": [
@@ -541,6 +540,12 @@
         "iban": "AE991230000123456789012",
         "taxPercentage": 5
       },
+      "accountingSettings": {
+        "defaultAccountsPayableId": "CU-LIA-2001",
+        "defaultWagesPayableId": "CU-LIA-2002",
+        "defaultAdminSalaryExpenseId": "EXP-6002",
+        "defaultLabourExpenseId": "COGS-5002"
+      },
       "defaultWorkHoursPreferenceId": "whp-default"
     },
     "currencies": [
@@ -629,29 +634,167 @@
   },
   "accounting": {
     "accounts": [
-      { "id": "CU-ASS-1001", "name": "Cash", "type": "Current Assets", "description": "Cash in hand and at bank", "balance": 100000 },
-      { "id": "CU-ASS-1002", "name": "Accounts Receivable", "type": "Current Assets", "description": "Money owed by customers", "balance": 25000 },
-      { "id": "CU-ASS-1003", "name": "Inventory", "type": "Current Assets", "description": "Value of raw materials and finished goods", "balance": 75000 },
-      { "id": "ASS-1101", "name": "Furniture and Fixtures", "type": "Fixed Assets", "description": "Office furniture, shelves, etc.", "balance": 15000 },
-      { "id": "ASS-1102", "name": "Computer Equipment", "type": "Fixed Assets", "description": "Laptops, servers, and other hardware", "balance": 25000 },
-      { "id": "ASS-1103", "name": "Vehicles", "type": "Fixed Assets", "description": "Company-owned vehicles", "balance": 40000 },
-      { "id": "CU-LIA-2001", "name": "Accounts Payable", "type": "Current Liability", "description": "Money owed to suppliers", "balance": 15000 },
-      { "id": "CU-LIA-2002", "name": "Wages Payable", "type": "Current Liability", "description": "Salaries and wages owed to employees", "balance": 5000 },
-      { "id": "LIA-2101", "name": "Bank Loan", "type": "Long term liabilities", "description": "Long-term loan from a financial institution", "balance": 50000 },
-      { "id": "EQU-3001", "name": "Owner's Capital", "type": "Equity", "description": "Initial and subsequent investment by owner", "balance": 250000 },
-      { "id": "EQU-3002", "name": "Retained Earnings", "type": "Equity", "description": "Cumulative net income retained in the business", "balance": 30000 },
-      { "id": "INC-4001", "name": "Sales Revenue", "type": "Income", "description": "Revenue from sales of goods", "balance": 0 },
-      { "id": "INC-4002", "name": "Service Revenue", "type": "Income", "description": "Revenue from services rendered", "balance": 0 },
-      { "id": "IND-INC-4501", "name": "Interest Income", "type": "Indirect income", "description": "Income earned from bank deposits or investments", "balance": 0 },
-      { "id": "COGS-5001", "name": "Cost of Materials", "type": "Cost of Goods Sold", "description": "Direct cost of materials used in production", "balance": 0 },
-      { "id": "COGS-5002", "name": "Direct Labor", "type": "Cost of Goods Sold", "description": "Direct labor costs for production/service", "balance": 0 },
-      { "id": "EXP-6001", "name": "Rent Expense", "type": "Expense", "description": "Office and warehouse rent", "balance": 0 },
-      { "id": "EXP-6002", "name": "Salaries & Wages - Admin", "type": "Expense", "description": "Salaries for administrative staff", "balance": 0 },
-      { "id": "EXP-6003", "name": "Utilities Expense", "type": "Expense", "description": "Electricity, water, internet, etc.", "balance": 0 },
-      { "id": "EXP-6004", "name": "Marketing Expense", "type": "Expense", "description": "Advertising and promotional expenses", "balance": 0 }
+      {
+        "id": "CU-ASS-1001",
+        "name": "Cash",
+        "type": "Current Assets",
+        "description": "Cash in hand and at bank",
+        "balance": 100000
+      },
+      {
+        "id": "CU-ASS-1002",
+        "name": "Accounts Receivable",
+        "type": "Current Assets",
+        "description": "Money owed by customers",
+        "balance": 25000
+      },
+      {
+        "id": "CU-ASS-1003",
+        "name": "Inventory",
+        "type": "Current Assets",
+        "description": "Value of raw materials and finished goods",
+        "balance": 75000
+      },
+      {
+        "id": "ASS-1101",
+        "name": "Furniture and Fixtures",
+        "type": "Fixed Assets",
+        "description": "Office furniture, shelves, etc.",
+        "balance": 15000
+      },
+      {
+        "id": "ASS-1102",
+        "name": "Computer Equipment",
+        "type": "Fixed Assets",
+        "description": "Laptops, servers, and other hardware",
+        "balance": 25000
+      },
+      {
+        "id": "ASS-1103",
+        "name": "Vehicles",
+        "type": "Fixed Assets",
+        "description": "Company-owned vehicles",
+        "balance": 40000
+      },
+      {
+        "id": "CU-LIA-2001",
+        "name": "Accounts Payable",
+        "type": "Current Liability",
+        "description": "Money owed to suppliers",
+        "balance": 15000
+      },
+      {
+        "id": "CU-LIA-2002",
+        "name": "Wages Payable",
+        "type": "Current Liability",
+        "description": "Salaries and wages owed to employees",
+        "balance": 10750
+      },
+      {
+        "id": "LIA-2101",
+        "name": "Bank Loan",
+        "type": "Long term liabilities",
+        "description": "Long-term loan from a financial institution",
+        "balance": 50000
+      },
+      {
+        "id": "EQU-3001",
+        "name": "Owner's Capital",
+        "type": "Equity",
+        "description": "Initial and subsequent investment by owner",
+        "balance": 250000
+      },
+      {
+        "id": "EQU-3002",
+        "name": "Retained Earnings",
+        "type": "Equity",
+        "description": "Cumulative net income retained in the business",
+        "balance": 30000
+      },
+      {
+        "id": "INC-4001",
+        "name": "Sales Revenue",
+        "type": "Income",
+        "description": "Revenue from sales of goods",
+        "balance": 0
+      },
+      {
+        "id": "INC-4002",
+        "name": "Service Revenue",
+        "type": "Income",
+        "description": "Revenue from services rendered",
+        "balance": 0
+      },
+      {
+        "id": "IND-INC-4501",
+        "name": "Interest Income",
+        "type": "Indirect income",
+        "description": "Income earned from bank deposits or investments",
+        "balance": 0
+      },
+      {
+        "id": "COGS-5001",
+        "name": "Cost of Materials",
+        "type": "Cost of Goods Sold",
+        "description": "Direct cost of materials used in production",
+        "balance": 0
+      },
+      {
+        "id": "COGS-5002",
+        "name": "Direct Labor",
+        "type": "Cost of Goods Sold",
+        "description": "Direct labor costs for production/service",
+        "balance": 0
+      },
+      {
+        "id": "EXP-6001",
+        "name": "Rent Expense",
+        "type": "Expense",
+        "description": "Office and warehouse rent",
+        "balance": 0
+      },
+      {
+        "id": "EXP-6002",
+        "name": "Salaries & Wages - Admin",
+        "type": "Expense",
+        "description": "Salaries for administrative staff",
+        "balance": 7750
+      },
+      {
+        "id": "EXP-6003",
+        "name": "Utilities Expense",
+        "type": "Expense",
+        "description": "Electricity, water, internet, etc.",
+        "balance": 0
+      },
+      {
+        "id": "EXP-6004",
+        "name": "Marketing Expense",
+        "type": "Expense",
+        "description": "Advertising and promotional expenses",
+        "balance": 0
+      }
     ],
-    "journals": [],
-    "expenses": []
+    "journals": [
+      {
+        "id": "JRN-1001",
+        "date": "2025-09-19",
+        "notes": "Salary for 2025-09 - Alice Johnson (EMP-001)",
+        "entries": [
+          {
+            "accountId": "EXP-6002",
+            "debit": 7750
+          },
+          {
+            "accountId": "CU-LIA-2002",
+            "credit": 5750
+          }
+        ]
+      }
+    ],
+    "expenses": [],
+    "fixedAssets": [],
+    "depreciationEntries": []
   },
   "store": {
     "despatches": [

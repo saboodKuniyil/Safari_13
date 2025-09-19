@@ -186,7 +186,7 @@ export function MonthlySalaryList() {
               {isLoading ? (
                 [...Array(5)].map((_, i) => (
                     <TableRow key={i}>
-                        {columns.map(col => <TableCell key={col.id as string}><Skeleton className="h-6 w-full" /></TableCell>)}
+                        {columns.map((col, j) => <TableCell key={`${i}-${j}`}><Skeleton className="h-6 w-full" /></TableCell>)}
                     </TableRow>
                 ))
               ) : table.getRowModel().rows?.length ? (
