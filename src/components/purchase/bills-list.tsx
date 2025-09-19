@@ -32,6 +32,8 @@ import { Badge } from '../ui/badge';
 import type { Bill, Vendor, Product, PurchaseOrder, Account } from '@/lib/db';
 import { AddBillDialog } from './add-bill-dialog';
 import { DotsHorizontalIcon } from '@radix-ui/react-icons';
+import { PlusCircle } from 'lucide-react';
+import Link from 'next/link';
 
 interface BillsListProps {
   data: Bill[];
@@ -130,7 +132,15 @@ export function BillsList({ data, vendors, products, purchaseOrders, accounts }:
                 <CardTitle>Vendor Bills</CardTitle>
                 <CardDescription>A list of all bills received from vendors.</CardDescription>
             </div>
-            <AddBillDialog vendors={vendors} products={products} purchaseOrders={purchaseOrders} accounts={accounts} />
+            <div className="flex gap-2">
+                <Button asChild>
+                    <Link href="/purchase/bills/new">
+                        <PlusCircle className="mr-2 h-4 w-4" />
+                        Create Manual Bill
+                    </Link>
+                </Button>
+                <AddBillDialog vendors={vendors} products={products} purchaseOrders={purchaseOrders} accounts={accounts} />
+            </div>
         </div>
       </CardHeader>
       <CardContent>
@@ -190,3 +200,5 @@ export function BillsList({ data, vendors, products, purchaseOrders, accounts }:
     </Card>
   );
 }
+
+    

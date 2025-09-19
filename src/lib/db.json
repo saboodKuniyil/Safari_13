@@ -426,7 +426,32 @@
         ]
       }
     ],
-    "vendors": [],
+    "vendors": [
+      {
+        "id": "VND-001",
+        "name": "Global Building Supplies",
+        "email": "sales@globalbuilding.com",
+        "phone": "555-0101",
+        "address": "100 Supply Rd, Industry City, USA",
+        "status": "active"
+      },
+      {
+        "id": "VND-002",
+        "name": "Pro Electricals Inc.",
+        "email": "contact@proelec.com",
+        "phone": "555-0102",
+        "address": "200 Circuit Ave, Tech Town, USA",
+        "status": "active"
+      },
+      {
+        "id": "VND-003",
+        "name": "Fine Woodworks Co.",
+        "email": "orders@finewoodworks.com",
+        "phone": "555-0103",
+        "address": "300 Timber Lane, Forestville, USA",
+        "status": "inactive"
+      }
+    ],
     "purchaseOrders": [],
     "bills": []
   },
@@ -435,7 +460,53 @@
     "quotations": [],
     "salesOrders": [],
     "salesReceipts": [],
-    "invoices": []
+    "invoices": [
+      {
+        "id": "INV-1001",
+        "title": "Sudheer",
+        "customer": "John Smith",
+        "items": [
+          {
+            "id": "SRV_LABR_7006",
+            "name": "Plumbing Services",
+            "quantity": 1,
+            "rate": 120,
+            "type": "product"
+          },
+          {
+            "id": "FG_APPL_7003",
+            "name": "Stainless Steel Refrigerator",
+            "quantity": 1,
+            "rate": 2500,
+            "type": "product"
+          }
+        ],
+        "totalAmount": 2620,
+        "invoiceDate": "2025-09-19",
+        "dueDate": "2025-10-19",
+        "status": "sent",
+        "salesOrderId": "N/A"
+      },
+      {
+        "id": "INV-1002",
+        "title": "thrraa",
+        "customer": "Innovate Inc.",
+        "items": [
+          {
+            "id": "FG_FURN_7004",
+            "name": "Modern Sectional Sofa",
+            "quantity": 9,
+            "rate": 1999,
+            "type": "product"
+          }
+        ],
+        "totalAmount": 17991,
+        "invoiceDate": "2025-09-19",
+        "dueDate": "2025-10-19",
+        "status": "sent",
+        "salesOrderId": "N/A"
+      }
+    ]
   },
   "crm": {
     "customers": [
@@ -652,7 +723,7 @@
         "name": "Accounts Receivable",
         "type": "Current Assets",
         "description": "Money owed by customers",
-        "balance": 25000
+        "balance": 45611
       },
       {
         "id": "CU-ASS-1003",
@@ -722,7 +793,7 @@
         "name": "Sales Revenue",
         "type": "Income",
         "description": "Revenue from sales of goods",
-        "balance": 0
+        "balance": 20611
       },
       {
         "id": "INC-4002",
@@ -781,7 +852,38 @@
         "balance": 0
       }
     ],
-    "journals": [],
+    "journals": [
+      {
+        "id": "JRN-1001",
+        "date": "2025-09-19",
+        "notes": "Invoice #INV-1001 for John Smith",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1002",
+            "debit": 2620
+          },
+          {
+            "accountId": "INC-4001",
+            "credit": 2620
+          }
+        ]
+      },
+      {
+        "id": "JRN-1002",
+        "date": "2025-09-19",
+        "notes": "Invoice #INV-1002 for Innovate Inc.",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1002",
+            "debit": 17991
+          },
+          {
+            "accountId": "INC-4001",
+            "credit": 17991
+          }
+        ]
+      }
+    ],
     "expenses": [],
     "fixedAssets": [],
     "depreciationEntries": []
@@ -852,3 +954,4 @@
     ]
   }
 }
+    

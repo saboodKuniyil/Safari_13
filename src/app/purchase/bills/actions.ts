@@ -12,6 +12,7 @@ import {
 } from '@/lib/db';
 import { getNextJournalId } from '@/app/accounting/journals/actions';
 import { revalidatePath } from 'next/cache';
+import type { Bill } from '@/lib/db';
 
 const billItemSchema = z.object({
   productId: z.string(),
@@ -20,7 +21,7 @@ const billItemSchema = z.object({
   unitPrice: z.coerce.number().min(0, "Unit price must be non-negative"),
 });
 
-const billSchema = z.object({
+const billFromPoSchema = z.object({
   id: z.string(),
   vendorId: z.string().min(1, 'Vendor is required'),
   billDate: z.string().refine((val) => !isNaN(Date.parse(val)), { message: "Invalid date" }),
@@ -35,6 +36,7 @@ const billSchema = z.object({
 export type BillFormState = {
   message: string;
   errors?: z.ZodIssue[];
+  billId?: string;
 };
 
 export async function getNextBillId(): Promise<string> {
@@ -58,13 +60,12 @@ export async function getNextBillId(): Promise<string> {
     return `${prefix}${nextNumber}`;
 }
 
-async function createJournalEntryForBill(bill: z.infer<typeof billSchema>) {
+async function createJournalEntryForBill(bill: Bill) {
     const journalId = await getNextJournalId();
     const settings = await getAppSettings();
     
     const accountsPayableId = settings.accountingSettings?.defaultAccountsPayableId || 'CU-LIA-2001';
-    // Use the default COGS account
-    const debitAccountId = settings.accountingSettings?.defaultLabourExpenseId || 'COGS-5002'; // Assuming labour expense is the general COGS account for vendor bills
+    const debitAccountId = settings.accountingSettings?.defaultLabourExpenseId || 'COGS-5002';
 
 
     const journalEntries = [
@@ -97,7 +98,7 @@ async function createJournalEntryForBill(bill: z.infer<typeof billSchema>) {
 }
 
 
-export async function createBill(
+export async function createBillFromPO(
   prevState: BillFormState,
   formData: FormData
 ): Promise<BillFormState> {
@@ -114,7 +115,7 @@ export async function createBill(
     notes: formData.get('notes'),
   };
 
-  const validatedFields = billSchema.safeParse(rawData);
+  const validatedFields = billFromPoSchema.safeParse(rawData);
   
   if (!validatedFields.success) {
     return {
@@ -138,3 +139,67 @@ export async function createBill(
     return { message: 'Failed to create bill.' };
   }
 }
+
+const manualBillSchema = z.object({
+  id: z.string(),
+  vendorId: z.string().min(1, 'Vendor is required'),
+  billDate: z.string().refine((val) => !!val, { message: "Invalid date" }),
+  dueDate: z.string().refine((val) => !!val, { message: "Invalid date" }),
+  items: z.array(billItemSchema).min(1, 'At least one item is required'),
+  totalAmount: z.coerce.number(),
+  notes: z.string().optional(),
+});
+
+
+export async function createManualBill(
+  prevState: BillFormState,
+  formData: FormData
+): Promise<BillFormState> {
+  const rawData = {
+    id: formData.get('id'),
+    vendorId: formData.get('vendorId'),
+    billDate: formData.get('billDate'),
+    dueDate: formData.get('dueDate'),
+    items: JSON.parse(formData.get('items') as string || '[]'),
+    totalAmount: formData.get('totalAmount'),
+    notes: formData.get('notes'),
+  };
+  
+  const validatedFields = manualBillSchema.safeParse(rawData);
+
+  if (!validatedFields.success) {
+    return {
+      message: 'Failed to create manual bill. Please check the fields.',
+      errors: validatedFields.error.issues,
+    };
+  }
+  
+  try {
+    const { id, vendorId, billDate, dueDate, items, totalAmount, notes } = validatedFields.data;
+    
+    const billData: Bill = {
+        id,
+        vendorId,
+        billDate,
+        dueDate,
+        items,
+        totalAmount,
+        notes: notes || '',
+        status: 'open'
+    };
+
+    await createDbBill(billData);
+    await createJournalEntryForBill(billData);
+
+    revalidatePath('/purchase/bills');
+    revalidatePath('/accounting/journals');
+    revalidatePath('/accounting/chart-of-accounts');
+    
+    return { message: 'Manual bill created and posted successfully.', billId: id };
+  } catch (error) {
+    console.error('Database Error:', error);
+    return { message: 'Failed to create manual bill.' };
+  }
+}
+
+    
