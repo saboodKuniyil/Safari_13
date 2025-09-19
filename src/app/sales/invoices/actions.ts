@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { z } from 'zod';
@@ -6,7 +7,7 @@ import { getInvoices, createInvoice, getSalesOrderById, createJournal, getAccoun
 import { getNextJournalId } from '@/app/accounting/journals/actions';
 import { revalidatePath } from 'next/cache';
 import { addDays, format } from 'date-fns';
-import type { Invoice, InvoiceItem } from '@/lib/db';
+import type { Invoice, InvoiceItem, Journal } from '@/lib/db';
 
 export async function getNextInvoiceId(): Promise<string> {
     const invoices = await getInvoices();
@@ -41,12 +42,14 @@ async function createJournalEntryForInvoice(invoice: Invoice) {
         { accountId: salesRevenueId, credit: invoice.totalAmount }, // Credit Sales Revenue
     ];
 
-    await createJournal({
+    const newJournal: Journal = {
         id: journalId,
         date: invoice.invoiceDate,
         notes: `Invoice #${invoice.id} for ${invoice.customer}`,
         entries: journalEntries,
-    });
+        type: 'sales'
+    };
+    await createJournal(newJournal);
 
     const accounts = await getAccounts();
     for (const entry of journalEntries) {

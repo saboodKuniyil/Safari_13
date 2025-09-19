@@ -14,6 +14,7 @@ import {
 import { getNextJournalId } from '@/app/accounting/journals/actions';
 import { revalidatePath } from 'next/cache';
 import { format, differenceInMonths, endOfMonth, parseISO } from 'date-fns';
+import type { Journal } from '@/lib/db';
 
 const assetSchema = z.object({
   id: z.string(),
@@ -88,15 +89,17 @@ export async function createAsset(
     
     // Create Journal Entry for Asset Purchase
     const journalId = await getNextJournalId();
-    await createJournal({
+    const newJournal: Journal = {
         id: journalId,
         date: newAsset.purchaseDate,
         notes: `Purchase of asset: ${newAsset.name} (#${newAsset.id})`,
         entries: [
             { accountId: newAsset.assetAccountId, debit: newAsset.purchaseCost },
             { accountId: cashAccountId, credit: newAsset.purchaseCost } // Assuming paid from Cash
-        ]
-    });
+        ],
+        type: 'asset_purchase'
+    };
+    await createJournal(newJournal);
     
     // Update account balances
     const assetAccount = (await getAccounts()).find(a => a.id === newAsset.assetAccountId);
@@ -161,7 +164,7 @@ export async function runDepreciation(currentDateStr: string): Promise<{ message
             // This is a simplified representation. In a real app, you'd have a separate accumulated depreciation account per asset type.
             const accumDepAccountId = `ASS-${asset.assetAccountId.split('-')[1]}-A`; 
 
-            await createJournal({
+            const newJournal: Journal = {
                 id: journalId,
                 date: format(entryDate, 'yyyy-MM-dd'),
                 notes: `Monthly depreciation for ${asset.name} (#${asset.id})`,
@@ -169,7 +172,9 @@ export async function runDepreciation(currentDateStr: string): Promise<{ message
                     { accountId: depreciationExpenseAccount.id, debit: depreciationAmount },
                     { accountId: accumDepAccountId, credit: depreciationAmount },
                 ],
-            });
+                type: 'depreciation'
+            };
+            await createJournal(newJournal);
 
             // Update Balances
             const depExpAcct = allAccounts.find(a => a.id === depreciationExpenseAccount.id);

@@ -14,7 +14,7 @@ export default async function AccountLedgerPage() {
   return (
     <Card>
       <CardHeader>
-          <CardTitle>Account Ledger</CardTitle>
+          <CardTitle>Account Ledger / General Ledger</CardTitle>
           <CardDescription>View a detailed transaction history for any account.</CardDescription>
       </CardHeader>
       <CardContent>

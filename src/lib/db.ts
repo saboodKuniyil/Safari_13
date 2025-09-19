@@ -237,6 +237,7 @@ export type Journal = {
     date: string;
     notes: string;
     entries: JournalEntry[];
+    type: 'manual' | 'sales' | 'purchase' | 'expense' | 'asset_purchase' | 'depreciation' | 'payroll' | 'sales_receipt';
 }
 
 export type Expense = {

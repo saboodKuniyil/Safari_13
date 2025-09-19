@@ -1,10 +1,12 @@
 
+
 'use server';
 
 import { z } from 'zod';
 import { createSalesReceipt as createDbSalesReceipt, getSalesReceipts, createJournal, getAccounts, updateAccountBalance, getAppSettings } from '@/lib/db';
 import { getNextJournalId } from '@/app/accounting/journals/actions';
 import { revalidatePath } from 'next/cache';
+import type { Journal } from '@/lib/db';
 
 const salesReceiptItemSchema = z.object({
   id: z.string(),
@@ -73,12 +75,14 @@ async function createJournalEntryForSalesReceipt(receipt: z.infer<typeof salesRe
         { accountId: salesRevenueId, credit: receipt.totalAmount }, // Credit Sales Revenue
     ];
 
-    await createJournal({
+    const newJournal: Journal = {
         id: journalId,
         date: receipt.receiptDate,
         notes: `Sales Receipt #${receipt.id}`,
         entries: journalEntries,
-    });
+        type: 'sales_receipt',
+    };
+    await createJournal(newJournal);
 
     // Manually update balances as createJournal doesn't do it for other actions
     const accounts = await getAccounts();

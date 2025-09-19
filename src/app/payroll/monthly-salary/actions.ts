@@ -7,6 +7,7 @@ import { getNextJournalId } from '@/app/accounting/journals/actions';
 import { startOfMonth, endOfMonth, eachDayOfInterval, format, isFuture } from 'date-fns';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import type { Journal } from '@/lib/db';
 
 export type SalaryData = {
     employeeId: string;
@@ -196,12 +197,14 @@ export async function postSalaryJournalEntry(
             // The difference (deductions) would be handled in a separate payment process.
         }
 
-        await createJournal({
+        const newJournal: Journal = {
             id: journalId,
             date: journalDate,
             notes: `Salary for ${monthString} - ${employeeName} (${employeeId})`,
-            entries: journalEntries
-        });
+            entries: journalEntries,
+            type: 'payroll'
+        };
+        await createJournal(newJournal);
         
         // Update account balances
         for (const entry of journalEntries) {

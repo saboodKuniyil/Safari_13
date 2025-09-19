@@ -1,10 +1,11 @@
 
+
 'use server';
 
 import { z } from 'zod';
 import { getJournals, createJournal as createDbJournal, getAccounts, updateAccountBalance } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
-import type { JournalEntry } from '@/lib/db';
+import type { JournalEntry, Journal } from '@/lib/db';
 
 const journalEntrySchema = z.object({
   accountId: z.string().min(1, "Account is required"),
@@ -97,7 +98,11 @@ export async function createJournal(
   }
 
   try {
-    await createDbJournal(validatedFields.data);
+    const newJournal: Journal = {
+        ...validatedFields.data,
+        type: 'manual',
+    };
+    await createDbJournal(newJournal);
     await updateBalances(validatedFields.data.entries);
 
     revalidatePath('/accounting/journals');

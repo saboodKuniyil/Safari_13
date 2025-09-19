@@ -793,7 +793,7 @@
         "name": "Cash",
         "type": "Current Assets",
         "description": "Cash in hand and at bank",
-        "balance": 100000
+        "balance": 64000
       },
       {
         "id": "CU-ASS-1002",
@@ -814,7 +814,7 @@
         "name": "Furniture and Fixtures",
         "type": "Fixed Assets",
         "description": "Office furniture, shelves, etc.",
-        "balance": 15000
+        "balance": 51000
       },
       {
         "id": "ASS-1102",
@@ -974,10 +974,39 @@
             "credit": 85800
           }
         ]
+      },
+      {
+        "id": "JRN-1004",
+        "date": "2025-09-19T16:56:37.773Z",
+        "notes": "Purchase of asset: Machinary (#FA-1001)",
+        "entries": [
+          {
+            "accountId": "ASS-1101",
+            "debit": 36000
+          },
+          {
+            "accountId": "CU-ASS-1001",
+            "credit": 36000
+          }
+        ]
       }
     ],
     "expenses": [],
-    "fixedAssets": [],
+    "fixedAssets": [
+      {
+        "id": "FA-1001",
+        "name": "Machinary",
+        "assetAccountId": "ASS-1101",
+        "purchaseDate": "2025-09-19T16:56:37.773Z",
+        "vendorId": "VND-001",
+        "depreciationMethod": "straight-line",
+        "usefulLife": 7,
+        "salvageValue": 2500,
+        "purchaseCost": 36000,
+        "accumulatedDepreciation": 0,
+        "bookValue": 36000
+      }
+    ],
     "depreciationEntries": []
   },
   "store": {

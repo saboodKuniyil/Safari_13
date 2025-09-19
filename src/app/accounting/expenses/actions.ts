@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { createExpense as createDbExpense, getExpenses, createJournal, getAccounts, updateAccountBalance, getAppSettings } from '@/lib/db';
 import { getNextJournalId } from '@/app/accounting/journals/actions';
 import { revalidatePath } from 'next/cache';
+import type { Journal } from '@/lib/db';
 
 const expenseSchema = z.object({
   id: z.string(),
@@ -96,12 +97,15 @@ async function createJournalEntryForExpense(expense: z.infer<typeof expenseSchem
         { accountId: finalCreditAccountId, credit: expense.amount },
     ];
 
-    await createJournal({
+    const newJournal: Journal = {
         id: journalId,
         date: expense.date,
         notes: `Expense #${expense.id}: ${expense.description}${expense.vendorId ? ` (Vendor: ${expense.vendorId})` : ''}`,
         entries: journalEntries,
-    });
+        type: 'expense'
+    };
+
+    await createJournal(newJournal);
 
     const accounts = await getAccounts();
     for (const entry of journalEntries) {

@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { z } from 'zod';
@@ -17,7 +18,7 @@ import {
 } from '@/lib/db';
 import { getNextJournalId } from '@/app/accounting/journals/actions';
 import { revalidatePath } from 'next/cache';
-import type { Bill, BillItem, JournalEntry, Product } from '@/lib/db';
+import type { Bill, BillItem, JournalEntry, Product, Journal } from '@/lib/db';
 import { redirect } from 'next/navigation';
 
 const billItemSchema = z.object({
@@ -80,12 +81,15 @@ async function createJournalEntryForBill(bill: Bill) {
         { accountId: accountsPayableId, credit: bill.totalAmount },
     ];
     
-    await createJournal({
+    const newJournal: Journal = {
         id: journalId,
         date: bill.billDate,
         notes: `Vendor Bill #${bill.id} from ${bill.vendorId}`,
-        entries: journalEntries
-    });
+        entries: journalEntries,
+        type: 'purchase',
+    };
+
+    await createJournal(newJournal);
 
     const accounts = await getAccounts();
     for (const entry of journalEntries) {
@@ -237,7 +241,8 @@ async function reverseJournalEntry(journalNote: string, billItems: BillItem[]) {
             id: reversingJournalId,
             date: originalJournal.date,
             notes: `Reversal for: ${journalNote}`,
-            entries: reversedEntries
+            entries: reversedEntries,
+            type: originalJournal.type, // Keep the same type
         });
 
         // Update balances

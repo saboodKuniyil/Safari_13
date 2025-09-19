@@ -71,6 +71,14 @@ export function JournalsList({ data, accounts }: JournalsListProps) {
             return <div>{total.toFixed(2)}</div>
         }
     },
+    {
+      id: 'actions',
+      cell: ({ row }) => {
+        // This is where you might have edit/delete buttons
+        // For now, we are making them non-editable from this list.
+        return null;
+      },
+    },
   ], []);
 
   const table = useReactTable({
@@ -92,7 +100,7 @@ export function JournalsList({ data, accounts }: JournalsListProps) {
     <Card>
         <CardHeader>
             <CardTitle>Journal Entries</CardTitle>
-            <CardDescription>A record of all manual journal entries.</CardDescription>
+            <CardDescription>A record of all manual journal entries. System-generated journals can be viewed in the Account Ledger.</CardDescription>
         </CardHeader>
         <CardContent>
              <div className="w-full">
@@ -134,7 +142,7 @@ export function JournalsList({ data, accounts }: JournalsListProps) {
                       ) : (
                         <TableRow>
                           <TableCell colSpan={columns.length} className="h-24 text-center">
-                            No results.
+                            No manual journal entries found.
                           </TableCell>
                         </TableRow>
                       )}

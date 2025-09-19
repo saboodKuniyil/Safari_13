@@ -4,7 +4,9 @@ import { getJournals, getAccounts } from '@/lib/db';
 import type { Journal, Account } from "@/lib/db";
 
 async function fetchJournals(): Promise<Journal[]> {
-    return getJournals();
+    // Only fetch manual journals for this page
+    const allJournals = await getJournals();
+    return allJournals.filter(j => j.type === 'manual');
 }
 
 async function fetchAccounts(): Promise<Account[]> {
