@@ -134,6 +134,9 @@ export type AccountingSettings = {
   defaultSalesRevenueId?: string;
   defaultCashAccountId?: string;
   defaultDepreciationExpenseId?: string;
+  defaultWagesPayableId?: string;
+  defaultAdminSalaryExpenseId?: string;
+  defaultLabourExpenseId?: string;
 };
 
 export type WorkHoursSettings = {
@@ -392,6 +395,9 @@ const defaultDb: Database = {
             },
             accountingSettings: {
                 defaultAccountsPayableId: 'CU-LIA-2001',
+                defaultWagesPayableId: 'CU-LIA-2002',
+                defaultAdminSalaryExpenseId: 'EXP-6002',
+                defaultLabourExpenseId: 'COGS-5002',
             },
             defaultWorkHoursPreferenceId: 'whp-default',
         },

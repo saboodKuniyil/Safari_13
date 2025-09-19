@@ -25,23 +25,11 @@ import { getMonthlySalaryData } from '@/app/payroll/monthly-salary/actions';
 import { useModules } from '@/context/modules-context';
 import { Skeleton } from '../ui/skeleton';
 import { format } from 'date-fns';
+import type { SalaryData } from '@/app/payroll/monthly-salary/actions';
+import { SalaryPostingDialog } from './salary-posting-dialog';
+import { cn } from '@/lib/utils';
+import { CheckCircle, Send } from 'lucide-react';
 
-type SalaryData = {
-    employeeId: string;
-    employeeName: string;
-    position: string;
-    workingDays: number;
-    daysWorked: number;
-    daysOnLeave: number;
-    totalOvertimeHours: string;
-    baseSalary: number;
-    earnedBaseSalary: number;
-    allowances: number;
-    overtimePay: number;
-    grossSalary: number;
-    deductions: number;
-    netSalary: number;
-};
 
 export function MonthlySalaryList() {
     const [salaryData, setSalaryData] = React.useState<SalaryData[]>([]);
@@ -49,6 +37,9 @@ export function MonthlySalaryList() {
     const [selectedMonth, setSelectedMonth] = React.useState(new Date().getMonth());
     const [selectedYear, setSelectedYear] = React.useState(new Date().getFullYear());
     const { currency } = useModules();
+    
+    const [isPostDialogOpen, setIsPostDialogOpen] = React.useState(false);
+    const [selectedSalaryRecord, setSelectedSalaryRecord] = React.useState<SalaryData | null>(null);
 
     const formatCurrency = React.useCallback((amount: number) => {
         if (!currency) {
@@ -57,15 +48,29 @@ export function MonthlySalaryList() {
         return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
     }, [currency]);
     
+    const fetchData = React.useCallback(async () => {
+        setIsLoading(true);
+        const data = await getMonthlySalaryData(selectedYear, selectedMonth);
+        setSalaryData(data as SalaryData[]);
+        setIsLoading(false);
+    }, [selectedYear, selectedMonth]);
+
     React.useEffect(() => {
-        const fetchData = async () => {
-            setIsLoading(true);
-            const data = await getMonthlySalaryData(selectedYear, selectedMonth);
-            setSalaryData(data as SalaryData[]);
-            setIsLoading(false);
-        };
         fetchData();
-    }, [selectedMonth, selectedYear]);
+    }, [fetchData]);
+    
+    const handlePostSalary = (salaryRecord: SalaryData) => {
+        setSelectedSalaryRecord(salaryRecord);
+        setIsPostDialogOpen(true);
+    };
+    
+    const onPostSuccess = (employeeId: string) => {
+        setSalaryData(prevData =>
+            prevData.map(record =>
+                record.employeeId === employeeId ? { ...record, status: 'posted' } : record
+            )
+        );
+    };
 
     const columns: ColumnDef<SalaryData>[] = React.useMemo(() => [
         { accessorKey: 'employeeName', header: 'Employee' },
@@ -106,6 +111,23 @@ export function MonthlySalaryList() {
             header: 'Net Salary',
             cell: ({ row }) => <div className="font-bold text-lg">{formatCurrency(row.original.netSalary)}</div>
         },
+        {
+            id: 'actions',
+            header: 'Actions',
+            cell: ({ row }) => (
+                row.original.status === 'posted' ? (
+                    <div className="flex items-center gap-2 text-green-600 font-medium">
+                        <CheckCircle className="h-4 w-4" />
+                        Posted
+                    </div>
+                ) : (
+                    <Button variant="outline" size="sm" onClick={() => handlePostSalary(row.original)}>
+                        <Send className="mr-2 h-4 w-4" />
+                        Post
+                    </Button>
+                )
+            ),
+        }
     ], [formatCurrency]);
 
     const table = useReactTable({
@@ -122,6 +144,7 @@ export function MonthlySalaryList() {
     }));
     
   return (
+    <>
     <Card>
       <CardHeader>
         <div className="flex justify-between items-center">
@@ -168,7 +191,10 @@ export function MonthlySalaryList() {
                 ))
               ) : table.getRowModel().rows?.length ? (
                 table.getRowModel().rows.map((row) => (
-                  <TableRow key={row.original.employeeId}>
+                  <TableRow 
+                    key={row.original.employeeId}
+                    className={cn(row.original.status === 'posted' && 'bg-green-100 dark:bg-green-900/30')}
+                  >
                     {row.getVisibleCells().map((cell) => (
                       <TableCell key={cell.id}>
                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -188,5 +214,14 @@ export function MonthlySalaryList() {
         </div>
       </CardContent>
     </Card>
+     {selectedSalaryRecord && (
+        <SalaryPostingDialog
+            isOpen={isPostDialogOpen}
+            setIsOpen={setIsPostDialogOpen}
+            salaryData={selectedSalaryRecord}
+            onPostSuccess={onPostSuccess}
+        />
+     )}
+    </>
   );
 }

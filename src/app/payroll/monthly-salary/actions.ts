@@ -2,18 +2,43 @@
 
 'use server';
 
-import { getAttendance, getEmployees, getPositions, getWorkHoursPreferences } from '@/lib/db';
-import { startOfMonth, endOfMonth, getDaysInMonth, eachDayOfInterval, format, isSameDay } from 'date-fns';
+import { getAttendance, getEmployees, getPositions, getWorkHoursPreferences, getAccounts, createJournal, updateAccountBalance, getAppSettings } from '@/lib/db';
+import { getNextJournalId } from '@/app/accounting/journals/actions';
+import { startOfMonth, endOfMonth, eachDayOfInterval, format } from 'date-fns';
+import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
 
-export async function getMonthlySalaryData(year: number, month: number) {
+export type SalaryData = {
+    employeeId: string;
+    employeeName: string;
+    position: string;
+    section: 'Administration' | 'Labour';
+    workingDays: number;
+    daysWorked: number;
+    daysOnLeave: number;
+    totalOvertimeHours: number;
+    baseSalary: number;
+    earnedBaseSalary: number;
+    allowances: number;
+    overtimePay: number;
+    grossSalary: number;
+    deductions: number;
+    netSalary: number;
+    status: 'pending' | 'posted';
+};
+
+
+export async function getMonthlySalaryData(year: number, month: number): Promise<Partial<SalaryData>[]> {
     const startDate = startOfMonth(new Date(year, month));
     const endDate = endOfMonth(new Date(year, month));
+    const monthString = format(new Date(year, month), 'yyyy-MM');
 
-    const [allAttendance, employees, positions, workSchedules] = await Promise.all([
+    const [allAttendance, employees, positions, workSchedules, journals] = await Promise.all([
         getAttendance(),
         getEmployees(),
         getPositions(),
-        getWorkHoursPreferences()
+        getWorkHoursPreferences(),
+        getJournals(),
     ]);
     
     // Filter attendance for the selected month
@@ -21,6 +46,12 @@ export async function getMonthlySalaryData(year: number, month: number) {
         const recordDate = new Date(a.date);
         return recordDate >= startDate && recordDate <= endDate;
     });
+
+    const postedSalaryJournalNotes = new Set(
+        journals
+            .filter(j => j.notes?.startsWith(`Salary for ${monthString}`))
+            .map(j => j.notes)
+    );
     
     const salaryData = employees.map(employee => {
         const position = positions.find(p => p.id === employee.positionId);
@@ -51,8 +82,6 @@ export async function getMonthlySalaryData(year: number, month: number) {
         const baseSalary = employee.baseSalary || 0;
         const perDaySalary = workingDaysInMonth > 0 ? baseSalary / workingDaysInMonth : 0;
         
-        // Overtime rate is often higher, e.g., 1.5x. This logic can be more complex.
-        // For simplicity, we'll calculate hourly rate and then overtime.
         const hourlyRate = schedule.dailyWorkingHours > 0 ? perDaySalary / schedule.dailyWorkingHours : 0;
         const overtimeRate = hourlyRate * 1.5; // Assuming 1.5x for overtime
         const overtimePay = totalOvertimeHours * overtimeRate;
@@ -62,23 +91,104 @@ export async function getMonthlySalaryData(year: number, month: number) {
         const totalDeductions = employee.otherDeductions || 0;
         const netSalary = grossSalary - totalDeductions;
         
+        const isPosted = postedSalaryJournalNotes.has(`Salary for ${monthString} - ${employee.name} (${employee.id})`);
+
         return {
             employeeId: employee.id,
             employeeName: employee.name,
             position: position.title,
+            section: position.section,
             workingDays: workingDaysInMonth,
             daysWorked,
             daysOnLeave,
-            totalOvertimeHours: totalOvertimeHours.toFixed(2),
+            totalOvertimeHours: parseFloat(totalOvertimeHours.toFixed(2)),
             baseSalary,
-            earnedBaseSalary,
+            earnedBaseSalary: parseFloat(earnedBaseSalary.toFixed(2)),
             allowances: employee.allowances || 0,
-            overtimePay,
-            grossSalary,
+            overtimePay: parseFloat(overtimePay.toFixed(2)),
+            grossSalary: parseFloat(grossSalary.toFixed(2)),
             deductions: totalDeductions,
-            netSalary,
+            netSalary: parseFloat(netSalary.toFixed(2)),
+            status: isPosted ? 'posted' : 'pending',
         };
     });
     
     return salaryData;
+}
+
+
+const salaryDataSchema = z.object({
+  employeeId: z.string(),
+  employeeName: z.string(),
+  section: z.enum(['Administration', 'Labour']),
+  grossSalary: z.number(),
+  deductions: z.number(),
+  netSalary: z.number(),
+});
+
+export async function postSalaryJournalEntry(
+  prevState: { message: string, errors?: any },
+  formData: FormData
+): Promise<{ message: string, errors?: any }> {
+    const rawData = JSON.parse(formData.get('salaryData') as string);
+    const validatedFields = salaryDataSchema.safeParse(rawData);
+
+    if (!validatedFields.success) {
+        return { message: "Invalid salary data.", errors: validatedFields.error.flatten().fieldErrors };
+    }
+
+    const { employeeId, employeeName, section, grossSalary, deductions, netSalary } = validatedFields.data;
+    
+    try {
+        const settings = await getAppSettings();
+        const accounts = await getAccounts();
+
+        const wagesPayableAccountId = settings.accountingSettings?.defaultWagesPayableId || 'CU-LIA-2002';
+        const adminSalaryExpenseId = settings.accountingSettings?.defaultAdminSalaryExpenseId || 'EXP-6002';
+        const labourExpenseId = settings.accountingSettings?.defaultLabourExpenseId || 'COGS-5002';
+        
+        const wagesPayableAccount = accounts.find(a => a.id === wagesPayableAccountId);
+        const adminSalaryAccount = accounts.find(a => a.id === adminSalaryExpenseId);
+        const labourExpenseAccount = accounts.find(a => a.id === labourExpenseId);
+
+        if (!wagesPayableAccount || !adminSalaryAccount || !labourExpenseAccount) {
+            return { message: "Default salary accounts are not configured properly in preferences." };
+        }
+
+        const debitAccountId = section === 'Administration' ? adminSalaryExpenseId : labourExpenseId;
+
+        const journalId = await getNextJournalId();
+        const journalDate = format(new Date(), 'yyyy-MM-dd');
+        const monthString = format(new Date(), 'yyyy-MM');
+
+        await createJournal({
+            id: journalId,
+            date: journalDate,
+            notes: `Salary for ${monthString} - ${employeeName} (${employeeId})`,
+            entries: [
+                { accountId: debitAccountId, debit: grossSalary },
+                { accountId: wagesPayableAccountId, credit: netSalary },
+                // If there are deductions, they might be credited to other specific liability accounts,
+                // but for simplicity, we'll assume they reduce the payable amount for now.
+                // A more complex system would handle different types of deductions.
+            ]
+        });
+        
+        // Update account balances
+        const debitAccount = accounts.find(a => a.id === debitAccountId);
+        if (debitAccount) await updateAccountBalance(debitAccountId, debitAccount.balance + grossSalary);
+
+        const creditAccount = accounts.find(a => a.id === wagesPayableAccountId);
+        if (creditAccount) await updateAccountBalance(wagesPayableAccountId, creditAccount.balance + netSalary);
+        
+        revalidatePath('/payroll/monthly-salary');
+        revalidatePath('/accounting/journals');
+        revalidatePath('/accounting/chart-of-accounts');
+        
+        return { message: `Salary for ${employeeName} posted successfully.` };
+
+    } catch (error) {
+        console.error("Salary posting error:", error);
+        return { message: "Failed to post salary journal entry." };
+    }
 }

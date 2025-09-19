@@ -25,11 +25,15 @@ export function AccountingPreferences({ accounts }: AccountingPreferencesProps) 
   const [defaultSalesRevenueId, setDefaultSalesRevenueId] = React.useState(appSettings?.accountingSettings?.defaultSalesRevenueId);
   const [defaultCashAccountId, setDefaultCashAccountId] = React.useState(appSettings?.accountingSettings?.defaultCashAccountId);
   const [defaultDepreciationExpenseId, setDefaultDepreciationExpenseId] = React.useState(appSettings?.accountingSettings?.defaultDepreciationExpenseId);
+  const [defaultWagesPayableId, setDefaultWagesPayableId] = React.useState(appSettings?.accountingSettings?.defaultWagesPayableId);
+  const [defaultAdminSalaryExpenseId, setDefaultAdminSalaryExpenseId] = React.useState(appSettings?.accountingSettings?.defaultAdminSalaryExpenseId);
+  const [defaultLabourExpenseId, setDefaultLabourExpenseId] = React.useState(appSettings?.accountingSettings?.defaultLabourExpenseId);
 
   // Filter accounts for specific dropdowns
   const liabilityAccounts = accounts.filter(a => a.type === 'Current Liability');
   const incomeAccounts = accounts.filter(a => a.type === 'Income');
   const expenseAccounts = accounts.filter(a => a.type === 'Expense');
+  const cogsAccounts = accounts.filter(a => a.type === 'Cost of Goods Sold');
   const assetAccounts = accounts.filter(a => a.type === 'Current Assets');
 
 
@@ -45,6 +49,9 @@ export function AccountingPreferences({ accounts }: AccountingPreferencesProps) 
         defaultSalesRevenueId,
         defaultCashAccountId,
         defaultDepreciationExpenseId,
+        defaultWagesPayableId,
+        defaultAdminSalaryExpenseId,
+        defaultLabourExpenseId,
       },
     };
     
@@ -118,6 +125,39 @@ export function AccountingPreferences({ accounts }: AccountingPreferencesProps) 
                     <SelectTrigger><SelectValue placeholder="Select an expense account" /></SelectTrigger>
                     <SelectContent>
                         {expenseAccounts.map(acc => (
+                            <SelectItem key={acc.id} value={acc.id}>{acc.name} ({acc.id})</SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            </div>
+             <div className="space-y-2">
+                <Label>Default Wages Payable</Label>
+                 <Select value={defaultWagesPayableId} onValueChange={setDefaultWagesPayableId}>
+                    <SelectTrigger><SelectValue placeholder="Select a liability account" /></SelectTrigger>
+                    <SelectContent>
+                        {liabilityAccounts.map(acc => (
+                            <SelectItem key={acc.id} value={acc.id}>{acc.name} ({acc.id})</SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            </div>
+             <div className="space-y-2">
+                <Label>Default Admin Salary Expense</Label>
+                 <Select value={defaultAdminSalaryExpenseId} onValueChange={setDefaultAdminSalaryExpenseId}>
+                    <SelectTrigger><SelectValue placeholder="Select an expense account" /></SelectTrigger>
+                    <SelectContent>
+                        {expenseAccounts.map(acc => (
+                            <SelectItem key={acc.id} value={acc.id}>{acc.name} ({acc.id})</SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            </div>
+             <div className="space-y-2">
+                <Label>Default Labour Expense (COGS)</Label>
+                 <Select value={defaultLabourExpenseId} onValueChange={setDefaultLabourExpenseId}>
+                    <SelectTrigger><SelectValue placeholder="Select a COGS account" /></SelectTrigger>
+                    <SelectContent>
+                        {cogsAccounts.map(acc => (
                             <SelectItem key={acc.id} value={acc.id}>{acc.name} ({acc.id})</SelectItem>
                         ))}
                     </SelectContent>
