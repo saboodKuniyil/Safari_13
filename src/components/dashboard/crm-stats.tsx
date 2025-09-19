@@ -1,6 +1,6 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Calendar, Users, Briefcase } from "lucide-react";
+import { Calendar, Users, Handshake } from "lucide-react";
 import Link from "next/link";
 
 type Stats = {
@@ -34,7 +34,7 @@ export function CrmStats() {
         {
             title: "Active Deals",
             value: stats?.activeDeals,
-            Icon: Briefcase,
+            Icon: Handshake,
             href: "/crm/deals"
         },
     ];

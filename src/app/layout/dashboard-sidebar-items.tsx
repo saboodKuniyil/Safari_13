@@ -11,7 +11,7 @@ import {
   SidebarMenuSub,
   SidebarMenuSubButton,
 } from '@/components/ui/sidebar';
-import { Box, Calendar, LayoutDashboard, Briefcase, ShoppingCart, Home, Package, FileText, Landmark, Truck, CheckSquare, AlertTriangle, ClipboardList, Settings, ChevronsRight, CircleDollarSign, Heart, Wallet, User, ClipboardSignature, PenSquare, Building, Users as UsersIcon, ShieldCheck, DollarSign, FileSignature, ShoppingBag, Blocks, Database, Scale, BookOpen, Warehouse, Building2, Timer, Ruler, Receipt, BarChart } from 'lucide-react';
+import { Box, Calendar, LayoutDashboard, Briefcase, ShoppingCart, Home, Package, FileText, Landmark, Truck, CheckSquare, AlertTriangle, ClipboardList, Settings, ChevronsRight, CircleDollarSign, Heart, Wallet, User, ClipboardSignature, PenSquare, Building, Users as UsersIcon, ShieldCheck, DollarSign, FileSignature, ShoppingBag, Blocks, Database, Scale, BookOpen, Warehouse, Building2, Timer, Ruler, Receipt, Handshake } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useModules } from '@/context/modules-context';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -134,19 +134,28 @@ export function DashboardSidebarItems() {
               <CollapsibleContent>
                 <SidebarMenuSub>
                   <SidebarMenuItem>
+                    <SidebarMenuSubButton asChild isActive={pathname === '/crm/dashboard'}>
+                      <Link href="/crm/dashboard"><LayoutDashboard />Dashboard</Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
                     <SidebarMenuSubButton asChild isActive={pathname === '/crm/calendar'}>
-                      <Link href="/crm/calendar">
-                        <Calendar />
-                        Calendar
-                      </Link>
+                      <Link href="/crm/calendar"><Calendar />Calendar</Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
                   <SidebarMenuItem>
                     <SidebarMenuSubButton asChild isActive={pathname === '/crm/customers'}>
-                      <Link href="/crm/customers">
-                        <UsersIcon />
-                        Customers
-                      </Link>
+                      <Link href="/crm/customers"><UsersIcon />Customers</Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuItem>
+                   <SidebarMenuItem>
+                    <SidebarMenuSubButton asChild isActive={pathname === '/crm/leads'}>
+                      <Link href="/crm/leads"><Users />Leads</Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuItem>
+                   <SidebarMenuItem>
+                    <SidebarMenuSubButton asChild isActive={pathname === '/crm/deals'}>
+                      <Link href="/crm/deals"><Handshake />Deals</Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
                 </SidebarMenuSub>
