@@ -65,6 +65,8 @@ async function updateBalances(entries: JournalEntry[]) {
             const credit = entry.credit || 0;
             let newBalance = account.balance;
 
+            // Asset, Expense, and COGS accounts increase with debits.
+            // Liability, Equity, and Income accounts increase with credits.
             if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold'].includes(account.type)) {
                 newBalance += debit - credit;
             } else { // Liabilities, Equity, Income
