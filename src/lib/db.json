@@ -512,7 +512,27 @@
   },
   "sales": {
     "estimations": [],
-    "quotations": [],
+    "quotations": [
+      {
+        "id": "QUO-1001",
+        "title": "Modern Kitchen Renovation",
+        "estimationId": "N/A",
+        "items": [
+          {
+            "id": "item-1758289850067",
+            "title": "Stainless Steel Refrigerator",
+            "description": "25 cu. ft. French door refrigerator.",
+            "quantity": 1,
+            "rate": 2500,
+            "imageUrl": "https://picsum.photos/seed/fridge/800/800"
+          }
+        ],
+        "totalCost": 2500,
+        "status": "draft",
+        "customer": "John Smith",
+        "createdDate": "2025-09-19"
+      }
+    ],
     "salesOrders": [],
     "salesReceipts": [],
     "invoices": [

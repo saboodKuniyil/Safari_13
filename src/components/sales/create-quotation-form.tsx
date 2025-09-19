@@ -24,6 +24,7 @@ import { Calendar } from '../ui/calendar';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { Checkbox } from '../ui/checkbox';
+import Image from 'next/image';
 
 const initialState = { message: '', errors: {}, quotationId: '' };
 
@@ -143,7 +144,7 @@ export function CreateQuotationForm({ customers, products, projects }: CreateQuo
                         
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                             <div className="space-y-1 lg:col-span-2">
-                                <Label htmlFor="customer">Customer Name</Label>
+                                <Label htmlFor="customer">Customer Name*</Label>
                                 <div className="flex">
                                     <Select name="customer">
                                         <SelectTrigger>
@@ -161,6 +162,7 @@ export function CreateQuotationForm({ customers, products, projects }: CreateQuo
                                         <Search className="h-4 w-4" />
                                     </Button>
                                 </div>
+                                {state.errors?.customer && <p className="text-red-500 text-xs">{state.errors.customer[0]}</p>}
                             </div>
                         </div>
 
@@ -228,8 +230,7 @@ export function CreateQuotationForm({ customers, products, projects }: CreateQuo
                          </div>
                         <div className="space-y-1">
                             <Label className="flex items-center" htmlFor="projectName">Subject <Info className="ml-1 h-3 w-3 text-muted-foreground" /></Label>
-                            <Textarea id="projectName" name="projectName" placeholder="Let your customer know what this Quote is for" />
-                             {state.errors?.projectName && <p className="text-red-500 text-xs">{state.errors.projectName[0]}</p>}
+                            <Textarea id="subject" name="subject" placeholder="Let your customer know what this Quote is for" />
                         </div>
                     </CardContent>
                 </Card>
@@ -259,7 +260,7 @@ export function CreateQuotationForm({ customers, products, projects }: CreateQuo
                                             <TableCell className="p-2 align-top space-y-1">
                                                 <Select onValueChange={(productId) => handleProductSelect(item.id, productId)}>
                                                     <SelectTrigger className="h-8">
-                                                        <SelectValue placeholder="Select an item" />
+                                                        <SelectValue placeholder="Type or click to select an item" />
                                                     </SelectTrigger>
                                                     <SelectContent>
                                                         {finishedGoods.map(product => (
