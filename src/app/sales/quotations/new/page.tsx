@@ -1,20 +1,24 @@
 
 
-import { getCustomers } from "@/lib/db";
+import { getCustomers, getProducts, getProjects } from "@/lib/db";
 import { CreateQuotationForm } from "@/components/sales/create-quotation-form";
-import type { Customer } from "@/lib/db";
+import type { Customer, Product, Project } from "@/lib/db";
 
 async function getData() {
-    const customers = await getCustomers();
-    return { customers };
+    const [customers, products, projects] = await Promise.all([
+        getCustomers(),
+        getProducts(),
+        getProjects(),
+    ]);
+    return { customers, products, projects };
 }
 
 
 export default async function NewQuotationPage() {
-    const { customers } = await getData();
+    const { customers, products, projects } = await getData();
     return (
         <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
-            <CreateQuotationForm customers={customers} />
+            <CreateQuotationForm customers={customers} products={products} projects={projects} />
         </main>
     )
 }
