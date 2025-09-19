@@ -12,10 +12,12 @@ import {
     updateAccountBalance, 
     getAppSettings,
     getJournals,
+    getProducts,
+    updateProductStock,
 } from '@/lib/db';
 import { getNextJournalId } from '@/app/accounting/journals/actions';
 import { revalidatePath } from 'next/cache';
-import type { Bill, BillItem, JournalEntry } from '@/lib/db';
+import type { Bill, BillItem, JournalEntry, Product } from '@/lib/db';
 import { redirect } from 'next/navigation';
 
 const billItemSchema = z.object({
@@ -100,6 +102,16 @@ async function createJournalEntryForBill(bill: Bill) {
             await updateAccountBalance(account.id, newBalance);
         }
     }
+    
+    // Update product stock
+    const allProducts = await getProducts();
+    for (const item of bill.items) {
+        const product = allProducts.find(p => p.id === item.productId);
+        if (product) {
+            const newStock = product.stock + item.quantity;
+            await updateProductStock(product.id, newStock);
+        }
+    }
 }
 
 
@@ -137,6 +149,7 @@ export async function createBillFromPO(
     revalidatePath('/purchase/bills');
     revalidatePath('/accounting/journals');
     revalidatePath('/accounting/chart-of-accounts');
+    revalidatePath('/purchase/products');
     
     return { message: 'Bill created and posted to accounting successfully.' };
   } catch (error) {
@@ -199,6 +212,7 @@ export async function createManualBill(
     revalidatePath('/purchase/bills');
     revalidatePath('/accounting/journals');
     revalidatePath('/accounting/chart-of-accounts');
+    revalidatePath('/purchase/products');
     
     return { message: 'Manual bill created and posted successfully.', billId: id };
   } catch (error) {
@@ -207,7 +221,7 @@ export async function createManualBill(
   }
 }
 
-async function reverseJournalEntry(journalNote: string) {
+async function reverseJournalEntry(journalNote: string, billItems: BillItem[]) {
     const journals = await getJournals();
     const originalJournal = journals.find(j => j.notes === journalNote);
 
@@ -243,6 +257,16 @@ async function reverseJournalEntry(journalNote: string) {
             }
         }
     }
+    
+    // Reverse stock changes
+    const allProducts = await getProducts();
+    for (const item of billItems) {
+        const product = allProducts.find(p => p.id === item.productId);
+        if (product) {
+            const newStock = product.stock - item.quantity;
+            await updateProductStock(product.id, newStock);
+        }
+    }
 }
 
 export async function updateBill(
@@ -269,21 +293,28 @@ export async function updateBill(
 
     try {
         const updatedBillData = validatedFields.data;
+        const bills = await getBills();
+        const originalBill = bills.find(b => b.id === updatedBillData.id);
 
-        // Reverse the original journal entry
-        const originalJournalNote = `Vendor Bill #${updatedBillData.id} from ${updatedBillData.vendorId}`;
-        await reverseJournalEntry(originalJournalNote);
+        if (!originalBill) {
+            return { message: 'Original bill not found.' };
+        }
+
+        // Reverse the original journal entry and stock changes
+        const originalJournalNote = `Vendor Bill #${updatedBillData.id} from ${originalBill.vendorId}`;
+        await reverseJournalEntry(originalJournalNote, originalBill.items);
 
         // Update the bill in the database
         await updateDbBill(updatedBillData);
         
-        // Create the new, corrected journal entry
+        // Create the new, corrected journal entry and stock changes
         await createJournalEntryForBill(updatedBillData);
 
         revalidatePath('/purchase/bills');
         revalidatePath(`/purchase/bills/${updatedBillData.id}`);
         revalidatePath('/accounting/journals');
         revalidatePath('/accounting/chart-of-accounts');
+        revalidatePath('/purchase/products');
 
         return { message: 'Bill updated successfully.' };
     } catch (error) {
@@ -294,9 +325,9 @@ export async function updateBill(
 
 export async function deleteBillAction(bill: Bill): Promise<{ message: string }> {
     try {
-        // Reverse the associated journal entry
+        // Reverse the associated journal entry and stock
         const journalNote = `Vendor Bill #${bill.id} from ${bill.vendorId}`;
-        await reverseJournalEntry(journalNote);
+        await reverseJournalEntry(journalNote, bill.items);
 
         // Delete the bill itself
         await deleteDbBill(bill.id);
@@ -304,6 +335,7 @@ export async function deleteBillAction(bill: Bill): Promise<{ message: string }>
         revalidatePath('/purchase/bills');
         revalidatePath('/accounting/journals');
         revalidatePath('/accounting/chart-of-accounts');
+        revalidatePath('/purchase/products');
         return { message: 'Bill deleted and journal entry reversed successfully.' };
 
     } catch (error: any) {
