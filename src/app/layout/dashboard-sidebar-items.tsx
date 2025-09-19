@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -11,7 +10,7 @@ import {
   SidebarMenuSub,
   SidebarMenuSubButton,
 } from '@/components/ui/sidebar';
-import { Box, Calendar, LayoutDashboard, Briefcase, ShoppingCart, Home, Package, FileText, Landmark, Truck, CheckSquare, AlertTriangle, ClipboardList, Settings, ChevronsRight, CircleDollarSign, Heart, Wallet, User, ClipboardSignature, PenSquare, Building, Users as UsersIcon, ShieldCheck, DollarSign, FileSignature, ShoppingBag, Blocks, Database, Scale, BookOpen, Warehouse, Building2, Timer, Ruler, Receipt, Banknote } from 'lucide-react';
+import { Box, Calendar, LayoutDashboard, Briefcase, ShoppingCart, Home, Package, FileText, Landmark, Truck, CheckSquare, AlertTriangle, ClipboardList, Settings, ChevronsRight, CircleDollarSign, Heart, Wallet, User, ClipboardSignature, PenSquare, Building, Users as UsersIcon, ShieldCheck, DollarSign, FileSignature, ShoppingBag, Blocks, Database, Scale, BookOpen, Warehouse, Building2, Timer, Ruler, Receipt, BarChart } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useModules } from '@/context/modules-context';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -28,6 +27,7 @@ export function DashboardSidebarItems() {
   const isPayrollOpen = pathname.startsWith('/payroll');
   const isAccountingOpen = pathname.startsWith('/accounting');
   const isStoreOpen = pathname.startsWith('/store');
+  const isReportsOpen = pathname.startsWith('/reports');
   const isSettingsOpen = pathname.startsWith('/settings') || pathname.startsWith('/modules');
   const isUserManagementOpen = pathname.startsWith('/settings/user-management');
   const isPreferencesOpen = pathname.startsWith('/settings/preferences');
@@ -144,7 +144,7 @@ export function DashboardSidebarItems() {
          </SidebarMenuItem>
       )}
 
-      {isSalesModuleEnabled && (
+       {isSalesModuleEnabled && (
          <SidebarMenuItem>
             <Collapsible defaultOpen={isSalesOpen}>
               <CollapsibleTrigger asChild>
@@ -379,6 +379,41 @@ export function DashboardSidebarItems() {
          </SidebarMenuItem>
       )}
 
+      {isAccountingEnabled && (
+         <SidebarMenuItem>
+            <Collapsible defaultOpen={isReportsOpen}>
+              <CollapsibleTrigger asChild>
+                  <SidebarMenuButton className="w-full justify-between">
+                      <div className="flex items-center gap-2">
+                          <BarChart />
+                          Reports
+                      </div>
+                      <ChevronDown className={`h-4 w-4 transition-transform data-[state=open]:rotate-180`} />
+                  </SidebarMenuButton>
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                <SidebarMenuSub>
+                  <SidebarMenuItem>
+                    <SidebarMenuSubButton asChild isActive={pathname === '/reports/profit-and-loss'}>
+                      <Link href="/reports/profit-and-loss">Profit &amp; Loss</Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <SidebarMenuSubButton asChild isActive={pathname === '/reports/balance-sheet'}>
+                      <Link href="/reports/balance-sheet">Balance Sheet</Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <SidebarMenuSubButton asChild isActive={pathname === '/reports/trial-balance'}>
+                      <Link href="/reports/trial-balance">Trial Balance</Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuItem>
+                </SidebarMenuSub>
+              </CollapsibleContent>
+            </Collapsible>
+         </SidebarMenuItem>
+      )}
+
        <SidebarMenuItem>
             <Collapsible defaultOpen={isSettingsOpen}>
                 <CollapsibleTrigger asChild>
@@ -429,7 +464,7 @@ export function DashboardSidebarItems() {
                                         </SidebarMenuItem>
                                         <SidebarMenuItem>
                                             <SidebarMenuSubButton asChild isActive={pathname.startsWith('/settings/user-management/roles')}>
-                                                <Link href="/settings/user-management/roles"><ShieldCheck />Roles & Permissions</Link>
+                                                <Link href="/settings/user-management/roles"><ShieldCheck />Roles &amp; Permissions</Link>
                                             </SidebarMenuSubButton>
                                         </SidebarMenuItem>
                                     </SidebarMenuSub>
@@ -441,7 +476,7 @@ export function DashboardSidebarItems() {
                             <SidebarMenuSubButton asChild isActive={pathname.startsWith('/settings/backup')}>
                                 <Link href="/settings/backup">
                                     <Database />
-                                    Backup & Restore
+                                    Backup &amp; Restore
                                 </Link>
                             </SidebarMenuSubButton>
                         </SidebarMenuItem>
