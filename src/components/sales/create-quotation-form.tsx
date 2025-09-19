@@ -7,7 +7,7 @@ import { useActionState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Plus, Trash2, CalendarIcon, Search, Info, Settings, ChevronsUpDown, GripVertical, Check } from 'lucide-react';
+import { Plus, Trash2, CalendarIcon, Search, Info, Settings, ChevronsUpDown, GripVertical, Check, X } from 'lucide-react';
 import { createQuotationFromScratch, getNextQuotationId } from '@/app/sales/quotations/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useModules } from '@/context/modules-context';
