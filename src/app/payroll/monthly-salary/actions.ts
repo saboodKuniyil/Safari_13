@@ -2,7 +2,7 @@
 
 'use server';
 
-import { getAttendance, getEmployees, getPositions, getWorkHoursPreferences, getAccounts, createJournal, updateAccountBalance, getAppSettings } from '@/lib/db';
+import { getAttendance, getEmployees, getPositions, getWorkHoursPreferences, getAccounts, createJournal, updateAccountBalance, getAppSettings, getJournals } from '@/lib/db';
 import { getNextJournalId } from '@/app/accounting/journals/actions';
 import { startOfMonth, endOfMonth, eachDayOfInterval, format } from 'date-fns';
 import { revalidatePath } from 'next/cache';
@@ -121,6 +121,9 @@ const salaryDataSchema = z.object({
   employeeId: z.string(),
   employeeName: z.string(),
   section: z.enum(['Administration', 'Labour']),
+  earnedBaseSalary: z.number(),
+  overtimePay: z.number(),
+  allowances: z.number(),
   grossSalary: z.number(),
   deductions: z.number(),
   netSalary: z.number(),
@@ -161,25 +164,41 @@ export async function postSalaryJournalEntry(
         const journalDate = format(new Date(), 'yyyy-MM-dd');
         const monthString = format(new Date(), 'yyyy-MM');
 
+        const journalEntries = [
+            { accountId: debitAccountId, debit: grossSalary },
+            { accountId: wagesPayableAccountId, credit: netSalary },
+        ];
+
+        // This assumes deductions are paid out to another party, reducing cash.
+        // A more complex system might credit a specific "Deductions Payable" liability account.
+        if (deductions > 0) {
+            // For simplicity, we are not creating a separate credit for deductions.
+            // It's assumed the netSalary is what's payable, and grossSalary is the expense.
+            // The difference (deductions) would be handled in a separate payment process.
+        }
+
         await createJournal({
             id: journalId,
             date: journalDate,
             notes: `Salary for ${monthString} - ${employeeName} (${employeeId})`,
-            entries: [
-                { accountId: debitAccountId, debit: grossSalary },
-                { accountId: wagesPayableAccountId, credit: netSalary },
-                // If there are deductions, they might be credited to other specific liability accounts,
-                // but for simplicity, we'll assume they reduce the payable amount for now.
-                // A more complex system would handle different types of deductions.
-            ]
+            entries: journalEntries
         });
         
         // Update account balances
-        const debitAccount = accounts.find(a => a.id === debitAccountId);
-        if (debitAccount) await updateAccountBalance(debitAccountId, debitAccount.balance + grossSalary);
-
-        const creditAccount = accounts.find(a => a.id === wagesPayableAccountId);
-        if (creditAccount) await updateAccountBalance(wagesPayableAccountId, creditAccount.balance + netSalary);
+        for (const entry of journalEntries) {
+            const account = accounts.find(a => a.id === entry.accountId);
+            if(account) {
+                const debit = entry.debit || 0;
+                const credit = entry.credit || 0;
+                let newBalance = account.balance;
+                 if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold'].includes(account.type)) {
+                    newBalance += debit - credit;
+                } else { // Liabilities, Equity, Income
+                    newBalance += credit - debit;
+                }
+                await updateAccountBalance(account.id, newBalance);
+            }
+        }
         
         revalidatePath('/payroll/monthly-salary');
         revalidatePath('/accounting/journals');

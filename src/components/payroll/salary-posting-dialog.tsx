@@ -62,7 +62,7 @@ export function SalaryPostingDialog({ isOpen, setIsOpen, salaryData, onPostSucce
   React.useEffect(() => {
     const gross = (editedSalary.earnedBaseSalary || 0) + (editedSalary.overtimePay || 0) + (editedSalary.allowances || 0);
     const net = gross - (editedSalary.deductions || 0);
-    setEditedSalary(prev => ({ ...prev, grossSalary: gross, netSalary: net }));
+    setEditedSalary(prev => ({ ...prev, grossSalary: parseFloat(gross.toFixed(2)), netSalary: parseFloat(net.toFixed(2)) }));
   }, [editedSalary.earnedBaseSalary, editedSalary.overtimePay, editedSalary.allowances, editedSalary.deductions]);
 
   const handleFieldChange = (field: keyof SalaryData, value: string) => {
@@ -83,10 +83,10 @@ export function SalaryPostingDialog({ isOpen, setIsOpen, salaryData, onPostSucce
             <input type="hidden" name="salaryData" value={JSON.stringify(editedSalary)} />
             <div className="space-y-4 py-4">
                 <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-1"><Label>Earned Base Salary</Label><Input type="number" value={editedSalary.earnedBaseSalary} onChange={(e) => handleFieldChange('earnedBaseSalary', e.target.value)} /></div>
-                    <div className="space-y-1"><Label>Overtime Pay</Label><Input type="number" value={editedSalary.overtimePay} onChange={(e) => handleFieldChange('overtimePay', e.target.value)} /></div>
-                    <div className="space-y-1"><Label>Allowances</Label><Input type="number" value={editedSalary.allowances} onChange={(e) => handleFieldChange('allowances', e.target.value)} /></div>
-                    <div className="space-y-1"><Label>Deductions</Label><Input type="number" value={editedSalary.deductions} onChange={(e) => handleFieldChange('deductions', e.target.value)} /></div>
+                    <div className="space-y-1"><Label>Earned Base Salary</Label><Input type="number" step="0.01" value={editedSalary.earnedBaseSalary} onChange={(e) => handleFieldChange('earnedBaseSalary', e.target.value)} /></div>
+                    <div className="space-y-1"><Label>Overtime Pay</Label><Input type="number" step="0.01" value={editedSalary.overtimePay} onChange={(e) => handleFieldChange('overtimePay', e.target.value)} /></div>
+                    <div className="space-y-1"><Label>Allowances</Label><Input type="number" step="0.01" value={editedSalary.allowances} onChange={(e) => handleFieldChange('allowances', e.target.value)} /></div>
+                    <div className="space-y-1"><Label>Deductions</Label><Input type="number" step="0.01" value={editedSalary.deductions} onChange={(e) => handleFieldChange('deductions', e.target.value)} /></div>
                 </div>
                  <div className="space-y-2 border-t pt-4">
                     <div className="flex justify-between"><span className="text-muted-foreground">Gross Salary</span><span>{formatCurrency(editedSalary.grossSalary)}</span></div>
