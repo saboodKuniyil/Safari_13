@@ -217,7 +217,7 @@
         "subcategory": "Sheets",
         "purchasePrice": 50,
         "salesPrice": 75,
-        "stock": 150,
+        "stock": 0,
         "unit": "pcs",
         "imageUrl": "https://picsum.photos/seed/plywood/800/800"
       },
@@ -230,7 +230,7 @@
         "subcategory": "Wiring",
         "purchasePrice": 150,
         "salesPrice": 225,
-        "stock": 522,
+        "stock": 0,
         "unit": "roll",
         "imageUrl": "https://picsum.photos/seed/romex/800/800"
       },
@@ -433,7 +433,10 @@
         "email": "sales@globalbuilding.com",
         "phone": "555-0101",
         "address": "100 Supply Rd, Industry City, USA",
-        "status": "active"
+        "status": "active",
+        "companyName": "Global Building Supplies",
+        "salesPerson": "John Doe",
+        "trnNumber": "111-222-333"
       },
       {
         "id": "VND-002",
@@ -441,7 +444,10 @@
         "email": "contact@proelec.com",
         "phone": "555-0102",
         "address": "200 Circuit Ave, Tech Town, USA",
-        "status": "active"
+        "status": "active",
+        "companyName": "Pro Electricals Inc.",
+        "salesPerson": "Jane Smith",
+        "trnNumber": "444-555-666"
       },
       {
         "id": "VND-003",
@@ -449,7 +455,10 @@
         "email": "orders@finewoodworks.com",
         "phone": "555-0103",
         "address": "300 Timber Lane, Forestville, USA",
-        "status": "inactive"
+        "status": "inactive",
+        "companyName": "Fine Woodworks Co.",
+        "salesPerson": "Peter Jones",
+        "trnNumber": "777-888-999"
       },
       {
         "id": "VND-004",
@@ -457,7 +466,10 @@
         "email": "support@alphahardware.com",
         "phone": "555-0104",
         "address": "400 Metal St, Forge Creek, USA",
-        "status": "active"
+        "status": "active",
+        "companyName": "Alpha Hardware",
+        "salesPerson": "Emily White",
+        "trnNumber": "123-456-789"
       },
       {
         "id": "VND-005",
@@ -465,7 +477,10 @@
         "email": "info@betaservices.com",
         "phone": "555-0105",
         "address": "500 Service Plaza, Client City, USA",
-        "status": "active"
+        "status": "active",
+        "companyName": "Beta Services",
+        "salesPerson": "Michael Green",
+        "trnNumber": "987-654-321"
       }
     ],
     "purchaseOrders": [],
@@ -557,17 +572,19 @@
         "phone": "555-1234",
         "address": "123 Main St, Anytown, USA",
         "status": "active",
-        "companyName": "",
+        "companyName": "John Smith (Personal)",
+        "salesPerson": "Alice Johnson",
         "trnNumber": ""
       },
       {
         "id": "CUS-002",
-        "name": "Innovate Inc.",
+        "name": "Jane Doe",
         "email": "contact@innovate.com",
         "phone": "555-5678",
         "address": "456 Corporate Blvd, Tech City, USA",
         "status": "active",
         "companyName": "Innovate Inc.",
+        "salesPerson": "Alice Johnson",
         "trnNumber": "100-200-300"
       }
     ]
@@ -683,7 +700,7 @@
       }
     ],
     "companyProfile": {
-      "companyName": "BizView",
+      "companyName": "SAFARI",
       "trnNumber": "1234567890123",
       "logoUrl": "https://raw.githubusercontent.com/firebase/firebase-studio/main/demo-app--biz-view/docs/logo.png",
       "address": "123 Innovation Drive, Tech City, 12345",

@@ -6,7 +6,7 @@ interface LogoProps extends React.SVGProps<SVGSVGElement> {
     companyName?: string;
 }
 
-export function Logo({ companyName = 'BizView', ...props }: LogoProps) {
+export function Logo({ companyName = 'SAFARI', ...props }: LogoProps) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
