@@ -11,7 +11,7 @@ import {
   SidebarMenuSub,
   SidebarMenuSubButton,
 } from '@/components/ui/sidebar';
-import { Box, Calendar, LayoutDashboard, Briefcase, ShoppingCart, Home, Package, FileText, Landmark, Truck, CheckSquare, AlertTriangle, ClipboardList, Settings, ChevronsRight, CircleDollarSign, Heart, Wallet, User, ClipboardSignature, PenSquare, Building, Users as UsersIcon, ShieldCheck, DollarSign, FileSignature, ShoppingBag, Blocks, Database, Scale, BookOpen, Warehouse, Building2, Timer, Ruler } from 'lucide-react';
+import { Box, Calendar, LayoutDashboard, Briefcase, ShoppingCart, Home, Package, FileText, Landmark, Truck, CheckSquare, AlertTriangle, ClipboardList, Settings, ChevronsRight, CircleDollarSign, Heart, Wallet, User, ClipboardSignature, PenSquare, Building, Users as UsersIcon, ShieldCheck, DollarSign, FileSignature, ShoppingBag, Blocks, Database, Scale, BookOpen, Warehouse, Building2, Timer, Ruler, Receipt } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useModules } from '@/context/modules-context';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -74,7 +74,12 @@ export function DashboardSidebarItems() {
                   </SidebarMenuItem>
                   <SidebarMenuItem>
                     <SidebarMenuSubButton asChild isActive={pathname === '/accounting/expenses'}>
-                      <Link href="/accounting/expenses"><DollarSign />Other Expenses</Link>
+                      <Link href="/accounting/expenses"><DollarSign />Expenses</Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <SidebarMenuSubButton asChild isActive={pathname === '/accounting/assets'}>
+                      <Link href="/accounting/assets"><Landmark />Assets</Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
                   <SidebarMenuItem>
@@ -173,6 +178,11 @@ export function DashboardSidebarItems() {
                       <Link href="/sales/invoices"><FileText />Invoices</Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <SidebarMenuSubButton asChild isActive={pathname === '/sales/receipts'}>
+                      <Link href="/sales/receipts"><Receipt />Sales Receipts</Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuItem>
                 </SidebarMenuSub>
               </CollapsibleContent>
             </Collapsible>
@@ -206,11 +216,6 @@ export function DashboardSidebarItems() {
                   <SidebarMenuItem>
                     <SidebarMenuSubButton asChild isActive={pathname.startsWith('/project-management/tasks')}>
                       <Link href="/project-management/tasks"><CheckSquare />Tasks</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/project-management/task-blueprints')}>
-                      <Link href="/project-management/task-blueprints"><ClipboardList />Task Blueprints</Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
                   <SidebarMenuItem>
@@ -436,6 +441,16 @@ export function DashboardSidebarItems() {
                                         <SidebarMenuItem>
                                             <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/product'}>
                                                 <Link href="/settings/preferences/product"><Blocks />Product</Link>
+                                            </SidebarMenuSubButton>
+                                        </SidebarMenuItem>
+                                        <SidebarMenuItem>
+                                            <SidebarMenuSubButton asChild isActive={pathname.startsWith('/settings/preferences/project-management')}>
+                                                <Link href="/settings/preferences/project-management"><Briefcase />Project Management</Link>
+                                            </SidebarMenuSubButton>
+                                        </SidebarMenuItem>
+                                         <SidebarMenuItem>
+                                            <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/accounting'}>
+                                                <Link href="/settings/preferences/accounting"><Scale />Accounting</Link>
                                             </SidebarMenuSubButton>
                                         </SidebarMenuItem>
                                         <SidebarMenuItem>
