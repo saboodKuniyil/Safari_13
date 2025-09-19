@@ -220,6 +220,8 @@ export function MonthlySalaryList() {
             setIsOpen={setIsPostDialogOpen}
             salaryData={selectedSalaryRecord}
             onPostSuccess={onPostSuccess}
+            selectedMonth={selectedMonth}
+            selectedYear={selectedYear}
         />
      )}
     </>

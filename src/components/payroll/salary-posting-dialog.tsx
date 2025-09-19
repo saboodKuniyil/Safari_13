@@ -27,9 +27,11 @@ interface SalaryPostingDialogProps {
   setIsOpen: (open: boolean) => void;
   salaryData: SalaryData;
   onPostSuccess: (employeeId: string) => void;
+  selectedMonth: number;
+  selectedYear: number;
 }
 
-export function SalaryPostingDialog({ isOpen, setIsOpen, salaryData, onPostSuccess }: SalaryPostingDialogProps) {
+export function SalaryPostingDialog({ isOpen, setIsOpen, salaryData, onPostSuccess, selectedMonth, selectedYear }: SalaryPostingDialogProps) {
   const [state, dispatch] = useActionState(postSalaryJournalEntry, initialState);
   const { toast } = useToast();
   const [editedSalary, setEditedSalary] = React.useState(salaryData);
@@ -45,7 +47,7 @@ export function SalaryPostingDialog({ isOpen, setIsOpen, salaryData, onPostSucce
 
   React.useEffect(() => {
     if (state.message) {
-      if (state.errors && Object.keys(state.errors).length > 0) {
+      if (state.errors || state.message.includes('Cannot post')) {
         toast({ variant: 'destructive', title: 'Error', description: state.message });
       } else {
         toast({ title: 'Success', description: state.message });
@@ -81,6 +83,8 @@ export function SalaryPostingDialog({ isOpen, setIsOpen, salaryData, onPostSucce
         </DialogHeader>
         <form action={dispatch}>
             <input type="hidden" name="salaryData" value={JSON.stringify(editedSalary)} />
+            <input type="hidden" name="month" value={selectedMonth} />
+            <input type="hidden" name="year" value={selectedYear} />
             <div className="space-y-4 py-4">
                 <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-1"><Label>Earned Base Salary</Label><Input type="number" step="0.01" value={editedSalary.earnedBaseSalary} onChange={(e) => handleFieldChange('earnedBaseSalary', e.target.value)} /></div>

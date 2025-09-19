@@ -4,7 +4,7 @@
 
 import { getAttendance, getEmployees, getPositions, getWorkHoursPreferences, getAccounts, createJournal, updateAccountBalance, getAppSettings, getJournals } from '@/lib/db';
 import { getNextJournalId } from '@/app/accounting/journals/actions';
-import { startOfMonth, endOfMonth, eachDayOfInterval, format } from 'date-fns';
+import { startOfMonth, endOfMonth, eachDayOfInterval, format, isFuture } from 'date-fns';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
@@ -129,19 +129,38 @@ const salaryDataSchema = z.object({
   netSalary: z.number(),
 });
 
+const postSalarySchema = z.object({
+    salaryData: salaryDataSchema,
+    year: z.number(),
+    month: z.number(),
+});
+
 export async function postSalaryJournalEntry(
   prevState: { message: string, errors?: any },
   formData: FormData
 ): Promise<{ message: string, errors?: any }> {
-    const rawData = JSON.parse(formData.get('salaryData') as string);
-    const validatedFields = salaryDataSchema.safeParse(rawData);
+    
+    const validatedData = postSalarySchema.safeParse({
+        salaryData: JSON.parse(formData.get('salaryData') as string),
+        year: Number(formData.get('year')),
+        month: Number(formData.get('month')),
+    });
 
-    if (!validatedFields.success) {
-        return { message: "Invalid salary data.", errors: validatedFields.error.flatten().fieldErrors };
+    if (!validatedData.success) {
+        return { message: "Invalid data submitted.", errors: validatedData.error.flatten().fieldErrors };
     }
 
-    const { employeeId, employeeName, section, grossSalary, deductions, netSalary } = validatedFields.data;
+    const { salaryData, year, month } = validatedData.data;
+    const { employeeId, employeeName, section, grossSalary, deductions, netSalary } = salaryData;
     
+    const salaryMonthEndDate = endOfMonth(new Date(year, month));
+    
+    // Condition check: Month must be completed to post salary
+    // In a future version, we could add exceptions for end-of-service or long leave.
+    if (isFuture(salaryMonthEndDate)) {
+        return { message: "Cannot post salary for a future month. Please wait until the month is complete." };
+    }
+
     try {
         const settings = await getAppSettings();
         const accounts = await getAccounts();
@@ -161,8 +180,8 @@ export async function postSalaryJournalEntry(
         const debitAccountId = section === 'Administration' ? adminSalaryExpenseId : labourExpenseId;
 
         const journalId = await getNextJournalId();
-        const journalDate = format(new Date(), 'yyyy-MM-dd');
-        const monthString = format(new Date(), 'yyyy-MM');
+        const journalDate = format(salaryMonthEndDate, 'yyyy-MM-dd');
+        const monthString = format(salaryMonthEndDate, 'yyyy-MM');
 
         const journalEntries = [
             { accountId: debitAccountId, debit: grossSalary },
