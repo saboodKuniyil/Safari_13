@@ -2,7 +2,7 @@
 'use server';
 
 import { z } from 'zod';
-import { getInvoices, createInvoice, getSalesOrderById, createJournal, getAccounts, updateAccountBalance, getAppSettings } from '@/lib/db';
+import { getInvoices, createInvoice, getSalesOrderById, createJournal, getAccounts, updateAccountBalance, getAppSettings, getCustomers } from '@/lib/db';
 import { getNextJournalId } from '@/app/accounting/journals/actions';
 import { revalidatePath } from 'next/cache';
 import { addDays, format } from 'date-fns';
@@ -164,8 +164,8 @@ export async function createManualInvoice(
 
     try {
         const { id, title, customerId, items, totalAmount, invoiceDate, dueDate } = validatedFields.data;
-        const customers = await getCustomers();
-        const customer = customers.find(c => c.id === customerId);
+        const allCustomers = await getCustomers();
+        const customer = allCustomers.find(c => c.id === customerId);
 
         if (!customer) {
             return { message: 'Customer not found.' };
@@ -180,6 +180,7 @@ export async function createManualInvoice(
             invoiceDate,
             dueDate,
             status: 'sent',
+            salesOrderId: 'N/A'
         };
 
         await createInvoice(newInvoice);
@@ -195,12 +196,4 @@ export async function createManualInvoice(
         console.error('Database Error:', error);
         return { message: 'Failed to create invoice.' };
     }
-}
-async function getCustomers(): Promise<any[]> {
-  const db = await readDb();
-  return db.crm.customers;
-}
-async function readDb(): Promise<any> {
-    const data = await import('@/lib/db.json');
-    return data;
 }
