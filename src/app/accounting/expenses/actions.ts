@@ -1,8 +1,9 @@
 
+
 'use server';
 
 import { z } from 'zod';
-import { createExpense as createDbExpense, getExpenses, createJournal, getAccounts, updateAccountBalance } from '@/lib/db';
+import { createExpense as createDbExpense, getExpenses, createJournal, getAccounts, updateAccountBalance, getAppSettings } from '@/lib/db';
 import { getNextJournalId } from '@/app/accounting/journals/actions';
 import { revalidatePath } from 'next/cache';
 
@@ -84,8 +85,11 @@ export async function getNextExpenseId(): Promise<string> {
 async function createJournalEntryForExpense(expense: z.infer<typeof expenseSchema>) {
     const journalId = await getNextJournalId();
     
+    const settings = await getAppSettings();
+    const defaultAccountsPayableId = settings.accountingSettings?.defaultAccountsPayableId || 'CU-LIA-2001';
+
     // For credit expenses, we credit Accounts Payable. Otherwise, credit the selected cash/bank account.
-    const finalCreditAccountId = expense.paymentMethod === 'credit' ? 'CU-LIA-2001' : expense.creditAccountId!;
+    const finalCreditAccountId = expense.paymentMethod === 'credit' ? defaultAccountsPayableId : expense.creditAccountId!;
 
     const journalEntries = [
         { accountId: expense.expenseAccountId, debit: expense.amount }, 

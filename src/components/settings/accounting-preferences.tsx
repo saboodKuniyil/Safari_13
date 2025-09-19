@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -7,7 +8,9 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '../ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
-import type { Account } from '@/lib/db';
+import type { Account, AppSettings } from '@/lib/db';
+import { updateAppSettings } from '@/app/settings/preferences/currency/actions';
+import { useModules } from '@/context/modules-context';
 
 interface AccountingPreferencesProps {
     accounts: Account[];
@@ -15,15 +18,36 @@ interface AccountingPreferencesProps {
 
 export function AccountingPreferences({ accounts }: AccountingPreferencesProps) {
   const { toast } = useToast();
+  const { appSettings, setAppSettings } = useModules();
   
+  const [defaultAccountsPayableId, setDefaultAccountsPayableId] = React.useState(appSettings?.accountingSettings?.defaultAccountsPayableId);
+
   // Filter accounts for specific dropdowns
-  const assetAccounts = accounts.filter(a => a.type === 'Assets');
+  const liabilityAccounts = accounts.filter(a => a.type === 'Current Liability');
   const incomeAccounts = accounts.filter(a => a.type === 'Income');
   const expenseAccounts = accounts.filter(a => a.type === 'Expense');
+  const assetAccounts = accounts.filter(a => a.type === 'Current Assets' || a.type === 'Fixed Assets');
 
-  const handleSave = () => {
-    // This is a placeholder for the actual save logic
-    toast({ title: "In Progress", description: "Saving accounting preferences is not yet implemented." });
+
+  const handleSave = async () => {
+    if (!appSettings) return;
+
+    const newSettings: Partial<AppSettings> = {
+      ...appSettings,
+      accountingSettings: {
+        ...appSettings.accountingSettings,
+        defaultAccountsPayableId: defaultAccountsPayableId,
+      },
+    };
+    
+    const result = await updateAppSettings(newSettings);
+    
+    if (result.message.includes('success')) {
+      setAppSettings(newSettings as AppSettings);
+      toast({ title: 'Success', description: 'Accounting preferences saved.' });
+    } else {
+      toast({ variant: 'destructive', title: 'Error', description: result.message });
+    }
   };
 
   return (
@@ -58,12 +82,12 @@ export function AccountingPreferences({ accounts }: AccountingPreferencesProps) 
                     </SelectContent>
                 </Select>
             </div>
-            <div className="space-y-2">
-                <Label>Default Cash Account</Label>
-                 <Select>
-                    <SelectTrigger><SelectValue placeholder="Select an asset account" /></SelectTrigger>
+             <div className="space-y-2">
+                <Label>Default Accounts Payable</Label>
+                 <Select value={defaultAccountsPayableId} onValueChange={setDefaultAccountsPayableId}>
+                    <SelectTrigger><SelectValue placeholder="Select a liability account" /></SelectTrigger>
                     <SelectContent>
-                        {assetAccounts.map(acc => (
+                        {liabilityAccounts.map(acc => (
                             <SelectItem key={acc.id} value={acc.id}>{acc.name} ({acc.id})</SelectItem>
                         ))}
                     </SelectContent>

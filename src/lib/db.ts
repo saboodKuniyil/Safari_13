@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import fs from 'fs/promises';
@@ -127,6 +128,10 @@ export type QuotationSettings = {
   taxPercentage: number;
 };
 
+export type AccountingSettings = {
+  defaultAccountsPayableId?: string;
+};
+
 export type WorkHoursSettings = {
   id: string;
   name: string;
@@ -143,6 +148,7 @@ export type AppSettings = {
     dashboard?: DashboardSettings;
     enabled_modules?: EnabledModules;
     quotationSettings?: QuotationSettings;
+    accountingSettings?: AccountingSettings;
     defaultWorkHoursPreferenceId?: string;
 };
 
@@ -379,6 +385,9 @@ const defaultDb: Database = {
                 termsAndConditions: "1. Payment to be made within 30 days of the invoice date.\\n2. This quotation is valid for 15 days.",
                 bankName: "Default Bank", accountNumber: "0000-0000-0000-0000",
                 iban: "AE000000000000000000000", taxPercentage: 5,
+            },
+            accountingSettings: {
+                defaultAccountsPayableId: 'CU-LIA-2001',
             },
             defaultWorkHoursPreferenceId: 'whp-default',
         },
