@@ -1,4 +1,5 @@
 
+
 import { AssetsList } from "@/components/accounting/assets-list";
 import { getFixedAssets, getAccounts, getVendors } from '@/lib/db';
 import type { FixedAsset, Account, Vendor } from "@/lib/db";
