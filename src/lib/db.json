@@ -426,7 +426,8 @@
         ]
       }
     ],
-    "vendors": []
+    "vendors": [],
+    "purchaseOrders": []
   },
   "sales": {
     "estimations": [],
@@ -544,7 +545,11 @@
         "defaultAccountsPayableId": "CU-LIA-2001",
         "defaultWagesPayableId": "CU-LIA-2002",
         "defaultAdminSalaryExpenseId": "EXP-6002",
-        "defaultLabourExpenseId": "COGS-5002"
+        "defaultLabourExpenseId": "COGS-5002",
+        "defaultSalesRevenueId": "INC-4001",
+        "defaultAccountsReceivableId": "CU-ASS-1002",
+        "defaultCashAccountId": "CU-ASS-1001",
+        "defaultDepreciationExpenseId": "EXP-6004"
       },
       "defaultWorkHoursPreferenceId": "whp-default"
     },
@@ -681,7 +686,7 @@
         "name": "Accounts Payable",
         "type": "Current Liability",
         "description": "Money owed to suppliers",
-        "balance": 15000
+        "balance": 0
       },
       {
         "id": "CU-LIA-2002",

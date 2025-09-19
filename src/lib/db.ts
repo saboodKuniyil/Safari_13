@@ -300,6 +300,24 @@ export type ProductCategory = {
   subcategories: { name: string; abbreviation: string }[];
 }
 
+export type PurchaseOrderItem = {
+    productId: string;
+    quantity: number;
+    unitPrice: number;
+}
+
+export type PurchaseOrder = {
+    id: string;
+    vendorId: string;
+    orderDate: string;
+    expectedDeliveryDate: string;
+    items: PurchaseOrderItem[];
+    totalAmount: number;
+    status: 'draft' | 'ordered' | 'partially-received' | 'received' | 'canceled';
+    notes?: string;
+};
+
+
 // Consolidated Database Structure
 type ProjectManagementDb = {
     projects: Project[];
@@ -313,6 +331,7 @@ type PurchaseDb = {
     units: Unit[];
     productCategories: any[];
     vendors: Vendor[];
+    purchaseOrders: PurchaseOrder[];
 };
 
 type SalesDb = {
@@ -373,7 +392,7 @@ type Database = {
 // Default Database State
 const defaultDb: Database = {
     projectManagement: { projects: [], tasks: [], issues: [], taskBlueprints: [] },
-    purchase: { products: [], units: [], productCategories: [], vendors: [] },
+    purchase: { products: [], units: [], productCategories: [], vendors: [], purchaseOrders: [] },
     sales: { estimations: [], quotations: [], salesOrders: [], salesReceipts: [], invoices: [] },
     crm: { customers: [] },
     payroll: { employees: [], positions: [] },
@@ -612,6 +631,17 @@ export async function updateProductStock(productId: string, newStock: number): P
     } else {
         throw new Error(`Product with id ${productId} not found for stock update.`);
     }
+}
+
+export async function getPurchaseOrders(): Promise<PurchaseOrder[]> {
+    const db = await readDb();
+    return db.purchase.purchaseOrders;
+}
+
+export async function createPurchaseOrder(newOrder: PurchaseOrder): Promise<void> {
+    const db = await readDb();
+    db.purchase.purchaseOrders.push(newOrder);
+    await writeDb(db);
 }
 
 export async function getUnits(): Promise<Unit[]> {
