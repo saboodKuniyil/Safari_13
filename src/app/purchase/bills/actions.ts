@@ -4,15 +4,19 @@
 import { z } from 'zod';
 import { 
     getBills, 
-    createBill as createDbBill, 
+    createBill as createDbBill,
+    updateBill as updateDbBill,
+    deleteBill as deleteDbBill,
     createJournal, 
     getAccounts, 
     updateAccountBalance, 
-    getAppSettings 
+    getAppSettings,
+    getJournals,
 } from '@/lib/db';
 import { getNextJournalId } from '@/app/accounting/journals/actions';
 import { revalidatePath } from 'next/cache';
-import type { Bill, BillItem } from '@/lib/db';
+import type { Bill, BillItem, JournalEntry } from '@/lib/db';
+import { redirect } from 'next/navigation';
 
 const billItemSchema = z.object({
   productId: z.string(),
@@ -201,4 +205,109 @@ export async function createManualBill(
     console.error('Database Error:', error);
     return { message: 'Failed to create manual bill.' };
   }
+}
+
+async function reverseJournalEntry(journalNote: string) {
+    const journals = await getJournals();
+    const originalJournal = journals.find(j => j.notes === journalNote);
+
+    if (originalJournal) {
+        const reversedEntries: JournalEntry[] = originalJournal.entries.map(entry => ({
+            accountId: entry.accountId,
+            debit: entry.credit,
+            credit: entry.debit,
+        }));
+
+        const reversingJournalId = await getNextJournalId();
+        await createJournal({
+            id: reversingJournalId,
+            date: originalJournal.date,
+            notes: `Reversal for: ${journalNote}`,
+            entries: reversedEntries
+        });
+
+        // Update balances
+        const accounts = await getAccounts();
+        for (const entry of reversedEntries) {
+            const account = accounts.find(a => a.id === entry.accountId);
+            if (account) {
+                const debit = entry.debit || 0;
+                const credit = entry.credit || 0;
+                let newBalance = account.balance;
+                if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold'].includes(account.type)) {
+                    newBalance += debit - credit;
+                } else {
+                    newBalance += credit - debit;
+                }
+                await updateAccountBalance(account.id, newBalance);
+            }
+        }
+    }
+}
+
+export async function updateBill(
+    prevState: BillFormState,
+    formData: FormData
+): Promise<BillFormState> {
+    const rawData = {
+        id: formData.get('id'),
+        vendorId: formData.get('vendorId'),
+        billDate: formData.get('billDate'),
+        dueDate: formData.get('dueDate'),
+        items: JSON.parse(formData.get('items') as string || '[]'),
+        totalAmount: formData.get('totalAmount'),
+        purchaseOrderId: formData.get('purchaseOrderId') || undefined,
+        notes: formData.get('notes'),
+        status: 'open', // For now, status change is not handled via this form
+    };
+
+    const validatedFields = billFromPoSchema.safeParse(rawData);
+
+    if (!validatedFields.success) {
+        return { message: 'Failed to update bill.', errors: validatedFields.error.issues };
+    }
+
+    try {
+        const updatedBillData = validatedFields.data;
+
+        // Reverse the original journal entry
+        const originalJournalNote = `Vendor Bill #${updatedBillData.id} from ${updatedBillData.vendorId}`;
+        await reverseJournalEntry(originalJournalNote);
+
+        // Update the bill in the database
+        await updateDbBill(updatedBillData);
+        
+        // Create the new, corrected journal entry
+        await createJournalEntryForBill(updatedBillData);
+
+        revalidatePath('/purchase/bills');
+        revalidatePath(`/purchase/bills/${updatedBillData.id}`);
+        revalidatePath('/accounting/journals');
+        revalidatePath('/accounting/chart-of-accounts');
+
+        return { message: 'Bill updated successfully.' };
+    } catch (error) {
+        console.error('Update Bill Error:', error);
+        return { message: 'Failed to update bill.' };
+    }
+}
+
+export async function deleteBillAction(bill: Bill): Promise<{ message: string }> {
+    try {
+        // Reverse the associated journal entry
+        const journalNote = `Vendor Bill #${bill.id} from ${bill.vendorId}`;
+        await reverseJournalEntry(journalNote);
+
+        // Delete the bill itself
+        await deleteDbBill(bill.id);
+
+        revalidatePath('/purchase/bills');
+        revalidatePath('/accounting/journals');
+        revalidatePath('/accounting/chart-of-accounts');
+        return { message: 'Bill deleted and journal entry reversed successfully.' };
+
+    } catch (error: any) {
+        console.error("Delete Bill Error:", error);
+        return { message: 'Failed to delete bill.' };
+    }
 }
