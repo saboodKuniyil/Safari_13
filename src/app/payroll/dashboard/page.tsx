@@ -1,14 +1,16 @@
 
+
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getEmployees, getPositions, getWorkHoursPreferences } from "@/lib/db";
 import type { Employee, Position, WorkHoursSettings } from "@/lib/db";
-import { Home, User, ClipboardSignature, PenSquare, Settings } from "lucide-react";
+import { Home, User, ClipboardSignature, PenSquare, Settings, Banknote } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 
 import EmployeesPage from "../employees/page";
 import PositionsPage from "../positions/page";
 import DailyPayrollEntryPage from "../daily-entry/page";
 import PayrollSettingsPage from "../settings/page";
+import MonthlySalaryPage from "../monthly-salary/page";
 
 export default async function PayrollDashboardPage() {
   
@@ -35,6 +37,10 @@ export default async function PayrollDashboardPage() {
               <PenSquare className="mr-2 h-4 w-4" />
               Daily Entry
             </TabsTrigger>
+            <TabsTrigger value="monthly-salary">
+              <Banknote className="mr-2 h-4 w-4" />
+              Monthly Salary
+            </TabsTrigger>
             <TabsTrigger value="settings">
               <Settings className="mr-2 h-4 w-4" />
               Settings
@@ -55,6 +61,9 @@ export default async function PayrollDashboardPage() {
           </TabsContent>
            <TabsContent value="daily-entry">
             <DailyPayrollEntryPage />
+          </TabsContent>
+          <TabsContent value="monthly-salary">
+            <MonthlySalaryPage />
           </TabsContent>
           <TabsContent value="settings">
             <PayrollSettingsPage />
