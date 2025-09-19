@@ -31,7 +31,6 @@ const quotationItemSchema = z.object({
   description: z.string().optional(),
   quantity: z.coerce.number().min(0.001, "Quantity must be positive"),
   rate: z.coerce.number().min(0, "Cost must be a positive number"),
-  margin: z.coerce.number().min(0, "Margin must be non-negative").optional().default(0),
   total: z.coerce.number(),
   imageUrl: z.string().optional(),
 });
@@ -73,7 +72,7 @@ export async function createQuotationFromScratch(
             id,
             title: projectName || 'Untitled Quotation',
             estimationId: 'N/A', // No estimation linked
-            items,
+            items: items.map(({ margin, ...item }) => item), // Remove margin before saving
             totalCost,
             status: 'draft' as const,
             customer: customer || 'N/A',
@@ -132,12 +131,11 @@ export async function createQuotationFromEstimation(
             quantity: item.quantity,
             rate: item.cost,
             imageUrl: item.imageUrl,
-            margin: 0,
             total: item.quantity * item.cost,
         }))
     );
     
-    const totalCost = newQuotationItems.reduce((acc, item) => acc + (item.quantity * item.rate), 0);
+    const totalCost = newQuotationItems.reduce((acc, item) => acc + item.total, 0);
 
     const newQuotation = {
         id: newId,
@@ -191,9 +189,9 @@ export async function updateQuotationAction(prevState: any, formData: FormData):
         
         const totalCost = items.reduce((acc: number, item: QuotationItem) => acc + (item.quantity * item.rate), 0);
 
-        const updatedQuotation = {
+        const updatedQuotation: Quotation = {
             ...existingQuotation,
-            items,
+            items: items.map(({ margin, ...item }: any) => item), // Ensure margin is stripped out
             totalCost,
         };
 

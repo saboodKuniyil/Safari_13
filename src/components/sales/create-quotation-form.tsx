@@ -38,8 +38,8 @@ interface CreateQuotationFormProps {
 export function CreateQuotationForm({ customers, products, projects, estimations }: CreateQuotationFormProps) {
     const [state, dispatch] = useActionState(createQuotationFromScratch, initialState);
     const [nextId, setNextId] = React.useState('');
-    const [items, setItems] = React.useState<QuotationItem[]>([
-        { id: `item-${Date.now()}`, title: '', description: '', quantity: 1, rate: 0, margin: 0, total: 0, imageUrl: '' },
+    const [items, setItems] = React.useState<Omit<QuotationItem, 'margin'>[]>([
+        { id: `item-${Date.now()}`, title: '', description: '', quantity: 1, rate: 0, total: 0, imageUrl: '' },
     ]);
     const [subTotal, setSubTotal] = React.useState(0);
     const [roundOff, setRoundOff] = React.useState(0);
@@ -80,12 +80,12 @@ export function CreateQuotationForm({ customers, products, projects, estimations
         setTotalCost(newSubTotal + roundOff);
     }, [items, roundOff]);
     
-    const handleItemChange = (itemId: string, field: keyof QuotationItem, value: string | number) => {
+    const handleItemChange = (itemId: string, field: keyof Omit<QuotationItem, 'margin'>, value: string | number) => {
         setItems(prevItems =>
             prevItems.map(item => {
                 if (item.id === itemId) {
-                    const updatedItem = { ...item, [field]: typeof value === 'string' && (field === 'quantity' || field === 'rate' || field === 'margin') ? parseFloat(value) || 0 : value };
-                    const itemTotal = updatedItem.quantity * updatedItem.rate * (1 + (updatedItem.margin / 100));
+                    const updatedItem = { ...item, [field]: typeof value === 'string' && (field === 'quantity' || field === 'rate') ? parseFloat(value) || 0 : value };
+                    const itemTotal = updatedItem.quantity * updatedItem.rate;
                     return { ...updatedItem, total: itemTotal };
                 }
                 return item;
@@ -100,8 +100,7 @@ export function CreateQuotationForm({ customers, products, projects, estimations
                 prevItems.map(item => {
                     if (item.id === itemId) {
                         const rate = product.salesPrice;
-                        const margin = item.margin || 0;
-                        const total = item.quantity * rate * (1 + (margin / 100));
+                        const total = item.quantity * rate;
                         return {
                             ...item,
                             title: product.name,
@@ -120,7 +119,7 @@ export function CreateQuotationForm({ customers, products, projects, estimations
     const handleEstimationSelect = (estimationId: string) => {
         const estimation = estimations.find(e => e.id === estimationId);
         if (estimation) {
-            const newItems: QuotationItem[] = estimation.tasks.flatMap((task: EstimationTask) => 
+            const newItems: Omit<QuotationItem, 'margin'>[] = estimation.tasks.flatMap((task: EstimationTask) => 
                 task.items.map((estItem: EstimationItem) => ({
                     id: estItem.id,
                     title: estItem.name,
@@ -128,24 +127,22 @@ export function CreateQuotationForm({ customers, products, projects, estimations
                     quantity: estItem.quantity,
                     rate: estItem.cost,
                     imageUrl: estItem.imageUrl,
-                    margin: 0,
                     total: estItem.quantity * estItem.cost
                 }))
             );
             setItems(newItems);
         } else {
-            setItems([ { id: `item-${Date.now()}`, title: '', description: '', quantity: 1, rate: 0, margin: 0, total: 0, imageUrl: '' } ]);
+            setItems([ { id: `item-${Date.now()}`, title: '', description: '', quantity: 1, rate: 0, total: 0, imageUrl: '' } ]);
         }
     };
 
     const handleAddItem = () => {
-        const newItem: QuotationItem = {
+        const newItem: Omit<QuotationItem, 'margin'> = {
             id: `item-${Date.now()}`,
             title: '',
             description: '',
             quantity: 1,
             rate: 0,
-            margin: 0,
             total: 0,
             imageUrl: '',
         };
@@ -193,7 +190,7 @@ export function CreateQuotationForm({ customers, products, projects, estimations
                                 </div>
                                 {state.errors?.customer && <p className="text-red-500 text-xs">{state.errors.customer[0]}</p>}
                             </div>
-                            <div className="space-y-1 lg:col-span-2">
+                             <div className="space-y-1 lg:col-span-2">
                                 <Label htmlFor="estimation">From Estimation (Optional)</Label>
                                 <Select onValueChange={handleEstimationSelect}>
                                     <SelectTrigger>
@@ -293,7 +290,6 @@ export function CreateQuotationForm({ customers, products, projects, estimations
                                         <TableHead className="w-2/5">ITEM DETAILS</TableHead>
                                         <TableHead className="w-[100px] text-right">QUANTITY</TableHead>
                                         <TableHead className="w-[120px] text-right">RATE</TableHead>
-                                        <TableHead className="w-[120px] text-right">MARGIN %</TableHead>
                                         <TableHead className="w-[120px] text-right">TOTAL</TableHead>
                                         <TableHead className="w-[50px]"></TableHead>
                                     </TableRow>
@@ -336,15 +332,6 @@ export function CreateQuotationForm({ customers, products, projects, estimations
                                                     step="0.01"
                                                     value={item.rate}
                                                     onChange={(e) => handleItemChange(item.id, 'rate', e.target.value)}
-                                                    className="text-right h-8"
-                                                />
-                                            </TableCell>
-                                            <TableCell className="p-2 align-top text-right">
-                                                <Input
-                                                    type="number"
-                                                    step="0.01"
-                                                    value={item.margin}
-                                                    onChange={(e) => handleItemChange(item.id, 'margin', e.target.value)}
                                                     className="text-right h-8"
                                                 />
                                             </TableCell>

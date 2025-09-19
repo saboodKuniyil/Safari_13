@@ -36,9 +36,10 @@ const statusColors: Record<Quotation['status'], string> = {
 const initialState = { message: '', errors: {} };
 
 // This function adapts the old data structure (with tasks) to the new one (with items)
-const adaptQuotationData = (quotation: Quotation): QuotationItem[] => {
+const adaptQuotationData = (quotation: Quotation): Omit<QuotationItem, 'margin'>[] => {
     if (quotation.items) {
-        return quotation.items;
+        // Ensure total is calculated correctly if it's missing
+        return quotation.items.map(item => ({...item, total: item.quantity * item.rate}));
     }
     // @ts-ignore - Handle old data structure for backward compatibility
     if (quotation.tasks) {
@@ -49,6 +50,7 @@ const adaptQuotationData = (quotation: Quotation): QuotationItem[] => {
             description: task.description || '',
             quantity: 1,
             rate: task.totalCost,
+            total: task.totalCost
         }));
     }
     return [];
@@ -58,8 +60,8 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
     const [updateState, updateDispatch] = useActionState(updateQuotationAction, initialState);
     const { currency, companyProfile, appSettings } = useModules();
     const [isEditing, setIsEditing] = React.useState(false);
-    const [originalItems, setOriginalItems] = React.useState<QuotationItem[]>([]);
-    const [items, setItems] = React.useState<QuotationItem[]>(adaptQuotationData(quotation));
+    const [originalItems, setOriginalItems] = React.useState<Omit<QuotationItem, 'margin'>[]>([]);
+    const [items, setItems] = React.useState<Omit<QuotationItem, 'margin'>[]>(adaptQuotationData(quotation));
     const [isCreatingSO, setIsCreatingSO] = React.useState(false);
     const [isChangingStatus, setIsChangingStatus] = React.useState(false);
     
@@ -67,7 +69,7 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
     const router = useRouter();
     const formRef = React.useRef<HTMLFormElement>(null);
 
-    const subtotal = items.reduce((acc, item) => acc + item.quantity * item.rate, 0);
+    const subtotal = items.reduce((acc, item) => acc + item.total, 0);
     const taxPercentage = appSettings?.quotationSettings?.taxPercentage ?? 0;
     const taxAmount = subtotal * (taxPercentage / 100);
     const totalCost = subtotal + taxAmount;
@@ -84,12 +86,14 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
         }
     }, [updateState, toast]);
 
-    const handleItemChange = (itemId: string, field: keyof QuotationItem, value: string | number) => {
+    const handleItemChange = (itemId: string, field: keyof Omit<QuotationItem, 'margin'>, value: string | number) => {
         setItems(prevItems =>
             prevItems.map(item => {
                 if (item.id === itemId) {
                     const updatedValue = typeof value === 'string' && (field === 'quantity' || field === 'rate') ? parseFloat(value) || 0 : value;
-                    return { ...item, [field]: updatedValue };
+                    const updatedItem = { ...item, [field]: updatedValue };
+                    const itemTotal = updatedItem.quantity * updatedItem.rate;
+                    return { ...updatedItem, total: itemTotal };
                 }
                 return item;
             })
@@ -97,12 +101,14 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
     };
 
     const handleAddNewItem = () => {
-        const newItem: QuotationItem = {
+        const newItem: Omit<QuotationItem, 'margin'> = {
             id: `manual-${Date.now()}`,
             title: 'New Item',
             description: '',
             quantity: 1,
             rate: 0,
+            total: 0,
+            imageUrl: '',
         };
         setItems(prevItems => [...prevItems, newItem]);
     };
@@ -267,7 +273,7 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
                                         <TableCell className="p-2 align-top">
                                             <div className="flex items-start gap-4">
                                                 {item.imageUrl && (
-                                                    <Image src={item.imageUrl} alt={item.title} width={64} height={64} className="rounded-md object-cover w-16 h-16" data-ai-hint="product item" />
+                                                    <Image src={item.imageUrl} alt={item.title} width={64} height={64} className="rounded-md object-cover w-16 h-16" />
                                                 )}
                                                 <div className="flex-1">
                                                     {isEditing ? (

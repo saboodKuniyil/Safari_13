@@ -11,7 +11,7 @@ import type { TaskBlueprint } from '@/components/project-management/task-bluepri
 import type { Product, Unit } from '@/components/purchase/products-list';
 import type { Currency } from '@/components/settings/currency-management';
 import type { Estimation } from '@/components/sales/estimations-list';
-import type { Quotation, QuotationItem } from '@/components/sales/quotations-list';
+import type { Quotation } from '@/components/sales/quotations-list';
 import type { Attendance } from './payroll';
 
 // All type definitions remain the same
@@ -249,7 +249,17 @@ export type Expense = {
     notes?: string;
 };
 
-export type SalesOrderItem = QuotationItem;
+export type QuotationItem = {
+    id: string; 
+    title: string;
+    description?: string;
+    quantity: number;
+    rate: number; 
+    total: number;
+    imageUrl?: string;
+};
+
+export type SalesOrderItem = Omit<QuotationItem, 'margin'>;
 
 export type SalesOrder = {
     id: string;

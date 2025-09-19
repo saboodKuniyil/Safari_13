@@ -55,8 +55,7 @@ export type QuotationItem = {
     title: string;
     description?: string;
     quantity: number;
-    rate: number; 
-    margin: number;
+    rate: number;
     total: number;
     imageUrl?: string;
 };
