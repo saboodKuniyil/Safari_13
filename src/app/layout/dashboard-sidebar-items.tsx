@@ -28,7 +28,7 @@ export function DashboardSidebarItems() {
   const isPayrollOpen = pathname.startsWith('/payroll');
   const isAccountingOpen = pathname.startsWith('/accounting');
   const isStoreOpen = pathname.startsWith('/store');
-  const isReportsOpen = pathname.startsWith('/reports');
+  const isReportsOpen = pathname.startsWith('/accounting/reports');
   const isSettingsOpen = pathname.startsWith('/settings') || pathname.startsWith('/modules');
   const isUserManagementOpen = pathname.startsWith('/settings/user-management');
   const isPreferencesOpen = pathname.startsWith('/settings/preferences');
@@ -106,28 +106,30 @@ export function DashboardSidebarItems() {
                    <SidebarMenuItem>
                     <Collapsible defaultOpen={isReportsOpen}>
                         <CollapsibleTrigger asChild>
-                            <SidebarMenuSubButton className="w-full justify-between">
-                                <div className="flex items-center gap-2">
-                                    <BarChart />Reports
-                                </div>
-                                <ChevronDown className={`h-4 w-4 transition-transform data-[state=open]:rotate-180`} />
+                             <SidebarMenuSubButton asChild isActive={isReportsOpen} className="w-full justify-between">
+                                <Link href="/accounting/reports">
+                                    <div className="flex items-center gap-2">
+                                        <BarChart />Reports
+                                    </div>
+                                    <ChevronDown className={`h-4 w-4 transition-transform data-[state=open]:rotate-180`} />
+                                </Link>
                             </SidebarMenuSubButton>
                         </CollapsibleTrigger>
                         <CollapsibleContent>
                             <SidebarMenuSub>
                                 <SidebarMenuItem>
-                                    <SidebarMenuSubButton asChild isActive={pathname === '/reports/profit-and-loss'}>
-                                        <Link href="/reports/profit-and-loss">Profit & Loss</Link>
+                                    <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports/profit-and-loss'}>
+                                        <Link href="/accounting/reports/profit-and-loss">Profit & Loss</Link>
                                     </SidebarMenuSubButton>
                                 </SidebarMenuItem>
                                 <SidebarMenuItem>
-                                    <SidebarMenuSubButton asChild isActive={pathname === '/reports/balance-sheet'}>
-                                        <Link href="/reports/balance-sheet">Balance Sheet</Link>
+                                    <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports/balance-sheet'}>
+                                        <Link href="/accounting/reports/balance-sheet">Balance Sheet</Link>
                                     </SidebarMenuSubButton>
                                 </SidebarMenuItem>
                                 <SidebarMenuItem>
-                                    <SidebarMenuSubButton asChild isActive={pathname === '/reports/trial-balance'}>
-                                        <Link href="/reports/trial-balance">Trial Balance</Link>
+                                    <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports/trial-balance'}>
+                                        <Link href="/accounting/reports/trial-balance">Trial Balance</Link>
                                     </SidebarMenuSubButton>
                                 </SidebarMenuItem>
                             </SidebarMenuSub>
