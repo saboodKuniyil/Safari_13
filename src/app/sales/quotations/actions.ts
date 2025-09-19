@@ -36,7 +36,7 @@ const quotationItemSchema = z.object({
 const createQuotationFromScratchSchema = z.object({
   id: z.string(),
   projectName: z.string().min(1, 'Project Name is required'),
-  customer: z.string().min(1, 'Customer is required'),
+  customer: z.string().optional(),
   items: z.string()
     .min(1, 'At least one item is required')
     .transform(val => JSON.parse(val))
@@ -73,7 +73,7 @@ export async function createQuotationFromScratch(
             items,
             totalCost,
             status: 'draft' as const,
-            customer,
+            customer: customer || 'N/A',
             createdDate,
         };
 
