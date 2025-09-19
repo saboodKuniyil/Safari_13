@@ -688,7 +688,7 @@
         "name": "Wages Payable",
         "type": "Current Liability",
         "description": "Salaries and wages owed to employees",
-        "balance": 14121.380000000001
+        "balance": 14321.380000000001
       },
       {
         "id": "LIA-2101",
@@ -744,7 +744,7 @@
         "name": "Direct Labor",
         "type": "Cost of Goods Sold",
         "description": "Direct labor costs for production/service",
-        "balance": 3371.38
+        "balance": 3771.38
       },
       {
         "id": "EXP-6001",
@@ -803,6 +803,21 @@
           {
             "accountId": "CU-LIA-2002",
             "credit": 3371.38
+          }
+        ]
+      },
+      {
+        "id": "JRN-1003",
+        "date": "2025-09-19",
+        "notes": "Salary for 2025-09 - Ram Mughrn (EMP-003)",
+        "entries": [
+          {
+            "accountId": "COGS-5002",
+            "debit": 400
+          },
+          {
+            "accountId": "CU-LIA-2002",
+            "credit": 200
           }
         ]
       }
