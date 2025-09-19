@@ -38,7 +38,7 @@ export function DashboardLayout({ children, companyProfile }: { children: React.
                 ) : (
                     <Logo className="h-10 w-10" companyName={companyProfile?.companyName} />
                 )}
-                <span className="text-xl font-semibold">Books</span>
+                <span className="text-xl font-semibold">SAFARI</span>
             </div>
         </SidebarHeader>
         <SidebarContent>
