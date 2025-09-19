@@ -138,6 +138,8 @@ export async function createProduct(
     await createDbProduct(newProduct);
 
     revalidatePath('/purchase/products');
+    revalidatePath('/sales/products');
+    revalidatePath('/store/products');
     return { message: 'Product created successfully.' };
   } catch (error) {
     console.error('Database Error:', error);

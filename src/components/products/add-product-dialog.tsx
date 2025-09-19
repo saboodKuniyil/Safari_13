@@ -25,7 +25,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { PlusCircle, Plus, X, Trash2, Upload } from 'lucide-react';
-import { createProduct, getNextProductId } from '@/app/purchase/products/actions';
+import { createProduct, getNextProductId } from '@/app/products/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '../ui/textarea';
 import type { ProductCategory, Subcategory } from '../settings/product-preferences';
@@ -653,9 +653,7 @@ export function AddProductDialog() {
               )}
             </ScrollArea>
             <DialogFooter>
-                <DialogClose asChild>
-                <Button variant="outline" onClick={resetFormState}>Cancel</Button>
-                </DialogClose>
+                <DialogClose asChild><Button variant="outline" onClick={resetFormState}>Cancel</Button></DialogClose>
                 <SubmitButton />
             </DialogFooter>
           </form>
@@ -663,5 +661,3 @@ export function AddProductDialog() {
     </Dialog>
   );
 }
-
-    

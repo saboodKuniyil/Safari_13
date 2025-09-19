@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -178,6 +179,11 @@ export function DashboardSidebarItems() {
                       <Link href="/sales/customers"><UsersIcon />Customers</Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/sales/products')}>
+                      <Link href="/sales/products"><Package />Products</Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuItem>
                    <SidebarMenuItem>
                     <SidebarMenuSubButton asChild isActive={pathname.startsWith('/sales/estimations')}>
                       <Link href="/sales/estimations"><FileSignature />Estimations</Link>
@@ -273,6 +279,16 @@ export function DashboardSidebarItems() {
               </CollapsibleTrigger>
               <CollapsibleContent>
                 <SidebarMenuSub>
+                  <SidebarMenuItem>
+                    <SidebarMenuSubButton asChild isActive={pathname === '/store/dashboard'}>
+                      <Link href="/store/dashboard"><Home />Dashboard</Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/store/products')}>
+                      <Link href="/store/products"><Package />Products</Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuItem>
                   <SidebarMenuItem>
                     <SidebarMenuSubButton asChild isActive={pathname === '/store/despatches'}>
                       <Link href="/store/despatches"><Truck />Despatches</Link>

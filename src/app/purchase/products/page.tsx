@@ -1,7 +1,6 @@
-
-import { ProductsList } from "@/components/purchase/products-list";
+import { ProductsList } from "@/components/products/products-list";
 import { getProducts as fetchProducts } from '@/lib/db';
-import type { Product } from "@/components/purchase/products-list";
+import type { Product } from "@/components/products/products-list";
 
 async function getProducts(): Promise<Product[]> {
     const products = await fetchProducts();

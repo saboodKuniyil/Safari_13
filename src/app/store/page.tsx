@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
 
 export default function StorePage() {
-  redirect('/store/despatches');
+  redirect('/store/dashboard');
 }

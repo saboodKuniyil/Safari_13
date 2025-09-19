@@ -7,9 +7,10 @@ import { QuotationsList } from "@/components/sales/quotations-list";
 import { SalesOrdersList } from "@/components/sales/sales-orders-list";
 import InvoicesPage from "../invoices/page";
 import SalesReceiptsPage from "../receipts/page";
-import { Users, FileSignature, ClipboardList, ShoppingBag, FileText, Receipt, LayoutDashboard, Settings } from "lucide-react";
+import { Users, FileSignature, ClipboardList, ShoppingBag, FileText, Receipt, LayoutDashboard, Settings, Package } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import SalesSettingsPage from "../settings/page";
+import { ProductsList } from "@/components/products/products-list";
 
 async function fetchData() {
   const [quotations, estimations, products, customers, salesOrders] = await Promise.all([
@@ -40,6 +41,10 @@ export default async function SalesDashboardPage() {
             <TabsTrigger value="customers">
               <Users className="mr-2 h-4 w-4" />
               Customers
+            </TabsTrigger>
+            <TabsTrigger value="products">
+              <Package className="mr-2 h-4 w-4" />
+              Products
             </TabsTrigger>
             <TabsTrigger value="estimations">
               <FileSignature className="mr-2 h-4 w-4" />
@@ -75,6 +80,9 @@ export default async function SalesDashboardPage() {
           </TabsContent>
           <TabsContent value="customers">
             <CustomersList data={customers} />
+          </TabsContent>
+           <TabsContent value="products">
+            <ProductsList data={products} />
           </TabsContent>
           <TabsContent value="estimations">
             <EstimationsList data={estimations} products={products} customers={customers} />
