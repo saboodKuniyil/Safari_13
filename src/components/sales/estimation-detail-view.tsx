@@ -21,7 +21,7 @@ import { getProjects, getTaskBlueprints, getEstimations } from '@/lib/db';
 import type { Project } from '../project-management/projects-list';
 import type { TaskBlueprint } from '../project-management/task-blueprints-list';
 import { CreateQuotationDialog } from './create-quotation-dialog';
-import type { Customer } from '@/lib/db';
+import type { Customer, EstimationItem } from '@/lib/db';
 import Image from 'next/image';
 
 
@@ -142,9 +142,6 @@ export function EstimationDetailView({ estimation, products, customers }: Estima
                                         <AddTaskDialog 
                                             projects={projects} 
                                             taskBlueprints={taskBlueprints}
-                                            defaultTitle={task.title}
-                                            defaultDescription={task.description}
-                                            defaultBudget={task.totalCost}
                                             trigger={
                                                 <Button variant="outline" size="sm">
                                                     <Briefcase className="mr-2 h-3 w-3" />

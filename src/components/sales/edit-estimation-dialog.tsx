@@ -379,4 +379,3 @@ export function EditEstimationDialog({ products, customers, estimation, isOpen, 
         </Dialog>
     );
 }
-
