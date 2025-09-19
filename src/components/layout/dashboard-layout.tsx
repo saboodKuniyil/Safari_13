@@ -32,12 +32,7 @@ export function DashboardLayout({ children, companyProfile }: { children: React.
     <SidebarProvider>
       <Sidebar>
         <SidebarHeader className='p-4'>
-            <div className="flex items-center gap-2">
-                {companyProfile?.logoUrl ? (
-                    <Image src={companyProfile.logoUrl} alt={companyProfile.companyName} width={40} height={40} className="h-10 w-auto object-contain rounded-md" data-ai-hint="logo company" />
-                ) : (
-                    <Logo className="h-10 w-10" companyName={companyProfile?.companyName} />
-                )}
+            <div className="flex items-center justify-center gap-2">
                 <span className="text-xl font-semibold">{companyProfile?.companyName}</span>
             </div>
         </SidebarHeader>
