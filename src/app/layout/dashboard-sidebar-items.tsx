@@ -87,6 +87,16 @@ export function DashboardSidebarItems() {
                       <Link href="/accounting/chart-of-accounts"><ClipboardList />Chart of Accounts</Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
+                   <SidebarMenuItem>
+                    <SidebarMenuSubButton asChild isActive={pathname === '/accounting/customer-ledger'}>
+                      <Link href="/accounting/customer-ledger"><UsersIcon />Customer Ledger</Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuItem>
+                   <SidebarMenuItem>
+                    <SidebarMenuSubButton asChild isActive={pathname === '/accounting/vendor-ledger'}>
+                      <Link href="/accounting/vendor-ledger"><Users />Vendor Ledger</Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuItem>
                   <SidebarMenuItem>
                     <SidebarMenuSubButton asChild isActive={pathname === '/accounting/journals'}>
                       <Link href="/accounting/journals"><BookOpen />Manual Journals</Link>
