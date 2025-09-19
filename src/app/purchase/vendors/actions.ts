@@ -12,6 +12,8 @@ const vendorSchema = z.object({
   phone: z.string().optional(),
   address: z.string().optional(),
   status: z.enum(['active', 'inactive']),
+  companyName: z.string().optional(),
+  salesPerson: z.string().optional(),
   trnNumber: z.string().optional(),
 });
 
@@ -24,6 +26,8 @@ export type VendorFormState = {
     phone?: string[];
     address?: string[];
     status?: string[];
+    companyName?: string[];
+    salesPerson?: string[];
     trnNumber?: string[];
   };
 };
@@ -52,6 +56,8 @@ export async function createVendorAction(
     phone: formData.get('phone'),
     address: formData.get('address'),
     status: formData.get('status') ?? 'active',
+    companyName: formData.get('companyName'),
+    salesPerson: formData.get('salesPerson'),
     trnNumber: formData.get('trnNumber'),
   });
 
@@ -62,7 +68,7 @@ export async function createVendorAction(
     };
   }
 
-  const { id, name, email, phone, address, status, trnNumber } = validatedFields.data;
+  const { id, name, email, phone, address, status, trnNumber, companyName, salesPerson } = validatedFields.data;
 
   try {
     if(email) {
@@ -80,6 +86,8 @@ export async function createVendorAction(
         phone: phone || '',
         address: address || '',
         status,
+        companyName: companyName || '',
+        salesPerson: salesPerson || '',
         trnNumber: trnNumber || '',
     });
 
@@ -102,6 +110,8 @@ export async function updateVendorAction(
         phone: formData.get('phone'),
         address: formData.get('address'),
         status: formData.get('status'),
+        companyName: formData.get('companyName'),
+        salesPerson: formData.get('salesPerson'),
         trnNumber: formData.get('trnNumber'),
     });
 
@@ -131,6 +141,8 @@ export async function updateVendorAction(
             email: validatedFields.data.email || '',
             phone: validatedFields.data.phone || '',
             address: validatedFields.data.address || '',
+            companyName: validatedFields.data.companyName || '',
+            salesPerson: validatedFields.data.salesPerson || '',
             trnNumber: validatedFields.data.trnNumber || '',
         });
         revalidatePath('/purchase/vendors');

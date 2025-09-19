@@ -179,6 +179,8 @@ export type Vendor = {
     phone: string;
     address: string;
     status: 'active' | 'inactive';
+    companyName?: string;
+    salesPerson?: string;
     trnNumber?: string;
 };
 
@@ -190,6 +192,7 @@ export type Customer = {
     address: string;
     status: 'active' | 'inactive';
     companyName?: string;
+    salesPerson?: string;
     trnNumber?: string;
 };
 

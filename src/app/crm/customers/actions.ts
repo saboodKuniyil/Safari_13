@@ -13,6 +13,7 @@ const customerSchema = z.object({
   address: z.string().optional(),
   status: z.enum(['active', 'inactive']),
   companyName: z.string().optional(),
+  salesPerson: z.string().optional(),
   trnNumber: z.string().optional(),
 });
 
@@ -26,6 +27,7 @@ export type CustomerFormState = {
     address?: string[];
     status?: string[];
     companyName?: string[];
+    salesPerson?: string[];
     trnNumber?: string[];
   };
 };
@@ -55,6 +57,7 @@ export async function createCustomerAction(
     address: formData.get('address'),
     status: formData.get('status') ?? 'active',
     companyName: formData.get('companyName'),
+    salesPerson: formData.get('salesPerson'),
     trnNumber: formData.get('trnNumber'),
   });
 
@@ -82,6 +85,7 @@ export async function createCustomerAction(
         phone: validatedFields.data.phone || '',
         address: validatedFields.data.address || '',
         companyName: validatedFields.data.companyName || '',
+        salesPerson: validatedFields.data.salesPerson || '',
         trnNumber: validatedFields.data.trnNumber || '',
     });
 
@@ -105,6 +109,7 @@ export async function updateCustomerAction(
         address: formData.get('address'),
         status: formData.get('status'),
         companyName: formData.get('companyName'),
+        salesPerson: formData.get('salesPerson'),
         trnNumber: formData.get('trnNumber'),
     });
 
@@ -135,6 +140,7 @@ export async function updateCustomerAction(
             phone: validatedFields.data.phone || '',
             address: validatedFields.data.address || '',
             companyName: validatedFields.data.companyName || '',
+            salesPerson: validatedFields.data.salesPerson || '',
             trnNumber: validatedFields.data.trnNumber || '',
         });
         revalidatePath('/crm/customers');

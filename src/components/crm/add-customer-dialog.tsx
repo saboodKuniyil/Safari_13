@@ -64,7 +64,7 @@ export function AddCustomerDialog() {
           Add Customer
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Add New Customer</DialogTitle>
           <DialogDescription>Fill in the details to create a new customer.</DialogDescription>
@@ -73,48 +73,59 @@ export function AddCustomerDialog() {
           <ScrollArea className="h-[60vh] pr-4">
             <div className="grid gap-4 py-4">
               <Input id="id" name="id" type="hidden" value={nextId} />
-              <div className="space-y-2">
-                <Label htmlFor="name">Contact Person Name</Label>
-                <Input id="name" name="name" />
-                {state.errors?.name && <p className="text-red-500 text-xs">{state.errors.name[0]}</p>}
+               <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="companyName">Company Name</Label>
+                  <Input id="companyName" name="companyName" />
+                  {state.errors?.companyName && <p className="text-red-500 text-xs">{state.errors.companyName[0]}</p>}
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="name">Contact Person</Label>
+                  <Input id="name" name="name" />
+                  {state.errors?.name && <p className="text-red-500 text-xs">{state.errors.name[0]}</p>}
+                </div>
+              </div>
+               <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="email">Email</Label>
+                  <Input id="email" name="email" type="email" />
+                  {state.errors?.email && <p className="text-red-500 text-xs">{state.errors.email[0]}</p>}
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="phone">Phone</Label>
+                  <Input id="phone" name="phone" type="tel" />
+                  {state.errors?.phone && <p className="text-red-500 text-xs">{state.errors.phone[0]}</p>}
+                </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="companyName">Company Name</Label>
-                <Input id="companyName" name="companyName" />
-                {state.errors?.companyName && <p className="text-red-500 text-xs">{state.errors.companyName[0]}</p>}
-              </div>
-               <div className="space-y-2">
-                <Label htmlFor="trnNumber">TRN Number</Label>
-                <Input id="trnNumber" name="trnNumber" />
-                {state.errors?.trnNumber && <p className="text-red-500 text-xs">{state.errors.trnNumber[0]}</p>}
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
-                <Input id="email" name="email" type="email" />
-                {state.errors?.email && <p className="text-red-500 text-xs">{state.errors.email[0]}</p>}
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="phone">Phone</Label>
-                <Input id="phone" name="phone" type="tel" />
-                {state.errors?.phone && <p className="text-red-500 text-xs">{state.errors.phone[0]}</p>}
+                <Label htmlFor="salesPerson">Sales Person</Label>
+                <Input id="salesPerson" name="salesPerson" />
+                {state.errors?.salesPerson && <p className="text-red-500 text-xs">{state.errors.salesPerson[0]}</p>}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="address">Address</Label>
                 <Textarea id="address" name="address" />
                 {state.errors?.address && <p className="text-red-500 text-xs">{state.errors.address[0]}</p>}
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="status">Status</Label>
-                <Select name="status" defaultValue="active">
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="active">Active</SelectItem>
-                    <SelectItem value="inactive">Inactive</SelectItem>
-                  </SelectContent>
-                </Select>
-                 {state.errors?.status && <p className="text-red-500 text-xs">{state.errors.status[0]}</p>}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="trnNumber">TRN Number</Label>
+                  <Input id="trnNumber" name="trnNumber" />
+                  {state.errors?.trnNumber && <p className="text-red-500 text-xs">{state.errors.trnNumber[0]}</p>}
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="status">Status</Label>
+                  <Select name="status" defaultValue="active">
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="active">Active</SelectItem>
+                      <SelectItem value="inactive">Inactive</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  {state.errors?.status && <p className="text-red-500 text-xs">{state.errors.status[0]}</p>}
+                </div>
               </div>
             </div>
           </ScrollArea>

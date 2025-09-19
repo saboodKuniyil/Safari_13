@@ -57,6 +57,7 @@ export function CustomersList({ data }: { data: Customer[] }) {
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({
     trnNumber: false,
     address: false,
+    salesPerson: false,
   });
   const [rowSelection, setRowSelection] = React.useState({});
   
@@ -98,21 +99,25 @@ export function CustomersList({ data }: { data: Customer[] }) {
       enableHiding: false,
     },
     {
+      accessorKey: 'companyName',
+      header: 'Company Name'
+    },
+    {
       accessorKey: 'name',
       header: ({ column }) => (
         <Button
           variant="ghost"
           onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
         >
-          Contact Name
+          Contact Person
           <CaretSortIcon className="ml-2 h-4 w-4" />
         </Button>
       ),
       cell: ({ row }) => <div className="font-medium">{row.getValue('name')}</div>,
     },
     {
-      accessorKey: 'companyName',
-      header: 'Company Name'
+      accessorKey: 'salesPerson',
+      header: 'Sales Person'
     },
     {
       accessorKey: 'trnNumber',

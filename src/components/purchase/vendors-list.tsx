@@ -65,6 +65,7 @@ export function VendorsList({ data, bills }: { data: Vendor[]; bills: Bill[] }) 
     address: false,
     phone: false,
     trnNumber: false,
+    salesPerson: false,
   });
   const [rowSelection, setRowSelection] = React.useState({});
   
@@ -135,17 +136,25 @@ export function VendorsList({ data, bills }: { data: Vendor[]; bills: Bill[] }) 
       enableHiding: false,
     },
     {
+      accessorKey: 'companyName',
+      header: 'Company Name',
+    },
+    {
       accessorKey: 'name',
       header: ({ column }) => (
         <Button
           variant="ghost"
           onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
         >
-          Name
+          Contact Person
           <CaretSortIcon className="ml-2 h-4 w-4" />
         </Button>
       ),
       cell: ({ row }) => <div className="font-medium">{row.getValue('name')}</div>,
+    },
+    {
+      accessorKey: 'salesPerson',
+      header: 'Sales Person',
     },
     {
       accessorKey: 'email',
