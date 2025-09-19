@@ -49,6 +49,8 @@ export function CreateQuotationForm({ customers, products, projects }: CreateQuo
     const formRef = React.useRef<HTMLFormElement>(null);
     const { currency, appSettings } = useModules();
     const router = useRouter();
+    
+    const finishedGoods = React.useMemo(() => products.filter(p => p.type === 'Finished Good'), [products]);
 
     const formatCurrency = React.useCallback((amount: number) => {
         if (!currency) {
@@ -87,6 +89,26 @@ export function CreateQuotationForm({ customers, products, projects }: CreateQuo
             })
         );
     };
+
+    const handleProductSelect = (itemId: string, productId: string) => {
+        const product = finishedGoods.find(p => p.id === productId);
+        if (product) {
+            setItems(prevItems =>
+                prevItems.map(item => {
+                    if (item.id === itemId) {
+                        return {
+                            ...item,
+                            title: product.name,
+                            description: product.description || '',
+                            rate: product.salesPrice,
+                            imageUrl: product.imageUrl || ''
+                        };
+                    }
+                    return item;
+                })
+            );
+        }
+    }
 
     const handleAddItem = () => {
         const newItem: QuotationItem = {
@@ -233,12 +255,24 @@ export function CreateQuotationForm({ customers, products, projects }: CreateQuo
                                     {items.map(item => (
                                         <TableRow key={item.id}>
                                             <TableCell className="p-1 text-center"><GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" /></TableCell>
-                                            <TableCell className="p-2 align-top">
+                                            <TableCell className="p-2 align-top space-y-1">
+                                                <Select onValueChange={(productId) => handleProductSelect(item.id, productId)}>
+                                                    <SelectTrigger className="h-8">
+                                                        <SelectValue placeholder="Select an item" />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        {finishedGoods.map(product => (
+                                                            <SelectItem key={product.id} value={product.id}>
+                                                                {product.name}
+                                                            </SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
                                                 <Textarea 
-                                                    placeholder="Type or click to select an item."
-                                                    value={item.title}
-                                                    onChange={(e) => handleItemChange(item.id, 'title', e.target.value)}
-                                                    className="font-medium mb-1 h-8"
+                                                    placeholder="Description"
+                                                    value={item.description}
+                                                    onChange={(e) => handleItemChange(item.id, 'description', e.target.value)}
+                                                    className="h-16"
                                                 />
                                             </TableCell>
                                             <TableCell className="p-2 align-top text-right">
