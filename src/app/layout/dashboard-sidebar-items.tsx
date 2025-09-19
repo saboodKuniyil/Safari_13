@@ -46,7 +46,7 @@ export function DashboardSidebarItems() {
       
       {isAccountingEnabled && (
          <SidebarMenuItem>
-            <Collapsible defaultOpen={isAccountingOpen || isReportsOpen}>
+            <Collapsible defaultOpen={isAccountingOpen}>
               <CollapsibleTrigger asChild>
                   <SidebarMenuButton className="w-full justify-between">
                       <div className="flex items-center gap-2">
