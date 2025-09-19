@@ -58,11 +58,6 @@ export function AddBillDialog({ vendors, products, purchaseOrders, accounts }: A
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
   const { currency } = useModules();
-
-  const expenseAccounts = React.useMemo(() => 
-    accounts.filter(a => ['Expense', 'Cost of Goods Sold', 'Current Assets', 'Fixed Assets'].includes(a.type)),
-    [accounts]
-  );
   
   const formatCurrency = React.useCallback((amount: number) => {
     if (!currency) {
@@ -176,10 +171,8 @@ export function AddBillDialog({ vendors, products, purchaseOrders, accounts }: A
                     <div className="space-y-2"><Label>Bill Date</Label><Popover><PopoverTrigger asChild><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !billDate && 'text-muted-foreground')}><CalendarIcon className="mr-2 h-4 w-4" />{billDate ? format(billDate, 'PPP') : <span>Pick a date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={billDate} onSelect={setBillDate} initialFocus /></PopoverContent></Popover>{findError('billDate') && <p className="text-red-500 text-xs">{findError('billDate')}</p>}</div>
                     <div className="space-y-2"><Label>Due Date</Label><Popover><PopoverTrigger asChild><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !dueDate && 'text-muted-foreground')}><CalendarIcon className="mr-2 h-4 w-4" />{dueDate ? format(dueDate, 'PPP') : <span>Pick a date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={dueDate} onSelect={setDueDate} initialFocus /></PopoverContent></Popover>{findError('dueDate') && <p className="text-red-500 text-xs">{findError('dueDate')}</p>}</div>
                 </div>
-                <div className="grid grid-cols-2 gap-4 items-end">
-                    <div className="space-y-2"><Label>Link to Purchase Order (optional)</Label><Select onValueChange={setSelectedPO}><SelectTrigger><SelectValue placeholder="Select a PO" /></SelectTrigger><SelectContent>{purchaseOrders.map(p => <SelectItem key={p.id} value={p.id}>{p.id} ({vendors.find(v=>v.id===p.vendorId)?.name})</SelectItem>)}</SelectContent></Select></div>
-                    <div className="space-y-2"><Label htmlFor="debitAccountId">Debit Account</Label><Select name="debitAccountId"><SelectTrigger><SelectValue placeholder="Select account to debit" /></SelectTrigger><SelectContent>{expenseAccounts.map(a => <SelectItem key={a.id} value={a.id}>{a.name} ({a.id})</SelectItem>)}</SelectContent></Select>{findError('debitAccountId') && <p className="text-red-500 text-xs">{findError('debitAccountId')}</p>}</div>
-                </div>
+                <div className="space-y-2"><Label>Link to Purchase Order (optional)</Label><Select onValueChange={setSelectedPO}><SelectTrigger><SelectValue placeholder="Select a PO" /></SelectTrigger><SelectContent>{purchaseOrders.map(p => <SelectItem key={p.id} value={p.id}>{p.id} ({vendors.find(v=>v.id===p.vendorId)?.name})</SelectItem>)}</SelectContent></Select></div>
+
                 <div className="space-y-2">
                     <Label>Items</Label>
                     <div className="rounded-md border p-2">

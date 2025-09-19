@@ -30,7 +30,6 @@ const billSchema = z.object({
   status: z.enum(['draft', 'open', 'partially-paid', 'paid', 'void']),
   purchaseOrderId: z.string().optional(),
   notes: z.string().optional(),
-  debitAccountId: z.string().min(1, 'A debit account is required.'),
 });
 
 export type BillFormState = {
@@ -64,9 +63,12 @@ async function createJournalEntryForBill(bill: z.infer<typeof billSchema>) {
     const settings = await getAppSettings();
     
     const accountsPayableId = settings.accountingSettings?.defaultAccountsPayableId || 'CU-LIA-2001';
+    // Use the default COGS account
+    const debitAccountId = settings.accountingSettings?.defaultLabourExpenseId || 'COGS-5002'; // Assuming labour expense is the general COGS account for vendor bills
+
 
     const journalEntries = [
-        { accountId: bill.debitAccountId, debit: bill.totalAmount },
+        { accountId: debitAccountId, debit: bill.totalAmount },
         { accountId: accountsPayableId, credit: bill.totalAmount },
     ];
     
@@ -110,7 +112,6 @@ export async function createBill(
     status: 'open', // Default to open
     purchaseOrderId: formData.get('purchaseOrderId') || undefined,
     notes: formData.get('notes'),
-    debitAccountId: formData.get('debitAccountId'),
   };
 
   const validatedFields = billSchema.safeParse(rawData);
@@ -123,7 +124,7 @@ export async function createBill(
   }
   
   try {
-    const { debitAccountId, ...billData } = validatedFields.data;
+    const billData = validatedFields.data;
     await createDbBill(billData);
     await createJournalEntryForBill(validatedFields.data);
 
