@@ -179,9 +179,20 @@ export type Vendor = {
     phone: string;
     address: string;
     status: 'active' | 'inactive';
-    companyName?: string;
-    salesPerson?: string;
-    trnNumber?: string;
+    companyName: string;
+    salesPerson: string;
+    trnNumber: string;
+    vendorType: 'business' | 'individual';
+    salutation?: string;
+    firstName?: string;
+    lastName?: string;
+    displayName?: string;
+    workPhone?: string;
+    mobilePhone?: string;
+    taxTreatment?: string;
+    placeOfSupply?: string;
+    paymentTerms?: string;
+    openingBalance?: number;
 };
 
 export type Customer = {
@@ -191,9 +202,20 @@ export type Customer = {
     phone: string;
     address: string;
     status: 'active' | 'inactive';
-    companyName?: string;
-    salesPerson?: string;
-    trnNumber?: string;
+    companyName: string;
+    salesPerson: string;
+    trnNumber: string;
+    customerType: 'business' | 'individual';
+    salutation?: string;
+    firstName?: string;
+    lastName?: string;
+    displayName?: string;
+    workPhone?: string;
+    mobilePhone?: string;
+    taxTreatment?: string;
+    placeOfSupply?: string;
+    paymentTerms?: string;
+    openingBalance?: number;
 };
 
 export type Account = {

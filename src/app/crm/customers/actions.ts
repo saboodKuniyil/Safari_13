@@ -15,6 +15,17 @@ const customerSchema = z.object({
   companyName: z.string().optional(),
   salesPerson: z.string().optional(),
   trnNumber: z.string().optional(),
+  customerType: z.enum(['business', 'individual']).default('business'),
+  salutation: z.string().optional(),
+  firstName: z.string().optional(),
+  lastName: z.string().optional(),
+  displayName: z.string().optional(),
+  workPhone: z.string().optional(),
+  mobilePhone: z.string().optional(),
+  taxTreatment: z.string().optional(),
+  placeOfSupply: z.string().optional(),
+  paymentTerms: z.string().optional(),
+  openingBalance: z.coerce.number().optional(),
 });
 
 export type CustomerFormState = {
@@ -49,17 +60,13 @@ export async function createCustomerAction(
   prevState: CustomerFormState,
   formData: FormData
 ): Promise<CustomerFormState> {
+  const data = Object.fromEntries(formData.entries());
   const validatedFields = customerSchema.safeParse({
-    id: formData.get('id'),
-    name: formData.get('name'),
-    email: formData.get('email'),
-    phone: formData.get('phone'),
-    address: formData.get('address'),
-    status: formData.get('status') ?? 'active',
-    companyName: formData.get('companyName'),
-    salesPerson: formData.get('salesPerson'),
-    trnNumber: formData.get('trnNumber'),
+    ...data,
+    name: data.displayName,
+    phone: data.workPhone || data.mobilePhone,
   });
+
 
   if (!validatedFields.success) {
     return {
@@ -79,15 +86,7 @@ export async function createCustomerAction(
         }
      }
 
-    await createCustomer({
-        ...validatedFields.data,
-        email: validatedFields.data.email || '',
-        phone: validatedFields.data.phone || '',
-        address: validatedFields.data.address || '',
-        companyName: validatedFields.data.companyName || '',
-        salesPerson: validatedFields.data.salesPerson || '',
-        trnNumber: validatedFields.data.trnNumber || '',
-    });
+    await createCustomer(validatedFields.data);
 
     revalidatePath('/crm/customers');
     return { message: 'Customer created successfully.' };
@@ -101,16 +100,11 @@ export async function updateCustomerAction(
     prevState: CustomerFormState,
     formData: FormData
 ): Promise<CustomerFormState> {
+    const data = Object.fromEntries(formData.entries());
     const validatedFields = customerSchema.safeParse({
-        id: formData.get('id'),
-        name: formData.get('name'),
-        email: formData.get('email'),
-        phone: formData.get('phone'),
-        address: formData.get('address'),
-        status: formData.get('status'),
-        companyName: formData.get('companyName'),
-        salesPerson: formData.get('salesPerson'),
-        trnNumber: formData.get('trnNumber'),
+        ...data,
+        name: data.displayName,
+        phone: data.workPhone || data.mobilePhone,
     });
 
     if (!validatedFields.success) {
@@ -134,15 +128,7 @@ export async function updateCustomerAction(
             }
         }
 
-        await updateDbCustomer({
-            ...validatedFields.data,
-            email: validatedFields.data.email || '',
-            phone: validatedFields.data.phone || '',
-            address: validatedFields.data.address || '',
-            companyName: validatedFields.data.companyName || '',
-            salesPerson: validatedFields.data.salesPerson || '',
-            trnNumber: validatedFields.data.trnNumber || '',
-        });
+        await updateDbCustomer(validatedFields.data);
         revalidatePath('/crm/customers');
         return { message: 'Customer updated successfully.' };
     } catch (error) {

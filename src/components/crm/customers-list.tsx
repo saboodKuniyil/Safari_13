@@ -103,7 +103,7 @@ export function CustomersList({ data }: { data: Customer[] }) {
       header: 'Company Name'
     },
     {
-      accessorKey: 'name',
+      accessorKey: 'displayName',
       header: ({ column }) => (
         <Button
           variant="ghost"
@@ -113,7 +113,7 @@ export function CustomersList({ data }: { data: Customer[] }) {
           <CaretSortIcon className="ml-2 h-4 w-4" />
         </Button>
       ),
-      cell: ({ row }) => <div className="font-medium">{row.getValue('name')}</div>,
+      cell: ({ row }) => <div className="font-medium">{row.getValue('displayName')}</div>,
     },
     {
       accessorKey: 'salesPerson',

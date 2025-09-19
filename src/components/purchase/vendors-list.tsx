@@ -140,7 +140,7 @@ export function VendorsList({ data, bills }: { data: Vendor[]; bills: Bill[] }) 
       header: 'Company Name',
     },
     {
-      accessorKey: 'name',
+      accessorKey: 'displayName',
       header: ({ column }) => (
         <Button
           variant="ghost"
@@ -150,7 +150,7 @@ export function VendorsList({ data, bills }: { data: Vendor[]; bills: Bill[] }) 
           <CaretSortIcon className="ml-2 h-4 w-4" />
         </Button>
       ),
-      cell: ({ row }) => <div className="font-medium">{row.getValue('name')}</div>,
+      cell: ({ row }) => <div className="font-medium">{row.getValue('displayName')}</div>,
     },
     {
       accessorKey: 'salesPerson',

@@ -15,6 +15,17 @@ const vendorSchema = z.object({
   companyName: z.string().optional(),
   salesPerson: z.string().optional(),
   trnNumber: z.string().optional(),
+  vendorType: z.enum(['business', 'individual']).default('business'),
+  salutation: z.string().optional(),
+  firstName: z.string().optional(),
+  lastName: z.string().optional(),
+  displayName: z.string().optional(),
+  workPhone: z.string().optional(),
+  mobilePhone: z.string().optional(),
+  taxTreatment: z.string().optional(),
+  placeOfSupply: z.string().optional(),
+  paymentTerms: z.string().optional(),
+  openingBalance: z.coerce.number().optional(),
 });
 
 export type VendorFormState = {
@@ -49,16 +60,12 @@ export async function createVendorAction(
   prevState: VendorFormState,
   formData: FormData
 ): Promise<VendorFormState> {
+  const data = Object.fromEntries(formData.entries());
+  
   const validatedFields = vendorSchema.safeParse({
-    id: formData.get('id'),
-    name: formData.get('name'),
-    email: formData.get('email'),
-    phone: formData.get('phone'),
-    address: formData.get('address'),
-    status: formData.get('status') ?? 'active',
-    companyName: formData.get('companyName'),
-    salesPerson: formData.get('salesPerson'),
-    trnNumber: formData.get('trnNumber'),
+    ...data,
+    name: data.displayName,
+    phone: data.workPhone || data.mobilePhone,
   });
 
   if (!validatedFields.success) {
@@ -68,7 +75,7 @@ export async function createVendorAction(
     };
   }
 
-  const { id, name, email, phone, address, status, trnNumber, companyName, salesPerson } = validatedFields.data;
+  const { email } = validatedFields.data;
 
   try {
     if(email) {
@@ -79,17 +86,7 @@ export async function createVendorAction(
       }
     }
     
-    await createVendor({
-        id,
-        name,
-        email: email || '',
-        phone: phone || '',
-        address: address || '',
-        status,
-        companyName: companyName || '',
-        salesPerson: salesPerson || '',
-        trnNumber: trnNumber || '',
-    });
+    await createVendor(validatedFields.data);
 
     revalidatePath('/purchase/vendors');
     return { message: 'Vendor created successfully.' };
@@ -103,16 +100,11 @@ export async function updateVendorAction(
     prevState: VendorFormState,
     formData: FormData
 ): Promise<VendorFormState> {
+    const data = Object.fromEntries(formData.entries());
     const validatedFields = vendorSchema.safeParse({
-        id: formData.get('id'),
-        name: formData.get('name'),
-        email: formData.get('email'),
-        phone: formData.get('phone'),
-        address: formData.get('address'),
-        status: formData.get('status'),
-        companyName: formData.get('companyName'),
-        salesPerson: formData.get('salesPerson'),
-        trnNumber: formData.get('trnNumber'),
+        ...data,
+        name: data.displayName,
+        phone: data.workPhone || data.mobilePhone,
     });
 
     if (!validatedFields.success) {
@@ -136,15 +128,7 @@ export async function updateVendorAction(
             }
         }
 
-        await updateDbVendor({
-            ...validatedFields.data,
-            email: validatedFields.data.email || '',
-            phone: validatedFields.data.phone || '',
-            address: validatedFields.data.address || '',
-            companyName: validatedFields.data.companyName || '',
-            salesPerson: validatedFields.data.salesPerson || '',
-            trnNumber: validatedFields.data.trnNumber || '',
-        });
+        await updateDbVendor(validatedFields.data);
         revalidatePath('/purchase/vendors');
         return { message: 'Vendor updated successfully.' };
     } catch (error) {
