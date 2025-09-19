@@ -46,7 +46,7 @@ export function DashboardSidebarItems() {
       
       {isAccountingEnabled && (
          <SidebarMenuItem>
-            <Collapsible defaultOpen={isAccountingOpen}>
+            <Collapsible defaultOpen={isAccountingOpen || isReportsOpen}>
               <CollapsibleTrigger asChild>
                   <SidebarMenuButton className="w-full justify-between">
                       <div className="flex items-center gap-2">
@@ -104,9 +104,35 @@ export function DashboardSidebarItems() {
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
                    <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports'}>
-                      <Link href="/accounting/reports"><FileText />Reports</Link>
-                    </SidebarMenuSubButton>
+                    <Collapsible defaultOpen={isReportsOpen}>
+                        <CollapsibleTrigger asChild>
+                            <SidebarMenuSubButton className="w-full justify-between">
+                                <div className="flex items-center gap-2">
+                                    <BarChart />Reports
+                                </div>
+                                <ChevronDown className={`h-4 w-4 transition-transform data-[state=open]:rotate-180`} />
+                            </SidebarMenuSubButton>
+                        </CollapsibleTrigger>
+                        <CollapsibleContent>
+                            <SidebarMenuSub>
+                                <SidebarMenuItem>
+                                    <SidebarMenuSubButton asChild isActive={pathname === '/reports/profit-and-loss'}>
+                                        <Link href="/reports/profit-and-loss">Profit & Loss</Link>
+                                    </SidebarMenuSubButton>
+                                </SidebarMenuItem>
+                                <SidebarMenuItem>
+                                    <SidebarMenuSubButton asChild isActive={pathname === '/reports/balance-sheet'}>
+                                        <Link href="/reports/balance-sheet">Balance Sheet</Link>
+                                    </SidebarMenuSubButton>
+                                </SidebarMenuItem>
+                                <SidebarMenuItem>
+                                    <SidebarMenuSubButton asChild isActive={pathname === '/reports/trial-balance'}>
+                                        <Link href="/reports/trial-balance">Trial Balance</Link>
+                                    </SidebarMenuSubButton>
+                                </SidebarMenuItem>
+                            </SidebarMenuSub>
+                        </CollapsibleContent>
+                    </Collapsible>
                   </SidebarMenuItem>
                    <SidebarMenuItem>
                     <SidebarMenuSubButton asChild isActive={pathname === '/accounting/settings'}>
@@ -406,41 +432,6 @@ export function DashboardSidebarItems() {
                    <SidebarMenuItem>
                     <SidebarMenuSubButton asChild isActive={pathname.startsWith('/payroll/settings')}>
                       <Link href="/payroll/settings"><Settings />Settings</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                </SidebarMenuSub>
-              </CollapsibleContent>
-            </Collapsible>
-         </SidebarMenuItem>
-      )}
-
-      {isAccountingEnabled && (
-         <SidebarMenuItem>
-            <Collapsible defaultOpen={isReportsOpen}>
-              <CollapsibleTrigger asChild>
-                  <SidebarMenuButton className="w-full justify-between">
-                      <div className="flex items-center gap-2">
-                          <BarChart />
-                          Reports
-                      </div>
-                      <ChevronDown className={`h-4 w-4 transition-transform data-[state=open]:rotate-180`} />
-                  </SidebarMenuButton>
-              </CollapsibleTrigger>
-              <CollapsibleContent>
-                <SidebarMenuSub>
-                  <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/reports/profit-and-loss'}>
-                      <Link href="/reports/profit-and-loss">Profit &amp; Loss</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/reports/balance-sheet'}>
-                      <Link href="/reports/balance-sheet">Balance Sheet</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/reports/trial-balance'}>
-                      <Link href="/reports/trial-balance">Trial Balance</Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
                 </SidebarMenuSub>
