@@ -15,6 +15,30 @@ import type { Attendance } from './payroll';
 
 // All type definitions remain the same
 
+export type FixedAsset = {
+    id: string;
+    name: string;
+    assetAccountId: string; // The specific asset account from the chart of accounts
+    purchaseDate: string;
+    purchaseCost: number;
+    vendorId?: string;
+    depreciationMethod: 'straight-line';
+    usefulLife: number; // in years
+    salvageValue: number;
+    accumulatedDepreciation: number;
+    bookValue: number;
+    lastDepreciationDate?: string;
+};
+
+export type DepreciationEntry = {
+    id: string;
+    assetId: string;
+    journalId: string;
+    date: string;
+    amount: number;
+};
+
+
 export type Employee = {
   id: string;
   name: string;
@@ -309,6 +333,8 @@ type AccountingDb = {
     accounts: Account[];
     journals: Journal[];
     expenses: Expense[];
+    fixedAssets: FixedAsset[];
+    depreciationEntries: DepreciationEntry[];
 };
 
 type StoreDb = {
@@ -367,7 +393,7 @@ const defaultDb: Database = {
         }],
         departments: [{name: "Administration"}, {name: "Finance"}, {name: "Human Resources"}, {name: "IT"}, {name: "Labour"}, {name: "Management"}, {name: "Operations"}, {name: "Sales"}, {name: "Marketing"}],
     },
-    accounting: { accounts: [], journals: [], expenses: [] },
+    accounting: { accounts: [], journals: [], expenses: [], fixedAssets: [], depreciationEntries: [] },
     store: { despatches: [] },
     attendance: { attendance: [] },
 };
@@ -1040,6 +1066,41 @@ export async function createExpense(newExpense: Expense): Promise<void> {
     db.accounting.expenses.push(newExpense);
     await writeDb(db);
 }
+
+export async function getFixedAssets(): Promise<FixedAsset[]> {
+    const db = await readDb();
+    return db.accounting.fixedAssets || [];
+}
+
+export async function createFixedAsset(newAsset: FixedAsset): Promise<void> {
+    const db = await readDb();
+    if (!db.accounting.fixedAssets) {
+        db.accounting.fixedAssets = [];
+    }
+    db.accounting.fixedAssets.push(newAsset);
+    await writeDb(db);
+}
+
+export async function updateFixedAsset(updatedAsset: FixedAsset): Promise<void> {
+    const db = await readDb();
+    const index = db.accounting.fixedAssets.findIndex(a => a.id === updatedAsset.id);
+    if (index !== -1) {
+        db.accounting.fixedAssets[index] = updatedAsset;
+        await writeDb(db);
+    } else {
+        throw new Error(`Fixed Asset with id ${updatedAsset.id} not found.`);
+    }
+}
+
+export async function createDepreciationEntry(newEntry: DepreciationEntry): Promise<void> {
+    const db = await readDb();
+    if (!db.accounting.depreciationEntries) {
+        db.accounting.depreciationEntries = [];
+    }
+    db.accounting.depreciationEntries.push(newEntry);
+    await writeDb(db);
+}
+
 
 // Store
 export async function getDespatches(): Promise<Despatch[]> {
