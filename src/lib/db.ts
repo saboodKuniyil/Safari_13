@@ -179,6 +179,7 @@ export type Vendor = {
     phone: string;
     address: string;
     status: 'active' | 'inactive';
+    trnNumber?: string;
 };
 
 export type Customer = {

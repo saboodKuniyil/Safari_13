@@ -64,6 +64,7 @@ export function VendorsList({ data, bills }: { data: Vendor[]; bills: Bill[] }) 
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({
     address: false,
     phone: false,
+    trnNumber: false,
   });
   const [rowSelection, setRowSelection] = React.useState({});
   
@@ -149,6 +150,10 @@ export function VendorsList({ data, bills }: { data: Vendor[]; bills: Bill[] }) 
     {
       accessorKey: 'email',
       header: 'Email',
+    },
+     {
+      accessorKey: 'trnNumber',
+      header: 'TRN Number',
     },
     {
       accessorKey: 'phone',

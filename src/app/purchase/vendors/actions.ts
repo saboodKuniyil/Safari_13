@@ -12,6 +12,7 @@ const vendorSchema = z.object({
   phone: z.string().optional(),
   address: z.string().optional(),
   status: z.enum(['active', 'inactive']),
+  trnNumber: z.string().optional(),
 });
 
 export type VendorFormState = {
@@ -23,6 +24,7 @@ export type VendorFormState = {
     phone?: string[];
     address?: string[];
     status?: string[];
+    trnNumber?: string[];
   };
 };
 
@@ -50,6 +52,7 @@ export async function createVendorAction(
     phone: formData.get('phone'),
     address: formData.get('address'),
     status: formData.get('status') ?? 'active',
+    trnNumber: formData.get('trnNumber'),
   });
 
   if (!validatedFields.success) {
@@ -59,7 +62,7 @@ export async function createVendorAction(
     };
   }
 
-  const { id, name, email, phone, address, status } = validatedFields.data;
+  const { id, name, email, phone, address, status, trnNumber } = validatedFields.data;
 
   try {
     if(email) {
@@ -77,6 +80,7 @@ export async function createVendorAction(
         phone: phone || '',
         address: address || '',
         status,
+        trnNumber: trnNumber || '',
     });
 
     revalidatePath('/purchase/vendors');
@@ -98,6 +102,7 @@ export async function updateVendorAction(
         phone: formData.get('phone'),
         address: formData.get('address'),
         status: formData.get('status'),
+        trnNumber: formData.get('trnNumber'),
     });
 
     if (!validatedFields.success) {
@@ -126,6 +131,7 @@ export async function updateVendorAction(
             email: validatedFields.data.email || '',
             phone: validatedFields.data.phone || '',
             address: validatedFields.data.address || '',
+            trnNumber: validatedFields.data.trnNumber || '',
         });
         revalidatePath('/purchase/vendors');
         return { message: 'Vendor updated successfully.' };

@@ -59,30 +59,35 @@ export function EditVendorDialog({ isOpen, setIsOpen, vendor }: EditVendorDialog
         </DialogHeader>
         <form action={dispatch} className="grid gap-4 py-4">
           <Input id="id" name="id" type="hidden" value={vendor.id} />
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="name" className="text-right">Name</Label>
-            <Input id="name" name="name" defaultValue={vendor.name} className="col-span-3" />
-            {state.errors?.name && <p className="col-span-4 text-red-500 text-xs text-right">{state.errors.name[0]}</p>}
+          <div className="space-y-2">
+            <Label htmlFor="name">Name</Label>
+            <Input id="name" name="name" defaultValue={vendor.name} />
+            {state.errors?.name && <p className="text-red-500 text-xs">{state.errors.name[0]}</p>}
           </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="email" className="text-right">Email</Label>
-            <Input id="email" name="email" type="email" defaultValue={vendor.email} className="col-span-3" />
-            {state.errors?.email && <p className="col-span-4 text-red-500 text-xs text-right">{state.errors.email[0]}</p>}
+           <div className="space-y-2">
+            <Label htmlFor="trnNumber">TRN Number</Label>
+            <Input id="trnNumber" name="trnNumber" defaultValue={vendor.trnNumber} />
+            {state.errors?.trnNumber && <p className="text-red-500 text-xs">{state.errors.trnNumber[0]}</p>}
           </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="phone" className="text-right">Phone</Label>
-            <Input id="phone" name="phone" type="tel" defaultValue={vendor.phone} className="col-span-3" />
-            {state.errors?.phone && <p className="col-span-4 text-red-500 text-xs text-right">{state.errors.phone[0]}</p>}
+          <div className="space-y-2">
+            <Label htmlFor="email">Email</Label>
+            <Input id="email" name="email" type="email" defaultValue={vendor.email} />
+            {state.errors?.email && <p className="text-red-500 text-xs">{state.errors.email[0]}</p>}
           </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="address" className="text-right">Address</Label>
-            <Textarea id="address" name="address" defaultValue={vendor.address} className="col-span-3" />
-            {state.errors?.address && <p className="col-span-4 text-red-500 text-xs text-right">{state.errors.address[0]}</p>}
+          <div className="space-y-2">
+            <Label htmlFor="phone">Phone</Label>
+            <Input id="phone" name="phone" type="tel" defaultValue={vendor.phone} />
+            {state.errors?.phone && <p className="text-red-500 text-xs">{state.errors.phone[0]}</p>}
           </div>
-           <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="status" className="text-right">Status</Label>
+          <div className="space-y-2">
+            <Label htmlFor="address">Address</Label>
+            <Textarea id="address" name="address" defaultValue={vendor.address} />
+            {state.errors?.address && <p className="text-red-500 text-xs">{state.errors.address[0]}</p>}
+          </div>
+           <div className="space-y-2">
+            <Label htmlFor="status">Status</Label>
             <Select name="status" defaultValue={vendor.status}>
-              <SelectTrigger className="col-span-3">
+              <SelectTrigger>
                 <SelectValue placeholder="Select a status" />
               </SelectTrigger>
               <SelectContent>
@@ -90,7 +95,7 @@ export function EditVendorDialog({ isOpen, setIsOpen, vendor }: EditVendorDialog
                 <SelectItem value="inactive">Inactive</SelectItem>
               </SelectContent>
             </Select>
-            {state.errors?.status && <p className="col-span-4 text-red-500 text-xs text-right">{state.errors.status[0]}</p>}
+            {state.errors?.status && <p className="text-red-500 text-xs">{state.errors.status[0]}</p>}
           </div>
           <DialogFooter>
             <DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose>
