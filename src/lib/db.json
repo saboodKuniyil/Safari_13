@@ -793,7 +793,7 @@
         "name": "Cash",
         "type": "Current Assets",
         "description": "Cash in hand and at bank",
-        "balance": 64000
+        "balance": 564000
       },
       {
         "id": "CU-ASS-1002",
@@ -856,7 +856,7 @@
         "name": "Owner's Capital",
         "type": "Equity",
         "description": "Initial and subsequent investment by owner",
-        "balance": 250000
+        "balance": 750000
       },
       {
         "id": "EQU-3002",
@@ -989,6 +989,22 @@
             "credit": 36000
           }
         ]
+      },
+      {
+        "id": "JRN-1005",
+        "date": "2025-09-18T20:00:00.000Z",
+        "notes": "xczx",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1001",
+            "debit": 500000
+          },
+          {
+            "accountId": "EQU-3001",
+            "credit": 500000
+          }
+        ],
+        "type": "manual"
       }
     ],
     "expenses": [],
