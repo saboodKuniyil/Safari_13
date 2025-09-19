@@ -1,0 +1,141 @@
+'use client';
+
+import * as React from 'react';
+import { Badge } from "@/components/ui/badge"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import type { Bill, Product, Vendor } from "@/lib/db"
+import { Button } from "../ui/button"
+import { Pencil, Trash2, FileText } from "lucide-react"
+import { useModules } from '@/context/modules-context';
+import { DeleteBillDialog } from './delete-bill-dialog';
+import { EditBillDialog } from './edit-bill-dialog';
+
+const statusColors: Record<Bill['status'], string> = {
+  draft: 'bg-gray-500/20 text-gray-700 dark:text-gray-300',
+  open: 'bg-blue-500/20 text-blue-700 dark:text-blue-300',
+  'partially-paid': 'bg-yellow-500/20 text-yellow-700 dark:text-yellow-300',
+  paid: 'bg-green-500/20 text-green-700 dark:text-green-300',
+  void: 'bg-red-500/20 text-red-700 dark:text-red-300',
+};
+
+const formatDate = (dateString: string) => {
+    const date = new Date(dateString.includes('T') ? dateString : `${dateString}T00:00:00Z`);
+    return new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(date);
+};
+
+interface BillDetailViewProps {
+    bill: Bill;
+    products: Product[];
+    vendors: Vendor[];
+}
+
+export function BillDetailView({ bill, products, vendors }: BillDetailViewProps) {
+    const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
+    const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
+    const { currency } = useModules();
+
+    const formatCurrency = React.useCallback((amount: number) => {
+        if (!currency) {
+            return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+        }
+        return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
+    }, [currency]);
+
+    const vendor = vendors.find(v => v.id === bill.vendorId);
+
+    return (
+         <>
+            <Card>
+                <CardHeader className="p-4">
+                    <div className="flex items-center justify-between">
+                        <div>
+                            <CardTitle className="text-3xl font-bold font-headline">Bill #{bill.id}</CardTitle>
+                            <CardDescription>From: {vendor?.name || bill.vendorId}</CardDescription>
+                        </div>
+                        <div className="flex items-center gap-2">
+                             <Button variant="outline" size="icon" onClick={() => setIsEditDialogOpen(true)}>
+                                <Pencil className="h-4 w-4" />
+                                <span className="sr-only">Edit Bill</span>
+                            </Button>
+                            <Button variant="destructive" size="icon" onClick={() => setIsDeleteDialogOpen(true)}>
+                                <Trash2 className="h-4 w-4" />
+                                <span className="sr-only">Delete Bill</span>
+                            </Button>
+                             <Badge variant="outline" className={`capitalize text-lg border-0 ${statusColors[bill.status]}`}>
+                                {bill.status.replace('-', ' ')}
+                            </Badge>
+                        </div>
+                    </div>
+                </CardHeader>
+                <CardContent className="space-y-6 p-4 pt-0">
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                        <div>
+                            <p className="font-semibold">Bill Date</p>
+                            <p>{formatDate(bill.billDate)}</p>
+                        </div>
+                        <div>
+                            <p className="font-semibold">Due Date</p>
+                            <p>{formatDate(bill.dueDate)}</p>
+                        </div>
+                         {bill.purchaseOrderId && (
+                            <div>
+                                <p className="font-semibold">Purchase Order</p>
+                                <p className="text-primary hover:underline">{bill.purchaseOrderId}</p>
+                            </div>
+                        )}
+                    </div>
+
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Product</TableHead>
+                                <TableHead className="text-right">Quantity</TableHead>
+                                <TableHead className="text-right">Unit Price</TableHead>
+                                <TableHead className="text-right">Total</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {bill.items.map((item, index) => (
+                                <TableRow key={index}>
+                                    <TableCell className="font-medium">{item.name}</TableCell>
+                                    <TableCell className="text-right">{item.quantity}</TableCell>
+                                    <TableCell className="text-right">{formatCurrency(item.unitPrice)}</TableCell>
+                                    <TableCell className="text-right font-semibold">{formatCurrency(item.quantity * item.unitPrice)}</TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+
+                     <div className="flex justify-end">
+                        <div className="w-64 space-y-2">
+                            <div className="flex justify-between font-bold text-lg border-t pt-2">
+                                <span>Total Amount:</span>
+                                <span>{formatCurrency(bill.totalAmount)}</span>
+                            </div>
+                        </div>
+                    </div>
+                    {bill.notes && (
+                        <div className="pt-4 border-t">
+                            <h4 className="font-semibold mb-2">Notes</h4>
+                            <p className="text-sm text-muted-foreground whitespace-pre-wrap">{bill.notes}</p>
+                        </div>
+                    )}
+                </CardContent>
+            </Card>
+
+            <EditBillDialog 
+                isOpen={isEditDialogOpen}
+                setIsOpen={setIsEditDialogOpen}
+                bill={bill}
+                vendors={vendors}
+                products={products}
+            />
+            <DeleteBillDialog
+                isOpen={isDeleteDialogOpen}
+                setIsOpen={setIsDeleteDialogOpen}
+                bill={bill}
+            />
+        </>
+    )
+}

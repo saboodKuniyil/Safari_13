@@ -669,6 +669,11 @@ export async function getBills(): Promise<Bill[]> {
     return db.purchase.bills || [];
 }
 
+export async function getBillById(id: string): Promise<Bill | undefined> {
+    const db = await readDb();
+    return db.purchase.bills?.find(b => b.id === id);
+}
+
 export async function createBill(newBill: Bill): Promise<void> {
     const db = await readDb();
     if (!db.purchase.bills) {
@@ -677,6 +682,24 @@ export async function createBill(newBill: Bill): Promise<void> {
     db.purchase.bills.push(newBill);
     await writeDb(db);
 }
+
+export async function updateBill(updatedBill: Bill): Promise<void> {
+    const db = await readDb();
+    const index = db.purchase.bills.findIndex(b => b.id === updatedBill.id);
+    if (index !== -1) {
+      db.purchase.bills[index] = updatedBill;
+      await writeDb(db);
+    } else {
+      throw new Error(`Bill with id ${updatedBill.id} not found.`);
+    }
+}
+
+export async function deleteBill(billId: string): Promise<void> {
+    const db = await readDb();
+    db.purchase.bills = db.purchase.bills.filter(b => b.id !== billId);
+    await writeDb(db);
+}
+
 
 export async function getUnits(): Promise<Unit[]> {
     const db = await readDb();
