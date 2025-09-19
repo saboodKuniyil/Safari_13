@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -92,6 +91,11 @@ export function DashboardSidebarItems() {
                       <Link href="/accounting/journals"><BookOpen />Manual Journals</Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
+                   <SidebarMenuItem>
+                    <SidebarMenuSubButton asChild isActive={pathname === '/accounting/settings'}>
+                      <Link href="/accounting/settings"><Settings />Settings</Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuItem>
                 </SidebarMenuSub>
               </CollapsibleContent>
             </Collapsible>
@@ -154,7 +158,7 @@ export function DashboardSidebarItems() {
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
                    <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/sales/customers'}>
+                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/sales/customers')}>
                       <Link href="/sales/customers"><UsersIcon />Customers</Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
@@ -169,18 +173,23 @@ export function DashboardSidebarItems() {
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
                    <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/sales/sales-orders'}>
+                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/sales/sales-orders')}>
                       <Link href="/sales/sales-orders"><ShoppingBag />Sales Orders</Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
                    <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/sales/invoices'}>
+                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/sales/invoices')}>
                       <Link href="/sales/invoices"><FileText />Invoices</Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
                   <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/sales/receipts'}>
+                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/sales/receipts')}>
                       <Link href="/sales/receipts"><Receipt />Sales Receipts</Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuItem>
+                   <SidebarMenuItem>
+                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/sales/settings')}>
+                      <Link href="/sales/settings"><Settings />Settings</Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
                 </SidebarMenuSub>
@@ -221,6 +230,11 @@ export function DashboardSidebarItems() {
                   <SidebarMenuItem>
                     <SidebarMenuSubButton asChild isActive={pathname.startsWith('/project-management/issues')}>
                       <Link href="/project-management/issues"><AlertTriangle />Issues</Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuItem>
+                   <SidebarMenuItem>
+                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/project-management/settings')}>
+                      <Link href="/project-management/settings"><Settings />Settings</Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
                 </SidebarMenuSub>
@@ -298,6 +312,11 @@ export function DashboardSidebarItems() {
                     <Link href="/purchase/payment"><Landmark />Payment</Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuItem>
+                 <SidebarMenuItem>
+                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/purchase/settings')}>
+                      <Link href="/purchase/settings"><Settings />Settings</Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuItem>
               </SidebarMenuSub>
             </CollapsibleContent>
           </Collapsible>
@@ -336,6 +355,11 @@ export function DashboardSidebarItems() {
                   <SidebarMenuItem>
                     <SidebarMenuSubButton asChild isActive={pathname === '/payroll/daily-entry'}>
                       <Link href="/payroll/daily-entry"><PenSquare />Daily Entry</Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuItem>
+                   <SidebarMenuItem>
+                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/payroll/settings')}>
+                      <Link href="/payroll/settings"><Settings />Settings</Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
                 </SidebarMenuSub>
@@ -431,41 +455,6 @@ export function DashboardSidebarItems() {
                                         <SidebarMenuItem>
                                             <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/currency'}>
                                                 <Link href="/settings/preferences/currency"><CircleDollarSign />Currency</Link>
-                                            </SidebarMenuSubButton>
-                                        </SidebarMenuItem>
-                                         <SidebarMenuItem>
-                                            <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/department'}>
-                                                <Link href="/settings/preferences/department"><Building2 />Department</Link>
-                                            </SidebarMenuSubButton>
-                                        </SidebarMenuItem>
-                                        <SidebarMenuItem>
-                                            <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/product'}>
-                                                <Link href="/settings/preferences/product"><Blocks />Product</Link>
-                                            </SidebarMenuSubButton>
-                                        </SidebarMenuItem>
-                                        <SidebarMenuItem>
-                                            <SidebarMenuSubButton asChild isActive={pathname.startsWith('/settings/preferences/project-management')}>
-                                                <Link href="/settings/preferences/project-management"><Briefcase />Project Management</Link>
-                                            </SidebarMenuSubButton>
-                                        </SidebarMenuItem>
-                                         <SidebarMenuItem>
-                                            <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/accounting'}>
-                                                <Link href="/settings/preferences/accounting"><Scale />Accounting</Link>
-                                            </SidebarMenuSubButton>
-                                        </SidebarMenuItem>
-                                        <SidebarMenuItem>
-                                            <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/units'}>
-                                                <Link href="/settings/preferences/units"><Ruler />Units</Link>
-                                            </SidebarMenuSubButton>
-                                        </SidebarMenuItem>
-                                        <SidebarMenuItem>
-                                            <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/quotation'}>
-                                                <Link href="/settings/preferences/quotation"><ClipboardList />Quotation</Link>
-                                            </SidebarMenuSubButton>
-                                        </SidebarMenuItem>
-                                        <SidebarMenuItem>
-                                            <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/work-hours'}>
-                                                <Link href="/settings/preferences/work-hours"><Timer />Work & Leave</Link>
                                             </SidebarMenuSubButton>
                                         </SidebarMenuItem>
                                     </SidebarMenuSub>
