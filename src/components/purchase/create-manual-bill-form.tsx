@@ -65,7 +65,7 @@ export function CreateManualBillForm({ vendors, products }: CreateManualBillForm
     }, [currency]);
 
     React.useEffect(() => {
-        if (state.message && state.errors.length > 0) {
+        if (state.message && state.errors && state.errors.length > 0) {
             toast({ variant: 'destructive', title: 'Error', description: state.message });
         } else if (state.message) {
             toast({ title: 'Success', description: state.message });
@@ -220,5 +220,3 @@ export function CreateManualBillForm({ vendors, products }: CreateManualBillForm
         </form>
     )
 }
-
-    

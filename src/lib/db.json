@@ -453,7 +453,31 @@
       }
     ],
     "purchaseOrders": [],
-    "bills": []
+    "bills": [
+      {
+        "id": "BILL-1001",
+        "vendorId": "VND-002",
+        "billDate": "2025-09-19",
+        "dueDate": "2025-10-19",
+        "items": [
+          {
+            "productId": "RM_WOOD_7001",
+            "name": "Plywood Sheet 4x8",
+            "quantity": 50,
+            "unitPrice": 50
+          },
+          {
+            "productId": "RM_ELEC_7002",
+            "name": "12/2 Romex Wire (250ft)",
+            "quantity": 25,
+            "unitPrice": 150
+          }
+        ],
+        "totalAmount": 6250,
+        "notes": "",
+        "status": "open"
+      }
+    ]
   },
   "sales": {
     "estimations": [],
@@ -758,7 +782,7 @@
         "name": "Accounts Payable",
         "type": "Current Liability",
         "description": "Money owed to suppliers",
-        "balance": 0
+        "balance": 6250
       },
       {
         "id": "CU-LIA-2002",
@@ -821,7 +845,7 @@
         "name": "Direct Labor",
         "type": "Cost of Goods Sold",
         "description": "Direct labor costs for production/service",
-        "balance": 0
+        "balance": 6250
       },
       {
         "id": "EXP-6001",
@@ -880,6 +904,21 @@
           {
             "accountId": "INC-4001",
             "credit": 17991
+          }
+        ]
+      },
+      {
+        "id": "JRN-1003",
+        "date": "2025-09-19",
+        "notes": "Vendor Bill #BILL-1001 from VND-002",
+        "entries": [
+          {
+            "accountId": "COGS-5002",
+            "debit": 6250
+          },
+          {
+            "accountId": "CU-LIA-2001",
+            "credit": 6250
           }
         ]
       }
@@ -954,4 +993,3 @@
     ]
   }
 }
-    
