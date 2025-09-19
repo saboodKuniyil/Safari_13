@@ -50,9 +50,9 @@ export default function CalendarPage() {
   };
 
   return (
-    <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
+    <div className="space-y-4">
       <div className="flex items-center justify-between space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight font-headline">Calendar</h1>
+        <h1 className="text-2xl font-bold tracking-tight font-headline">Calendar</h1>
         <Button>
             <PlusCircle className="mr-2 h-4 w-4" />
             New Appointment
@@ -128,6 +128,6 @@ export default function CalendarPage() {
           </CardContent>
         </Card>
       </div>
-    </main>
+    </div>
   );
 }

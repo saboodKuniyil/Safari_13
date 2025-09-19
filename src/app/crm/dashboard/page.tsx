@@ -38,9 +38,13 @@ export default function CrmDashboardPage() {
                     </TabsTrigger>
                 </TabsList>
                 <TabsContent value="dashboard">
-                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                        <CrmStats />
-                    </div>
+                    <Card>
+                        <CardContent className="pt-6">
+                             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                                <CrmStats />
+                            </div>
+                        </CardContent>
+                    </Card>
                 </TabsContent>
                 <TabsContent value="calendar">
                     <CalendarPage />

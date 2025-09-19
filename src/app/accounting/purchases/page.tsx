@@ -3,7 +3,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getVendors, getProducts } from '@/lib/db';
 import type { Vendor, Product } from '@/lib/db';
 import { VendorsList } from '@/components/purchase/vendors-list';
-import { ProductsList } from '@/components/purchase/products-list';
+import { ProductsList } from '@/components/products/products-list';
 import BillsPage from "@/app/purchase/bills/page";
 import PurchaseOrdersPage from "@/app/purchase/orders/page";
 import PaymentPage from "@/app/purchase/payment/page";
@@ -67,3 +67,4 @@ export default async function AccountingPurchasesPage() {
     </main>
   );
 }
+
