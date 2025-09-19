@@ -476,6 +476,29 @@
         "totalAmount": 6250,
         "notes": "",
         "status": "open"
+      },
+      {
+        "id": "BILL-1002",
+        "vendorId": "VND-001",
+        "billDate": "2025-09-19",
+        "dueDate": "2025-10-19",
+        "items": [
+          {
+            "productId": "RM_WOOD_7001",
+            "name": "Plywood Sheet 4x8",
+            "quantity": 50,
+            "unitPrice": 50
+          },
+          {
+            "productId": "FG_FURN_7004",
+            "name": "Modern Sectional Sofa",
+            "quantity": 150,
+            "unitPrice": 1200
+          }
+        ],
+        "totalAmount": 182500,
+        "notes": "",
+        "status": "open"
       }
     ]
   },
@@ -782,7 +805,7 @@
         "name": "Accounts Payable",
         "type": "Current Liability",
         "description": "Money owed to suppliers",
-        "balance": 6250
+        "balance": 188750
       },
       {
         "id": "CU-LIA-2002",
@@ -845,7 +868,7 @@
         "name": "Direct Labor",
         "type": "Cost of Goods Sold",
         "description": "Direct labor costs for production/service",
-        "balance": 6250
+        "balance": 188750
       },
       {
         "id": "EXP-6001",
@@ -919,6 +942,21 @@
           {
             "accountId": "CU-LIA-2001",
             "credit": 6250
+          }
+        ]
+      },
+      {
+        "id": "JRN-1004",
+        "date": "2025-09-19",
+        "notes": "Vendor Bill #BILL-1002 from VND-001",
+        "entries": [
+          {
+            "accountId": "COGS-5002",
+            "debit": 182500
+          },
+          {
+            "accountId": "CU-LIA-2001",
+            "credit": 182500
           }
         ]
       }

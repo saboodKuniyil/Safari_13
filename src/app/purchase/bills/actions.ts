@@ -12,7 +12,7 @@ import {
 } from '@/lib/db';
 import { getNextJournalId } from '@/app/accounting/journals/actions';
 import { revalidatePath } from 'next/cache';
-import type { Bill } from '@/lib/db';
+import type { Bill, BillItem } from '@/lib/db';
 
 const billItemSchema = z.object({
   productId: z.string(),
@@ -65,6 +65,7 @@ async function createJournalEntryForBill(bill: Bill) {
     const settings = await getAppSettings();
     
     const accountsPayableId = settings.accountingSettings?.defaultAccountsPayableId || 'CU-LIA-2001';
+    // Use COGS account as default debit for vendor bills
     const debitAccountId = settings.accountingSettings?.defaultLabourExpenseId || 'COGS-5002';
 
 
@@ -201,5 +202,3 @@ export async function createManualBill(
     return { message: 'Failed to create manual bill.' };
   }
 }
-
-    

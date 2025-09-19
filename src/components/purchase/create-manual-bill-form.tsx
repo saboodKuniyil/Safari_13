@@ -65,12 +65,14 @@ export function CreateManualBillForm({ vendors, products }: CreateManualBillForm
     }, [currency]);
 
     React.useEffect(() => {
-        if (state.message && state.errors && state.errors.length > 0) {
-            toast({ variant: 'destructive', title: 'Error', description: state.message });
-        } else if (state.message) {
-            toast({ title: 'Success', description: state.message });
-            if (state.billId) {
-                router.push(`/purchase/bills`);
+        if (state.message) {
+            if (state.errors && state.errors.length > 0) {
+                toast({ variant: 'destructive', title: 'Error', description: state.message });
+            } else if (state.message) {
+                toast({ title: 'Success', description: state.message });
+                if (state.billId) {
+                    router.push(`/purchase/bills`);
+                }
             }
         }
     }, [state, toast, router]);
@@ -200,6 +202,7 @@ export function CreateManualBillForm({ vendors, products }: CreateManualBillForm
                             </div>
                         </TabsContent>
                     </Tabs>
+                    
                     <div className="space-y-2">
                         <Label>Notes</Label>
                         <Textarea name="notes" placeholder="Optional notes for the bill..." />

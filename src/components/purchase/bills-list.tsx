@@ -200,5 +200,3 @@ export function BillsList({ data, vendors, products, purchaseOrders, accounts }:
     </Card>
   );
 }
-
-    
