@@ -19,9 +19,10 @@ import {
   SidebarInset,
   SidebarTrigger,
   SidebarHeader,
+  SidebarFooter,
 } from '@/components/ui/sidebar';
 import { Logo } from '@/components/logo';
-import { LogOut } from 'lucide-react';
+import { LogOut, Settings, Dot } from 'lucide-react';
 import { DashboardSidebarItems } from '@/components/layout/dashboard-sidebar-items';
 import Image from 'next/image';
 
@@ -30,11 +31,29 @@ export function DashboardLayout({ children, companyProfile }: { children: React.
   return (
     <SidebarProvider>
       <Sidebar>
-        <SidebarHeader>
+        <SidebarHeader className='p-4'>
+            <div className="flex items-center gap-2">
+                {companyProfile?.logoUrl ? (
+                    <Image src={companyProfile.logoUrl} alt={companyProfile.companyName} width={40} height={40} className="h-10 w-auto object-contain rounded-md" data-ai-hint="logo company" />
+                ) : (
+                    <Logo className="h-10 w-10" companyName={companyProfile?.companyName} />
+                )}
+                <span className="text-xl font-semibold">Books</span>
+            </div>
         </SidebarHeader>
         <SidebarContent>
           <DashboardSidebarItems />
         </SidebarContent>
+        <SidebarFooter className='p-4 space-y-2'>
+            <Button variant="outline" className="w-full justify-between bg-transparent hover:bg-sidebar-accent">
+                Configure Features
+                <Settings />
+            </Button>
+            <Button variant="outline" className="w-full bg-sidebar-accent hover:bg-sidebar-accent/80">
+                <Dot className="text-blue-500 animate-pulse" />
+                TAKE A LIVE PRODUCT TOUR
+            </Button>
+        </SidebarFooter>
       </Sidebar>
       <SidebarInset>
         <header className="sticky top-0 z-10 flex h-14 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm md:h-16 md:px-6">
@@ -43,17 +62,7 @@ export function DashboardLayout({ children, companyProfile }: { children: React.
                     <SidebarTrigger className="md:hidden" />
                 </div>
                 
-                <div className="flex items-center justify-center flex-1">
-                   <div className="flex items-center gap-2">
-                    {companyProfile?.logoUrl ? (
-                        <Image src={companyProfile.logoUrl} alt={companyProfile.companyName} width={40} height={40} className="h-10 w-auto object-contain" data-ai-hint="logo company" />
-                    ) : (
-                       <Logo className="h-10 w-auto" companyName={companyProfile?.companyName} />
-                    )}
-                   </div>
-                </div>
-
-                <div className="flex items-center gap-4 justify-end flex-1">
+                <div className="flex items-center justify-end gap-4 flex-1">
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <Button variant="ghost" className="relative h-10 w-10 rounded-full">

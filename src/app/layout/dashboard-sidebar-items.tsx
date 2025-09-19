@@ -10,36 +10,28 @@ import {
   SidebarMenuButton,
   SidebarMenuSub,
   SidebarMenuSubButton,
+  SidebarGroup,
+  SidebarGroupLabel
 } from '@/components/ui/sidebar';
-import { Box, Calendar, LayoutDashboard, Briefcase, ShoppingCart, Home, Package, FileText, Landmark, Truck, CheckSquare, AlertTriangle, ClipboardList, Settings, ChevronsRight, CircleDollarSign, Heart, Wallet, User, ClipboardSignature, PenSquare, Building, Users as UsersIcon, ShieldCheck, DollarSign, FileSignature, ShoppingBag, Blocks, Database, Scale, BookOpen, Warehouse, Building2, Timer, Ruler, Receipt, Handshake, BarChart } from 'lucide-react';
+import { Box, Calendar, LayoutDashboard, Briefcase, ShoppingCart, Home, Package, FileText, Landmark, Truck, CheckSquare, AlertTriangle, ClipboardList, Settings, ChevronsRight, CircleDollarSign, Heart, Wallet, User, ClipboardSignature, PenSquare, Building, Users as UsersIcon, ShieldCheck, DollarSign, FileSignature, ShoppingBag, Blocks, Database, Scale, BookOpen, Warehouse, Building2, Timer, Ruler, Receipt, Handshake, BarChart, Banknote } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useModules } from '@/context/modules-context';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { ChevronDown } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 
 export function DashboardSidebarItems() {
   const pathname = usePathname();
   const { isProjectManagementEnabled, isPurchaseModuleEnabled, isCrmEnabled, isPayrollEnabled, isUserManagementEnabled, isSalesModuleEnabled, isAccountingEnabled, isStoreEnabled } = useModules();
   
-  const isCrmOpen = pathname.startsWith('/crm');
-  const isSalesOpen = pathname.startsWith('/sales');
-  const isProjectManagementOpen = pathname.startsWith('/project-management');
-  const isPurchaseOpen = pathname.startsWith('/purchase');
-  const isPayrollOpen = pathname.startsWith('/payroll');
   const isAccountingOpen = pathname.startsWith('/accounting');
-  const isStoreOpen = pathname.startsWith('/store');
-  const isReportsOpen = pathname.startsWith('/accounting/reports');
-  const isSettingsOpen = pathname.startsWith('/settings') || pathname.startsWith('/modules');
-  const isUserManagementOpen = pathname.startsWith('/settings/user-management');
-  const isPreferencesOpen = pathname.startsWith('/settings/preferences');
 
   return (
     <SidebarMenu>
       <SidebarMenuItem>
         <SidebarMenuButton asChild isActive={pathname === '/'}>
           <Link href="/">
-            <LayoutDashboard />
-            Dashboard
+            <Home />
+            Home
           </Link>
         </SidebarMenuButton>
       </SidebarMenuItem>
@@ -48,102 +40,49 @@ export function DashboardSidebarItems() {
          <SidebarMenuItem>
             <Collapsible defaultOpen={isAccountingOpen}>
               <CollapsibleTrigger asChild>
-                  <SidebarMenuButton className="w-full justify-between">
+                  <SidebarMenuButton className="w-full justify-between pr-2">
                       <div className="flex items-center gap-2">
                           <Scale />
                           Accounting
                       </div>
-                      <ChevronDown className={`h-4 w-4 transition-transform data-[state=open]:rotate-180`} />
+                      <ChevronRight className={`h-4 w-4 transition-transform data-[state=open]:rotate-90`} />
                   </SidebarMenuButton>
               </CollapsibleTrigger>
               <CollapsibleContent>
                 <SidebarMenuSub>
                   <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/accounting/dashboard'}>
-                      <Link href="/accounting/dashboard"><Home />Dashboard</Link>
+                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/accounting/items')}>
+                      <Link href="/accounting/purchases"><Package />Items</Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/accounting/inventory')}>
+                      <Link href="/store/dashboard"><Warehouse />Inventory</Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
                    <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/accounting/sales'}>
+                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/accounting/sales')}>
                       <Link href="/accounting/sales"><DollarSign />Sales</Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
                    <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/accounting/purchases'}>
+                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/accounting/purchases')}>
                       <Link href="/accounting/purchases"><ShoppingCart />Purchases</Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
                   <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/accounting/expenses'}>
-                      <Link href="/accounting/expenses"><DollarSign />Expenses</Link>
+                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/payroll/daily-entry')}>
+                      <Link href="/payroll/daily-entry"><Timer />Time Tracking</Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
                   <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/accounting/assets'}>
-                      <Link href="/accounting/assets"><Landmark />Assets</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/accounting/chart-of-accounts'}>
-                      <Link href="/accounting/chart-of-accounts"><ClipboardList />Chart of Accounts</Link>
+                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/accounting/chart-of-accounts')}>
+                      <Link href="/accounting/chart-of-accounts"><Landmark />Banking</Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
                    <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/accounting/customer-ledger'}>
-                      <Link href="/accounting/customer-ledger"><UsersIcon />Customer Ledger</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                   <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/accounting/vendor-ledger'}>
-                      <Link href="/accounting/vendor-ledger"><Users />Vendor Ledger</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/accounting/journals'}>
-                      <Link href="/accounting/journals"><BookOpen />Manual Journals</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                   <SidebarMenuItem>
-                    <Collapsible defaultOpen={isReportsOpen}>
-                        <CollapsibleTrigger asChild>
-                             <SidebarMenuSubButton asChild isActive={isReportsOpen} className="w-full justify-between">
-                                <Link href="/accounting/reports">
-                                    <div className="flex items-center gap-2">
-                                        <BarChart />Reports
-                                    </div>
-                                    <ChevronDown className={`h-4 w-4 transition-transform data-[state=open]:rotate-180`} />
-                                </Link>
-                            </SidebarMenuSubButton>
-                        </CollapsibleTrigger>
-                        <CollapsibleContent>
-                            <SidebarMenuSub>
-                                <SidebarMenuItem>
-                                    <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports/profit-and-loss'}>
-                                        <Link href="/accounting/reports/profit-and-loss">Profit & Loss</Link>
-                                    </SidebarMenuSubButton>
-                                </SidebarMenuItem>
-                                <SidebarMenuItem>
-                                    <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports/balance-sheet'}>
-                                        <Link href="/accounting/reports/balance-sheet">Balance Sheet</Link>
-                                    </SidebarMenuSubButton>
-                                </SidebarMenuItem>
-                                <SidebarMenuItem>
-                                    <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports/trial-balance'}>
-                                        <Link href="/accounting/reports/trial-balance">Trial Balance</Link>
-                                    </SidebarMenuSubButton>
-                                </SidebarMenuItem>
-                                <SidebarMenuItem>
-                                    <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports/account-ledger'}>
-                                        <Link href="/accounting/reports/account-ledger">Account Ledger</Link>
-                                    </SidebarMenuSubButton>
-                                </SidebarMenuItem>
-                            </SidebarMenuSub>
-                        </CollapsibleContent>
-                    </Collapsible>
-                  </SidebarMenuItem>
-                   <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/accounting/settings'}>
-                      <Link href="/accounting/settings"><Settings />Settings</Link>
+                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/accounting/reports')}>
+                        <Link href="/accounting/reports"><BarChart />Reports</Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
                 </SidebarMenuSub>
@@ -154,396 +93,41 @@ export function DashboardSidebarItems() {
 
       {isCrmEnabled && (
          <SidebarMenuItem>
-            <Collapsible defaultOpen={isCrmOpen}>
-              <CollapsibleTrigger asChild>
-                  <SidebarMenuButton className="w-full justify-between">
-                      <div className="flex items-center gap-2">
-                          <Heart />
-                          CRM
-                      </div>
-                      <ChevronDown className={`h-4 w-4 transition-transform data-[state=open]:rotate-180`} />
-                  </SidebarMenuButton>
-              </CollapsibleTrigger>
-              <CollapsibleContent>
-                <SidebarMenuSub>
-                  <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/crm/dashboard'}>
-                      <Link href="/crm/dashboard"><LayoutDashboard />Dashboard</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/crm/calendar'}>
-                      <Link href="/crm/calendar"><Calendar />Calendar</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/crm/customers'}>
-                      <Link href="/crm/customers"><UsersIcon />Customers</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                   <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/crm/leads'}>
-                      <Link href="/crm/leads"><Users />Leads</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                   <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/crm/deals'}>
-                      <Link href="/crm/deals"><Handshake />Deals</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                </SidebarMenuSub>
-              </CollapsibleContent>
-            </Collapsible>
-         </SidebarMenuItem>
-      )}
-
-       {isSalesModuleEnabled && (
-         <SidebarMenuItem>
-            <Collapsible defaultOpen={isSalesOpen}>
-              <CollapsibleTrigger asChild>
-                  <SidebarMenuButton className="w-full justify-between">
-                      <div className="flex items-center gap-2">
-                          <DollarSign />
-                          Sales
-                      </div>
-                      <ChevronDown className={`h-4 w-4 transition-transform data-[state=open]:rotate-180`} />
-                  </SidebarMenuButton>
-              </CollapsibleTrigger>
-              <CollapsibleContent>
-                <SidebarMenuSub>
-                  <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/sales/dashboard'}>
-                      <Link href="/sales/dashboard"><Home />Dashboard</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                   <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/sales/customers')}>
-                      <Link href="/sales/customers"><UsersIcon />Customers</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/sales/products')}>
-                      <Link href="/sales/products"><Package />Products</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                   <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/sales/estimations')}>
-                      <Link href="/sales/estimations"><FileSignature />Estimations</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                   <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/sales/quotations')}>
-                      <Link href="/sales/quotations"><ClipboardList />Quotations</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                   <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/sales/sales-orders')}>
-                      <Link href="/sales/sales-orders"><ShoppingBag />Sales Orders</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                   <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/sales/invoices')}>
-                      <Link href="/sales/invoices"><FileText />Invoices</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/sales/receipts')}>
-                      <Link href="/sales/receipts"><Receipt />Sales Receipts</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                   <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/sales/settings')}>
-                      <Link href="/sales/settings"><Settings />Settings</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                </SidebarMenuSub>
-              </CollapsibleContent>
-            </Collapsible>
+            <SidebarMenuButton asChild isActive={pathname.startsWith('/crm')}>
+              <Link href="/crm/dashboard">
+                <Heart />
+                CRM
+              </Link>
+            </SidebarMenuButton>
          </SidebarMenuItem>
       )}
 
       {isProjectManagementEnabled && (
         <SidebarMenuItem>
-            <Collapsible defaultOpen={isProjectManagementOpen}>
-              <CollapsibleTrigger asChild>
-                  <SidebarMenuButton className="w-full justify-between">
-                      <div className="flex items-center gap-2">
-                          <Briefcase />
-                          Project Management
-                      </div>
-                      <ChevronDown className={`h-4 w-4 transition-transform data-[state=open]:rotate-180`} />
-                  </SidebarMenuButton>
-              </CollapsibleTrigger>
-              <CollapsibleContent>
-                <SidebarMenuSub>
-                  <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/project-management/dashboard'}>
-                      <Link href="/project-management/dashboard"><Home />Dashboard</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/project-management/projects')}>
-                      <Link href="/project-management/projects"><Briefcase />Projects</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/project-management/tasks')}>
-                      <Link href="/project-management/tasks"><CheckSquare />Tasks</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/project-management/issues')}>
-                      <Link href="/project-management/issues"><AlertTriangle />Issues</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/project-management/settings')}>
-                      <Link href="/project-management/settings"><Settings />Settings</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                </SidebarMenuSub>
-              </CollapsibleContent>
-            </Collapsible>
+            <SidebarMenuButton asChild isActive={pathname.startsWith('/project-management')}>
+              <Link href="/project-management/dashboard">
+                <Briefcase />
+                Project Management
+              </Link>
+            </SidebarMenuButton>
          </SidebarMenuItem>
       )}
 
-      {isStoreEnabled && (
-         <SidebarMenuItem>
-            <Collapsible defaultOpen={isStoreOpen}>
-              <CollapsibleTrigger asChild>
-                  <SidebarMenuButton className="w-full justify-between">
-                      <div className="flex items-center gap-2">
-                          <Warehouse />
-                          Store
-                      </div>
-                      <ChevronDown className={`h-4 w-4 transition-transform data-[state=open]:rotate-180`} />
-                  </SidebarMenuButton>
-              </CollapsibleTrigger>
-              <CollapsibleContent>
-                <SidebarMenuSub>
-                  <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/store/dashboard'}>
-                      <Link href="/store/dashboard"><Home />Dashboard</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/store/products')}>
-                      <Link href="/store/products"><Package />Products</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/store/despatches'}>
-                      <Link href="/store/despatches"><Truck />Despatches</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                </SidebarMenuSub>
-              </CollapsibleContent>
-            </Collapsible>
-         </SidebarMenuItem>
-      )}
-
-      {isPurchaseModuleEnabled && (
-        <SidebarMenuItem>
-          <Collapsible defaultOpen={isPurchaseOpen}>
-            <CollapsibleTrigger asChild>
-                <SidebarMenuButton className="w-full justify-between">
-                    <div className="flex items-center gap-2">
-                        <ShoppingCart />
-                        Purchase
-                    </div>
-                    <ChevronDown className={`h-4 w-4 transition-transform data-[state=open]:rotate-180`} />
-                </SidebarMenuButton>
-            </CollapsibleTrigger>
-            <CollapsibleContent>
-              <SidebarMenuSub>
+      <SidebarGroup className="mt-auto">
+        <SidebarGroupLabel>APPS</SidebarGroupLabel>
+        <SidebarGroupContent>
+             {isPayrollEnabled && (
                 <SidebarMenuItem>
-                  <SidebarMenuSubButton asChild isActive={pathname === '/purchase/dashboard'}>
-                    <Link href="/purchase/dashboard"><Home />Dashboard</Link>
-                  </SidebarMenuSubButton>
-                </SidebarMenuItem>
-                <SidebarMenuItem>
-                  <SidebarMenuSubButton asChild isActive={pathname.startsWith('/purchase/products')}>
-                    <Link href="/purchase/products"><Package />Products</Link>
-                  </SidebarMenuSubButton>
-                </SidebarMenuItem>
-                 <SidebarMenuItem>
-                  <SidebarMenuSubButton asChild isActive={pathname === '/purchase/vendors'}>
-                    <Link href="/purchase/vendors"><UsersIcon />Vendors</Link>
-                  </SidebarMenuSubButton>
-                </SidebarMenuItem>
-                <SidebarMenuItem>
-                  <SidebarMenuSubButton asChild isActive={pathname === '/purchase/orders'}>
-                    <Link href="/purchase/orders"><Truck />Purchase Order</Link>
-                  </SidebarMenuSubButton>
-                </SidebarMenuItem>
-                <SidebarMenuItem>
-                  <SidebarMenuSubButton asChild isActive={pathname === '/purchase/bills'}>
-                    <Link href="/purchase/bills"><FileText />Bills</Link>
-                  </SidebarMenuSubButton>
-                </SidebarMenuItem>
-                <SidebarMenuItem>
-                  <SidebarMenuSubButton asChild isActive={pathname === '/purchase/payment'}>
-                    <Link href="/purchase/payment"><Landmark />Payment</Link>
-                  </SidebarMenuSubButton>
-                </SidebarMenuItem>
-                 <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/purchase/settings')}>
-                      <Link href="/purchase/settings"><Settings />Settings</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-              </SidebarMenuSub>
-            </CollapsibleContent>
-          </Collapsible>
-        </SidebarMenuItem>
-      )}
-
-      {isPayrollEnabled && (
-        <SidebarMenuItem>
-            <Collapsible defaultOpen={isPayrollOpen}>
-              <CollapsibleTrigger asChild>
-                  <SidebarMenuButton className="w-full justify-between">
-                      <div className="flex items-center gap-2">
-                          <Wallet />
-                          Payroll
-                      </div>
-                      <ChevronDown className={`h-4 w-4 transition-transform data-[state=open]:rotate-180`} />
-                  </SidebarMenuButton>
-              </CollapsibleTrigger>
-              <CollapsibleContent>
-                <SidebarMenuSub>
-                  <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/payroll/dashboard'}>
-                      <Link href="/payroll/dashboard"><Home />Dashboard</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                   <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/payroll/employees')}>
-                      <Link href="/payroll/employees"><User />Employees</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/payroll/positions')}>
-                      <Link href="/payroll/positions"><ClipboardSignature />Positions</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                  <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/payroll/daily-entry')}>
-                      <Link href="/payroll/daily-entry"><PenSquare />Daily Entry</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                   <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/payroll/monthly-salary')}>
-                      <Link href="/payroll/monthly-salary"><Banknote />Monthly Salary</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                   <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/payroll/settings')}>
-                      <Link href="/payroll/settings"><Settings />Settings</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                </SidebarMenuSub>
-              </CollapsibleContent>
-            </Collapsible>
-         </SidebarMenuItem>
-      )}
-
-       <SidebarMenuItem>
-            <Collapsible defaultOpen={isSettingsOpen}>
-                <CollapsibleTrigger asChild>
-                    <SidebarMenuButton className="w-full justify-between">
-                        <div className="flex items-center gap-2">
-                            <Settings />
-                            Settings
-                        </div>
-                        <ChevronDown className={`h-4 w-4 transition-transform data-[state=open]:rotate-180`} />
+                    <SidebarMenuButton asChild isActive={pathname.startsWith('/payroll')}>
+                    <Link href="/payroll/dashboard">
+                        <Wallet />
+                        Payroll
+                    </Link>
                     </SidebarMenuButton>
-                </CollapsibleTrigger>
-                <CollapsibleContent>
-                    <SidebarMenuSub>
-                         <SidebarMenuItem>
-                            <SidebarMenuSubButton asChild isActive={pathname === '/modules'}>
-                            <Link href="/modules">
-                                <Box />
-                                Modules
-                            </Link>
-                            </SidebarMenuSubButton>
-                        </SidebarMenuItem>
-                        <SidebarMenuItem>
-                            <SidebarMenuSubButton asChild isActive={pathname.startsWith('/settings/profile')}>
-                                <Link href="/settings/profile">
-                                    <Building />
-                                    Profile
-                                </Link>
-                            </SidebarMenuSubButton>
-                        </SidebarMenuItem>
-                        {isUserManagementEnabled && (
-                          <SidebarMenuItem>
-                             <Collapsible defaultOpen={isUserManagementOpen}>
-                                <CollapsibleTrigger asChild>
-                                    <SidebarMenuSubButton className="w-full justify-between">
-                                        <div className="flex items-center gap-2">
-                                            <UsersIcon />
-                                            User Management
-                                        </div>
-                                        <ChevronDown className={`h-4 w-4 transition-transform data-[state=open]:rotate-180`} />
-                                    </SidebarMenuSubButton>
-                                </CollapsibleTrigger>
-                                <CollapsibleContent>
-                                    <SidebarMenuSub>
-                                        <SidebarMenuItem>
-                                            <SidebarMenuSubButton asChild isActive={pathname.startsWith('/settings/user-management') && !pathname.includes('/roles')}>
-                                                <Link href="/settings/user-management"><UsersIcon />Users</Link>
-                                            </SidebarMenuSubButton>
-                                        </SidebarMenuItem>
-                                        <SidebarMenuItem>
-                                            <SidebarMenuSubButton asChild isActive={pathname.startsWith('/settings/user-management/roles')}>
-                                                <Link href="/settings/user-management/roles"><ShieldCheck />Roles &amp; Permissions</Link>
-                                            </SidebarMenuSubButton>
-                                        </SidebarMenuItem>
-                                    </SidebarMenuSub>
-                                </CollapsibleContent>
-                            </Collapsible>
-                          </SidebarMenuItem>
-                        )}
-                         <SidebarMenuItem>
-                            <SidebarMenuSubButton asChild isActive={pathname.startsWith('/settings/backup')}>
-                                <Link href="/settings/backup">
-                                    <Database />
-                                    Backup &amp; Restore
-                                </Link>
-                            </SidebarMenuSubButton>
-                        </SidebarMenuItem>
-                        <SidebarMenuItem>
-                            <Collapsible defaultOpen={isPreferencesOpen}>
-                                <CollapsibleTrigger asChild>
-                                    <SidebarMenuSubButton className="w-full justify-between">
-                                        <div className="flex items-center gap-2">
-                                            <ChevronsRight />
-                                            Preferences
-                                        </div>
-                                        <ChevronDown className={`h-4 w-4 transition-transform data-[state=open]:rotate-180`} />
-                                    </SidebarMenuSubButton>
-                                </CollapsibleTrigger>
-                                <CollapsibleContent>
-                                    <SidebarMenuSub>
-                                        <SidebarMenuItem>
-                                            <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/dashboard'}>
-                                                <Link href="/settings/preferences/dashboard"><LayoutDashboard />Dashboard</Link>
-                                            </SidebarMenuSubButton>
-                                        </SidebarMenuItem>
-                                        <SidebarMenuItem>
-                                            <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/currency'}>
-                                                <Link href="/settings/preferences/currency"><CircleDollarSign />Currency</Link>
-                                            </SidebarMenuSubButton>
-                                        </SidebarMenuItem>
-                                    </SidebarMenuSub>
-                                </CollapsibleContent>
-                            </Collapsible>
-                        </SidebarMenuItem>
-                    </SidebarMenuSub>
-                </CollapsibleContent>
-            </Collapsible>
-       </SidebarMenuItem>
+                </SidebarMenuItem>
+            )}
+        </SidebarGroupContent>
+      </SidebarGroup>
     </SidebarMenu>
   );
 }
