@@ -23,7 +23,7 @@ import { format, addDays } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { Skeleton } from '../ui/skeleton';
-
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 
 const initialState = { message: '', errors: {}, estimationId: '' };
 
@@ -110,18 +110,16 @@ export function CreateEstimationForm({ customers, projects }: CreateEstimationFo
         const product = allProducts.find(p => p.id === selectedProduct);
         if (!product) return;
 
-        if (!budgetItems.some(item => item.id === product.id)) {
-            const cost = product.type === 'Finished Good' ? product.salesPrice : product.purchasePrice;
-            setBudgetItems([...budgetItems, {
-                id: product.id,
-                name: product.name,
-                quantity: productQuantity,
-                cost: cost,
-                type: product.type === 'Service' ? 'labor' : 'product'
-            }]);
-            setSelectedProduct('');
-            setProductQuantity(1);
-        }
+        const cost = product.type === 'Finished Good' ? product.salesPrice : product.purchasePrice;
+        setBudgetItems(prevItems => [...prevItems, {
+            id: `${product.id}-${Date.now()}`, // Ensure unique ID for each line item
+            name: product.name,
+            quantity: productQuantity,
+            cost: cost,
+            type: product.type === 'Service' ? 'labor' : 'product'
+        }]);
+        setSelectedProduct('');
+        setProductQuantity(1);
     };
     
     const handleRemoveBudgetItem = (itemId: string) => {
