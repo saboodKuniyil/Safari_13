@@ -23,7 +23,6 @@ import { format, addDays } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { Skeleton } from '../ui/skeleton';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 
 const initialState = { message: '', errors: {}, estimationId: '' };
 
@@ -139,7 +138,7 @@ export function CreateEstimationForm({ customers, projects }: CreateEstimationFo
             setExpenseCost('');
         }
     };
-
+    
     const handleAddMiscItem = () => {
         if(miscCategory.trim() && typeof miscCost === 'number' && miscCost > 0) {
             setBudgetItems([...budgetItems, {
@@ -153,7 +152,7 @@ export function CreateEstimationForm({ customers, projects }: CreateEstimationFo
             setMiscCost('');
         }
     };
-
+    
     const termsAndConditions = appSettings?.quotationSettings?.termsAndConditions || "Default terms and conditions.";
 
     return (
