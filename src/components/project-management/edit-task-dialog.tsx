@@ -162,18 +162,16 @@ export function EditTaskDialog({ task, projects, taskBlueprints, isOpen, setIsOp
     const product = allProducts.find(p => p.id === selectedProduct);
     if (!product) return;
 
-    if (!budgetItems.some(item => item.id === product.id)) {
-        const cost = product.type === 'Finished Good' ? product.salesPrice : product.purchasePrice;
-        setBudgetItems([...budgetItems, {
-            id: product.id,
-            name: product.name,
-            quantity: productQuantity,
-            cost: cost,
-            type: product.type === 'Service' ? 'labor' : 'product'
-        }]);
-        setSelectedProduct('');
-        setProductQuantity(1);
-    }
+    const cost = product.type === 'Finished Good' ? product.salesPrice : product.purchasePrice;
+    setBudgetItems(prevItems => [...prevItems, {
+        id: `${product.id}-${Date.now()}`,
+        name: product.name,
+        quantity: productQuantity,
+        cost: cost,
+        type: product.type === 'Service' ? 'labor' : 'product'
+    }]);
+    setSelectedProduct('');
+    setProductQuantity(1);
   };
 
   const handleRemoveBudgetItem = (itemId: string) => {
@@ -507,4 +505,3 @@ export function EditTaskDialog({ task, projects, taskBlueprints, isOpen, setIsOp
     </Dialog>
   );
 }
-
