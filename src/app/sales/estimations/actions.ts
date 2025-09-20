@@ -5,16 +5,16 @@ import { z } from 'zod';
 import { getEstimations, createEstimation as createDbEstimation, updateEstimation as updateDbEstimation, deleteEstimation as deleteDbEstimation } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import type { BudgetItem } from '@/lib/db';
 
 const estimationItemSchema = z.object({
   id: z.string(),
-  title: z.string().min(1, "Item title cannot be empty"),
-  description: z.string().optional(),
-  quantity: z.coerce.number().min(0.001, "Quantity must be positive"),
-  rate: z.coerce.number().min(0, "Rate must be a positive number"),
-  total: z.coerce.number(),
-  imageUrl: z.string().optional(),
+  name: z.string(),
+  quantity: z.coerce.number(),
+  cost: z.coerce.number(),
+  type: z.enum(['product', 'labor', 'expense']),
 });
+
 
 const estimationSchema = z.object({
   id: z.string(),
@@ -28,9 +28,8 @@ const estimationSchema = z.object({
   projectName: z.string().optional(),
   subject: z.string().optional(),
   items: z.string()
-    .min(1, 'At least one item is required')
-    .transform(val => JSON.parse(val))
-    .pipe(z.array(estimationItemSchema).min(1, 'At least one item is required')),
+    .transform(val => val ? JSON.parse(val) : [])
+    .pipe(z.array(estimationItemSchema)),
   subTotal: z.coerce.number(),
   roundOff: z.coerce.number().optional(),
   totalCost: z.coerce.number(),
@@ -75,7 +74,7 @@ export async function createEstimation(
     id: formData.get('id'),
     customerId: formData.get('customer'),
     estimationDate: formData.get('estimationDate'),
-    items: formData.get('items'),
+    items: formData.get('budgetItems'),
     totalCost: formData.get('totalCost'),
     // These fields are optional but need to be in the object for validation
     reference: formData.get('reference'),
@@ -98,23 +97,11 @@ export async function createEstimation(
   }
 
   try {
+    const { items, ...rest } = validatedFields.data;
     const dataToSave = {
-      id: validatedFields.data.id,
-      title: validatedFields.data.title || '',
-      customerId: validatedFields.data.customerId,
-      items: validatedFields.data.items,
-      totalCost: validatedFields.data.totalCost,
+      ...rest,
+      budgetItems: items,
       createdDate: validatedFields.data.estimationDate, // Use estimationDate as createdDate
-      // Pass through all optional fields
-      reference: validatedFields.data.reference,
-      expiryDate: validatedFields.data.expiryDate,
-      salesperson: validatedFields.data.salesperson,
-      projectName: validatedFields.data.projectName,
-      subject: validatedFields.data.subject,
-      subTotal: validatedFields.data.subTotal,
-      roundOff: validatedFields.data.roundOff,
-      customerNotes: validatedFields.data.customerNotes,
-      termsAndConditions: validatedFields.data.termsAndConditions,
     };
     await createDbEstimation(dataToSave);
     revalidatePath('/sales/estimations');
@@ -133,7 +120,7 @@ export async function updateEstimation(
     id: formData.get('id'),
     customerId: formData.get('customer'),
     estimationDate: formData.get('estimationDate'),
-    items: formData.get('items'),
+    items: formData.get('budgetItems'),
     totalCost: formData.get('totalCost'),
     reference: formData.get('reference'),
     expiryDate: formData.get('expiryDate'),
@@ -155,22 +142,11 @@ export async function updateEstimation(
   }
   
   try {
+     const { items, ...rest } = validatedFields.data;
      const dataToSave = {
-      id: validatedFields.data.id,
-      title: validatedFields.data.title || '',
-      customerId: validatedFields.data.customerId,
-      items: validatedFields.data.items,
-      totalCost: validatedFields.data.totalCost,
+      ...rest,
+      budgetItems: items,
       createdDate: validatedFields.data.estimationDate, 
-      reference: validatedFields.data.reference,
-      expiryDate: validatedFields.data.expiryDate,
-      salesperson: validatedFields.data.salesperson,
-      projectName: validatedFields.data.projectName,
-      subject: validatedFields.data.subject,
-      subTotal: validatedFields.data.subTotal,
-      roundOff: validatedFields.data.roundOff,
-      customerNotes: validatedFields.data.customerNotes,
-      termsAndConditions: validatedFields.data.termsAndConditions,
     };
     await updateDbEstimation(dataToSave);
 

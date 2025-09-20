@@ -158,16 +158,6 @@ export type AppSettings = {
     defaultWorkHoursPreferenceId?: string;
 };
 
-export type EstimationItem = {
-    id: string; 
-    title: string;
-    description?: string;
-    quantity: number;
-    rate: number;
-    total: number;
-    imageUrl?: string;
-};
-
 export type Estimation = {
     id: string;
     title?: string;
@@ -179,7 +169,7 @@ export type Estimation = {
     salesperson?: string;
     projectName?: string;
     subject?: string;
-    items: EstimationItem[];
+    budgetItems: BudgetItem[];
     subTotal: number;
     roundOff?: number;
     totalCost: number;
@@ -1081,17 +1071,17 @@ export async function getEstimationById(id: string): Promise<Estimation | undefi
     return db.sales.estimations.find(e => e.id === id);
 }
 
-export async function createEstimation(newEstimation: Estimation): Promise<void> {
+export async function createEstimation(newEstimation: Omit<Estimation, 'items'>): Promise<void> {
     const db = await readDb();
-    db.sales.estimations.push(newEstimation);
+    db.sales.estimations.push(newEstimation as Estimation);
     await writeDb(db);
 }
 
-export async function updateEstimation(updatedEstimation: Estimation): Promise<void> {
+export async function updateEstimation(updatedEstimation: Omit<Estimation, 'items'>): Promise<void> {
     const db = await readDb();
     const index = db.sales.estimations.findIndex(e => e.id === updatedEstimation.id);
     if (index !== -1) {
-        db.sales.estimations[index] = updatedEstimation;
+        db.sales.estimations[index] = updatedEstimation as Estimation;
         await writeDb(db);
     } else {
         throw new Error(`Estimation with id ${updatedEstimation.id} not found.`);
