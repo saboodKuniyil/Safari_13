@@ -10,7 +10,6 @@ import type { Issue } from '@/components/project-management/issues-list';
 import type { TaskBlueprint } from '@/components/project-management/task-blueprints-list';
 import type { Product, Unit } from '@/components/purchase/products-list';
 import type { Currency } from '@/components/settings/currency-management';
-import type { Estimation } from '@/components/sales/estimations-list';
 import type { Quotation } from '@/components/sales/quotations-list';
 import type { Attendance } from './payroll';
 
@@ -161,16 +160,33 @@ export type AppSettings = {
 
 export type EstimationItem = {
     id: string; 
-    name: string;
+    title: string;
+    description?: string;
     quantity: number;
-    cost: number;
-    type: 'product' | 'adhoc';
-    size?: string;
-    color?: string;
-    model?: string;
-    notes?: string;
+    rate: number;
+    total: number;
     imageUrl?: string;
 };
+
+export type Estimation = {
+    id: string;
+    title?: string;
+    customerId: string;
+    customerName?: string;
+    reference?: string;
+    estimationDate: string;
+    expiryDate?: string;
+    salesperson?: string;
+    projectName?: string;
+    subject?: string;
+    items: EstimationItem[];
+    subTotal: number;
+    roundOff?: number;
+    totalCost: number;
+    customerNotes?: string;
+    termsAndConditions?: string;
+};
+
 
 export type Vendor = {
     id: string;

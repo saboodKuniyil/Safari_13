@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -46,19 +47,10 @@ import { useModules } from '@/context/modules-context';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import { DeleteEstimationDialog } from './delete-estimation-dialog';
-import type { EstimationItem, Customer } from '@/lib/db';
+import type { EstimationItem, Customer, Estimation } from '@/lib/db';
 import { PlusCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
-export type Estimation = {
-    id: string;
-    title: string;
-    items: EstimationItem[];
-    totalCost: number;
-    createdDate: string;
-    customerId?: string;
-    customerName?: string;
-};
 
 interface EstimationsListProps {
   data: Estimation[];
@@ -139,11 +131,11 @@ export function EstimationsList({ data, products, customers }: EstimationsListPr
     ),
   },
   {
-    accessorKey: 'title',
-    header: 'Title',
+    accessorKey: 'subject',
+    header: 'Subject',
     cell: ({ row }) => (
        <Link href={`/sales/estimations/${row.original.id}`} className="font-medium hover:underline">
-          {row.getValue('title')}
+          {row.original.subject || row.original.title}
       </Link>
     ),
   },
@@ -165,9 +157,9 @@ export function EstimationsList({ data, products, customers }: EstimationsListPr
     cell: ({ row }) => <div>{formatCurrency(row.getValue('totalCost'))}</div>,
   },
   {
-    accessorKey: 'createdDate',
+    accessorKey: 'estimationDate',
     header: 'Date',
-    cell: ({ row }) => <div>{row.getValue('createdDate')}</div>,
+    cell: ({ row }) => <div>{row.getValue('estimationDate')}</div>,
   },
   {
     id: 'actions',
@@ -228,9 +220,9 @@ export function EstimationsList({ data, products, customers }: EstimationsListPr
         <div className="w-full">
           <div className="flex items-center justify-between py-2">
             <Input
-              placeholder="Filter estimations by title..."
-              value={(table.getColumn('title')?.getFilterValue() as string) ?? ''}
-              onChange={(event) => table.getColumn('title')?.setFilterValue(event.target.value)}
+              placeholder="Filter estimations by subject..."
+              value={(table.getColumn('subject')?.getFilterValue() as string) ?? ''}
+              onChange={(event) => table.getColumn('subject')?.setFilterValue(event.target.value)}
               className="max-w-sm h-8"
             />
             <div className="flex space-x-2">
