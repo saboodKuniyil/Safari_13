@@ -41,28 +41,19 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
-import { AddEstimationDialog } from './add-estimation-dialog';
 import type { Product } from '../purchase/products-list';
 import { useModules } from '@/context/modules-context';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
-import { EditEstimationDialog } from './edit-estimation-dialog';
 import { DeleteEstimationDialog } from './delete-estimation-dialog';
 import type { EstimationItem, Customer } from '@/lib/db';
-
-
-export type EstimationTask = {
-    id: string;
-    title: string;
-    description?: string;
-    items: EstimationItem[];
-    totalCost: number;
-}
+import { PlusCircle } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 
 export type Estimation = {
     id: string;
     title: string;
-    tasks: EstimationTask[];
+    items: EstimationItem[];
     totalCost: number;
     createdDate: string;
     customerId?: string;
@@ -82,17 +73,12 @@ export function EstimationsList({ data, products, customers }: EstimationsListPr
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});
   const [rowSelection, setRowSelection] = React.useState({});
 
-  const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
   const [selectedEstimation, setSelectedEstimation] = React.useState<Estimation | null>(null);
+  const router = useRouter();
 
   const { currency } = useModules();
 
-  const handleEdit = (estimation: Estimation) => {
-    setSelectedEstimation(estimation);
-    setIsEditDialogOpen(true);
-  };
-  
   const handleDelete = (estimation: Estimation) => {
     setSelectedEstimation(estimation);
     setIsDeleteDialogOpen(true);
@@ -200,7 +186,7 @@ export function EstimationsList({ data, products, customers }: EstimationsListPr
             <DropdownMenuItem asChild>
                 <Link href={`/sales/estimations/${estimation.id}`}>View Estimation</Link>
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => handleEdit(estimation)}>Edit Estimation</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => router.push(`/sales/estimations/edit/${estimation.id}`)}>Edit Estimation</DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem className="text-red-600" onClick={() => handleDelete(estimation)}>
                 Delete Estimation
@@ -210,7 +196,7 @@ export function EstimationsList({ data, products, customers }: EstimationsListPr
       );
     },
   },
-], [formatCurrency]);
+], [formatCurrency, router]);
 
   const table = useReactTable({
     data,
@@ -248,7 +234,12 @@ export function EstimationsList({ data, products, customers }: EstimationsListPr
               className="max-w-sm h-8"
             />
             <div className="flex space-x-2">
-              <AddEstimationDialog products={products} customers={customers} />
+              <Button asChild>
+                  <Link href="/sales/estimations/new">
+                      <PlusCircle className="mr-2 h-4 w-4" />
+                      New Estimation
+                  </Link>
+              </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="outline" className="ml-auto h-8">
@@ -321,20 +312,11 @@ export function EstimationsList({ data, products, customers }: EstimationsListPr
       </CardContent>
     </Card>
     {selectedEstimation && (
-        <>
-            <EditEstimationDialog 
-                isOpen={isEditDialogOpen}
-                setIsOpen={setIsEditDialogOpen}
-                estimation={selectedEstimation}
-                products={products}
-                customers={customers}
-            />
-            <DeleteEstimationDialog
-                isOpen={isDeleteDialogOpen}
-                setIsOpen={setIsDeleteDialogOpen}
-                estimation={selectedEstimation}
-            />
-        </>
+        <DeleteEstimationDialog
+            isOpen={isDeleteDialogOpen}
+            setIsOpen={setIsDeleteDialogOpen}
+            estimation={selectedEstimation}
+        />
     )}
     </>
   );

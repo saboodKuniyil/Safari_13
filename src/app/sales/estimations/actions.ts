@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import { z } from 'zod';
@@ -9,45 +8,44 @@ import { redirect } from 'next/navigation';
 
 const estimationItemSchema = z.object({
   id: z.string(),
-  name: z.string(),
+  title: z.string().min(1, "Item title cannot be empty"),
+  description: z.string().optional(),
   quantity: z.coerce.number().min(0.001, "Quantity must be positive"),
-  cost: z.coerce.number().min(0, "Cost must be a positive number"),
-  type: z.enum(['product', 'adhoc']),
-  size: z.string().optional(),
-  color: z.string().optional(),
-  model: z.string().optional(),
-  notes: z.string().optional(),
+  rate: z.coerce.number().min(0, "Rate must be a positive number"),
+  total: z.coerce.number(),
   imageUrl: z.string().optional(),
-});
-
-const estimationTaskSchema = z.object({
-    id: z.string(),
-    title: z.string().min(1, 'Task title is required'),
-    description: z.string().optional(),
-    items: z.array(estimationItemSchema).min(1, 'Each task must have at least one item'),
-    totalCost: z.coerce.number(),
 });
 
 const estimationSchema = z.object({
   id: z.string(),
-  title: z.string().min(1, 'Title is required'),
-  customerId: z.string().optional(),
+  title: z.string().optional(), // Now using subject, title is optional
+  customerId: z.string().min(1, 'Customer is required'),
   customerName: z.string().optional(),
-  tasks: z.string()
-    .min(1, 'At least one task is required')
+  reference: z.string().optional(),
+  estimationDate: z.string(),
+  expiryDate: z.string().optional(),
+  salesperson: z.string().optional(),
+  projectName: z.string().optional(),
+  subject: z.string().optional(),
+  items: z.string()
+    .min(1, 'At least one item is required')
     .transform(val => JSON.parse(val))
-    .pipe(z.array(estimationTaskSchema).min(1, 'At least one task is required')),
+    .pipe(z.array(estimationItemSchema).min(1, 'At least one item is required')),
+  subTotal: z.coerce.number(),
+  roundOff: z.coerce.number().optional(),
   totalCost: z.coerce.number(),
-  createdDate: z.string(),
+  customerNotes: z.string().optional(),
+  termsAndConditions: z.string().optional(),
 });
 
 export type EstimationFormState = {
   message: string;
+  estimationId?: string;
   errors?: {
     id?: string[];
-    title?: string[];
     customerId?: string[];
-    tasks?: string[];
+    items?: string[];
+    [key: string]: any;
   };
 };
 
@@ -72,43 +70,55 @@ export async function createEstimation(
   prevState: EstimationFormState,
   formData: FormData
 ): Promise<EstimationFormState> {
+    
   const validatedFields = estimationSchema.safeParse({
     id: formData.get('id'),
-    title: formData.get('title'),
-    customerId: formData.get('customerId'),
-    customerName: formData.get('customerName'),
-    tasks: formData.get('tasks'),
+    customerId: formData.get('customer'),
+    estimationDate: formData.get('estimationDate'),
+    items: formData.get('items'),
     totalCost: formData.get('totalCost'),
-    createdDate: new Date().toISOString().split('T')[0],
+    // These fields are optional but need to be in the object for validation
+    reference: formData.get('reference'),
+    expiryDate: formData.get('expiryDate'),
+    salesperson: formData.get('salesperson'),
+    projectName: formData.get('projectName'),
+    subject: formData.get('subject'),
+    subTotal: formData.get('subTotal'),
+    roundOff: formData.get('roundOff'),
+    customerNotes: formData.get('customerNotes'),
+    termsAndConditions: formData.get('termsAndConditions'),
+    title: formData.get('subject') || `Estimation for ${formData.get('customer')}`
   });
   
   if (!validatedFields.success) {
-    const errors = validatedFields.error.flatten().fieldErrors;
-    // Provide more specific feedback for task/item errors
-    if(errors.tasks) {
-        return { message: 'Failed to create estimation. Ensure every task has a title and at least one item.', errors }
-    }
     return {
-      message: 'Failed to create estimation.',
+      message: 'Failed to create estimation. Please check the fields.',
       errors: validatedFields.error.flatten().fieldErrors,
     };
   }
 
-  const { id, title, customerId, customerName, tasks, totalCost, createdDate } = validatedFields.data;
-
   try {
-    await createDbEstimation({
-      id,
-      title,
-      customerId,
-      customerName,
-      tasks,
-      totalCost,
-      createdDate
-    });
-
+    const dataToSave = {
+      id: validatedFields.data.id,
+      title: validatedFields.data.title || '',
+      customerId: validatedFields.data.customerId,
+      items: validatedFields.data.items,
+      totalCost: validatedFields.data.totalCost,
+      createdDate: validatedFields.data.estimationDate, // Use estimationDate as createdDate
+      // Pass through all optional fields
+      reference: validatedFields.data.reference,
+      expiryDate: validatedFields.data.expiryDate,
+      salesperson: validatedFields.data.salesperson,
+      projectName: validatedFields.data.projectName,
+      subject: validatedFields.data.subject,
+      subTotal: validatedFields.data.subTotal,
+      roundOff: validatedFields.data.roundOff,
+      customerNotes: validatedFields.data.customerNotes,
+      termsAndConditions: validatedFields.data.termsAndConditions,
+    };
+    await createDbEstimation(dataToSave);
     revalidatePath('/sales/estimations');
-    return { message: 'Estimation created successfully.' };
+    return { message: 'Estimation created successfully.', estimationId: dataToSave.id };
   } catch (error) {
     console.error('Database Error:', error);
     return { message: 'Failed to create estimation.' };
@@ -121,19 +131,23 @@ export async function updateEstimation(
 ): Promise<EstimationFormState> {
   const validatedFields = estimationSchema.safeParse({
     id: formData.get('id'),
-    title: formData.get('title'),
-    customerId: formData.get('customerId'),
-    customerName: formData.get('customerName'),
-    tasks: formData.get('tasks'),
+    customerId: formData.get('customer'),
+    estimationDate: formData.get('estimationDate'),
+    items: formData.get('items'),
     totalCost: formData.get('totalCost'),
-    createdDate: formData.get('createdDate'), // Pass existing date
+    reference: formData.get('reference'),
+    expiryDate: formData.get('expiryDate'),
+    salesperson: formData.get('salesperson'),
+    projectName: formData.get('projectName'),
+    subject: formData.get('subject'),
+    subTotal: formData.get('subTotal'),
+    roundOff: formData.get('roundOff'),
+    customerNotes: formData.get('customerNotes'),
+    termsAndConditions: formData.get('termsAndConditions'),
+    title: formData.get('subject') || `Estimation for ${formData.get('customer')}`
   });
 
   if (!validatedFields.success) {
-    const errors = validatedFields.error.flatten().fieldErrors;
-    if(errors.tasks) {
-        return { message: 'Failed to update estimation. Ensure every task has a title and at least one item.', errors }
-    }
     return {
       message: 'Failed to update estimation.',
       errors: validatedFields.error.flatten().fieldErrors,
@@ -141,11 +155,28 @@ export async function updateEstimation(
   }
   
   try {
-    await updateDbEstimation(validatedFields.data);
+     const dataToSave = {
+      id: validatedFields.data.id,
+      title: validatedFields.data.title || '',
+      customerId: validatedFields.data.customerId,
+      items: validatedFields.data.items,
+      totalCost: validatedFields.data.totalCost,
+      createdDate: validatedFields.data.estimationDate, 
+      reference: validatedFields.data.reference,
+      expiryDate: validatedFields.data.expiryDate,
+      salesperson: validatedFields.data.salesperson,
+      projectName: validatedFields.data.projectName,
+      subject: validatedFields.data.subject,
+      subTotal: validatedFields.data.subTotal,
+      roundOff: validatedFields.data.roundOff,
+      customerNotes: validatedFields.data.customerNotes,
+      termsAndConditions: validatedFields.data.termsAndConditions,
+    };
+    await updateDbEstimation(dataToSave);
 
     revalidatePath('/sales/estimations');
     revalidatePath(`/sales/estimations/${validatedFields.data.id}`);
-    return { message: 'Estimation updated successfully.' };
+    return { message: 'Estimation updated successfully.', estimationId: dataToSave.id };
   } catch (error) {
     console.error('Database Error:', error);
     return { message: 'Failed to update estimation.' };
