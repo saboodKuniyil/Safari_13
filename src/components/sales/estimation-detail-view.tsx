@@ -37,7 +37,7 @@ export function EstimationDetailView({ estimation, products, customers }: Estima
                 <CardHeader className="p-4">
                     <div className="flex items-start justify-between">
                         <div>
-                            <CardTitle className="text-3xl font-bold font-headline">{estimation.subject}</CardTitle>
+                            <CardTitle className="text-3xl font-bold font-headline">{estimation.estimationName}</CardTitle>
                             <CardDescription>{estimation.id}</CardDescription>
                         </div>
                         <div className="flex items-center gap-2">
@@ -77,7 +77,10 @@ export function EstimationDetailView({ estimation, products, customers }: Estima
                                         <TableBody>
                                             {task.items.map(item => (
                                                 <TableRow key={item.id}>
-                                                    <TableCell className="font-medium">{item.name}</TableCell>
+                                                    <TableCell className="font-medium">
+                                                        <div>{item.name}</div>
+                                                        <div className="text-xs text-muted-foreground">{item.description}</div>
+                                                    </TableCell>
                                                     <TableCell className="text-right">{item.quantity}</TableCell>
                                                     <TableCell className="text-right">{formatCurrency(item.cost)}</TableCell>
                                                     <TableCell className="text-right">{formatCurrency(item.cost * item.quantity)}</TableCell>

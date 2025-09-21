@@ -14,6 +14,7 @@ const estimationItemSchema = z.object({
   quantity: z.coerce.number(),
   cost: z.coerce.number(),
   type: z.enum(['product', 'labor', 'expense']),
+  description: z.string().optional(),
 });
 
 const estimationTaskSchema = z.object({
@@ -105,7 +106,6 @@ export async function createEstimation(
     const dataToSave = {
       ...validatedFields.data,
       title: validatedFields.data.estimationName || `Estimation for ${validatedFields.data.customerId}`,
-      subject: validatedFields.data.estimationName, // Keep subject for backward compatibility if needed
     };
 
     await createDbEstimation(dataToSave);
@@ -148,7 +148,6 @@ export async function updateEstimation(
      const dataToSave = {
       ...validatedFields.data,
       title: validatedFields.data.estimationName || `Estimation for ${validatedFields.data.customerId}`,
-      subject: validatedFields.data.estimationName,
     };
     await updateDbEstimation(dataToSave);
 

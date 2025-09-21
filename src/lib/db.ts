@@ -151,6 +151,7 @@ export type WorkHoursSettings = {
 
 export type EstimationItem = BudgetItem & {
     imageUrl?: string;
+    description?: string;
 };
 
 export type EstimationTask = {
@@ -171,8 +172,7 @@ export type Estimation = {
     estimationDate: string;
     expiryDate?: string;
     salesperson?: string;
-    projectName?: string;
-    subject?: string;
+    estimationName?: string; // subject
     tasks: EstimationTask[]; // Changed from budgetItems
     subTotal: number;
     roundOff?: number;
