@@ -1,11 +1,12 @@
 
+
 'use server';
 
 import { z } from 'zod';
 import { getEstimations, createEstimation as createDbEstimation, updateEstimation as updateDbEstimation, deleteEstimation as deleteDbEstimation } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import type { BudgetItem } from '@/lib/db';
+import type { EstimationItem, EstimationTask } from '@/lib/db';
 
 const estimationItemSchema = z.object({
   id: z.string(),
@@ -15,10 +16,15 @@ const estimationItemSchema = z.object({
   type: z.enum(['product', 'labor', 'expense']),
 });
 
+const estimationTaskSchema = z.object({
+    id: z.string(),
+    title: z.string().min(1, 'Task title is required'),
+    items: z.array(estimationItemSchema),
+});
+
 
 const estimationSchema = z.object({
   id: z.string(),
-  title: z.string().optional(), // Now using subject, title is optional
   customerId: z.string().min(1, 'Customer is required'),
   customerName: z.string().optional(),
   reference: z.string().optional(),
@@ -27,9 +33,9 @@ const estimationSchema = z.object({
   salesperson: z.string().optional(),
   projectName: z.string().optional(),
   subject: z.string().optional(),
-  items: z.string()
+  tasks: z.string()
     .transform(val => val ? JSON.parse(val) : [])
-    .pipe(z.array(estimationItemSchema)),
+    .pipe(z.array(estimationTaskSchema)),
   subTotal: z.coerce.number(),
   roundOff: z.coerce.number().optional(),
   totalCost: z.coerce.number(),
@@ -43,7 +49,7 @@ export type EstimationFormState = {
   errors?: {
     id?: string[];
     customerId?: string[];
-    items?: string[];
+    tasks?: string[];
     [key: string]: any;
   };
 };
@@ -74,19 +80,17 @@ export async function createEstimation(
     id: formData.get('id'),
     customerId: formData.get('customer'),
     estimationDate: formData.get('estimationDate'),
-    items: formData.get('budgetItems'),
+    tasks: formData.get('tasks'),
     totalCost: formData.get('totalCost'),
-    // These fields are optional but need to be in the object for validation
+    subTotal: formData.get('subTotal'),
+    roundOff: formData.get('roundOff'),
     reference: formData.get('reference'),
     expiryDate: formData.get('expiryDate'),
     salesperson: formData.get('salesperson'),
     projectName: formData.get('projectName'),
     subject: formData.get('subject'),
-    subTotal: formData.get('subTotal'),
-    roundOff: formData.get('roundOff'),
     customerNotes: formData.get('customerNotes'),
     termsAndConditions: formData.get('termsAndConditions'),
-    title: formData.get('subject') || `Estimation for ${formData.get('customer')}`
   });
   
   if (!validatedFields.success) {
@@ -97,12 +101,11 @@ export async function createEstimation(
   }
 
   try {
-    const { items, ...rest } = validatedFields.data;
     const dataToSave = {
-      ...rest,
-      budgetItems: items,
-      createdDate: validatedFields.data.estimationDate, // Use estimationDate as createdDate
+      ...validatedFields.data,
+      title: validatedFields.data.subject || `Estimation for ${validatedFields.data.customerId}`
     };
+
     await createDbEstimation(dataToSave);
     revalidatePath('/sales/estimations');
     return { message: 'Estimation created successfully.', estimationId: dataToSave.id };
@@ -120,18 +123,17 @@ export async function updateEstimation(
     id: formData.get('id'),
     customerId: formData.get('customer'),
     estimationDate: formData.get('estimationDate'),
-    items: formData.get('budgetItems'),
+    tasks: formData.get('tasks'),
     totalCost: formData.get('totalCost'),
+    subTotal: formData.get('subTotal'),
+    roundOff: formData.get('roundOff'),
     reference: formData.get('reference'),
     expiryDate: formData.get('expiryDate'),
     salesperson: formData.get('salesperson'),
     projectName: formData.get('projectName'),
     subject: formData.get('subject'),
-    subTotal: formData.get('subTotal'),
-    roundOff: formData.get('roundOff'),
     customerNotes: formData.get('customerNotes'),
     termsAndConditions: formData.get('termsAndConditions'),
-    title: formData.get('subject') || `Estimation for ${formData.get('customer')}`
   });
 
   if (!validatedFields.success) {
@@ -142,11 +144,9 @@ export async function updateEstimation(
   }
   
   try {
-     const { items, ...rest } = validatedFields.data;
      const dataToSave = {
-      ...rest,
-      budgetItems: items,
-      createdDate: validatedFields.data.estimationDate, 
+      ...validatedFields.data,
+      title: validatedFields.data.subject || `Estimation for ${validatedFields.data.customerId}`
     };
     await updateDbEstimation(dataToSave);
 

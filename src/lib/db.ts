@@ -149,18 +149,19 @@ export type WorkHoursSettings = {
   lunchHours: number;
 };
 
-export type AppSettings = {
-    currency: string;
-    dashboard?: DashboardSettings;
-    enabled_modules?: EnabledModules;
-    quotationSettings?: QuotationSettings;
-    accountingSettings?: AccountingSettings;
-    defaultWorkHoursPreferenceId?: string;
+export type EstimationItem = BudgetItem & {
+    imageUrl?: string;
+};
+
+export type EstimationTask = {
+    id: string;
+    title: string;
+    items: EstimationItem[];
 };
 
 export type Estimation = {
     id: string;
-    title?: string;
+    title: string;
     customerId: string;
     customerName?: string;
     reference?: string;
@@ -169,7 +170,7 @@ export type Estimation = {
     salesperson?: string;
     projectName?: string;
     subject?: string;
-    budgetItems: BudgetItem[];
+    tasks: EstimationTask[]; // Changed from budgetItems
     subTotal: number;
     roundOff?: number;
     totalCost: number;
@@ -1071,17 +1072,17 @@ export async function getEstimationById(id: string): Promise<Estimation | undefi
     return db.sales.estimations.find(e => e.id === id);
 }
 
-export async function createEstimation(newEstimation: Omit<Estimation, 'items'>): Promise<void> {
+export async function createEstimation(newEstimation: Estimation): Promise<void> {
     const db = await readDb();
-    db.sales.estimations.push(newEstimation as Estimation);
+    db.sales.estimations.push(newEstimation);
     await writeDb(db);
 }
 
-export async function updateEstimation(updatedEstimation: Omit<Estimation, 'items'>): Promise<void> {
+export async function updateEstimation(updatedEstimation: Estimation): Promise<void> {
     const db = await readDb();
     const index = db.sales.estimations.findIndex(e => e.id === updatedEstimation.id);
     if (index !== -1) {
-        db.sales.estimations[index] = updatedEstimation as Estimation;
+        db.sales.estimations[index] = updatedEstimation;
         await writeDb(db);
     } else {
         throw new Error(`Estimation with id ${updatedEstimation.id} not found.`);

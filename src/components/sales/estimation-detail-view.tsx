@@ -5,14 +5,14 @@
 import * as React from 'react';
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import type { Product } from "@/components/purchase/products-list";
-import type { Estimation, EstimationItem } from "@/lib/db";
+import type { Product, Estimation, EstimationItem, Customer, EstimationTask } from "@/lib/db";
 import { Button } from "../ui/button"
 import { Pencil, Trash2, FileText } from "lucide-react"
 import { useModules } from '@/context/modules-context';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { DeleteEstimationDialog } from './delete-estimation-dialog';
 import Link from 'next/link';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
 
 interface EstimationDetailViewProps {
     estimation: Estimation;
@@ -55,26 +55,36 @@ export function EstimationDetailView({ estimation, products, customers }: Estima
                     </div>
                 </CardHeader>
                  <CardContent className="space-y-4 p-4 pt-0">
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Item Details</TableHead>
-                                <TableHead className="text-right">Quantity</TableHead>
-                                <TableHead className="text-right">Rate</TableHead>
-                                <TableHead className="text-right">Amount</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {estimation.items.map(item => (
-                                <TableRow key={item.id}>
-                                    <TableCell className="font-medium">{item.title}</TableCell>
-                                    <TableCell className="text-right">{item.quantity}</TableCell>
-                                    <TableCell className="text-right">{formatCurrency(item.rate)}</TableCell>
-                                    <TableCell className="text-right">{formatCurrency(item.total)}</TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
+                    <Accordion type="multiple" defaultValue={estimation.tasks.map(t => t.id)}>
+                        {estimation.tasks.map(task => (
+                            <AccordionItem value={task.id} key={task.id}>
+                                <AccordionTrigger className="text-lg font-semibold">{task.title}</AccordionTrigger>
+                                <AccordionContent>
+                                    <Table>
+                                        <TableHeader>
+                                            <TableRow>
+                                                <TableHead>Item Details</TableHead>
+                                                <TableHead className="text-right">Quantity</TableHead>
+                                                <TableHead className="text-right">Rate</TableHead>
+                                                <TableHead className="text-right">Amount</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {task.items.map(item => (
+                                                <TableRow key={item.id}>
+                                                    <TableCell className="font-medium">{item.name}</TableCell>
+                                                    <TableCell className="text-right">{item.quantity}</TableCell>
+                                                    <TableCell className="text-right">{formatCurrency(item.cost)}</TableCell>
+                                                    <TableCell className="text-right">{formatCurrency(item.cost * item.quantity)}</TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                </AccordionContent>
+                            </AccordionItem>
+                        ))}
+                    </Accordion>
+
                      <div className="flex justify-end">
                         <div className="w-80 space-y-2 text-sm">
                             <div className="flex justify-between"><span>Sub Total</span><span>{formatCurrency(estimation.subTotal)}</span></div>
