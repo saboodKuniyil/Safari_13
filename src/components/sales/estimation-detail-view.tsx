@@ -60,11 +60,12 @@ export function EstimationDetailView({ estimation, products, customers }: Estima
                             <AccordionItem value={task.id} key={task.id}>
                                 <AccordionTrigger className="text-lg font-semibold">
                                     <div className="flex justify-between w-full pr-4">
-                                        <span>{task.title}</span>
-                                        <span className="font-semibold text-lg">{formatCurrency(task.items.reduce((acc, item) => acc + item.cost * item.quantity, 0))}</span>
+                                        <span>{task.title} (Qty: {task.quantity})</span>
+                                        <span className="font-semibold text-lg">{formatCurrency((task.items.reduce((acc, item) => acc + item.cost * item.quantity, 0) * task.quantity) + (task.marginAmount || 0))}</span>
                                     </div>
                                 </AccordionTrigger>
                                 <AccordionContent>
+                                    {task.description && <p className="text-sm text-muted-foreground mb-4">{task.description}</p>}
                                     <Table>
                                         <TableHeader>
                                             <TableRow>

@@ -141,7 +141,8 @@ function TaskItem({
                 name: product.name,
                 quantity: 1, 
                 cost: cost,
-                type: product.type === 'Service' ? 'labor' : 'product'
+                type: product.type === 'Service' ? 'labor' : 'product',
+                description: product.description || '',
             };
         });
         handleItemsChange([...task.items, ...newItems]);
@@ -202,6 +203,15 @@ function TaskItem({
                 </div>
             </AccordionTrigger>
             <AccordionContent className="pl-8 pr-2">
+                <div className="space-y-2 mb-4">
+                    <Label htmlFor={`task-desc-${task.id}`}>Task Description</Label>
+                    <Textarea 
+                        id={`task-desc-${task.id}`}
+                        placeholder="Add a description for this scope of work..."
+                        value={task.description || ''}
+                        onChange={(e) => updateTask(task.id, { description: e.target.value })}
+                    />
+                </div>
                  <div className="space-y-2 mt-4">
                     {task.items.map(item => (
                         <Card key={item.id} className="p-2">
@@ -360,7 +370,7 @@ export function EditEstimationForm({ estimation, customers }: EditEstimationForm
     const handleAddTask = () => {
         setTasks(currentTasks => [
             ...currentTasks,
-            { id: `task-${Date.now()}`, title: `New Scope #${currentTasks.length + 1}`, items: [], quantity: 1, marginAmount: 0, marginPercent: 0 }
+            { id: `task-${Date.now()}`, title: `New Scope #${currentTasks.length + 1}`, description: '', items: [], quantity: 1, marginAmount: 0, marginPercent: 0 }
         ]);
     };
 
