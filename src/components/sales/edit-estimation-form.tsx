@@ -80,7 +80,8 @@ function TaskItem({
             name: product.name,
             quantity: productQuantity,
             cost: cost,
-            type: product.type === 'Service' ? 'labor' : 'product'
+            type: product.type === 'Service' ? 'labor' : 'product',
+            description: product.description || '',
         }];
         handleItemsChange(newItems);
         setSelectedProduct('');
@@ -119,6 +120,16 @@ function TaskItem({
     
     const handleRemoveItem = (itemId: string) => {
         const newItems = task.items.filter(item => item.id !== itemId);
+        handleItemsChange(newItems);
+    };
+
+    const handleItemFieldChange = (itemId: string, field: 'description' | 'quantity' | 'cost', value: string | number) => {
+        const newItems = task.items.map(item => {
+            if (item.id === itemId) {
+                return { ...item, [field]: value };
+            }
+            return item;
+        });
         handleItemsChange(newItems);
     };
     
@@ -193,14 +204,34 @@ function TaskItem({
             <AccordionContent className="pl-8 pr-2">
                  <div className="space-y-2 mt-4">
                     {task.items.map(item => (
-                        <div key={item.id} className="flex items-center justify-between text-sm p-2 border rounded-md">
-                            <span>{item.name} <span className="text-muted-foreground text-xs">({item.type})</span></span>
-                            <div className="flex items-center gap-4">
-                                <span>{item.quantity} x {formatCurrency(item.cost)}</span>
-                                <span className="font-medium">{formatCurrency(item.quantity * item.cost)}</span>
-                                <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveItem(item.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                        <Card key={item.id} className="p-2">
+                            <div className="flex items-start justify-between text-sm">
+                                <div className="flex-1 pr-4">
+                                    <p className="font-semibold">{item.name} <span className="text-muted-foreground text-xs">({item.type})</span></p>
+                                    <Textarea
+                                        placeholder="Add description..."
+                                        value={item.description || ''}
+                                        onChange={(e) => handleItemFieldChange(item.id, 'description', e.target.value)}
+                                        className="text-xs mt-1 h-16"
+                                    />
+                                </div>
+                                <div className="flex items-start gap-2">
+                                     <div className="w-20">
+                                         <Label className="text-xs font-normal">Qty</Label>
+                                        <Input type="number" value={item.quantity} onChange={(e) => handleItemFieldChange(item.id, 'quantity', Number(e.target.value))} className="h-8 text-right" />
+                                     </div>
+                                      <div className="w-24">
+                                         <Label className="text-xs font-normal">Rate</Label>
+                                        <Input type="number" value={item.cost} onChange={(e) => handleItemFieldChange(item.id, 'cost', Number(e.target.value))} className="h-8 text-right" />
+                                      </div>
+                                    <div className="w-28 text-right">
+                                        <Label className="text-xs font-normal">Total</Label>
+                                        <p className="font-medium h-8 flex items-center justify-end">{formatCurrency(item.quantity * item.cost)}</p>
+                                    </div>
+                                    <Button type="button" variant="ghost" size="icon" className="h-8 w-8 mt-4" onClick={() => handleRemoveItem(item.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                                </div>
                             </div>
-                        </div>
+                        </Card>
                     ))}
                 </div>
 
@@ -402,7 +433,7 @@ export function EditEstimationForm({ estimation, customers }: EditEstimationForm
                          </div>
                         <div className="space-y-1">
                             <Label htmlFor="estimationName">Estimation Name</Label>
-                            <Input id="estimationName" name="estimationName" placeholder="Let your customer know what this Estimation is for" defaultValue={estimation.subject} />
+                            <Input id="estimationName" name="estimationName" placeholder="Let your customer know what this Estimation is for" defaultValue={estimation.estimationName} />
                         </div>
                     </CardContent>
                 </Card>

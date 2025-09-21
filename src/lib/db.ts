@@ -338,6 +338,7 @@ export type BudgetItem = {
     quantity: number;
     cost: number;
     type: 'product' | 'labor' | 'expense';
+    description?: string;
 };
 
 export type ProductCategory = {
