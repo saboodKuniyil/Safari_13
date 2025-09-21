@@ -132,7 +132,7 @@ export function EstimationsList({ data, products, customers }: EstimationsListPr
   },
   {
     accessorKey: 'subject',
-    header: 'Subject',
+    header: 'Estimation Name',
     cell: ({ row }) => (
        <Link href={`/sales/estimations/${row.original.id}`} className="font-medium hover:underline">
           {row.original.subject || row.original.title}
@@ -220,7 +220,7 @@ export function EstimationsList({ data, products, customers }: EstimationsListPr
         <div className="w-full">
           <div className="flex items-center justify-between py-2">
             <Input
-              placeholder="Filter estimations by subject..."
+              placeholder="Filter estimations by name..."
               value={(table.getColumn('subject')?.getFilterValue() as string) ?? ''}
               onChange={(event) => table.getColumn('subject')?.setFilterValue(event.target.value)}
               className="max-w-sm h-8"

@@ -34,7 +34,7 @@ const estimationSchema = z.object({
   estimationDate: z.string(),
   expiryDate: z.string().optional(),
   salesperson: z.string().optional(),
-  subject: z.string().optional(),
+  estimationName: z.string().optional(),
   tasks: z.string()
     .transform(val => val ? JSON.parse(val) : [])
     .pipe(z.array(estimationTaskSchema)),
@@ -89,7 +89,7 @@ export async function createEstimation(
     reference: formData.get('reference'),
     expiryDate: formData.get('expiryDate'),
     salesperson: formData.get('salesperson'),
-    subject: formData.get('subject'),
+    estimationName: formData.get('estimationName'),
     customerNotes: formData.get('customerNotes'),
     termsAndConditions: formData.get('termsAndConditions'),
   });
@@ -104,7 +104,8 @@ export async function createEstimation(
   try {
     const dataToSave = {
       ...validatedFields.data,
-      title: validatedFields.data.subject || `Estimation for ${validatedFields.data.customerId}`
+      title: validatedFields.data.estimationName || `Estimation for ${validatedFields.data.customerId}`,
+      subject: validatedFields.data.estimationName, // Keep subject for backward compatibility if needed
     };
 
     await createDbEstimation(dataToSave);
@@ -131,7 +132,7 @@ export async function updateEstimation(
     reference: formData.get('reference'),
     expiryDate: formData.get('expiryDate'),
     salesperson: formData.get('salesperson'),
-    subject: formData.get('subject'),
+    estimationName: formData.get('estimationName'),
     customerNotes: formData.get('customerNotes'),
     termsAndConditions: formData.get('termsAndConditions'),
   });
@@ -146,7 +147,8 @@ export async function updateEstimation(
   try {
      const dataToSave = {
       ...validatedFields.data,
-      title: validatedFields.data.subject || `Estimation for ${validatedFields.data.customerId}`
+      title: validatedFields.data.estimationName || `Estimation for ${validatedFields.data.customerId}`,
+      subject: validatedFields.data.estimationName,
     };
     await updateDbEstimation(dataToSave);
 

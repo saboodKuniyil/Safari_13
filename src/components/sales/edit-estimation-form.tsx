@@ -401,8 +401,8 @@ export function EditEstimationForm({ estimation, customers }: EditEstimationForm
                             </div>
                          </div>
                         <div className="space-y-1">
-                            <Label htmlFor="subject">Subject</Label>
-                            <Textarea id="subject" name="subject" placeholder="Let your customer know what this Estimation is for" defaultValue={estimation.subject} />
+                            <Label htmlFor="estimationName">Estimation Name</Label>
+                            <Input id="estimationName" name="estimationName" placeholder="Let your customer know what this Estimation is for" defaultValue={estimation.subject} />
                         </div>
                     </CardContent>
                 </Card>
