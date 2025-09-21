@@ -11,16 +11,16 @@ import { Plus, Trash2, CalendarIcon, ChevronsUpDown } from 'lucide-react';
 import { createEstimation, getNextEstimationId } from '@/app/sales/estimations/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useModules } from '@/context/modules-context';
-import type { Estimation, Product, Customer, Project, EstimationItem, ProductCategory, EstimationTask } from '@/lib/db';
+import type { Product, Customer, EstimationItem, ProductCategory, EstimationTask, Estimation } from '@/lib/db';
 import { getProducts as fetchProducts, getProductCategories } from '@/lib/db';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../ui/card';
+import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '../ui/card';
 import { Textarea } from '../ui/textarea';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
-import { format, addDays } from 'date-fns';
+import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { Skeleton } from '../ui/skeleton';
@@ -33,8 +33,6 @@ const initialState = { message: '', errors: {}, estimationId: '' };
 
 interface CreateEstimationFormProps {
     customers: Customer[];
-    products: Product[];
-    projects: Project[];
     estimations: Estimation[];
 }
 
@@ -265,7 +263,7 @@ function TaskItem({
 }
 
 
-export function CreateEstimationForm({ customers, projects, estimations }: CreateEstimationFormProps) {
+export function CreateEstimationForm({ customers, estimations }: CreateEstimationFormProps) {
     const [state, dispatch] = useActionState(createEstimation, initialState);
     const [nextId, setNextId] = React.useState('');
     
@@ -409,10 +407,6 @@ export function CreateEstimationForm({ customers, projects, estimations }: Creat
                              <div className="space-y-1">
                                 <Label>Salesperson</Label>
                                 <Select name="salesperson"><SelectTrigger><SelectValue placeholder="Select Salesperson" /></SelectTrigger><SelectContent><SelectItem value="john_doe">John Doe</SelectItem></SelectContent></Select>
-                            </div>
-                             <div className="space-y-1">
-                                <Label>Project Name</Label>
-                                <Select name="projectName"><SelectTrigger><SelectValue placeholder="Select a project" /></SelectTrigger><SelectContent>{projects.map((project) => (<SelectItem key={project.id} value={project.title}>{project.title}</SelectItem>))}</SelectContent></Select>
                             </div>
                          </div>
                         <div className="space-y-1">

@@ -34,7 +34,6 @@ const estimationSchema = z.object({
   estimationDate: z.string(),
   expiryDate: z.string().optional(),
   salesperson: z.string().optional(),
-  projectName: z.string().optional(),
   subject: z.string().optional(),
   tasks: z.string()
     .transform(val => val ? JSON.parse(val) : [])
@@ -90,7 +89,6 @@ export async function createEstimation(
     reference: formData.get('reference'),
     expiryDate: formData.get('expiryDate'),
     salesperson: formData.get('salesperson'),
-    projectName: formData.get('projectName'),
     subject: formData.get('subject'),
     customerNotes: formData.get('customerNotes'),
     termsAndConditions: formData.get('termsAndConditions'),
@@ -133,7 +131,6 @@ export async function updateEstimation(
     reference: formData.get('reference'),
     expiryDate: formData.get('expiryDate'),
     salesperson: formData.get('salesperson'),
-    projectName: formData.get('projectName'),
     subject: formData.get('subject'),
     customerNotes: formData.get('customerNotes'),
     termsAndConditions: formData.get('termsAndConditions'),

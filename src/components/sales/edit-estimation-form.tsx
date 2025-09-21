@@ -11,7 +11,7 @@ import { Plus, Trash2, CalendarIcon, ChevronsUpDown } from 'lucide-react';
 import { updateEstimation } from '@/app/sales/estimations/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useModules } from '@/context/modules-context';
-import type { Estimation, Product, Customer, Project, EstimationItem, ProductCategory, EstimationTask } from '@/lib/db';
+import type { Estimation, Product, Customer, EstimationItem, ProductCategory, EstimationTask } from '@/lib/db';
 import { getProducts as fetchProducts, getProductCategories } from '@/lib/db';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '../ui/card';
@@ -34,7 +34,6 @@ const initialState = { message: '', errors: {}, estimationId: '' };
 interface EditEstimationFormProps {
     estimation: Estimation;
     customers: Customer[];
-    projects: Project[];
 }
 
 function TaskItem({
@@ -263,7 +262,7 @@ function TaskItem({
     )
 }
 
-export function EditEstimationForm({ estimation, customers, projects }: EditEstimationFormProps) {
+export function EditEstimationForm({ estimation, customers }: EditEstimationFormProps) {
     const [state, dispatch] = useActionState(updateEstimation, initialState);
     const [tasks, setTasks] = React.useState<EstimationTask[]>(estimation.tasks || []);
     const [subTotal, setSubTotal] = React.useState(estimation.subTotal || 0);
@@ -399,10 +398,6 @@ export function EditEstimationForm({ estimation, customers, projects }: EditEsti
                              <div className="space-y-1">
                                 <Label>Salesperson</Label>
                                 <Select name="salesperson" defaultValue={estimation.salesperson}><SelectTrigger><SelectValue placeholder="Select Salesperson" /></SelectTrigger><SelectContent><SelectItem value="john_doe">John Doe</SelectItem></SelectContent></Select>
-                            </div>
-                             <div className="space-y-1">
-                                <Label>Project Name</Label>
-                                <Select name="projectName" defaultValue={estimation.projectName}><SelectTrigger><SelectValue placeholder="Select a project" /></SelectTrigger><SelectContent>{projects.map((project) => (<SelectItem key={project.id} value={project.title}>{project.title}</SelectItem>))}</SelectContent></Select>
                             </div>
                          </div>
                         <div className="space-y-1">

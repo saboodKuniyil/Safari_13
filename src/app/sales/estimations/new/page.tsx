@@ -1,24 +1,24 @@
 
 
 import { CreateEstimationForm } from "@/components/sales/create-estimation-form";
-import { getCustomers, getProducts, getProjects } from "@/lib/db";
-import type { Customer, Product, Project } from "@/lib/db";
+import { getCustomers, getProducts, getEstimations } from "@/lib/db";
+import type { Customer, Product, Estimation } from "@/lib/db";
 
 async function getData() {
-    const [customers, products, projects] = await Promise.all([
+    const [customers, products, estimations] = await Promise.all([
         getCustomers(),
         getProducts(),
-        getProjects()
+        getEstimations()
     ]);
-    return { customers, products, projects };
+    return { customers, products, estimations };
 }
 
 
 export default async function NewEstimationPage() {
-    const { customers, products, projects } = await getData();
+    const { customers, products, estimations } = await getData();
     return (
         <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
-            <CreateEstimationForm customers={customers} products={products} projects={projects} />
+            <CreateEstimationForm customers={customers} estimations={estimations} />
         </main>
     )
 }
