@@ -58,7 +58,12 @@ export function EstimationDetailView({ estimation, products, customers }: Estima
                     <Accordion type="multiple" defaultValue={estimation.tasks.map(t => t.id)}>
                         {estimation.tasks.map(task => (
                             <AccordionItem value={task.id} key={task.id}>
-                                <AccordionTrigger className="text-lg font-semibold">{task.title}</AccordionTrigger>
+                                <AccordionTrigger className="text-lg font-semibold">
+                                    <div className="flex justify-between w-full pr-4">
+                                        <span>{task.title}</span>
+                                        <span className="font-semibold text-lg">{formatCurrency(task.items.reduce((acc, item) => acc + item.cost * item.quantity, 0))}</span>
+                                    </div>
+                                </AccordionTrigger>
                                 <AccordionContent>
                                     <Table>
                                         <TableHeader>
@@ -88,7 +93,7 @@ export function EstimationDetailView({ estimation, products, customers }: Estima
                      <div className="flex justify-end">
                         <div className="w-80 space-y-2 text-sm">
                             <div className="flex justify-between"><span>Sub Total</span><span>{formatCurrency(estimation.subTotal)}</span></div>
-                            {estimation.roundOff && <div className="flex justify-between"><span>Round Off</span><span>{formatCurrency(estimation.roundOff)}</span></div>}
+                            {estimation.roundOff !== 0 && <div className="flex justify-between"><span>Round Off</span><span>{formatCurrency(estimation.roundOff || 0)}</span></div>}
                             <div className="flex justify-between font-bold text-base border-t pt-2"><span>Total</span><span>{formatCurrency(estimation.totalCost)}</span></div>
                         </div>
                     </div>

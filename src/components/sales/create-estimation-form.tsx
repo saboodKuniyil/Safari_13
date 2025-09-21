@@ -35,6 +35,7 @@ interface CreateEstimationFormProps {
     customers: Customer[];
     products: Product[];
     projects: Project[];
+    estimations: Estimation[];
 }
 
 function TaskItem({
@@ -149,6 +150,8 @@ function TaskItem({
         { accessorKey: 'name', header: 'Product Name' },
         { accessorKey: 'purchasePrice', header: 'Price', cell: ({row}) => formatCurrency(row.original.purchasePrice) },
     ], [materialProducts, formatCurrency]);
+    
+    const taskTotal = task.items.reduce((acc, item) => acc + item.cost * item.quantity, 0);
 
 
     return (
@@ -158,7 +161,10 @@ function TaskItem({
                     <ChevronsUpDown className="h-4 w-4" />
                     <Input value={task.title} onChange={(e) => updateTaskTitle(task.id, e.target.value)} className="font-semibold text-lg border-none shadow-none focus-visible:ring-0 p-0 h-auto" />
                 </div>
-                <Button variant="ghost" size="icon" onClick={() => removeTask(task.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                 <div className="flex items-center gap-2">
+                    <span className="font-semibold text-lg mr-4">{formatCurrency(taskTotal)}</span>
+                    <Button variant="ghost" size="icon" onClick={() => removeTask(task.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                </div>
             </AccordionTrigger>
             <AccordionContent className="pl-8 pr-2">
                  <div className="space-y-2 mt-4">
@@ -223,7 +229,7 @@ function TaskItem({
 }
 
 
-export function CreateEstimationForm({ customers, projects }: CreateEstimationFormProps) {
+export function CreateEstimationForm({ customers, projects, estimations }: CreateEstimationFormProps) {
     const [state, dispatch] = useActionState(createEstimation, initialState);
     const [nextId, setNextId] = React.useState('');
     
