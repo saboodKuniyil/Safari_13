@@ -7,6 +7,7 @@ import { Progress } from "@/components/ui/progress"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { Project } from "./projects-list"
 import type { Task } from "./tasks-list"
+import type { Issue } from "./issues-list"
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar"
 import { Button } from "../ui/button"
 import { Pencil, Trash2, PlusCircle } from "lucide-react"
@@ -16,11 +17,14 @@ import React from "react"
 import Link from 'next/link';
 import { TaskBlueprint } from "./task-blueprints-list"
 import { AddTaskDialog } from "./add-task-dialog"
+import type { Estimation } from "@/lib/db"
+import { AddTaskFromEstimationDialog } from "./add-task-from-estimation-dialog"
 
 interface ProjectDetailViewProps {
     project: Project
     tasks: Task[]
     taskBlueprints: TaskBlueprint[]
+    estimations: Estimation[]
 }
 
 const statusColors: Record<Project['status'], string> = {
@@ -49,7 +53,7 @@ const formatDate = (dateString: string) => {
     return new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(date);
 };
 
-export function ProjectDetailView({ project, tasks, taskBlueprints }: ProjectDetailViewProps) {
+export function ProjectDetailView({ project, tasks, taskBlueprints, estimations }: ProjectDetailViewProps) {
     const totalTasks = tasks.length;
     const totalCompletion = tasks.reduce((sum, task) => sum + (task.completionPercentage ?? 0), 0);
     const overallProgress = totalTasks > 0 ? totalCompletion / totalTasks : 0;
@@ -114,17 +118,23 @@ export function ProjectDetailView({ project, tasks, taskBlueprints }: ProjectDet
                         <CardTitle>Tasks</CardTitle>
                         <CardDescription>A list of tasks associated with this project.</CardDescription>
                     </div>
-                    <AddTaskDialog 
-                        projects={[project]} 
-                        taskBlueprints={taskBlueprints} 
-                        defaultProjectId={project.id}
-                        trigger={
-                            <Button size="sm">
-                                <PlusCircle className="mr-2 h-4 w-4" />
-                                Add Task
-                            </Button>
-                        }
-                    />
+                    <div className="flex gap-2">
+                        <AddTaskDialog 
+                            projects={[project]} 
+                            taskBlueprints={taskBlueprints} 
+                            defaultProjectId={project.id}
+                            trigger={
+                                <Button size="sm">
+                                    <PlusCircle className="mr-2 h-4 w-4" />
+                                    Add Task
+                                </Button>
+                            }
+                        />
+                        <AddTaskFromEstimationDialog
+                            projectId={project.id}
+                            estimations={estimations}
+                         />
+                    </div>
                 </CardHeader>
                 <CardContent className="p-4 pt-0">
                     <Table>

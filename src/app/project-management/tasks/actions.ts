@@ -2,10 +2,10 @@
 'use server';
 
 import { z } from 'zod';
-import { getTasks, createTask as createDbTask, updateTask as updateDbTask, deleteTask as deleteDbTask, getProjects, getTaskBlueprints } from '@/lib/db';
+import { getTasks, createTask as createDbTask, updateTask as updateDbTask, deleteTask as deleteDbTask, getProjects, getTaskBlueprints, getEstimationById } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import type { BudgetItem } from '@/lib/db';
+import type { BudgetItem, Task } from '@/lib/db';
 
 const budgetItemSchema = z.object({
   id: z.string(),
@@ -269,4 +269,41 @@ export async function updateTaskStatus(taskId: string, newStatus: string): Promi
         console.error('Database Error:', error);
         return { message: 'Failed to update task status.' };
     }
+}
+
+export async function createTasksFromEstimation(projectId: string, estimationId: string): Promise<{ message: string, success: boolean }> {
+  try {
+    const estimation = await getEstimationById(estimationId);
+    if (!estimation) {
+      return { message: 'Estimation not found.', success: false };
+    }
+
+    const blueprintInfo = await getBlueprintInfo(projectId);
+    const initialStatus = blueprintInfo?.firstStatus || 'todo';
+    const initialCompletion = await getCompletionPercentageForStatus(projectId, initialStatus);
+
+    for (const estTask of estimation.tasks) {
+      const nextTaskId = await getNextTaskId();
+      const newTask: Task = {
+        id: nextTaskId,
+        title: estTask.title,
+        description: `Created from estimation ${estimationId}.`,
+        label: 'feature',
+        status: initialStatus,
+        priority: 'medium',
+        assignee: 'Unassigned',
+        projectId,
+        budget: estTask.items.reduce((sum, item) => sum + (item.cost * item.quantity), 0),
+        budgetItems: estTask.items,
+        completionPercentage: initialCompletion ?? 0,
+      };
+      await createDbTask(newTask);
+    }
+    
+    revalidatePath(`/project-management/projects/${projectId}`);
+    return { message: 'Tasks created successfully from estimation.', success: true };
+  } catch (error) {
+    console.error("Error creating tasks from estimation:", error);
+    return { message: 'Failed to create tasks from estimation.', success: false };
+  }
 }
