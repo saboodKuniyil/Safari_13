@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { z } from 'zod';
@@ -271,7 +272,7 @@ export async function updateTaskStatus(taskId: string, newStatus: string): Promi
     }
 }
 
-export async function createTasksFromEstimation(projectId: string, estimationId: string): Promise<{ message: string, success: boolean }> {
+export async function createTasksFromEstimation(projectId: string, estimationId: string, selectedTaskIds: string[]): Promise<{ message: string, success: boolean }> {
   try {
     const estimation = await getEstimationById(estimationId);
     if (!estimation) {
@@ -282,7 +283,13 @@ export async function createTasksFromEstimation(projectId: string, estimationId:
     const initialStatus = blueprintInfo?.firstStatus || 'todo';
     const initialCompletion = await getCompletionPercentageForStatus(projectId, initialStatus);
 
-    for (const estTask of estimation.tasks) {
+    const tasksToCreate = estimation.tasks.filter(task => selectedTaskIds.includes(task.id));
+
+    if (tasksToCreate.length === 0) {
+      return { message: 'No tasks were selected to import.', success: false };
+    }
+
+    for (const estTask of tasksToCreate) {
       const nextTaskId = await getNextTaskId();
       const newTask: Task = {
         id: nextTaskId,
@@ -301,7 +308,7 @@ export async function createTasksFromEstimation(projectId: string, estimationId:
     }
     
     revalidatePath(`/project-management/projects/${projectId}`);
-    return { message: 'Tasks created successfully from estimation.', success: true };
+    return { message: `${tasksToCreate.length} task(s) created successfully from estimation.`, success: true };
   } catch (error) {
     console.error("Error creating tasks from estimation:", error);
     return { message: 'Failed to create tasks from estimation.', success: false };
