@@ -156,6 +156,7 @@ export type EstimationItem = BudgetItem & {
 export type EstimationTask = {
     id: string;
     title: string;
+    quantity: number;
     items: EstimationItem[];
 };
 
