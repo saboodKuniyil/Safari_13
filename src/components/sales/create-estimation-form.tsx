@@ -40,22 +40,18 @@ interface CreateEstimationFormProps {
 
 function TaskItem({
     task,
-    updateTaskTitle,
-    updateTaskQuantity,
+    updateTask,
     removeTask,
     allProducts,
     productCategories,
     formatCurrency,
-    onItemsChange
 }: {
     task: EstimationTask;
-    updateTaskTitle: (id: string, title: string) => void;
-    updateTaskQuantity: (id: string, quantity: number) => void;
+    updateTask: (taskId: string, updatedTask: Partial<EstimationTask>) => void;
     removeTask: (id: string) => void;
     allProducts: Product[];
     productCategories: ProductCategory[];
     formatCurrency: (amount: number) => string;
-    onItemsChange: (taskId: string, items: EstimationItem[]) => void;
 }) {
     const [selectedProduct, setSelectedProduct] = React.useState('');
     const [productQuantity, setProductQuantity] = React.useState(1);
@@ -73,8 +69,8 @@ function TaskItem({
     }, [productCategories]);
     
     const handleItemsChange = (newItems: EstimationItem[]) => {
-        onItemsChange(task.id, newItems);
-    }
+        updateTask(task.id, { items: newItems });
+    };
 
     const handleAddBudgetItem = () => {
         const product = allProducts.find(p => p.id === selectedProduct);
@@ -153,21 +149,39 @@ function TaskItem({
         { accessorKey: 'purchasePrice', header: 'Price', cell: ({row}) => formatCurrency(row.original.purchasePrice) },
     ], [materialProducts, formatCurrency]);
     
-    const taskTotal = task.items.reduce((acc, item) => acc + item.cost * item.quantity, 0) * (task.quantity || 1);
+    const itemsSubtotal = task.items.reduce((acc, item) => acc + item.cost * item.quantity, 0);
+    const taskSubtotal = itemsSubtotal * (task.quantity || 1);
+
+    const handleMarginPercentChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const percent = parseFloat(e.target.value) || 0;
+        const newMarginAmount = taskSubtotal * (percent / 100);
+        updateTask(task.id, { marginPercent: percent, marginAmount: newMarginAmount });
+    };
+
+    const handleMarginAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const amount = parseFloat(e.target.value) || 0;
+        let newMarginPercent = 0;
+        if (taskSubtotal > 0) {
+            newMarginPercent = (amount / taskSubtotal) * 100;
+        }
+        updateTask(task.id, { marginAmount: amount, marginPercent: newMarginPercent });
+    };
+
+    const taskTotal = taskSubtotal + (task.marginAmount || 0);
 
     return (
         <AccordionItem value={task.id}>
             <AccordionTrigger>
                 <div className="flex items-center gap-2 flex-1">
                     <ChevronsUpDown className="h-4 w-4" />
-                    <Input value={task.title} onChange={(e) => updateTaskTitle(task.id, e.target.value)} className="font-semibold text-lg border-none shadow-none focus-visible:ring-0 p-0 h-auto" />
+                    <Input value={task.title} onChange={(e) => updateTask(task.id, { title: e.target.value })} className="font-semibold text-lg border-none shadow-none focus-visible:ring-0 p-0 h-auto" />
                      <div className="flex items-center gap-1 text-sm font-normal w-24">
                         <Label htmlFor={`task-qty-${task.id}`} className="sr-only">Qty</Label>
                         <Input
                             id={`task-qty-${task.id}`}
                             type="number"
                             value={task.quantity}
-                            onChange={(e) => updateTaskQuantity(task.id, Number(e.target.value))}
+                            onChange={(e) => updateTask(task.id, { quantity: Number(e.target.value) })}
                             className="h-7 w-full text-center"
                             onClick={(e) => e.stopPropagation()}
                         />
@@ -235,6 +249,16 @@ function TaskItem({
                         <Button type="button" onClick={handleAddBulkItems} disabled={selectedBulkItems.length === 0} className="mt-2"><Plus className="h-4 w-4 mr-2" />Add Selected ({selectedBulkItems.length})</Button>
                     </TabsContent>
                 </Tabs>
+                <div className="grid grid-cols-2 gap-4 mt-4 border-t pt-4">
+                    <div className="space-y-2">
+                        <Label>Margin (%)</Label>
+                        <Input type="number" value={task.marginPercent || ''} onChange={handleMarginPercentChange} placeholder="e.g. 15" />
+                    </div>
+                     <div className="space-y-2">
+                        <Label>Margin Amount</Label>
+                        <Input type="number" value={task.marginAmount || ''} onChange={handleMarginAmountChange} placeholder="e.g. 200.00" />
+                    </div>
+                </div>
             </AccordionContent>
         </AccordionItem>
     )
@@ -245,7 +269,7 @@ export function CreateEstimationForm({ customers, projects, estimations }: Creat
     const [state, dispatch] = useActionState(createEstimation, initialState);
     const [nextId, setNextId] = React.useState('');
     
-    const [tasks, setTasks] = React.useState<EstimationTask[]>([{id: `task-${Date.now()}`, title: 'Main Scope', items: [], quantity: 1}]);
+    const [tasks, setTasks] = React.useState<EstimationTask[]>([{id: `task-${Date.now()}`, title: 'Main Scope', items: [], quantity: 1, marginAmount: 0, marginPercent: 0}]);
     
     const [subTotal, setSubTotal] = React.useState(0);
     const [roundOff, setRoundOff] = React.useState(0);
@@ -299,34 +323,23 @@ export function CreateEstimationForm({ customers, projects, estimations }: Creat
     React.useEffect(() => {
         const newSubTotal = tasks.reduce((taskAcc, task) => {
             const itemsTotal = task.items.reduce((itemAcc, item) => itemAcc + item.cost * item.quantity, 0);
-            return taskAcc + (itemsTotal * (task.quantity || 1));
+            const taskSubTotal = itemsTotal * (task.quantity || 1);
+            return taskAcc + taskSubTotal + (task.marginAmount || 0);
         }, 0);
         setSubTotal(newSubTotal);
         setTotalCost(newSubTotal + roundOff);
     }, [tasks, roundOff]);
 
-    const handleUpdateTaskItems = (taskId: string, newItems: EstimationItem[]) => {
+    const handleUpdateTask = (taskId: string, updatedTask: Partial<EstimationTask>) => {
         setTasks(currentTasks => currentTasks.map(task => 
-            task.id === taskId ? {...task, items: newItems } : task
-        ));
-    };
-
-    const handleUpdateTaskTitle = (taskId: string, newTitle: string) => {
-        setTasks(currentTasks => currentTasks.map(task =>
-            task.id === taskId ? {...task, title: newTitle } : task
-        ));
-    };
-    
-    const handleUpdateTaskQuantity = (taskId: string, newQuantity: number) => {
-        setTasks(currentTasks => currentTasks.map(task =>
-            task.id === taskId ? {...task, quantity: newQuantity } : task
+            task.id === taskId ? {...task, ...updatedTask } : task
         ));
     };
 
     const handleAddTask = () => {
         setTasks(currentTasks => [
             ...currentTasks,
-            { id: `task-${Date.now()}`, title: `New Scope #${currentTasks.length + 1}`, items: [], quantity: 1 }
+            { id: `task-${Date.now()}`, title: `New Scope #${currentTasks.length + 1}`, items: [], quantity: 1, marginAmount: 0, marginPercent: 0 }
         ]);
     };
 
@@ -420,13 +433,11 @@ export function CreateEstimationForm({ customers, projects, estimations }: Creat
                                     <TaskItem
                                         key={task.id}
                                         task={task}
-                                        updateTaskTitle={handleUpdateTaskTitle}
-                                        updateTaskQuantity={handleUpdateTaskQuantity}
+                                        updateTask={handleUpdateTask}
                                         removeTask={handleRemoveTask}
                                         allProducts={allProducts}
                                         productCategories={productCategories}
                                         formatCurrency={formatCurrency}
-                                        onItemsChange={handleUpdateTaskItems}
                                     />
                                 ))}
                             </Accordion>

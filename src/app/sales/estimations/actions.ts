@@ -21,6 +21,8 @@ const estimationTaskSchema = z.object({
     title: z.string().min(1, 'Task title is required'),
     quantity: z.coerce.number().min(1, 'Quantity must be at least 1'),
     items: z.array(estimationItemSchema),
+    marginPercent: z.coerce.number().optional(),
+    marginAmount: z.coerce.number().optional(),
 });
 
 

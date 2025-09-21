@@ -158,6 +158,8 @@ export type EstimationTask = {
     title: string;
     quantity: number;
     items: EstimationItem[];
+    marginPercent?: number;
+    marginAmount?: number;
 };
 
 export type Estimation = {
