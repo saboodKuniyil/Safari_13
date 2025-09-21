@@ -41,6 +41,7 @@ interface CreateEstimationFormProps {
 function TaskItem({
     task,
     updateTaskTitle,
+    updateTaskQuantity,
     removeTask,
     allProducts,
     productCategories,
@@ -49,6 +50,7 @@ function TaskItem({
 }: {
     task: EstimationTask;
     updateTaskTitle: (id: string, title: string) => void;
+    updateTaskQuantity: (id: string, quantity: number) => void;
     removeTask: (id: string) => void;
     allProducts: Product[];
     productCategories: ProductCategory[];
@@ -151,8 +153,7 @@ function TaskItem({
         { accessorKey: 'purchasePrice', header: 'Price', cell: ({row}) => formatCurrency(row.original.purchasePrice) },
     ], [materialProducts, formatCurrency]);
     
-    const taskTotal = task.items.reduce((acc, item) => acc + item.cost * item.quantity, 0);
-
+    const taskTotal = task.items.reduce((acc, item) => acc + item.cost * item.quantity, 0) * (task.quantity || 1);
 
     return (
         <AccordionItem value={task.id}>
@@ -160,6 +161,17 @@ function TaskItem({
                 <div className="flex items-center gap-2 flex-1">
                     <ChevronsUpDown className="h-4 w-4" />
                     <Input value={task.title} onChange={(e) => updateTaskTitle(task.id, e.target.value)} className="font-semibold text-lg border-none shadow-none focus-visible:ring-0 p-0 h-auto" />
+                     <div className="flex items-center gap-1 text-sm font-normal w-24">
+                        <Label htmlFor={`task-qty-${task.id}`} className="sr-only">Qty</Label>
+                        <Input
+                            id={`task-qty-${task.id}`}
+                            type="number"
+                            value={task.quantity}
+                            onChange={(e) => updateTaskQuantity(task.id, Number(e.target.value))}
+                            className="h-7 w-full text-center"
+                            onClick={(e) => e.stopPropagation()}
+                        />
+                    </div>
                 </div>
                  <div className="flex items-center gap-2">
                     <span className="font-semibold text-lg mr-4">{formatCurrency(taskTotal)}</span>
@@ -233,7 +245,7 @@ export function CreateEstimationForm({ customers, projects, estimations }: Creat
     const [state, dispatch] = useActionState(createEstimation, initialState);
     const [nextId, setNextId] = React.useState('');
     
-    const [tasks, setTasks] = React.useState<EstimationTask[]>([{id: `task-${Date.now()}`, title: 'Main Scope', items: []}]);
+    const [tasks, setTasks] = React.useState<EstimationTask[]>([{id: `task-${Date.now()}`, title: 'Main Scope', items: [], quantity: 1}]);
     
     const [subTotal, setSubTotal] = React.useState(0);
     const [roundOff, setRoundOff] = React.useState(0);
@@ -285,7 +297,10 @@ export function CreateEstimationForm({ customers, projects, estimations }: Creat
     }, []);
 
     React.useEffect(() => {
-        const newSubTotal = tasks.flatMap(t => t.items).reduce((acc, item) => acc + item.cost * item.quantity, 0);
+        const newSubTotal = tasks.reduce((taskAcc, task) => {
+            const itemsTotal = task.items.reduce((itemAcc, item) => itemAcc + item.cost * item.quantity, 0);
+            return taskAcc + (itemsTotal * (task.quantity || 1));
+        }, 0);
         setSubTotal(newSubTotal);
         setTotalCost(newSubTotal + roundOff);
     }, [tasks, roundOff]);
@@ -301,11 +316,17 @@ export function CreateEstimationForm({ customers, projects, estimations }: Creat
             task.id === taskId ? {...task, title: newTitle } : task
         ));
     };
+    
+    const handleUpdateTaskQuantity = (taskId: string, newQuantity: number) => {
+        setTasks(currentTasks => currentTasks.map(task =>
+            task.id === taskId ? {...task, quantity: newQuantity } : task
+        ));
+    };
 
     const handleAddTask = () => {
         setTasks(currentTasks => [
             ...currentTasks,
-            { id: `task-${Date.now()}`, title: `New Scope #${currentTasks.length + 1}`, items: [] }
+            { id: `task-${Date.now()}`, title: `New Scope #${currentTasks.length + 1}`, items: [], quantity: 1 }
         ]);
     };
 
@@ -400,6 +421,7 @@ export function CreateEstimationForm({ customers, projects, estimations }: Creat
                                         key={task.id}
                                         task={task}
                                         updateTaskTitle={handleUpdateTaskTitle}
+                                        updateTaskQuantity={handleUpdateTaskQuantity}
                                         removeTask={handleRemoveTask}
                                         allProducts={allProducts}
                                         productCategories={productCategories}
