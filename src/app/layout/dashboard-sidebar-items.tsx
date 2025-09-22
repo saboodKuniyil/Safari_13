@@ -93,8 +93,8 @@ export function DashboardSidebarItems() {
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
                   {isReportsEnabled && (
-                    <Collapsible asChild defaultOpen={isAccountingReportsOpen}>
-                        <SidebarMenuItem>
+                    <SidebarMenuItem>
+                        <Collapsible defaultOpen={isAccountingReportsOpen}>
                             <CollapsibleTrigger asChild>
                                 <SidebarMenuSubButton className="w-full justify-between">
                                     <div className="flex items-center gap-2">
@@ -128,8 +128,8 @@ export function DashboardSidebarItems() {
                                     </SidebarMenuItem>
                                 </SidebarMenuSub>
                             </CollapsibleContent>
-                        </SidebarMenuItem>
-                    </Collapsible>
+                        </Collapsible>
+                    </SidebarMenuItem>
                   )}
                 </SidebarMenuSub>
               </CollapsibleContent>
