@@ -92,43 +92,41 @@ export function DashboardSidebarItems() {
                       <Link href="/accounting/journals"><BookOpen />Manual Journals</Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
-                   <SidebarMenuItem>
-                     <Collapsible defaultOpen={isAccountingReportsOpen}>
-                        <CollapsibleTrigger asChild>
-                             <SidebarMenuSubButton className="w-full justify-between">
-                                <div className="flex items-center gap-2">
-                                    <BarChart />
-                                    Reports
-                                </div>
-                                <ChevronDown className={`h-4 w-4 transition-transform data-[state=open]:rotate-180`} />
-                            </SidebarMenuSubButton>
-                        </CollapsibleTrigger>
-                        <CollapsibleContent>
-                            <SidebarMenuSub>
-                                <SidebarMenuItem>
-                                    <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports/profit-and-loss'}>
-                                        <Link href="/accounting/reports/profit-and-loss">Profit and Loss</Link>
-                                    </SidebarMenuSubButton>
-                                </SidebarMenuItem>
-                                 <SidebarMenuItem>
-                                    <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports/balance-sheet'}>
-                                        <Link href="/accounting/reports/balance-sheet">Balance Sheet</Link>
-                                    </SidebarMenuSubButton>
-                                </SidebarMenuItem>
-                                 <SidebarMenuItem>
-                                    <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports/trial-balance'}>
-                                        <Link href="/accounting/reports/trial-balance">Trial Balance</Link>
-                                    </SidebarMenuSubButton>
-                                </SidebarMenuItem>
-                                 <SidebarMenuItem>
-                                    <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports/account-ledger'}>
-                                        <Link href="/accounting/reports/account-ledger">Account Ledger</Link>
-                                    </SidebarMenuSubButton>
-                                </SidebarMenuItem>
-                            </SidebarMenuSub>
-                        </CollapsibleContent>
-                     </Collapsible>
-                  </SidebarMenuItem>
+                   <Collapsible defaultOpen={isAccountingReportsOpen}>
+                      <CollapsibleTrigger asChild>
+                           <SidebarMenuSubButton className="w-full justify-between">
+                              <div className="flex items-center gap-2">
+                                  <BarChart />
+                                  Reports
+                              </div>
+                              <ChevronDown className={`h-4 w-4 transition-transform data-[state=open]:rotate-180`} />
+                          </SidebarMenuSubButton>
+                      </CollapsibleTrigger>
+                      <CollapsibleContent>
+                          <SidebarMenuSub>
+                              <SidebarMenuItem>
+                                  <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports/profit-and-loss'}>
+                                      <Link href="/accounting/reports/profit-and-loss">Profit and Loss</Link>
+                                  </SidebarMenuSubButton>
+                              </SidebarMenuItem>
+                               <SidebarMenuItem>
+                                  <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports/balance-sheet'}>
+                                      <Link href="/accounting/reports/balance-sheet">Balance Sheet</Link>
+                                  </SidebarMenuSubButton>
+                              </SidebarMenuItem>
+                               <SidebarMenuItem>
+                                  <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports/trial-balance'}>
+                                      <Link href="/accounting/reports/trial-balance">Trial Balance</Link>
+                                  </SidebarMenuSubButton>
+                              </SidebarMenuItem>
+                               <SidebarMenuItem>
+                                  <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports/account-ledger'}>
+                                      <Link href="/accounting/reports/account-ledger">Account Ledger</Link>
+                                  </SidebarMenuSubButton>
+                              </SidebarMenuItem>
+                          </SidebarMenuSub>
+                      </CollapsibleContent>
+                   </Collapsible>
                 </SidebarMenuSub>
               </CollapsibleContent>
             </Collapsible>
@@ -521,5 +519,3 @@ export function DashboardSidebarItems() {
     </SidebarMenu>
   );
 }
-
-    
