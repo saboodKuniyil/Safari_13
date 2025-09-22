@@ -1,4 +1,5 @@
 
+
 import { PaymentsList } from "@/components/sales/sales-receipts-list";
 import { getPayments, getCustomers } from '@/lib/db';
 import type { Payment, Customer } from "@/lib/db";
