@@ -117,12 +117,14 @@ export async function deleteCurrency(currencyCode: string) {
 export async function updateAppSettings(settings: Partial<AppSettings>) {
     try {
         await updateDbAppSettings(settings);
-        revalidatePath('/settings/preferences/currency');
-        revalidatePath('/settings/preferences/dashboard'); 
-        revalidatePath('/'); // Revalidate all pages that might use currency
+        revalidatePath('/settings/preferences/currency', 'layout');
+        revalidatePath('/settings/preferences/dashboard', 'layout'); 
+        revalidatePath('/', 'layout'); // Revalidate all pages that might use currency
         return { message: 'Settings updated successfully.' };
     } catch (error) {
          console.error('Database error:', error);
         return { message: 'Failed to update settings.' };
     }
 }
+
+    

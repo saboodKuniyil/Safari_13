@@ -67,6 +67,8 @@ export const ModulesProvider: React.FC<ModulesProviderProps> = ({
     setAppSettings(settings);
     const newDefaultWorkHours = serverWorkHoursPreferences.find(p => p.id === settings.defaultWorkHoursPreferenceId) || serverWorkHoursPreferences[0] || null;
     setWorkHoursSettings(newDefaultWorkHours);
+    const newCurrency = serverCurrencies.find(c => c.code === settings.currency) || null;
+    setCurrency(newCurrency);
   };
   
   const handleSetCompanyProfile = (profile: CompanyProfile | null) => {
@@ -127,3 +129,5 @@ export const useModules = () => {
   }
   return context;
 };
+
+    

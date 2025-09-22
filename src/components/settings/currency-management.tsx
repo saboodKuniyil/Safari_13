@@ -182,7 +182,7 @@ export function CurrencyManagement({ data, defaultCurrency }: CurrencyManagement
   const [currentDefault, setCurrentDefault] = React.useState(defaultCurrency);
 
   const { toast } = useToast();
-  const { allCurrencies, setCurrency } = useModules();
+  const { allCurrencies, setAppSettings, appSettings } = useModules();
 
   const handleEdit = (currency: Currency) => {
     setSelectedCurrency(currency);
@@ -213,12 +213,13 @@ export function CurrencyManagement({ data, defaultCurrency }: CurrencyManagement
   };
 
   const handleSetDefaultCurrency = async () => {
-    const result = await updateAppSettings({ currency: selectedDefaultCurrency });
+    if (!appSettings) return;
+    const newSettings = { ...appSettings, currency: selectedDefaultCurrency };
+    const result = await updateAppSettings(newSettings);
     if (result.message.includes('success')) {
       toast({ title: 'Success', description: result.message });
       setCurrentDefault(selectedDefaultCurrency);
-      const newDefaultCurrency = allCurrencies.find(c => c.code === selectedDefaultCurrency) || null;
-      setCurrency(newDefaultCurrency);
+      setAppSettings(newSettings);
     } else {
       toast({ variant: 'destructive', title: 'Error', description: result.message });
     }
@@ -361,3 +362,5 @@ export function CurrencyManagement({ data, defaultCurrency }: CurrencyManagement
     </>
   );
 }
+
+    

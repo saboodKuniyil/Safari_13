@@ -698,11 +698,18 @@
             "quantity": 1,
             "rate": 2500,
             "type": "product"
+          },
+          {
+            "id": "FG_FURN_7004",
+            "name": "Modern Sectional Sofa",
+            "quantity": 11,
+            "rate": 1999,
+            "type": "product"
           }
         ],
-        "totalAmount": 2620,
-        "invoiceDate": "2025-09-19",
-        "dueDate": "2025-10-19",
+        "totalAmount": 24609,
+        "invoiceDate": "2025-09-18T20:00:00.000Z",
+        "dueDate": "2025-10-18T20:00:00.000Z",
         "status": "sent",
         "salesOrderId": "N/A"
       },
@@ -736,9 +743,56 @@
             "quantity": 10,
             "rate": 75,
             "type": "product"
+          },
+          {
+            "id": "MISC_FAST_7005",
+            "name": "Drywall Screws (1 lb)",
+            "quantity": 1,
+            "rate": 12,
+            "type": "product"
+          },
+          {
+            "id": "RM_ELEC_7002",
+            "name": "12/2 Romex Wire (250ft)",
+            "quantity": 18,
+            "rate": 225,
+            "type": "product"
+          },
+          {
+            "id": "FG_FURN_7004",
+            "name": "Modern Sectional Sofa",
+            "quantity": 1,
+            "rate": 1999,
+            "type": "product"
           }
         ],
-        "totalAmount": 750,
+        "totalAmount": 6811,
+        "invoiceDate": "2025-09-21T20:00:00.000Z",
+        "dueDate": "2025-10-21T20:00:00.000Z",
+        "status": "sent",
+        "salesOrderId": "N/A"
+      },
+      {
+        "id": "INV-1004",
+        "title": "uoiou",
+        "customer": "sabood Kuniyil",
+        "items": [
+          {
+            "id": "FG_FURN_7004",
+            "name": "Modern Sectional Sofa",
+            "quantity": 9,
+            "rate": 1999,
+            "type": "product"
+          },
+          {
+            "id": "SRV_LABR_7006",
+            "name": "Plumbing Services",
+            "quantity": 11,
+            "rate": 120,
+            "type": "product"
+          }
+        ],
+        "totalAmount": 19311,
         "invoiceDate": "2025-09-22",
         "dueDate": "2025-10-22",
         "status": "sent",
@@ -769,6 +823,16 @@
         "companyName": "Innovate Inc.",
         "salesPerson": "Alice Johnson",
         "trnNumber": "100-200-300"
+      },
+      {
+        "id": "CS_4001",
+        "name": "sabood Kuniyil",
+        "email": "lacasafitout@gmail.com",
+        "phone": "0504787976",
+        "address": "Jabalali",
+        "status": "active",
+        "companyName": "Lacasafitout",
+        "trnNumber": "123456789012345"
       }
     ]
   },
@@ -827,7 +891,7 @@
   },
   "settings": {
     "appSettings": {
-      "currency": "USD",
+      "currency": "AED",
       "dashboard": {
         "showFinancialStats": true,
         "showRevenueChart": true,
@@ -881,6 +945,11 @@
         "name": "Indian Rupee",
         "code": "INR",
         "symbol": "₹"
+      },
+      {
+        "name": "UAE Dirham",
+        "code": "AED",
+        "symbol": "AED"
       }
     ],
     "companyProfile": {
@@ -964,7 +1033,7 @@
         "name": "Accounts Receivable",
         "type": "Current Assets",
         "description": "Money owed by customers",
-        "balance": 21361
+        "balance": 40672
       },
       {
         "id": "CU-ASS-1003",
@@ -1034,7 +1103,7 @@
         "name": "Sales Revenue",
         "type": "Income",
         "description": "Revenue from sales of goods",
-        "balance": 21361
+        "balance": 40672
       },
       {
         "id": "INC-4002",
@@ -1185,6 +1254,22 @@
           }
         ],
         "type": "sales"
+      },
+      {
+        "id": "JRN-1007",
+        "date": "2025-09-22",
+        "notes": "Invoice #INV-1004 for sabood Kuniyil",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1002",
+            "debit": 19311
+          },
+          {
+            "accountId": "INC-4001",
+            "credit": 19311
+          }
+        ],
+        "type": "sales"
       }
     ],
     "expenses": [],
@@ -1271,3 +1356,4 @@
     ]
   }
 }
+    
