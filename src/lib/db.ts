@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import fs from 'fs/promises';
@@ -117,6 +116,7 @@ export type EnabledModules = {
     sales: boolean;
     accounting: boolean;
     store: boolean;
+    reports: boolean;
 }
 
 export type QuotationSettings = {
@@ -474,7 +474,7 @@ const defaultDb: Database = {
             },
             enabled_modules: {
                 project_management: true, purchase: true, crm: true, payroll: true,
-                user_management: true, sales: true, accounting: true, store: true,
+                user_management: true, sales: true, accounting: true, store: true, reports: true,
             },
             quotationSettings: {
                 termsAndConditions: "1. Payment to be made within 30 days of the invoice date.\\n2. This quotation is valid for 15 days.",

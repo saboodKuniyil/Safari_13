@@ -14,6 +14,7 @@ interface ModulesContextType {
   isSalesModuleEnabled: boolean;
   isAccountingEnabled: boolean;
   isStoreEnabled: boolean;
+  isReportsEnabled: boolean;
   currency: Currency | null;
   setCurrency: (currency: Currency | null) => void;
   allCurrencies: Currency[];
@@ -91,6 +92,7 @@ export const ModulesProvider: React.FC<ModulesProviderProps> = ({
   const isSalesModuleEnabled = appSettings?.enabled_modules?.sales ?? false;
   const isAccountingEnabled = appSettings?.enabled_modules?.accounting ?? false;
   const isStoreEnabled = appSettings?.enabled_modules?.store ?? false;
+  const isReportsEnabled = appSettings?.enabled_modules?.reports ?? false;
 
   return (
     <ModulesContext.Provider value={{ 
@@ -102,6 +104,7 @@ export const ModulesProvider: React.FC<ModulesProviderProps> = ({
         isSalesModuleEnabled,
         isAccountingEnabled,
         isStoreEnabled,
+        isReportsEnabled,
         currency,
         setCurrency: handleSetCurrency,
         allCurrencies,

@@ -202,6 +202,36 @@
           }
         ],
         "completionPercentage": 0
+      },
+      {
+        "id": "TS_72007",
+        "title": "Main Scope",
+        "description": "Created from estimation EST-1001.",
+        "label": "feature",
+        "status": "to-do",
+        "priority": "medium",
+        "assignee": "Unassigned",
+        "projectId": "PR_9002",
+        "budget": 20450,
+        "budgetItems": [
+          {
+            "id": "RM_WOOD_7001-1758472910883",
+            "name": "Plywood Sheet 4x8",
+            "quantity": 9,
+            "cost": 50,
+            "type": "product",
+            "description": "Standard 3/4 inch plywood sheet for construction."
+          },
+          {
+            "id": "FG_APPL_7003-1758472931416",
+            "name": "Stainless Steel Refrigerator",
+            "quantity": 8,
+            "cost": 2500,
+            "type": "product",
+            "description": "25 cu. ft. French door refrigerator."
+          }
+        ],
+        "completionPercentage": 0
       }
     ],
     "issues": [
