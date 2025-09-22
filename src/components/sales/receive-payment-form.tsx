@@ -111,11 +111,12 @@ export function ReceivePaymentForm({ customers, invoices, accounts }: ReceivePay
                  <CardContent className="space-y-6">
                     <input type="hidden" name="id" value={nextId} />
                     <input type="hidden" name="paymentDate" value={paymentDate ? format(paymentDate, 'yyyy-MM-dd') : ''} />
+                    {selectedCustomerId && <input type="hidden" name="customerId" value={selectedCustomerId} />}
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                         <div className="space-y-1">
                            <Label htmlFor="customerId">Customer*</Label>
-                           <Select name="customerId" onValueChange={setSelectedCustomerId}>
+                           <Select onValueChange={setSelectedCustomerId}>
                                <SelectTrigger><SelectValue placeholder="Select a customer" /></SelectTrigger>
                                <SelectContent>{customers.map((c) => (<SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>))}</SelectContent>
                            </Select>
