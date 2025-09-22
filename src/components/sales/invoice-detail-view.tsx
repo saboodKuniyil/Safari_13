@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { Invoice, Product, Customer } from "@/lib/db"
 import { Button } from "../ui/button"
-import { Pencil, Trash2 } from "lucide-react"
+import { Pencil, Trash2, FileText } from "lucide-react"
 import { useModules } from '@/context/modules-context';
 import { DeleteInvoiceDialog } from './delete-invoice-dialog';
 import { EditInvoiceDialog } from './edit-invoice-dialog';
@@ -121,10 +121,11 @@ export function InvoiceDetailView({ invoice, customer, products }: InvoiceDetail
                 </CardContent>
             </Card>
 
-            <EditInvoiceDialog
+            <EditInvoiceDialog 
                 isOpen={isEditDialogOpen}
                 setIsOpen={setIsEditDialogOpen}
                 invoice={invoice}
+                products={products}
             />
             <DeleteInvoiceDialog
                 isOpen={isDeleteDialogOpen}

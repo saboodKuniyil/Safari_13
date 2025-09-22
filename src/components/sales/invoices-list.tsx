@@ -24,7 +24,7 @@ import { useModules } from '@/context/modules-context';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import { Badge } from '../ui/badge';
-import type { Invoice, SalesOrder } from '@/lib/db';
+import type { Invoice, SalesOrder, Product } from '@/lib/db';
 import { CreateInvoiceDialog } from './create-invoice-dialog';
 import { PlusCircle } from 'lucide-react';
 import { DeleteInvoiceDialog } from './delete-invoice-dialog';
@@ -33,6 +33,7 @@ import { EditInvoiceDialog } from './edit-invoice-dialog';
 interface InvoicesListProps {
   data: Invoice[];
   salesOrders: SalesOrder[];
+  products: Product[];
 }
 
 const statusColors: Record<Invoice['status'], string> = {
@@ -42,7 +43,7 @@ const statusColors: Record<Invoice['status'], string> = {
     overdue: 'bg-red-500/20 text-red-700 dark:text-red-300',
 };
 
-export function InvoicesList({ data, salesOrders }: InvoicesListProps) {
+export function InvoicesList({ data, salesOrders, products }: InvoicesListProps) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
   const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
@@ -225,6 +226,7 @@ export function InvoicesList({ data, salesOrders }: InvoicesListProps) {
           isOpen={isEditDialogOpen}
           setIsOpen={setIsEditDialogOpen}
           invoice={selectedInvoice}
+          products={products}
         />
         <DeleteInvoiceDialog 
           isOpen={isDeleteDialogOpen}
