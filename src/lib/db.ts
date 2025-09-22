@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import fs from 'fs/promises';
@@ -285,21 +286,19 @@ export type SalesOrder = {
     orderDate: string;
 }
 
-export type SalesReceiptItem = {
-    id: string;
-    name: string;
-    quantity: number;
-    rate: number;
-    type: 'product' | 'adhoc';
-};
+export type AppliedInvoice = {
+    invoiceId: string;
+    amount: number;
+}
 
-export type SalesReceipt = {
+export type Payment = {
     id: string;
     customerId: string;
-    receiptDate: string;
+    paymentDate: string;
     paymentMethod: string;
-    items: SalesReceiptItem[];
-    totalAmount: number;
+    depositAccountId: string;
+    amount: number;
+    invoices: AppliedInvoice[];
     notes?: string;
 };
 
@@ -407,7 +406,7 @@ type SalesDb = {
     estimations: Estimation[];
     quotations: Quotation[];
     salesOrders: SalesOrder[];
-    salesReceipts: SalesReceipt[];
+    payments: Payment[];
     invoices: Invoice[];
 };
 
@@ -462,7 +461,7 @@ type Database = {
 const defaultDb: Database = {
     projectManagement: { projects: [], tasks: [], issues: [], taskBlueprints: [] },
     purchase: { products: [], units: [], productCategories: [], vendors: [], purchaseOrders: [], bills: [] },
-    sales: { estimations: [], quotations: [], salesOrders: [], salesReceipts: [], invoices: [] },
+    sales: { estimations: [], quotations: [], salesOrders: [], payments: [], invoices: [] },
     crm: { customers: [] },
     payroll: { employees: [], positions: [] },
     settings: {
@@ -1154,26 +1153,44 @@ export async function createSalesOrder(newSalesOrder: SalesOrder): Promise<void>
     await writeDb(db);
 }
 
-export async function getSalesReceipts(): Promise<SalesReceipt[]> {
+export async function getPayments(): Promise<Payment[]> {
     const db = await readDb();
-    return db.sales.salesReceipts;
+    return db.sales.payments;
 }
 
-export async function createSalesReceipt(newReceipt: SalesReceipt): Promise<void> {
+export async function createPayment(newPayment: Payment): Promise<void> {
     const db = await readDb();
-    db.sales.salesReceipts.push(newReceipt);
+    db.sales.payments.push(newPayment);
     await writeDb(db);
 }
+
 
 export async function getInvoices(): Promise<Invoice[]> {
     const db = await readDb();
     return db.sales.invoices;
 }
 
+export async function getInvoiceById(id: string): Promise<Invoice | undefined> {
+    const db = await readDb();
+    return db.sales.invoices.find(i => i.id === id);
+}
+
+
 export async function createInvoice(newInvoice: Invoice): Promise<void> {
     const db = await readDb();
     db.sales.invoices.push(newInvoice);
     await writeDb(db);
+}
+
+export async function updateInvoice(updatedInvoice: Invoice): Promise<void> {
+    const db = await readDb();
+    const index = db.sales.invoices.findIndex(inv => inv.id === updatedInvoice.id);
+    if (index !== -1) {
+        db.sales.invoices[index] = updatedInvoice;
+        await writeDb(db);
+    } else {
+        throw new Error(`Invoice with id ${updatedInvoice.id} not found.`);
+    }
 }
 
 

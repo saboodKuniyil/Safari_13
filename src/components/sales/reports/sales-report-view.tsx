@@ -14,18 +14,18 @@ import { getSalesSummary, getSalesByCustomerReport, getSalesByProductReport, typ
 import { useModules } from '@/context/modules-context';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { DollarSign, FileText, ShoppingBag, BarChart } from 'lucide-react';
+import { DollarSign, FileText, ShoppingBag, BarChart, Receipt } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHeader, TableHead, TableRow } from '@/components/ui/table';
-import type { Invoice, SalesReceipt, Customer, Product } from '@/lib/db';
+import type { Invoice, Payment, Customer, Product } from '@/lib/db';
 
 interface SalesReportViewProps {
     initialInvoices: Invoice[];
-    initialReceipts: SalesReceipt[];
+    initialPayments: Payment[];
     customers: Customer[];
     products: Product[];
 }
 
-export function SalesReportView({ initialInvoices, initialReceipts, customers, products }: SalesReportViewProps) {
+export function SalesReportView({ initialInvoices, initialPayments, customers, products }: SalesReportViewProps) {
     const [date, setDate] = React.useState<DateRange | undefined>({
         from: startOfMonth(new Date()),
         to: new Date(),
@@ -105,7 +105,7 @@ export function SalesReportView({ initialInvoices, initialReceipts, customers, p
                          {isLoading ? <Skeleton className="h-24 w-full" /> : (
                             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                                 <Card>
-                                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">Total Revenue</CardTitle><DollarSign className="h-4 w-4 text-muted-foreground" /></CardHeader>
+                                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">Total Sales</CardTitle><DollarSign className="h-4 w-4 text-muted-foreground" /></CardHeader>
                                     <CardContent><div className="text-2xl font-bold">{formatCurrency(summary?.totalSales ?? 0)}</div></CardContent>
                                 </Card>
                                  <Card>
@@ -113,7 +113,7 @@ export function SalesReportView({ initialInvoices, initialReceipts, customers, p
                                     <CardContent><div className="text-2xl font-bold">{summary?.totalInvoices ?? 0}</div></CardContent>
                                 </Card>
                                  <Card>
-                                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">Sales Receipts</CardTitle><ShoppingBag className="h-4 w-4 text-muted-foreground" /></CardHeader>
+                                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">Payments Received</CardTitle><Receipt className="h-4 w-4 text-muted-foreground" /></CardHeader>
                                     <CardContent><div className="text-2xl font-bold">{summary?.totalReceipts ?? 0}</div></CardContent>
                                 </Card>
                                  <Card>

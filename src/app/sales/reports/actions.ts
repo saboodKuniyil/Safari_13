@@ -1,9 +1,9 @@
 
 'use server';
 
-import { getInvoices, getSalesReceipts } from '@/lib/db';
+import { getInvoices, getPayments } from '@/lib/db';
 import { parseISO, isWithinInterval, startOfDay, endOfDay } from 'date-fns';
-import type { Invoice, SalesReceipt } from '@/lib/db';
+import type { Invoice, Payment } from '@/lib/db';
 
 export type SalesSummary = {
     totalSales: number;
@@ -28,7 +28,7 @@ export type SalesByProduct = {
 
 async function getSalesDataForPeriod(from: string, to: string) {
     const allInvoices = await getInvoices();
-    const allReceipts = await getSalesReceipts();
+    const allPayments = await getPayments();
     
     const startDate = startOfDay(parseISO(from));
     const endDate = endOfDay(parseISO(to));
@@ -38,40 +38,40 @@ async function getSalesDataForPeriod(from: string, to: string) {
         return isWithinInterval(invDate, { start: startDate, end: endDate });
     });
 
-    const receiptsInPeriod = allReceipts.filter(rec => {
-        const recDate = parseISO(rec.receiptDate);
+    const paymentsInPeriod = allPayments.filter(rec => {
+        const recDate = parseISO(rec.paymentDate);
         return isWithinInterval(recDate, { start: startDate, end: endDate });
     });
 
-    return { invoicesInPeriod, receiptsInPeriod };
+    return { invoicesInPeriod, paymentsInPeriod };
 }
 
 
 export async function getSalesSummary({ from, to }: { from: string, to: string }): Promise<SalesSummary> {
-    const { invoicesInPeriod, receiptsInPeriod } = await getSalesDataForPeriod(from, to);
+    const { invoicesInPeriod, paymentsInPeriod } = await getSalesDataForPeriod(from, to);
 
     const invoiceTotal = invoicesInPeriod.reduce((sum, inv) => sum + inv.totalAmount, 0);
-    const receiptTotal = receiptsInPeriod.reduce((sum, rec) => sum + rec.totalAmount, 0);
+    const receiptTotal = paymentsInPeriod.reduce((sum, rec) => sum + rec.amount, 0);
     
-    const totalSales = invoiceTotal + receiptTotal;
-    const totalTransactions = invoicesInPeriod.length + receiptsInPeriod.length;
+    // In a proper accounting system, we might only count invoices OR cash sales (receipts without invoices).
+    // For this summary, we will sum both to represent total sales activity.
+    const totalSales = invoiceTotal; // Only counting invoices as sales for this report. Receipts are collections.
+    const totalTransactions = invoicesInPeriod.length;
 
     return {
         totalSales,
         totalInvoices: invoicesInPeriod.length,
-        totalReceipts: receiptsInPeriod.length,
+        totalReceipts: paymentsInPeriod.length,
         averageSaleValue: totalTransactions > 0 ? totalSales / totalTransactions : 0,
     };
 }
 
 
 export async function getSalesByCustomerReport({ from, to }: { from: string, to: string }): Promise<SalesByCustomer[]> {
-    const { invoicesInPeriod, receiptsInPeriod } = await getSalesDataForPeriod(from, to);
+    const { invoicesInPeriod } = await getSalesDataForPeriod(from, to);
 
     const salesMap: { [key: string]: { totalSales: number, invoiceCount: number, customerName: string } } = {};
     
-    // This is simplified. In a real app, customer name would be on invoice/receipt.
-    // For now, we are grouping by customer name from the invoice/receipt which might not be ideal.
     invoicesInPeriod.forEach(inv => {
         const key = inv.customer; // Using customer name as key, not ID
         if (!salesMap[key]) {
@@ -80,10 +80,6 @@ export async function getSalesByCustomerReport({ from, to }: { from: string, to:
         salesMap[key].totalSales += inv.totalAmount;
         salesMap[key].invoiceCount += 1;
     });
-
-    // Receipts also contribute to sales by customer
-    // This logic needs customer names on receipts, which is currently missing.
-    // We will assume grouping by customerId for now, but the name might be missing.
     
     return Object.values(salesMap).map(data => ({
         customerId: data.customerName, // Simplified
@@ -94,18 +90,13 @@ export async function getSalesByCustomerReport({ from, to }: { from: string, to:
 }
 
 export async function getSalesByProductReport({ from, to }: { from: string, to: string }): Promise<SalesByProduct[]> {
-    const { invoicesInPeriod, receiptsInPeriod } = await getSalesDataForPeriod(from, to);
+    const { invoicesInPeriod } = await getSalesDataForPeriod(from, to);
 
     const productMap: { [key: string]: { quantitySold: number, totalRevenue: number, productName: string } } = {};
 
-    const allItems = [
-        ...invoicesInPeriod.flatMap(inv => inv.items),
-        ...receiptsInPeriod.flatMap(rec => rec.items)
-    ];
+    const allItems = invoicesInPeriod.flatMap(inv => inv.items);
 
     allItems.forEach(item => {
-        if(item.type !== 'product') return;
-
         const key = item.id;
         if (!productMap[key]) {
             productMap[key] = { quantitySold: 0, totalRevenue: 0, productName: item.name };

@@ -1,21 +1,21 @@
 
-import { getInvoices, getSalesReceipts, getCustomers, getProducts } from "@/lib/db";
+import { getInvoices, getPayments, getCustomers, getProducts } from "@/lib/db";
 import { SalesReportView } from "@/components/sales/reports/sales-report-view";
-import type { Invoice, SalesReceipt, Customer, Product } from "@/lib/db";
+import type { Invoice, Payment, Customer, Product } from "@/lib/db";
 
 async function fetchData() {
-    const [invoices, salesReceipts, customers, products] = await Promise.all([
+    const [invoices, payments, customers, products] = await Promise.all([
         getInvoices(),
-        getSalesReceipts(),
+        getPayments(),
         getCustomers(),
         getProducts(),
     ]);
-    return { invoices, salesReceipts, customers, products };
+    return { invoices, payments, customers, products };
 }
 
 
 export default async function SalesReportsPage() {
-  const { invoices, salesReceipts, customers, products } = await fetchData();
+  const { invoices, payments, customers, products } = await fetchData();
 
   return (
     <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
@@ -24,7 +24,7 @@ export default async function SalesReportsPage() {
         </div>
         <SalesReportView 
             initialInvoices={invoices}
-            initialReceipts={salesReceipts}
+            initialPayments={payments}
             customers={customers}
             products={products}
         />

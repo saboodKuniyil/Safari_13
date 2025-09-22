@@ -678,7 +678,7 @@
       }
     ],
     "salesOrders": [],
-    "salesReceipts": [],
+    "payments": [],
     "invoices": [
       {
         "id": "INV-1001",
