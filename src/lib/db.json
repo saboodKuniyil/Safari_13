@@ -820,12 +820,13 @@
       "enabled_modules": {
         "project_management": true,
         "purchase": true,
-        "crm": true,
+        "crm": false,
         "payroll": true,
         "user_management": true,
         "sales": true,
         "accounting": true,
-        "store": true
+        "store": true,
+        "reports": true
       },
       "quotationSettings": {
         "termsAndConditions": "1. Payment to be made within 30 days of the invoice date.\\n2. This quotation is valid for 15 days.",

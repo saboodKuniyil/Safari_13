@@ -4,7 +4,7 @@ import * as React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { Briefcase, ShoppingCart, Heart, Wallet, Users, DollarSign, Scale, Warehouse } from 'lucide-react';
+import { Briefcase, ShoppingCart, Heart, Wallet, Users, DollarSign, Scale, Warehouse, BarChart } from 'lucide-react';
 import { useModules } from '@/context/modules-context';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
@@ -284,6 +284,32 @@ export default function ModulesPage() {
                 checked={modules.user_management}
                 onCheckedChange={(checked) => handleSwitchChange('user_management', checked)}
                 aria-label="Toggle User Management Module"
+              />
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="hover:shadow-lg transition-shadow duration-300">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
+            <div className="space-y-1.5">
+              <CardTitle className="text-xl flex items-center">
+                <BarChart className="mr-3 h-6 w-6 text-primary" />
+                Reports
+              </CardTitle>
+              <CardDescription>
+                View financial reports like P&L and Balance Sheet.
+              </CardDescription>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center justify-between rounded-lg border p-3">
+              <Label htmlFor="reports-switch" className="font-medium">
+                {modules.reports ? 'Module Active' : 'Module Inactive'}
+              </Label>
+              <Switch
+                id="reports-switch"
+                checked={modules.reports}
+                onCheckedChange={(checked) => handleSwitchChange('reports', checked)}
+                aria-label="Toggle Reports Module"
               />
             </div>
           </CardContent>
