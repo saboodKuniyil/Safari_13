@@ -38,6 +38,8 @@ export function ReceivePaymentForm({ customers, invoices, accounts }: ReceivePay
     const [appliedInvoices, setAppliedInvoices] = React.useState<AppliedInvoice[]>([]);
     const [paymentAmount, setPaymentAmount] = React.useState<number>(0);
     const [paymentDate, setPaymentDate] = React.useState<Date | undefined>(new Date());
+    const [paymentMethod, setPaymentMethod] = React.useState<string>('Cash');
+    const [depositAccountId, setDepositAccountId] = React.useState<string>('');
     
     const { toast } = useToast();
     const router = useRouter();
@@ -99,6 +101,9 @@ export function ReceivePaymentForm({ customers, invoices, accounts }: ReceivePay
 
     return (
         <form action={(formData) => {
+            formData.set('customerId', selectedCustomerId || '');
+            formData.set('paymentMethod', paymentMethod);
+            formData.set('depositAccountId', depositAccountId);
             formData.set('invoices', JSON.stringify(appliedInvoices));
             formData.set('amount', String(paymentAmount));
             dispatch(formData);
@@ -111,7 +116,6 @@ export function ReceivePaymentForm({ customers, invoices, accounts }: ReceivePay
                  <CardContent className="space-y-6">
                     <input type="hidden" name="id" value={nextId} />
                     <input type="hidden" name="paymentDate" value={paymentDate ? format(paymentDate, 'yyyy-MM-dd') : ''} />
-                    {selectedCustomerId && <input type="hidden" name="customerId" value={selectedCustomerId} />}
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                         <div className="space-y-1">
@@ -130,11 +134,11 @@ export function ReceivePaymentForm({ customers, invoices, accounts }: ReceivePay
                         </div>
                         <div className="space-y-1">
                             <Label htmlFor="paymentMethod">Payment Method*</Label>
-                            <Select name="paymentMethod"><SelectTrigger><SelectValue placeholder="Select a method" /></SelectTrigger><SelectContent><SelectItem value="Cash">Cash</SelectItem><SelectItem value="Credit Card">Credit Card</SelectItem><SelectItem value="Bank Transfer">Bank Transfer</SelectItem></SelectContent></Select>
+                            <Select name="paymentMethod" value={paymentMethod} onValueChange={setPaymentMethod}><SelectTrigger><SelectValue placeholder="Select a method" /></SelectTrigger><SelectContent><SelectItem value="Cash">Cash</SelectItem><SelectItem value="Credit Card">Credit Card</SelectItem><SelectItem value="Bank Transfer">Bank Transfer</SelectItem></SelectContent></Select>
                         </div>
                          <div className="space-y-1">
                             <Label htmlFor="depositAccountId">Deposit To*</Label>
-                            <Select name="depositAccountId"><SelectTrigger><SelectValue placeholder="Select an account" /></SelectTrigger><SelectContent>{accounts.filter(a => a.type === 'Current Assets').map(a => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}</SelectContent></Select>
+                            <Select name="depositAccountId" value={depositAccountId} onValueChange={setDepositAccountId}><SelectTrigger><SelectValue placeholder="Select an account" /></SelectTrigger><SelectContent>{accounts.filter(a => a.type === 'Current Assets').map(a => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}</SelectContent></Select>
                         </div>
                     </div>
                     
