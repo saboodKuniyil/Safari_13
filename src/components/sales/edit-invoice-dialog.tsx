@@ -136,17 +136,12 @@ export function EditInvoiceDialog({ invoice, products, isOpen, setIsOpen }: Edit
           <DialogTitle>Edit Invoice #{invoice.id}</DialogTitle>
           <DialogDescription>Update the details for this invoice.</DialogDescription>
         </DialogHeader>
-        <form ref={formRef} action={(formData) => {
-             const updatedInvoice: Invoice = {
-                ...invoice,
-                invoiceDate: format(invoiceDate!, 'yyyy-MM-dd'),
-                dueDate: format(dueDate!, 'yyyy-MM-dd'),
-                items,
-                totalAmount,
-                title: formData.get('title') as string,
-            };
-            dispatch(updatedInvoice);
-        }}>
+        <form ref={formRef} action={dispatch}>
+            <input type="hidden" name="id" value={invoice.id} />
+            <input type="hidden" name="invoiceDate" value={invoiceDate?.toISOString() ?? ''} />
+            <input type="hidden" name="dueDate" value={dueDate?.toISOString() ?? ''} />
+            <input type="hidden" name="items" value={JSON.stringify(items)} />
+            <input type="hidden" name="totalAmount" value={totalAmount} />
             <ScrollArea className="h-[70vh] pr-4">
             <div className="grid gap-4 py-4">
                 <div className="grid grid-cols-2 gap-4">
@@ -203,7 +198,7 @@ export function EditInvoiceDialog({ invoice, products, isOpen, setIsOpen }: Edit
             </div>
             </ScrollArea>
             <DialogFooter>
-                <DialogClose asChild><Button variant="outline" type="button">Cancel</Button></DialogClose>
+                <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
                 <Button type="submit">Save Changes</Button>
             </DialogFooter>
         </form>

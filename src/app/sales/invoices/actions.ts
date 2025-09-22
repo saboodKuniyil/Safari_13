@@ -213,11 +213,50 @@ export async function createManualInvoice(
 }
 
 
-export async function updateInvoice(updatedInvoice: Invoice): Promise<{message: string, errors?: any}> {
-    // In a real app, you'd want to handle reversing old journal entries and creating new ones.
-    // For simplicity, we are just updating the invoice details.
+const updateInvoiceSchema = z.object({
+  id: z.string(),
+  title: z.string().min(1, 'Title is required'),
+  invoiceDate: z.string(),
+  dueDate: z.string(),
+  items: z.string()
+    .min(1, 'At least one item is required')
+    .transform(val => JSON.parse(val))
+    .pipe(z.array(invoiceItemSchema).min(1, 'At least one item is required')),
+  totalAmount: z.coerce.number(),
+});
+
+export async function updateInvoice(prevState: any, formData: FormData): Promise<{message: string, errors?: any}> {
+    const validatedFields = updateInvoiceSchema.safeParse({
+        id: formData.get('id'),
+        title: formData.get('title'),
+        invoiceDate: formData.get('invoiceDate'),
+        dueDate: formData.get('dueDate'),
+        items: formData.get('items'),
+        totalAmount: formData.get('totalAmount'),
+    });
+
+    if (!validatedFields.success) {
+        return { message: 'Failed to update invoice.', errors: validatedFields.error.flatten().fieldErrors };
+    }
+
     try {
+        const { id, ...invoiceData } = validatedFields.data;
+        const invoices = await getInvoices();
+        const existingInvoice = invoices.find(i => i.id === id);
+
+        if (!existingInvoice) {
+            return { message: 'Invoice not found.' };
+        }
+
+        const updatedInvoice: Invoice = {
+            ...existingInvoice,
+            ...invoiceData,
+        };
+
+        // In a real app, you'd want to handle reversing old journal entries and creating new ones.
+        // For simplicity, we are just updating the invoice details.
         await updateDbInvoice(updatedInvoice);
+        
         revalidatePath(`/sales/invoices/${updatedInvoice.id}`);
         revalidatePath('/sales/invoices');
         return { message: 'Invoice updated successfully.' };
