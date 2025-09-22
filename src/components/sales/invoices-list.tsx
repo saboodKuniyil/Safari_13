@@ -27,6 +27,8 @@ import { Badge } from '../ui/badge';
 import type { Invoice, SalesOrder } from '@/lib/db';
 import { CreateInvoiceDialog } from './create-invoice-dialog';
 import { PlusCircle } from 'lucide-react';
+import { DeleteInvoiceDialog } from './delete-invoice-dialog';
+import { EditInvoiceDialog } from './edit-invoice-dialog';
 
 interface InvoicesListProps {
   data: Invoice[];
@@ -43,8 +45,21 @@ const statusColors: Record<Invoice['status'], string> = {
 export function InvoicesList({ data, salesOrders }: InvoicesListProps) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
+  const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
+  const [selectedInvoice, setSelectedInvoice] = React.useState<Invoice | null>(null);
 
   const { currency } = useModules();
+
+  const handleEdit = (invoice: Invoice) => {
+    setSelectedInvoice(invoice);
+    setIsEditDialogOpen(true);
+  };
+
+  const handleDelete = (invoice: Invoice) => {
+    setSelectedInvoice(invoice);
+    setIsDeleteDialogOpen(true);
+  };
 
   const formatCurrency = React.useCallback((amount: number) => {
     if (!currency) {
@@ -57,7 +72,11 @@ export function InvoicesList({ data, salesOrders }: InvoicesListProps) {
     {
       accessorKey: 'id',
       header: 'Invoice ID',
-      cell: ({ row }) => <div>{row.original.id}</div>,
+      cell: ({ row }) => (
+         <Link href={`/sales/invoices/${row.original.id}`} className="font-medium hover:underline text-primary">
+          {row.original.id}
+        </Link>
+      ),
     },
     {
       accessorKey: 'title',
@@ -111,8 +130,10 @@ export function InvoicesList({ data, salesOrders }: InvoicesListProps) {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuLabel>Actions</DropdownMenuLabel>
-            <DropdownMenuItem>View Invoice</DropdownMenuItem>
-            <DropdownMenuItem>Mark as Paid</DropdownMenuItem>
+            <DropdownMenuItem asChild><Link href={`/sales/invoices/${row.original.id}`}>View Invoice</Link></DropdownMenuItem>
+            <DropdownMenuItem onClick={() => handleEdit(row.original)}>Edit Invoice</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className="text-red-600" onClick={() => handleDelete(row.original)}>Delete Invoice</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       ),
@@ -132,6 +153,7 @@ export function InvoicesList({ data, salesOrders }: InvoicesListProps) {
   });
 
   return (
+    <>
     <Card>
       <CardContent className="pt-6">
         <div className="w-full">
@@ -197,5 +219,20 @@ export function InvoicesList({ data, salesOrders }: InvoicesListProps) {
         </div>
       </CardContent>
     </Card>
+    {selectedInvoice && (
+      <>
+        <EditInvoiceDialog 
+          isOpen={isEditDialogOpen}
+          setIsOpen={setIsEditDialogOpen}
+          invoice={selectedInvoice}
+        />
+        <DeleteInvoiceDialog 
+          isOpen={isDeleteDialogOpen}
+          setIsOpen={setIsDeleteDialogOpen}
+          invoice={selectedInvoice}
+        />
+      </>
+    )}
+    </>
   );
 }

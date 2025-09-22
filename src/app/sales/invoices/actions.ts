@@ -3,7 +3,18 @@
 'use server';
 
 import { z } from 'zod';
-import { getInvoices, createInvoice, getSalesOrderById, createJournal, getAccounts, updateAccountBalance, getAppSettings, getCustomers } from '@/lib/db';
+import { 
+    getInvoices, 
+    createInvoice as createDbInvoice, 
+    updateInvoice as updateDbInvoice,
+    deleteInvoice as deleteDbInvoice,
+    getSalesOrderById, 
+    createJournal, 
+    getAccounts, 
+    updateAccountBalance, 
+    getAppSettings, 
+    getCustomers 
+} from '@/lib/db';
 import { getNextJournalId } from '@/app/accounting/journals/actions';
 import { revalidatePath } from 'next/cache';
 import { addDays, format } from 'date-fns';
@@ -60,7 +71,7 @@ async function createJournalEntryForInvoice(invoice: Invoice) {
             let newBalance = account.balance;
             if (['Fixed Assets', 'Current Assets', 'Expense'].includes(account.type)) {
                 newBalance += debit - credit;
-            } else {
+            } else { // Liabilities, Equity, Income
                 newBalance += credit - debit;
             }
             await updateAccountBalance(account.id, newBalance);
@@ -98,7 +109,7 @@ export async function createInvoiceFromSalesOrder(
         dueDate: format(dueDate, 'yyyy-MM-dd'),
     };
 
-    await createInvoice(newInvoice);
+    await createDbInvoice(newInvoice);
     await createJournalEntryForInvoice(newInvoice);
     
     revalidatePath('/sales/invoices');
@@ -186,7 +197,7 @@ export async function createManualInvoice(
             salesOrderId: 'N/A'
         };
 
-        await createInvoice(newInvoice);
+        await createDbInvoice(newInvoice);
         await createJournalEntryForInvoice(newInvoice);
 
         revalidatePath('/sales/invoices');
@@ -198,5 +209,30 @@ export async function createManualInvoice(
     } catch (error) {
         console.error('Database Error:', error);
         return { message: 'Failed to create invoice.' };
+    }
+}
+
+
+export async function updateInvoice(updatedInvoice: Invoice): Promise<{message: string, errors?: any}> {
+    // In a real app, you'd want to handle reversing old journal entries and creating new ones.
+    // For simplicity, we are just updating the invoice details.
+    try {
+        await updateDbInvoice(updatedInvoice);
+        revalidatePath(`/sales/invoices/${updatedInvoice.id}`);
+        revalidatePath('/sales/invoices');
+        return { message: 'Invoice updated successfully.' };
+    } catch(e) {
+        return { message: 'Failed to update invoice.' };
+    }
+}
+
+export async function deleteInvoice(invoiceId: string): Promise<{message: string}> {
+     // In a real app, you'd want to handle reversing the journal entry.
+    try {
+        await deleteDbInvoice(invoiceId);
+        revalidatePath('/sales/invoices');
+        return { message: 'Invoice deleted successfully.' };
+    } catch(e) {
+        return { message: 'Failed to delete invoice.' };
     }
 }

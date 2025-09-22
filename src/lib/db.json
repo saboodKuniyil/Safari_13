@@ -724,6 +724,25 @@
         "dueDate": "2025-10-19",
         "status": "sent",
         "salesOrderId": "N/A"
+      },
+      {
+        "id": "INV-1003",
+        "title": "tt",
+        "customer": "John Smith",
+        "items": [
+          {
+            "id": "RM_WOOD_7001",
+            "name": "Plywood Sheet 4x8",
+            "quantity": 10,
+            "rate": 75,
+            "type": "product"
+          }
+        ],
+        "totalAmount": 750,
+        "invoiceDate": "2025-09-22",
+        "dueDate": "2025-10-22",
+        "status": "sent",
+        "salesOrderId": "N/A"
       }
     ]
   },
@@ -945,7 +964,7 @@
         "name": "Accounts Receivable",
         "type": "Current Assets",
         "description": "Money owed by customers",
-        "balance": 20611
+        "balance": 21361
       },
       {
         "id": "CU-ASS-1003",
@@ -1015,7 +1034,7 @@
         "name": "Sales Revenue",
         "type": "Income",
         "description": "Revenue from sales of goods",
-        "balance": 20611
+        "balance": 21361
       },
       {
         "id": "INC-4002",
@@ -1150,6 +1169,22 @@
           }
         ],
         "type": "manual"
+      },
+      {
+        "id": "JRN-1006",
+        "date": "2025-09-22",
+        "notes": "Invoice #INV-1003 for John Smith",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1002",
+            "debit": 750
+          },
+          {
+            "accountId": "INC-4001",
+            "credit": 750
+          }
+        ],
+        "type": "sales"
       }
     ],
     "expenses": [],

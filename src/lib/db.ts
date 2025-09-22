@@ -1193,6 +1193,12 @@ export async function updateInvoice(updatedInvoice: Invoice): Promise<void> {
     }
 }
 
+export async function deleteInvoice(invoiceId: string): Promise<void> {
+    const db = await readDb();
+    db.sales.invoices = db.sales.invoices.filter(i => i.id !== invoiceId);
+    await writeDb(db);
+}
+
 
 // Accounting
 export async function getAccounts(): Promise<Account[]> {
