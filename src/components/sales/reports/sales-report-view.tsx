@@ -13,9 +13,9 @@ import { cn } from '@/lib/utils';
 import { getSalesSummary, getSalesByCustomerReport, getSalesByProductReport, type SalesSummary, type SalesByCustomer, type SalesByProduct } from '@/app/sales/reports/actions';
 import { useModules } from '@/context/modules-context';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DollarSign, FileText, ShoppingBag, BarChart } from 'lucide-react';
-import { Table, TableBody, TableCell, TableHeader, TableHead, TableRow } from '../ui/table';
+import { Table, TableBody, TableCell, TableHeader, TableHead, TableRow } from '@/components/ui/table';
 import type { Invoice, SalesReceipt, Customer, Product } from '@/lib/db';
 
 interface SalesReportViewProps {
@@ -152,4 +152,3 @@ export function SalesReportView({ initialInvoices, initialReceipts, customers, p
         </Card>
     );
 }
-
