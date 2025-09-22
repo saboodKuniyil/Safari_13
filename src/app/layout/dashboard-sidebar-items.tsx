@@ -18,7 +18,7 @@ import { ChevronDown } from 'lucide-react';
 
 export function DashboardSidebarItems() {
   const pathname = usePathname();
-  const { isProjectManagementEnabled, isPurchaseModuleEnabled, isCrmEnabled, isPayrollEnabled, isUserManagementEnabled, isSalesModuleEnabled, isAccountingEnabled, isStoreEnabled, isReportsEnabled } = useModules();
+  const { isProjectManagementEnabled, isPurchaseModuleEnabled, isCrmEnabled, isPayrollEnabled, isUserManagementEnabled, isSalesModuleEnabled, isAccountingEnabled, isStoreEnabled } = useModules();
   
   const isCrmOpen = pathname.startsWith('/crm');
   const isSalesOpen = pathname.startsWith('/sales');
@@ -26,7 +26,6 @@ export function DashboardSidebarItems() {
   const isPurchaseOpen = pathname.startsWith('/purchase');
   const isPayrollOpen = pathname.startsWith('/payroll');
   const isAccountingOpen = pathname.startsWith('/accounting');
-  const isReportsOpen = pathname.startsWith('/reports');
   const isStoreOpen = pathname.startsWith('/store');
   const isSettingsOpen = pathname.startsWith('/settings') || pathname.startsWith('/modules');
   const isUserManagementOpen = pathname.startsWith('/settings/user-management');
@@ -129,36 +128,6 @@ export function DashboardSidebarItems() {
                             </SidebarMenuSub>
                         </CollapsibleContent>
                      </Collapsible>
-                  </SidebarMenuItem>
-                </SidebarMenuSub>
-              </CollapsibleContent>
-            </Collapsible>
-         </SidebarMenuItem>
-      )}
-
-      {isReportsEnabled && (
-         <SidebarMenuItem>
-            <Collapsible defaultOpen={isReportsOpen}>
-              <CollapsibleTrigger asChild>
-                  <SidebarMenuButton className="w-full justify-between">
-                      <div className="flex items-center gap-2">
-                          <BarChart />
-                          Reports
-                      </div>
-                      <ChevronDown className={`h-4 w-4 transition-transform data-[state=open]:rotate-180`} />
-                  </SidebarMenuButton>
-              </CollapsibleTrigger>
-              <CollapsibleContent>
-                <SidebarMenuSub>
-                  <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/reports/profit-and-loss'}>
-                      <Link href="/reports/profit-and-loss">Profit and Loss</Link>
-                    </SidebarMenuSubButton>
-                  </SidebarMenuItem>
-                   <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/reports/balance-sheet'}>
-                      <Link href="/reports/balance-sheet">Balance Sheet</Link>
-                    </SidebarMenuSubButton>
                   </SidebarMenuItem>
                 </SidebarMenuSub>
               </CollapsibleContent>
@@ -547,5 +516,3 @@ export function DashboardSidebarItems() {
     </SidebarMenu>
   );
 }
-
-    
