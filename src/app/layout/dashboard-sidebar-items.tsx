@@ -222,6 +222,11 @@ export function DashboardSidebarItems() {
                       <Link href="/sales/receipts"><Receipt />Sales Receipts</Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
+                   <SidebarMenuItem>
+                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/sales/reports')}>
+                      <Link href="/sales/reports"><BarChart />Reports</Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuItem>
                 </SidebarMenuSub>
               </CollapsibleContent>
             </Collapsible>
