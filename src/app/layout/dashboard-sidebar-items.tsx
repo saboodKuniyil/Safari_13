@@ -375,6 +375,11 @@ export function DashboardSidebarItems() {
                       <Link href="/payroll/daily-entry"><PenSquare />Daily Entry</Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
+                   <SidebarMenuItem>
+                    <SidebarMenuSubButton asChild isActive={pathname === '/payroll/monthly-salary'}>
+                      <Link href="/payroll/monthly-salary"><Banknote />Monthly Salary</Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuItem>
                 </SidebarMenuSub>
               </CollapsibleContent>
             </Collapsible>
@@ -516,3 +521,5 @@ export function DashboardSidebarItems() {
     </SidebarMenu>
   );
 }
+
+    
