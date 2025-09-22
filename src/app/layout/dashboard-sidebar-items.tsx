@@ -92,8 +92,7 @@ export function DashboardSidebarItems() {
                       <Link href="/accounting/journals"><BookOpen />Manual Journals</Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
-                  {isReportsEnabled && (
-                    <SidebarMenuItem>
+                   <SidebarMenuItem>
                         <Collapsible defaultOpen={isAccountingReportsOpen}>
                             <CollapsibleTrigger asChild>
                                 <SidebarMenuSubButton className="w-full justify-between">
@@ -130,7 +129,6 @@ export function DashboardSidebarItems() {
                             </CollapsibleContent>
                         </Collapsible>
                     </SidebarMenuItem>
-                  )}
                 </SidebarMenuSub>
               </CollapsibleContent>
             </Collapsible>
@@ -218,8 +216,8 @@ export function DashboardSidebarItems() {
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
                   <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/sales/receipts'}>
-                      <Link href="/sales/receipts"><Receipt />Sales Receipts</Link>
+                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/sales/receipts')}>
+                      <Link href="/sales/receipts"><Receipt />Receive Payment</Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
                    <SidebarMenuItem>

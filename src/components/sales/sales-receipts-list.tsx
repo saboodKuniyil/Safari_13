@@ -26,16 +26,16 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useModules } from '@/context/modules-context';
-import type { SalesReceipt, Customer, Product } from '@/lib/db';
-import { AddSalesReceiptDialog } from './add-sales-receipt-dialog';
+import type { Payment, Customer } from '@/lib/db';
+import { PlusCircle } from 'lucide-react';
+import Link from 'next/link';
 
-interface SalesReceiptsListProps {
-  data: SalesReceipt[];
+interface PaymentsListProps {
+  data: Payment[];
   customers: Customer[];
-  products: Product[];
 }
 
-export function SalesReceiptsList({ data, customers, products }: SalesReceiptsListProps) {
+export function PaymentsList({ data, customers }: PaymentsListProps) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
   const { currency } = useModules();
@@ -47,13 +47,13 @@ export function SalesReceiptsList({ data, customers, products }: SalesReceiptsLi
     return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
   }, [currency]);
 
-  const columns: ColumnDef<SalesReceipt>[] = React.useMemo(() => [
+  const columns: ColumnDef<Payment>[] = React.useMemo(() => [
     {
       accessorKey: 'id',
-      header: 'Receipt ID',
+      header: 'Payment ID',
     },
     {
-      accessorKey: 'receiptDate',
+      accessorKey: 'paymentDate',
       header: 'Date',
     },
     {
@@ -69,7 +69,7 @@ export function SalesReceiptsList({ data, customers, products }: SalesReceiptsLi
       header: 'Payment Method',
     },
     {
-      accessorKey: 'totalAmount',
+      accessorKey: 'amount',
       header: ({ column }) => (
         <Button
           variant="ghost"
@@ -79,7 +79,15 @@ export function SalesReceiptsList({ data, customers, products }: SalesReceiptsLi
           <CaretSortIcon className="ml-2 h-4 w-4" />
         </Button>
       ),
-      cell: ({ row }) => <div className="text-right font-medium">{formatCurrency(row.getValue('totalAmount'))}</div>,
+      cell: ({ row }) => <div className="text-right font-medium">{formatCurrency(row.getValue('amount'))}</div>,
+    },
+     {
+      accessorKey: 'invoices',
+      header: 'Invoices Paid',
+      cell: ({ row }) => {
+        const invoices = row.original.invoices.map(inv => inv.invoiceId).join(', ');
+        return <div className="truncate max-w-xs">{invoices}</div>
+      }
     },
   ], [customers, formatCurrency]);
 
@@ -109,7 +117,12 @@ export function SalesReceiptsList({ data, customers, products }: SalesReceiptsLi
           }
           className="max-w-sm"
         />
-        <AddSalesReceiptDialog customers={customers} products={products} />
+        <Button asChild>
+            <Link href="/sales/receipts/new">
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Receive Payment
+            </Link>
+        </Button>
       </div>
       <div className="rounded-md border">
         <Table>
@@ -149,7 +162,7 @@ export function SalesReceiptsList({ data, customers, products }: SalesReceiptsLi
                   colSpan={columns.length}
                   className="h-24 text-center"
                 >
-                  No sales receipts found.
+                  No payments found.
                 </TableCell>
               </TableRow>
             )}

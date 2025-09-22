@@ -1,84 +1,85 @@
 
-
 'use server';
 
 import { z } from 'zod';
-import { createSalesReceipt as createDbSalesReceipt, getSalesReceipts, createJournal, getAccounts, updateAccountBalance, getAppSettings } from '@/lib/db';
+import { 
+    createPayment as createDbPayment, 
+    getPayments, 
+    createJournal, 
+    getAccounts, 
+    updateAccountBalance, 
+    getAppSettings,
+    getInvoiceById,
+    updateInvoice
+} from '@/lib/db';
 import { getNextJournalId } from '@/app/accounting/journals/actions';
 import { revalidatePath } from 'next/cache';
-import type { Journal } from '@/lib/db';
+import type { Journal, Invoice } from '@/lib/db';
 
-const salesReceiptItemSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  quantity: z.coerce.number().min(0.001, "Quantity must be positive"),
-  rate: z.coerce.number().min(0, "Rate must be non-negative"),
-  type: z.enum(['product', 'adhoc']),
+const appliedInvoiceSchema = z.object({
+  invoiceId: z.string(),
+  amount: z.coerce.number().min(0.01, "Applied amount must be positive"),
 });
 
-const salesReceiptSchema = z.object({
+const paymentSchema = z.object({
   id: z.string(),
   customerId: z.string().min(1, 'Customer is required'),
-  receiptDate: z.string().refine((val) => !isNaN(Date.parse(val)), { message: "Invalid date" }),
+  paymentDate: z.string().refine((val) => !isNaN(Date.parse(val)), { message: "Invalid date" }),
   paymentMethod: z.string().min(1, 'Payment method is required'),
-  items: z.string()
-    .min(1, 'At least one item is required')
-    .transform(val => JSON.parse(val))
-    .pipe(z.array(salesReceiptItemSchema).min(1, 'At least one item is required')),
-  totalAmount: z.coerce.number(),
+  depositAccountId: z.string().min(1, 'Deposit account is required'),
+  amount: z.coerce.number().min(0.01, "Payment amount must be positive"),
+  invoices: z.array(appliedInvoiceSchema).min(1, 'At least one invoice must be selected'),
   notes: z.string().optional(),
+}).refine(data => {
+    const totalApplied = data.invoices.reduce((sum, inv) => sum + inv.amount, 0);
+    // Allow for small floating point discrepancies
+    return Math.abs(data.amount - totalApplied) < 0.01;
+}, {
+    message: "Total amount applied to invoices must equal the payment amount.",
+    path: ["invoices"],
 });
 
-export type SalesReceiptFormState = {
+export type PaymentFormState = {
   message: string;
-  errors?: {
-    id?: string[];
-    customerId?: string[];
-    receiptDate?: string[];
-    paymentMethod?: string[];
-    items?: string[];
-    totalAmount?: string[];
-    notes?: string[];
-  };
+  errors?: z.ZodIssue[];
 };
 
-export async function getNextSalesReceiptId(): Promise<string> {
-    const receipts = await getSalesReceipts();
-    const prefix = 'RCPT-';
-    if (receipts.length === 0) {
+export async function getNextPaymentId(): Promise<string> {
+    const payments = await getPayments();
+    const prefix = 'PMT-';
+    if (payments.length === 0) {
         return `${prefix}1001`;
     }
-    const receiptIds = receipts
+    const paymentIds = payments
       .map(p => p.id)
       .filter(id => id.startsWith(prefix))
       .map(id => parseInt(id.replace(prefix, ''), 10))
       .filter(num => !isNaN(num));
 
-    if (receiptIds.length === 0) {
+    if (paymentIds.length === 0) {
         return `${prefix}1001`;
     }
 
-    const lastNumber = Math.max(...receiptIds);
+    const lastNumber = Math.max(...paymentIds);
     const nextNumber = lastNumber + 1;
     return `${prefix}${nextNumber}`;
 }
 
-async function createJournalEntryForSalesReceipt(receipt: z.infer<typeof salesReceiptSchema>) {
+async function createJournalEntryForPayment(payment: z.infer<typeof paymentSchema>) {
     const journalId = await getNextJournalId();
     const settings = await getAppSettings();
 
-    const cashAccountId = settings.accountingSettings?.defaultCashAccountId || 'CU-ASS-1001';
-    const salesRevenueId = settings.accountingSettings?.defaultSalesRevenueId || 'INC-4001';
-
+    const accountsReceivableId = settings.accountingSettings?.defaultAccountsReceivableId || 'CU-ASS-1002';
+    
     const journalEntries = [
-        { accountId: cashAccountId, debit: receipt.totalAmount }, // Debit Cash
-        { accountId: salesRevenueId, credit: receipt.totalAmount }, // Credit Sales Revenue
+        { accountId: payment.depositAccountId, debit: payment.amount }, // Debit Cash/Bank
+        { accountId: accountsReceivableId, credit: payment.amount }, // Credit Accounts Receivable
     ];
 
     const newJournal: Journal = {
         id: journalId,
-        date: receipt.receiptDate,
-        notes: `Sales Receipt #${receipt.id}`,
+        date: payment.paymentDate,
+        notes: `Payment #${payment.id} from customer ${payment.customerId}`,
         entries: journalEntries,
         type: 'sales_receipt',
     };
@@ -102,42 +103,66 @@ async function createJournalEntryForSalesReceipt(receipt: z.infer<typeof salesRe
     }
 }
 
+async function updateInvoiceStatuses(payment: z.infer<typeof paymentSchema>) {
+    for (const appliedInvoice of payment.invoices) {
+        const invoice = await getInvoiceById(appliedInvoice.invoiceId);
+        if(invoice) {
+            // A more complex app would track amount paid on each invoice.
+            // For now, we simplify: if any amount is paid, it's partially-paid.
+            // If full amount is paid, it's 'paid'. This logic assumes full payment for now.
+            
+            // This is a simplified check. A real system would track balance on each invoice.
+            const newStatus: Invoice['status'] = 'paid';
+            
+            await updateInvoice({
+                ...invoice,
+                status: newStatus
+            });
+        }
+    }
+}
 
-export async function createSalesReceipt(
-  prevState: SalesReceiptFormState,
+
+export async function createPayment(
+  prevState: PaymentFormState,
   formData: FormData
-): Promise<SalesReceiptFormState> {
-
-  const validatedFields = salesReceiptSchema.safeParse({
+): Promise<PaymentFormState> {
+  
+  const rawData = {
     id: formData.get('id'),
     customerId: formData.get('customerId'),
-    receiptDate: formData.get('receiptDate'),
+    paymentDate: formData.get('paymentDate'),
     paymentMethod: formData.get('paymentMethod'),
-    items: formData.get('items'),
-    totalAmount: formData.get('totalAmount'),
+    depositAccountId: formData.get('depositAccountId'),
+    amount: formData.get('amount'),
+    invoices: JSON.parse(formData.get('invoices') as string || '[]'),
     notes: formData.get('notes'),
-  });
+  };
+
+  const validatedFields = paymentSchema.safeParse(rawData);
 
   if (!validatedFields.success) {
     return {
-      message: 'Failed to create sales receipt.',
-      errors: validatedFields.error.flatten().fieldErrors,
+      message: 'Failed to record payment.',
+      errors: validatedFields.error.issues,
     };
   }
   
   try {
-    await createDbSalesReceipt(validatedFields.data);
-    await createJournalEntryForSalesReceipt(validatedFields.data);
+    await createDbPayment(validatedFields.data);
+    await createJournalEntryForPayment(validatedFields.data);
+    await updateInvoiceStatuses(validatedFields.data);
 
     revalidatePath('/sales/receipts');
     revalidatePath('/accounting/sales');
     revalidatePath('/accounting/journals');
     revalidatePath('/accounting/chart-of-accounts');
     revalidatePath('/accounting/assets');
+    revalidatePath('/sales/invoices');
 
-    return { message: 'Sales receipt created successfully.' };
+    return { message: 'Payment recorded successfully.' };
   } catch (error) {
     console.error('Database Error:', error);
-    return { message: 'Failed to create sales receipt.' };
+    return { message: 'Failed to record payment.' };
   }
 }

@@ -6,7 +6,7 @@ import { EstimationsList } from "@/components/sales/estimations-list";
 import { QuotationsList } from "@/components/sales/quotations-list";
 import { SalesOrdersList } from "@/components/sales/sales-orders-list";
 import InvoicesPage from "../invoices/page";
-import SalesReceiptsPage from "../receipts/page";
+import PaymentsPage from "../receipts/page";
 import { Users, FileSignature, ClipboardList, ShoppingBag, FileText, Receipt, LayoutDashboard, Settings, Package, BarChart } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import SalesSettingsPage from "../settings/page";
@@ -65,7 +65,7 @@ export default async function SalesDashboardPage() {
             </TabsTrigger>
             <TabsTrigger value="receipts">
               <Receipt className="mr-2 h-4 w-4" />
-              Sales Receipts
+              Receive Payment
             </TabsTrigger>
              <TabsTrigger value="reports">
               <BarChart className="mr-2 h-4 w-4" />
@@ -102,7 +102,7 @@ export default async function SalesDashboardPage() {
              <InvoicesPage />
           </TabsContent>
            <TabsContent value="receipts">
-             <SalesReceiptsPage />
+             <PaymentsPage />
           </TabsContent>
           <TabsContent value="reports">
             <SalesReportsPage />
