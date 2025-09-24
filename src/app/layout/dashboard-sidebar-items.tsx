@@ -30,7 +30,7 @@ export function DashboardSidebarItems() {
   const isSettingsOpen = pathname.startsWith('/settings') || pathname.startsWith('/modules');
   const isUserManagementOpen = pathname.startsWith('/settings/user-management');
   const isPreferencesOpen = pathname.startsWith('/settings/preferences');
-  const isReportsOpen = pathname.startsWith('/reports') || pathname.startsWith('/accounting/reports');
+  const isReportsOpen = pathname.startsWith('/accounting/reports');
 
   return (
     <SidebarMenu>
