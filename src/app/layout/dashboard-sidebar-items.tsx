@@ -132,6 +132,16 @@ export function DashboardSidebarItems() {
                             <Link href="/accounting/reports/account-ledger">Account Ledger</Link>
                         </SidebarMenuSubButton>
                     </SidebarMenuItem>
+                    <SidebarMenuItem>
+                        <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports/customer-ledger'}>
+                            <Link href="/accounting/reports/customer-ledger">Customer Ledger</Link>
+                        </SidebarMenuSubButton>
+                    </SidebarMenuItem>
+                     <SidebarMenuItem>
+                        <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports/vendor-ledger'}>
+                            <Link href="/accounting/reports/vendor-ledger">Vendor Ledger</Link>
+                        </SidebarMenuSubButton>
+                    </SidebarMenuItem>
                 </SidebarMenuSub>
               </CollapsibleContent>
             </Collapsible>
@@ -529,3 +539,5 @@ export function DashboardSidebarItems() {
     </SidebarMenu>
   );
 }
+
+    
