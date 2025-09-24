@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -11,7 +10,7 @@ import {
   SidebarMenuSub,
   SidebarMenuSubButton,
 } from '@/components/ui/sidebar';
-import { Box, Calendar, LayoutDashboard, Briefcase, ShoppingCart, Home, Package, FileText, Landmark, Truck, CheckSquare, AlertTriangle, ClipboardList, Settings, ChevronsRight, CircleDollarSign, Heart, Wallet, User, ClipboardSignature, PenSquare, Building, Users as UsersIcon, ShieldCheck, DollarSign, FileSignature, ShoppingBag, Blocks, Database, Scale, BookOpen, Warehouse, Building2, Timer, Ruler, Receipt } from 'lucide-react';
+import { Box, Calendar, LayoutDashboard, Briefcase, ShoppingCart, Home, Package, FileText, Landmark, Truck, CheckSquare, AlertTriangle, ClipboardList, Settings, ChevronsRight, CircleDollarSign, Heart, Wallet, User, ClipboardSignature, PenSquare, Building, Users as UsersIcon, ShieldCheck, DollarSign, FileSignature, ShoppingBag, Blocks, Database, Scale, BookOpen, Warehouse, Building2, Timer, Ruler, Receipt, Handshake, BarChart, Banknote } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useModules } from '@/context/modules-context';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -19,18 +18,19 @@ import { ChevronDown } from 'lucide-react';
 
 export function DashboardSidebarItems() {
   const pathname = usePathname();
-  const { isProjectManagementEnabled, isPurchaseModuleEnabled, isCrmEnabled, isPayrollEnabled, isUserManagementEnabled, isSalesModuleEnabled, isAccountingEnabled, isStoreEnabled } = useModules();
+  const { isProjectManagementEnabled, isPurchaseModuleEnabled, isCrmEnabled, isPayrollEnabled, isUserManagementEnabled, isSalesModuleEnabled, isAccountingEnabled, isStoreEnabled, isReportsEnabled } = useModules();
   
   const isCrmOpen = pathname.startsWith('/crm');
   const isSalesOpen = pathname.startsWith('/sales');
   const isProjectManagementOpen = pathname.startsWith('/project-management');
   const isPurchaseOpen = pathname.startsWith('/purchase');
   const isPayrollOpen = pathname.startsWith('/payroll');
-  const isAccountingOpen = pathname.startsWith('/accounting');
+  const isAccountingOpen = pathname.startsWith('/accounting') && !pathname.startsWith('/accounting/reports');
   const isStoreOpen = pathname.startsWith('/store');
   const isSettingsOpen = pathname.startsWith('/settings') || pathname.startsWith('/modules');
   const isUserManagementOpen = pathname.startsWith('/settings/user-management');
   const isPreferencesOpen = pathname.startsWith('/settings/preferences');
+  const isReportsOpen = pathname.startsWith('/accounting/reports');
 
   return (
     <SidebarMenu>
@@ -92,6 +92,46 @@ export function DashboardSidebarItems() {
                       <Link href="/accounting/journals"><BookOpen />Manual Journals</Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
+                </SidebarMenuSub>
+              </CollapsibleContent>
+            </Collapsible>
+         </SidebarMenuItem>
+      )}
+
+      {isReportsEnabled && (
+         <SidebarMenuItem>
+             <Collapsible defaultOpen={isReportsOpen}>
+              <CollapsibleTrigger asChild>
+                  <SidebarMenuButton className="w-full justify-between">
+                      <div className="flex items-center gap-2">
+                          <BarChart />
+                          Reports
+                      </div>
+                      <ChevronDown className={`h-4 w-4 transition-transform data-[state=open]:rotate-180`} />
+                  </SidebarMenuButton>
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                <SidebarMenuSub>
+                    <SidebarMenuItem>
+                        <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports/profit-and-loss'}>
+                            <Link href="/accounting/reports/profit-and-loss">Profit and Loss</Link>
+                        </SidebarMenuSubButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                        <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports/balance-sheet'}>
+                            <Link href="/accounting/reports/balance-sheet">Balance Sheet</Link>
+                        </SidebarMenuSubButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                        <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports/trial-balance'}>
+                            <Link href="/accounting/reports/trial-balance">Trial Balance</Link>
+                        </SidebarMenuSubButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                        <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports/account-ledger'}>
+                            <Link href="/accounting/reports/account-ledger">Account Ledger</Link>
+                        </SidebarMenuSubButton>
+                    </SidebarMenuItem>
                 </SidebarMenuSub>
               </CollapsibleContent>
             </Collapsible>
@@ -179,8 +219,13 @@ export function DashboardSidebarItems() {
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
                   <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/sales/receipts'}>
-                      <Link href="/sales/receipts"><Receipt />Sales Receipts</Link>
+                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/sales/receipts')}>
+                      <Link href="/sales/receipts"><Receipt />Receive Payment</Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuItem>
+                   <SidebarMenuItem>
+                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/sales/reports')}>
+                      <Link href="/sales/reports"><BarChart />Reports</Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
                 </SidebarMenuSub>
@@ -336,6 +381,11 @@ export function DashboardSidebarItems() {
                   <SidebarMenuItem>
                     <SidebarMenuSubButton asChild isActive={pathname === '/payroll/daily-entry'}>
                       <Link href="/payroll/daily-entry"><PenSquare />Daily Entry</Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuItem>
+                   <SidebarMenuItem>
+                    <SidebarMenuSubButton asChild isActive={pathname === '/payroll/monthly-salary'}>
+                      <Link href="/payroll/monthly-salary"><Banknote />Monthly Salary</Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
                 </SidebarMenuSub>
