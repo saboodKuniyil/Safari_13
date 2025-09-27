@@ -218,7 +218,7 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateCha
                                             </>
                                         ) : (
                                             <>
-                                                <div className={cn("truncate text-xs col-span-1 overflow-hidden", isTaskOverdue && "text-red-500 font-semibold")} style={{paddingLeft: '2rem'}}>
+                                                <div className={cn("truncate text-xs col-span-1 overflow-hidden", isTaskOverdue && "text-rose-800 font-semibold")} style={{paddingLeft: '2rem'}}>
                                                     <Link href={`/project-management/tasks/${data.id}`} className="hover:underline">
                                                         {data.title}
                                                     </Link>
@@ -305,9 +305,9 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateCha
                                         <TooltipProvider>
                                             <Tooltip>
                                                 <TooltipTrigger asChild>
-                                                    <div className={cn("absolute h-6 rounded-md flex items-center px-2 w-full", type === 'project' ? 'bg-sky-300' : 'bg-blue-300')}>
-                                                        <div className={cn("absolute left-0 top-0 h-full rounded-md", type === 'project' ? 'bg-sky-500' : 'bg-blue-500')} style={{ width: `${progress}%` }} />
-                                                        <span className={cn("relative text-white truncate z-10", type === 'project' ? 'font-medium text-sm' : 'text-xs', isBehindSchedule && 'text-red-500 font-bold')}>
+                                                    <div className={cn("absolute h-6 rounded-md flex items-center px-2 w-full", type === 'project' ? 'bg-sky-300' : 'bg-blue-300', isBehindSchedule && 'bg-rose-300')}>
+                                                        <div className={cn("absolute left-0 top-0 h-full rounded-md", type === 'project' ? 'bg-sky-500' : 'bg-blue-500', isBehindSchedule && 'bg-rose-500')} style={{ width: `${progress}%` }} />
+                                                        <span className={cn("relative text-white truncate z-10", type === 'project' ? 'font-medium text-sm' : 'text-xs', isBehindSchedule && 'text-rose-800 font-bold')}>
                                                             {data.title} ({progress.toFixed(0)}%)
                                                         </span>
                                                     </div>

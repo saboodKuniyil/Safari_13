@@ -29,6 +29,8 @@ h1, h2, h3, h4, h5, h6, .font-headline {
     --accent-foreground: 48 96% 89.8%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 20% 98%;
+    --rose: 346.8 77.2% 49.8%;
+    --rose-foreground: 355.7 100% 97.3%;
     --border: 220 13% 91%;
     --input: 220 13% 91%;
     --ring: 217 91% 60%;
@@ -64,6 +66,8 @@ h1, h2, h3, h4, h5, h6, .font-headline {
     --accent-foreground: 48 96% 89.8%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 20% 98%;
+    --rose: 346.8 77.2% 49.8%;
+    --rose-foreground: 355.7 100% 97.3%;
     --border: 215 27.9% 16.9%;
     --input: 215 27.9% 16.9%;
     --ring: 217 91% 60%;
@@ -92,3 +96,4 @@ h1, h2, h3, h4, h5, h6, .font-headline {
     @apply bg-background text-foreground;
   }
 }
+
