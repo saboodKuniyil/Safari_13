@@ -3,12 +3,12 @@
     "projects": [
       {
         "id": "PR_9001",
-        "title": "Modern Kitchen Renovation",
+        "title": "Morden kitch",
         "description": "Complete renovation of a residential kitchen, including custom cabinetry, new countertops, and modern appliances.",
         "manager": "Alice Johnson",
         "customer": "Innovate Inc.",
-        "startDate": "2025-09-10",
-        "endDate": "2025-10-23",
+        "startDate": "2025-09-10T00:00:00.000Z",
+        "endDate": "2025-10-23T00:00:00.000Z",
         "status": "in-progress",
         "taskBlueprintId": "bp-construction"
       },

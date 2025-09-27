@@ -171,7 +171,11 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateCha
         <div className="w-full">
             <div className="flex">
                 {/* Item List Card */}
-                <Card className="w-[450px] min-w-[450px] rounded-r-none border-r-0">
+                <Card className={cn("rounded-r-none border-r-0 transition-all", 
+                    showStartDate && showEndDate && "w-[450px] min-w-[450px]",
+                    !showStartDate && !showEndDate && "w-[250px] min-w-[250px]",
+                    ((showStartDate && !showEndDate) || (!showStartDate && showEndDate)) && "w-[350px] min-w-[350px]"
+                )}>
                      <div className="h-14 flex items-center p-2 border-b font-semibold sticky top-0 bg-card z-20" style={{ display: 'grid', gridTemplateColumns }}>
                         <span>Task Name</span>
                         {showStartDate && <span>Start Date</span>}
@@ -191,11 +195,11 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateCha
                                             "flex items-center",
                                             isProject ? 'bg-sky-500 text-white' : (index % 2 !== 0 && 'bg-blue-500/5'),
                                         )}
-                                        style={{ height: ROW_HEIGHT, paddingLeft: isProject ? '0.5rem' : '2rem' }}
+                                        style={{ height: ROW_HEIGHT, paddingLeft: isProject ? '0.5rem' : '2rem', display: 'grid', gridTemplateColumns }}
                                     >
                                         {isProject ? (
                                             <>
-                                                <div className="flex items-center gap-1 flex-[2]">
+                                                <div className="flex items-center gap-1 col-span-1">
                                                     <Button variant="ghost" size="icon" className="h-6 w-6 mr-1 hover:bg-sky-600" onClick={() => toggleProjectExpansion(data.id)}>
                                                         {expandedProjects.has(data.id) ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                                                     </Button>
@@ -205,24 +209,24 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateCha
                                                         </Link>
                                                     </div>
                                                 </div>
-                                                {showStartDate && <div className="flex-1">
+                                                {showStartDate && <div className="col-span-1">
                                                     <EditableDateCell project={data} field="startDate" onDateChange={onDateChange} />
                                                 </div>}
-                                                 {showEndDate && <div className="flex-1">
+                                                 {showEndDate && <div className="col-span-1">
                                                      <EditableDateCell project={data} field="endDate" onDateChange={onDateChange} />
                                                 </div>}
                                             </>
                                         ) : (
                                             <>
-                                                <div className={cn("truncate text-xs flex-[2]", isTaskOverdue && "text-red-500 font-semibold")}>
+                                                <div className={cn("truncate text-xs col-span-1", isTaskOverdue && "text-red-500 font-semibold")}>
                                                     <Link href={`/project-management/tasks/${data.id}`} className="hover:underline">
                                                         {data.title}
                                                     </Link>
                                                 </div>
-                                                 {showStartDate && <div className="flex-1">
+                                                 {showStartDate && <div className="col-span-1">
                                                     <EditableTaskDateCell task={data} field="startDate" onDateChange={onDateChange} />
                                                 </div>}
-                                                 {showEndDate && <div className="flex-1">
+                                                 {showEndDate && <div className="col-span-1">
                                                      <EditableTaskDateCell task={data} field="endDate" onDateChange={onDateChange} />
                                                 </div>}
                                             </>
