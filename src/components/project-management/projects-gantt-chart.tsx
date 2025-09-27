@@ -9,10 +9,15 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AddProjectDialog } from './add-project-dialog';
 import { getTaskBlueprints } from '@/lib/db';
-import { Filter, ChevronDown, ChevronRight } from 'lucide-react';
+import { Filter, ChevronDown, ChevronRight, Calendar as CalendarIcon } from 'lucide-react';
 import type { TaskBlueprint } from './task-blueprints-list';
 import Link from 'next/link';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { DateRange } from 'react-day-picker';
+import { cn } from '@/lib/utils';
+
 
 const DAY_WIDTH = 40; // width of a single day column in pixels
 
@@ -25,8 +30,12 @@ interface GanttChartProps {
 
 export function ProjectsGanttChart({ projects, tasks }: GanttChartProps) {
     const [view, setView] = React.useState<GanttView>('Months');
-    const [startDate, setStartDate] = React.useState(new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1));
-    const [endDate, setEndDate] = React.useState(new Date(new Date().getFullYear(), new Date().getMonth() + 4, 1));
+    
+    const [dateRange, setDateRange] = React.useState<DateRange | undefined>({
+      from: startOfMonth(new Date()),
+      to: endOfMonth(addMonths(new Date(), 2)),
+    });
+
     const [taskBlueprints, setTaskBlueprints] = React.useState<TaskBlueprint[]>([]);
     const [expandedProjects, setExpandedProjects] = React.useState<Set<string>>(new Set(projects.map(p => p.id)));
     
@@ -49,7 +58,7 @@ export function ProjectsGanttChart({ projects, tasks }: GanttChartProps) {
     const timelineContainerRef = React.useRef<HTMLDivElement>(null);
     const todayRef = React.useRef<HTMLDivElement>(null);
     
-    React.useEffect(() => {
+     React.useEffect(() => {
         if(todayRef.current && timelineContainerRef.current) {
             const container = timelineContainerRef.current;
             const todayMarker = todayRef.current;
@@ -58,21 +67,14 @@ export function ProjectsGanttChart({ projects, tasks }: GanttChartProps) {
             const scrollLeft = todayRect.left - containerRect.left - (containerRect.width / 2) + (todayRect.width / 2);
             container.scrollLeft = scrollLeft;
         }
-    }, [startDate, endDate]);
+    }, [dateRange]);
+
+    const startDate = dateRange?.from || new Date();
+    const endDate = dateRange?.to || new Date();
 
     const months = eachMonthOfInterval({ start: startDate, end: endDate });
     const days = eachDayOfInterval({ start: startDate, end: endDate });
     
-    const handlePrev = () => {
-        setStartDate(addMonths(startDate, -1));
-        setEndDate(addMonths(endDate, -1));
-    };
-
-    const handleNext = () => {
-        setStartDate(addMonths(startDate, 1));
-        setEndDate(addMonths(endDate, 1));
-    };
-
     const ganttItems = projects.reduce((acc, project) => {
         acc.push({ type: 'project', data: project });
         if (expandedProjects.has(project.id)) {
@@ -88,7 +90,43 @@ export function ProjectsGanttChart({ projects, tasks }: GanttChartProps) {
                  <div className="flex gap-2">
                     <Button variant="outline">All Projects</Button>
                 </div>
-                 <div className="flex gap-2">
+                 <div className="flex gap-2 items-center">
+                    <Popover>
+                        <PopoverTrigger asChild>
+                            <Button
+                                id="date"
+                                variant={"outline"}
+                                className={cn(
+                                "w-[300px] justify-start text-left font-normal",
+                                !dateRange && "text-muted-foreground"
+                                )}
+                            >
+                                <CalendarIcon className="mr-2 h-4 w-4" />
+                                {dateRange?.from ? (
+                                dateRange.to ? (
+                                    <>
+                                    {format(dateRange.from, "LLL dd, y")} -{" "}
+                                    {format(dateRange.to, "LLL dd, y")}
+                                    </>
+                                ) : (
+                                    format(dateRange.from, "LLL dd, y")
+                                )
+                                ) : (
+                                <span>Pick a date</span>
+                                )}
+                            </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="end">
+                            <Calendar
+                                initialFocus
+                                mode="range"
+                                defaultMonth={dateRange?.from}
+                                selected={dateRange}
+                                onSelect={setDateRange}
+                                numberOfMonths={2}
+                            />
+                        </PopoverContent>
+                    </Popover>
                     <Select value={view} onValueChange={(v) => setView(v as GanttView)}>
                         <SelectTrigger className="w-32"><SelectValue/></SelectTrigger>
                         <SelectContent>
@@ -223,10 +261,6 @@ export function ProjectsGanttChart({ projects, tasks }: GanttChartProps) {
                 </div>
                  <div className="p-2 border-t flex justify-between items-center text-sm">
                     <span>Total Count: {projects.length}</span>
-                    <div>
-                         <Button variant="ghost" size="sm" onClick={handlePrev}>&lt;</Button>
-                         <Button variant="ghost" size="sm" onClick={handleNext}>&gt;</Button>
-                    </div>
                 </div>
             </div>
         </div>
