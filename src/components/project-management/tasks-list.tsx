@@ -96,7 +96,7 @@ const priorityColors = {
 const formatDate = (dateString: string | undefined) => {
     if (!dateString) return 'N/A';
     // Use parseISO to handle ISO strings correctly and format to a consistent format
-    const date = parseISO(dateString);
+    const date = new Date(`${dateString}T00:00:00Z`);
     return format(date, 'yyyy-MM-dd');
 };
 

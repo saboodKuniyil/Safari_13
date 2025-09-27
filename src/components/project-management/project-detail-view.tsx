@@ -49,7 +49,8 @@ const taskPriorityColors: Record<Task['priority'], string> = {
 }
 
 const formatDate = (dateString: string) => {
-    const date = new Date(dateString.includes('T') ? dateString : `${dateString}T00:00:00Z`);
+    if (!dateString) return 'Not set';
+    const date = new Date(`${dateString}T00:00:00Z`);
     return new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(date);
 };
 

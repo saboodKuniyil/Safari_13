@@ -35,7 +35,7 @@ const priorityColors: Record<Issue['priority'], string> = {
 
 const formatDate = (dateString: string | undefined) => {
     if (!dateString) return 'Not set';
-    const date = new Date(dateString.includes('T') ? dateString : `${dateString}T00:00:00Z`);
+    const date = new Date(`${dateString}T00:00:00Z`);
     return new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(date);
 };
 

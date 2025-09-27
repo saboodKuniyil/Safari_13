@@ -19,15 +19,17 @@ interface EditableDateCellProps {
 
 const formatDateUTC = (dateString: string | undefined) => {
     if (!dateString) return 'Not set';
-    // The date string is in ISO format (UTC), so we parse it and format it in UTC.
-    const date = parseISO(dateString);
+    // Treat the date string as UTC to avoid timezone shifts.
+    // '2025-07-30' becomes '2025-07-30T00:00:00.000Z'
+    const date = new Date(`${dateString}T00:00:00Z`);
+    // Format the date, still in UTC context
     return format(date, 'MMM dd, yyyy');
 };
 
 
 export function EditableDateCell({ project, field }: EditableDateCellProps) {
   const initialDateString = project[field];
-  const initialDate = initialDateString ? parseISO(initialDateString) : undefined;
+  const initialDate = initialDateString ? new Date(`${initialDateString}T00:00:00Z`) : undefined;
 
   const [date, setDate] = React.useState<Date | undefined>(initialDate);
   const [isOpen, setIsOpen] = React.useState(false);
@@ -36,7 +38,7 @@ export function EditableDateCell({ project, field }: EditableDateCellProps) {
 
   React.useEffect(() => {
     // Ensure the date state is updated if the prop changes
-    const newInitialDate = initialDateString ? parseISO(initialDateString) : undefined;
+    const newInitialDate = initialDateString ? new Date(`${initialDateString}T00:00:00Z`) : undefined;
     setDate(newInitialDate);
   }, [initialDateString]);
 
