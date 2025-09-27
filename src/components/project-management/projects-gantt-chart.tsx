@@ -220,11 +220,11 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateCha
                                                     <div 
                                                         className={cn(
                                                             "absolute h-6 rounded-md flex items-center px-2 w-full",
-                                                            type === 'project' ? 'bg-rose-800' : 'bg-secondary-foreground'
+                                                            type === 'project' ? 'bg-sky-300' : 'bg-blue-300'
                                                         )}
                                                     >
                                                         <span className={cn(
-                                                            "text-white truncate", 
+                                                            "text-black truncate", 
                                                             type === 'project' ? 'font-medium text-sm' : 'text-xs'
                                                         )}>
                                                             {data.title}

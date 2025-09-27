@@ -20,7 +20,7 @@
         "manager": "Alice Johnson",
         "customer": "Innovate Inc.",
         "startDate": "2025-09-02",
-        "endDate": "2025-10-15",
+        "endDate": "2025-09-23",
         "taskBlueprintId": "bp-construction"
       },
       {
@@ -29,7 +29,7 @@
         "description": "",
         "manager": "Unassigned",
         "customer": "Unassigned",
-        "startDate": "2025-09-10",
+        "startDate": "2025-09-12",
         "endDate": "2025-09-27",
         "status": "in-progress",
         "taskBlueprintId": "bp-construction"
