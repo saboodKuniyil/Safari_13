@@ -168,7 +168,7 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateCha
     if (showEndDate) gridTemplateColumns += ' 120px';
 
     return (
-        <div className="w-full grid" style={{gridTemplateColumns: 'auto 1fr'}}>
+        <div className="w-full overflow-hidden grid" style={{gridTemplateColumns: 'auto 1fr'}}>
                 {/* Item List Card */}
                 <Card className={cn("rounded-r-none border-r-0 transition-all max-w-[200px]", 
                     showStartDate && showEndDate && "w-[450px] min-w-[450px]",
@@ -307,7 +307,7 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateCha
                                                 <TooltipTrigger asChild>
                                                     <div className={cn("absolute h-6 rounded-md flex items-center px-2 w-full", type === 'project' ? 'bg-sky-300' : 'bg-blue-300', isBehindSchedule && 'bg-rose-300')}>
                                                         <div className={cn("absolute left-0 top-0 h-full rounded-md", type === 'project' ? 'bg-sky-500' : 'bg-blue-500', isBehindSchedule && 'bg-rose-500')} style={{ width: `${progress}%` }} />
-                                                        <span className={cn("relative text-white truncate z-10", type === 'project' ? 'font-medium text-sm' : 'text-xs', isBehindSchedule && 'text-rose-800 font-bold')}>
+                                                        <span className={cn("relative text-white truncate z-10", type === 'project' ? 'font-medium text-sm' : 'text-xs')}>
                                                             {data.title} ({progress.toFixed(0)}%)
                                                         </span>
                                                     </div>
