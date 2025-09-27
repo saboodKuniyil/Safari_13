@@ -11,6 +11,7 @@ import { getTaskBlueprints } from '@/lib/db';
 import { Filter } from 'lucide-react';
 import type { TaskBlueprint } from './task-blueprints-list';
 import Link from 'next/link';
+import { Checkbox } from '@/components/ui/checkbox';
 
 const DAY_WIDTH = 30; // width of a single day column in pixels
 
@@ -21,6 +22,7 @@ export function ProjectsGanttChart({ projects }: { projects: Project[] }) {
     const [startDate, setStartDate] = React.useState(new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1));
     const [endDate, setEndDate] = React.useState(new Date(new Date().getFullYear(), new Date().getMonth() + 4, 1));
     const [taskBlueprints, setTaskBlueprints] = React.useState<TaskBlueprint[]>([]);
+    const [selectedProjectIds, setSelectedProjectIds] = React.useState<string[]>(() => projects.map(p => p.id));
     
     React.useEffect(() => {
         getTaskBlueprints().then(setTaskBlueprints);
@@ -40,7 +42,7 @@ export function ProjectsGanttChart({ projects }: { projects: Project[] }) {
             const scrollLeft = todayRect.left - containerRect.left - (containerRect.width / 2) + (todayRect.width / 2);
             container.scrollLeft = scrollLeft;
         }
-    }, [startDate, endDate]);
+    }, [startDate, endDate, selectedProjectIds]);
 
     const months = eachMonthOfInterval({ start: startDate, end: endDate });
     const days = eachDayOfInterval({ start: startDate, end: endDate });
@@ -54,6 +56,24 @@ export function ProjectsGanttChart({ projects }: { projects: Project[] }) {
         setStartDate(addMonths(startDate, 1));
         setEndDate(addMonths(endDate, 1));
     };
+    
+    const handleSelectAll = (checked: boolean | 'indeterminate') => {
+        if (checked === true) {
+            setSelectedProjectIds(projects.map(p => p.id));
+        } else {
+            setSelectedProjectIds([]);
+        }
+    };
+
+    const handleSelectProject = (projectId: string, checked: boolean) => {
+        if (checked) {
+            setSelectedProjectIds(prev => [...prev, projectId]);
+        } else {
+            setSelectedProjectIds(prev => prev.filter(id => id !== projectId));
+        }
+    };
+    
+    const visibleProjects = projects.filter(p => selectedProjectIds.includes(p.id));
 
     return (
         <div className="w-full">
@@ -81,15 +101,31 @@ export function ProjectsGanttChart({ projects }: { projects: Project[] }) {
                     {/* Project List */}
                     <div className="w-64 border-r">
                         <div className="h-16 flex items-center p-2 border-b font-semibold">
+                            <div className="w-8 flex items-center justify-center">
+                                <Checkbox 
+                                    checked={selectedProjectIds.length === projects.length ? true : (selectedProjectIds.length > 0 ? 'indeterminate' : false)}
+                                    onCheckedChange={handleSelectAll}
+                                />
+                            </div>
                             <div className="w-16">ID</div>
                             <div>Project Name</div>
                         </div>
                         <div className="divide-y">
                             {projects.map(project => (
-                                <Link key={project.id} href={`/project-management/projects/${project.id}`} className="h-12 flex items-center p-2 hover:bg-muted/50">
+                                <div key={project.id} className="h-12 flex items-center p-2 hover:bg-muted/50">
+                                    <div className="w-8 flex items-center justify-center">
+                                         <Checkbox 
+                                            checked={selectedProjectIds.includes(project.id)}
+                                            onCheckedChange={(checked) => handleSelectProject(project.id, checked as boolean)}
+                                        />
+                                    </div>
                                     <div className="w-16 text-sm">{project.id}</div>
-                                    <div className="text-sm truncate font-medium">{project.title}</div>
-                                </Link>
+                                    <div className="text-sm truncate font-medium">
+                                        <Link href={`/project-management/projects/${project.id}`} className="hover:underline">
+                                            {project.title}
+                                        </Link>
+                                    </div>
+                                </div>
                             ))}
                         </div>
                     </div>
@@ -148,8 +184,14 @@ export function ProjectsGanttChart({ projects }: { projects: Project[] }) {
 
                                 return (
                                     <div key={project.id} className="absolute h-12 flex items-center" style={{ top: index * 48, left: 0, width: '100%' }}>
-                                         <Link href={`/project-management/projects/${project.id}`} className="absolute h-8 bg-primary/80 rounded-md flex items-center px-2 hover:bg-primary"
-                                            style={{ left, width }}
+                                         <Link 
+                                            href={`/project-management/projects/${project.id}`} 
+                                            className="absolute h-8 bg-primary/80 rounded-md flex items-center px-2 hover:bg-primary"
+                                            style={{ 
+                                                left, 
+                                                width,
+                                                display: selectedProjectIds.includes(project.id) ? 'flex' : 'none'
+                                            }}
                                             title={`${project.title}: ${format(projStartDate, 'MMM d')} - ${format(projEndDate, 'MMM d')}`}
                                         >
                                             <span className="text-xs font-medium text-primary-foreground truncate">{project.title}</span>
