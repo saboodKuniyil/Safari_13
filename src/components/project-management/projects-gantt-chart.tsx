@@ -9,6 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { AddProjectDialog } from './add-project-dialog';
 import { getTaskBlueprints } from '@/lib/db';
 import { Filter } from 'lucide-react';
+import type { TaskBlueprint } from './task-blueprints-list';
+import Link from 'next/link';
 
 const DAY_WIDTH = 30; // width of a single day column in pixels
 
@@ -18,7 +20,7 @@ export function ProjectsGanttChart({ projects }: { projects: Project[] }) {
     const [view, setView] = React.useState<GanttView>('Months');
     const [startDate, setStartDate] = React.useState(new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1));
     const [endDate, setEndDate] = React.useState(new Date(new Date().getFullYear(), new Date().getMonth() + 4, 1));
-    const [taskBlueprints, setTaskBlueprints] = React.useState<any[]>([]);
+    const [taskBlueprints, setTaskBlueprints] = React.useState<TaskBlueprint[]>([]);
     
     React.useEffect(() => {
         getTaskBlueprints().then(setTaskBlueprints);
@@ -84,10 +86,10 @@ export function ProjectsGanttChart({ projects }: { projects: Project[] }) {
                         </div>
                         <div className="divide-y">
                             {projects.map(project => (
-                                <div key={project.id} className="h-12 flex items-center p-2">
+                                <Link key={project.id} href={`/project-management/projects/${project.id}`} className="h-12 flex items-center p-2 hover:bg-muted/50">
                                     <div className="w-16 text-sm">{project.id}</div>
                                     <div className="text-sm truncate font-medium">{project.title}</div>
-                                </div>
+                                </Link>
                             ))}
                         </div>
                     </div>
@@ -146,13 +148,12 @@ export function ProjectsGanttChart({ projects }: { projects: Project[] }) {
 
                                 return (
                                     <div key={project.id} className="absolute h-12 flex items-center" style={{ top: index * 48, left: 0, width: '100%' }}>
-                                        <div 
-                                            className="absolute h-8 bg-primary/80 rounded-md flex items-center px-2"
+                                         <Link href={`/project-management/projects/${project.id}`} className="absolute h-8 bg-primary/80 rounded-md flex items-center px-2 hover:bg-primary"
                                             style={{ left, width }}
                                             title={`${project.title}: ${format(projStartDate, 'MMM d')} - ${format(projEndDate, 'MMM d')}`}
                                         >
                                             <span className="text-xs font-medium text-primary-foreground truncate">{project.title}</span>
-                                        </div>
+                                        </Link>
                                     </div>
                                 );
                             })}
