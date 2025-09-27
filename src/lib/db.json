@@ -312,7 +312,7 @@
         "subcategory": "Wiring",
         "purchasePrice": 150,
         "salesPrice": 225,
-        "stock": 0,
+        "stock": 21,
         "unit": "roll",
         "imageUrl": "https://picsum.photos/seed/romex/800/800"
       },
@@ -338,7 +338,7 @@
         "subcategory": "Living Room",
         "purchasePrice": 1200,
         "salesPrice": 1999,
-        "stock": 0,
+        "stock": 51,
         "unit": "pcs",
         "imageUrl": "https://picsum.photos/seed/sofa/800/800"
       },
@@ -589,6 +589,29 @@
         "totalAmount": 85800,
         "notes": "",
         "status": "open"
+      },
+      {
+        "id": "BILL-1002",
+        "vendorId": "VND-002",
+        "billDate": "2025-08-07",
+        "dueDate": "2025-10-27",
+        "items": [
+          {
+            "productId": "RM_ELEC_7002",
+            "name": "12/2 Romex Wire (250ft)",
+            "quantity": 21,
+            "unitPrice": 150
+          },
+          {
+            "productId": "FG_FURN_7004",
+            "name": "Modern Sectional Sofa",
+            "quantity": 51,
+            "unitPrice": 1200
+          }
+        ],
+        "totalAmount": 64350,
+        "notes": "",
+        "status": "open"
       }
     ]
   },
@@ -835,6 +858,25 @@
         "dueDate": "2025-10-27",
         "status": "sent",
         "salesOrderId": "N/A"
+      },
+      {
+        "id": "INV-1007",
+        "title": "CIUggg",
+        "customer": "Jane Doe",
+        "items": [
+          {
+            "id": "FG_APPL_7003",
+            "name": "Stainless Steel Refrigerator",
+            "quantity": 15,
+            "rate": 2500,
+            "type": "product"
+          }
+        ],
+        "totalAmount": 37500,
+        "invoiceDate": "2025-08-13",
+        "dueDate": "2025-10-27",
+        "status": "sent",
+        "salesOrderId": "N/A"
       }
     ]
   },
@@ -1064,14 +1106,14 @@
         "name": "Cash",
         "type": "Current Assets",
         "description": "Cash in hand and at bank",
-        "balance": 564000
+        "balance": 520500
       },
       {
         "id": "CU-ASS-1002",
         "name": "Accounts Receivable",
         "type": "Current Assets",
         "description": "Money owed by customers",
-        "balance": 703172
+        "balance": 740672
       },
       {
         "id": "CU-ASS-1003",
@@ -1106,7 +1148,7 @@
         "name": "Accounts Payable",
         "type": "Current Liability",
         "description": "Money owed to suppliers",
-        "balance": 85800
+        "balance": 150150
       },
       {
         "id": "CU-LIA-2002",
@@ -1141,7 +1183,7 @@
         "name": "Sales Revenue",
         "type": "Income",
         "description": "Revenue from sales of goods",
-        "balance": 703172
+        "balance": 740672
       },
       {
         "id": "INC-4002",
@@ -1162,14 +1204,14 @@
         "name": "Cost of Materials",
         "type": "Cost of Goods Sold",
         "description": "Direct cost of materials used in production",
-        "balance": 0
+        "balance": 18500
       },
       {
         "id": "COGS-5002",
         "name": "Direct Labor",
         "type": "Cost of Goods Sold",
         "description": "Direct labor costs for production/service",
-        "balance": 85800
+        "balance": 150150
       },
       {
         "id": "EXP-6001",
@@ -1190,7 +1232,7 @@
         "name": "Utilities Expense",
         "type": "Expense",
         "description": "Electricity, water, internet, etc.",
-        "balance": 0
+        "balance": 25000
       },
       {
         "id": "EXP-6004",
@@ -1340,9 +1382,91 @@
           }
         ],
         "type": "sales"
+      },
+      {
+        "id": "JRN-1010",
+        "date": "2025-08-13",
+        "notes": "Invoice #INV-1007 for Jane Doe",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1002",
+            "debit": 37500
+          },
+          {
+            "accountId": "INC-4001",
+            "credit": 37500
+          }
+        ],
+        "type": "sales"
+      },
+      {
+        "id": "JRN-1011",
+        "date": "2025-08-07",
+        "notes": "Vendor Bill #BILL-1002 from VND-002",
+        "entries": [
+          {
+            "accountId": "COGS-5002",
+            "debit": 64350
+          },
+          {
+            "accountId": "CU-LIA-2001",
+            "credit": 64350
+          }
+        ],
+        "type": "purchase"
+      },
+      {
+        "id": "JRN-1012",
+        "date": "2025-09-27T09:56:50.379Z",
+        "notes": "Expense #EXP-1001: office use",
+        "entries": [
+          {
+            "accountId": "EXP-6003",
+            "debit": 25000
+          },
+          {
+            "accountId": "CU-ASS-1001",
+            "credit": 25000
+          }
+        ],
+        "type": "expense"
+      },
+      {
+        "id": "JRN-1013",
+        "date": "2025-07-16T20:00:00.000Z",
+        "notes": "Expense #EXP-1002: fgfg",
+        "entries": [
+          {
+            "accountId": "COGS-5001",
+            "debit": 18500
+          },
+          {
+            "accountId": "CU-ASS-1001",
+            "credit": 18500
+          }
+        ],
+        "type": "expense"
       }
     ],
-    "expenses": [],
+    "expenses": [
+      {
+        "id": "EXP-1001",
+        "type": "indirect",
+        "description": "office use",
+        "amount": 25000,
+        "date": "2025-09-27T09:56:50.379Z",
+        "notes": ""
+      },
+      {
+        "id": "EXP-1002",
+        "type": "direct",
+        "taskId": "TS_72003",
+        "description": "fgfg",
+        "amount": 18500,
+        "date": "2025-07-16T20:00:00.000Z",
+        "notes": "dd"
+      }
+    ],
     "fixedAssets": [
       {
         "id": "FA-1001",
