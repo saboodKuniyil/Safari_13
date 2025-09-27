@@ -10,7 +10,7 @@ import type { Task } from "./tasks-list"
 import type { Issue } from "./issues-list"
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar"
 import { Button } from "../ui/button"
-import { Pencil, Trash2, PlusCircle } from "lucide-react"
+import { Pencil, Trash2, PlusCircle, Briefcase, AlertTriangle } from "lucide-react"
 import { EditProjectDialog } from "./edit-project-dialog"
 import { DeleteProjectDialog } from "./delete-project-dialog"
 import React from "react"
@@ -48,9 +48,14 @@ const taskPriorityColors: Record<Task['priority'], string> = {
     'high': 'text-red-600',
 }
 
-const formatDate = (dateString: string) => {
+const formatDate = (dateString: string | undefined) => {
     if (!dateString) return 'Not set';
-    const date = new Date(`${dateString}T00:00:00Z`);
+    // Handle both 'YYYY-MM-DD' and full ISO strings by taking only the date part.
+    const datePart = dateString.split('T')[0];
+    const [year, month, day] = datePart.split('-').map(Number);
+    if (!year || !month || !day) return "Invalid Date";
+    
+    const date = new Date(Date.UTC(year, month - 1, day));
     return new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(date);
 };
 
