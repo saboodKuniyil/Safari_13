@@ -29,6 +29,7 @@ export default function ProjectsPage() {
   const [isLoading, setIsLoading] = React.useState(true);
   const router = useRouter();
 
+  const [activeTab, setActiveTab] = React.useState('list');
   const [ganttView, setGanttView] = React.useState<GanttView>('Months');
   const [dateRange, setDateRange] = React.useState<DateRange | undefined>({
     from: startOfMonth(new Date()),
@@ -62,43 +63,49 @@ export default function ProjectsPage() {
        <div className="flex items-center justify-between space-y-2">
         <h1 className="text-3xl font-bold tracking-tight font-headline">Projects</h1>
       </div>
-        <Tabs defaultValue="list">
-            <TabsList>
-                <TabsTrigger value="gantt"><GanttChart className="mr-2 h-4 w-4" />Gantt View</TabsTrigger>
-                <TabsTrigger value="list"><List className="mr-2 h-4 w-4" />List View</TabsTrigger>
-            </TabsList>
-            <TabsContent value="gantt" className="space-y-4">
-                 <Card>
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
+            <div className="sticky top-0 z-20 bg-background/95 backdrop-blur-sm -mx-4 px-4 pt-2 -mt-2">
+                <Card className="mb-4">
                     <CardContent className="p-2 flex items-center justify-between">
+                         <div className="flex items-center gap-2">
+                           <Button variant="outline" size="sm"><Filter className="h-4 w-4 mr-2"/> Filter</Button>
+                           <AddProjectDialog taskBlueprints={taskBlueprints} />
+                         </div>
                         <div className="flex items-center gap-2">
-                           <Select value={ganttView} onValueChange={(v) => setGanttView(v as GanttView)}>
-                              <SelectTrigger className="w-[120px] h-8">
-                                <SelectValue/>
-                              </SelectTrigger>
-                              <SelectContent>
-                                  <SelectItem value="Days">Days</SelectItem>
-                                  <SelectItem value="Weeks">Weeks</SelectItem>
-                                  <SelectItem value="Months">Months</SelectItem>
-                              </SelectContent>
-                          </Select>
-                          <Popover>
-                              <PopoverTrigger asChild>
-                                  <Button id="date" variant={"outline"} className={cn("w-auto justify-start text-left font-normal h-8", !dateRange && "text-muted-foreground")}>
-                                      <CalendarIcon className="mr-2 h-4 w-4" />
-                                      {dateRange?.from ? (dateRange.to ? (<>{format(dateRange.from, "LLL dd, y")} - {format(dateRange.to, "LLL dd, y")}</>) : (format(dateRange.from, "LLL dd, y"))) : (<span>Pick a date</span>)}
-                                  </Button>
-                              </PopoverTrigger>
-                              <PopoverContent className="w-auto p-0" align="start">
-                                  <Calendar initialFocus mode="range" defaultMonth={dateRange?.from} selected={dateRange} onSelect={setDateRange} numberOfMonths={2} />
-                              </PopoverContent>
-                          </Popover>
+                           <TabsList>
+                                <TabsTrigger value="gantt"><GanttChart className="mr-2 h-4 w-4" />Gantt</TabsTrigger>
+                                <TabsTrigger value="list"><List className="mr-2 h-4 w-4" />List</TabsTrigger>
+                            </TabsList>
+                           {activeTab === 'gantt' && (
+                             <>
+                               <Select value={ganttView} onValueChange={(v) => setGanttView(v as GanttView)}>
+                                  <SelectTrigger className="w-[120px] h-8">
+                                    <SelectValue/>
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                      <SelectItem value="Days">Days</SelectItem>
+                                      <SelectItem value="Weeks">Weeks</SelectItem>
+                                      <SelectItem value="Months">Months</SelectItem>
+                                  </SelectContent>
+                              </Select>
+                              <Popover>
+                                  <PopoverTrigger asChild>
+                                      <Button id="date" variant={"outline"} className={cn("w-auto justify-start text-left font-normal h-8", !dateRange && "text-muted-foreground")}>
+                                          <CalendarIcon className="mr-2 h-4 w-4" />
+                                          {dateRange?.from ? (dateRange.to ? (<>{format(dateRange.from, "LLL dd, y")} - {format(dateRange.to, "LLL dd, y")}</>) : (format(dateRange.from, "LLL dd, y"))) : (<span>Pick a date</span>)}
+                                      </Button>
+                                  </PopoverTrigger>
+                                  <PopoverContent className="w-auto p-0" align="end">
+                                      <Calendar initialFocus mode="range" defaultMonth={dateRange?.from} selected={dateRange} onSelect={setDateRange} numberOfMonths={2} />
+                                  </PopoverContent>
+                              </Popover>
+                             </>
+                           )}
                         </div>
-                       <div className="flex items-center gap-2">
-                         <Button variant="outline" size="sm"><Filter className="h-4 w-4 mr-2"/> Filter</Button>
-                         <AddProjectDialog taskBlueprints={taskBlueprints} />
-                       </div>
                     </CardContent>
-                  </Card>
+                </Card>
+            </div>
+            <TabsContent value="gantt">
                    <ProjectsGanttChart 
                         projects={projects} 
                         tasks={tasks} 
