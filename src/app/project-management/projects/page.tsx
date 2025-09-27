@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 import { DateRange } from "react-day-picker";
 import { addMonths, format, startOfMonth, endOfMonth } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { AddProjectDialog } from '@/components/project-management/add-project-dialog';
 
 async function getData() {
@@ -64,19 +64,23 @@ export default function ProjectsPage() {
                 <TabsTrigger value="gantt"><GanttChart className="mr-2 h-4 w-4" />Gantt View</TabsTrigger>
                 <TabsTrigger value="list"><List className="mr-2 h-4 w-4" />List View</TabsTrigger>
             </TabsList>
-            <TabsContent value="gantt">
-                <div className="grid grid-cols-1 lg:grid-cols-[300px_1fr] gap-4">
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Controls</CardTitle>
-                      <CardDescription>Adjust the Gantt chart view.</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                       <div className="space-y-2">
-                          <label className="text-sm font-medium">Date Range</label>
+            <TabsContent value="gantt" className="space-y-4">
+                 <Card>
+                    <CardContent className="p-2 flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                           <Select value={ganttView} onValueChange={(v) => setGanttView(v as GanttView)}>
+                              <SelectTrigger className="w-[120px] h-8">
+                                <SelectValue/>
+                              </SelectTrigger>
+                              <SelectContent>
+                                  <SelectItem value="Days">Days</SelectItem>
+                                  <SelectItem value="Weeks">Weeks</SelectItem>
+                                  <SelectItem value="Months">Months</SelectItem>
+                              </SelectContent>
+                          </Select>
                           <Popover>
                               <PopoverTrigger asChild>
-                                  <Button id="date" variant={"outline"} className={cn("w-full justify-start text-left font-normal", !dateRange && "text-muted-foreground")}>
+                                  <Button id="date" variant={"outline"} className={cn("w-auto justify-start text-left font-normal h-8", !dateRange && "text-muted-foreground")}>
                                       <CalendarIcon className="mr-2 h-4 w-4" />
                                       {dateRange?.from ? (dateRange.to ? (<>{format(dateRange.from, "LLL dd, y")} - {format(dateRange.to, "LLL dd, y")}</>) : (format(dateRange.from, "LLL dd, y"))) : (<span>Pick a date</span>)}
                                   </Button>
@@ -85,25 +89,14 @@ export default function ProjectsPage() {
                                   <Calendar initialFocus mode="range" defaultMonth={dateRange?.from} selected={dateRange} onSelect={setDateRange} numberOfMonths={2} />
                               </PopoverContent>
                           </Popover>
+                        </div>
+                       <div className="flex items-center gap-2">
+                         <Button variant="outline" size="sm"><Filter className="h-4 w-4 mr-2"/> Filter</Button>
+                         <AddProjectDialog taskBlueprints={taskBlueprints} />
                        </div>
-                       <div className="space-y-2">
-                          <label className="text-sm font-medium">View</label>
-                          <Select value={ganttView} onValueChange={(v) => setGanttView(v as GanttView)}>
-                              <SelectTrigger><SelectValue/></SelectTrigger>
-                              <SelectContent>
-                                  <SelectItem value="Days">Days</SelectItem>
-                                  <SelectItem value="Weeks">Weeks</SelectItem>
-                                  <SelectItem value="Months">Months</SelectItem>
-                              </SelectContent>
-                          </Select>
-                       </div>
-                       <Button variant="outline" className="w-full">Automation</Button>
-                       <AddProjectDialog taskBlueprints={taskBlueprints} />
-                       <Button variant="outline" size="icon" className="w-full"><Filter className="h-4 w-4 mr-2"/> Filter</Button>
                     </CardContent>
                   </Card>
                    <ProjectsGanttChart projects={projects} tasks={tasks} view={ganttView} dateRange={dateRange} />
-                </div>
             </TabsContent>
             <TabsContent value="list">
                  <ProjectsList data={projects} tasks={tasks} taskBlueprints={taskBlueprints} />

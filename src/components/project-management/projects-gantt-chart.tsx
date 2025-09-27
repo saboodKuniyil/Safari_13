@@ -137,7 +137,7 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange }: GanttCh
                 <div className="flex bg-card">
                     {/* Item List */}
                     <div className="w-80 border-r min-w-[20rem]">
-                        <div className="h-16 flex items-center p-2 border-b font-semibold">
+                        <div className="h-16 flex items-center p-2 border-b font-semibold sticky top-0 bg-card z-20">
                             Project Name
                         </div>
                         <div className="divide-y divide-border">
