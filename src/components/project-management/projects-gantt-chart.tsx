@@ -13,6 +13,7 @@ import type { DateRange } from 'react-day-picker';
 import { cn } from '@/lib/utils';
 import { EditableDateCell } from './editable-date-cell';
 import { EditableTaskDateCell } from './editable-task-date-cell';
+import { Card } from '../ui/card';
 
 const DAY_WIDTH = 20; // width of a single day column in pixels
 const ROW_HEIGHT = 40; // height of a single row in pixels
@@ -29,7 +30,9 @@ interface GanttChartProps {
 
 export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateChange }: GanttChartProps) {
     const [expandedProjects, setExpandedProjects] = React.useState<Set<string>>(new Set(projects.map(p => p.id)));
-    
+    const leftPaneRef = React.useRef<HTMLDivElement>(null);
+    const rightPaneRef = React.useRef<HTMLDivElement>(null);
+
     const toggleProjectExpansion = (projectId: string) => {
         setExpandedProjects(prev => {
             const newSet = new Set(prev);
@@ -55,6 +58,28 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateCha
             container.scrollLeft = scrollLeft;
         }
     }, [dateRange, view]);
+
+    const syncScroll = (source: EventTarget, target: HTMLDivElement | null) => {
+        if (target) {
+            target.scrollTop = (source as HTMLDivElement).scrollTop;
+        }
+    };
+    
+    React.useEffect(() => {
+        const leftEl = leftPaneRef.current;
+        const rightEl = rightPaneRef.current;
+
+        const handleLeftScroll = (e: Event) => syncScroll(e.currentTarget!, rightEl);
+        const handleRightScroll = (e: Event) => syncScroll(e.currentTarget!, leftEl);
+
+        leftEl?.addEventListener('scroll', handleLeftScroll);
+        rightEl?.addEventListener('scroll', handleRightScroll);
+
+        return () => {
+            leftEl?.removeEventListener('scroll', handleLeftScroll);
+            rightEl?.removeEventListener('scroll', handleRightScroll);
+        };
+    }, []);
 
     const startDate = dateRange?.from || new Date();
     const endDate = dateRange?.to || new Date();
@@ -138,20 +163,19 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateCha
 
     return (
         <div className="w-full">
-            <div className="border rounded-lg overflow-hidden">
-                <div className="flex bg-card">
-                    {/* Item List */}
-                    <div className="w-[450px] border-r min-w-[450px]">
-                         <div className="h-14 flex items-center p-2 border-b font-semibold sticky top-0 bg-card z-20 grid grid-cols-[2fr,1fr,1fr] gap-2">
-                            <span>Task Name</span>
-                             <span>Start Date</span>
-                            <span>End Date</span>
-                        </div>
+            <div className="flex">
+                {/* Item List Card */}
+                <Card className="w-[450px] min-w-[450px] rounded-r-none border-r-0">
+                     <div className="h-14 flex items-center p-2 border-b font-semibold sticky top-0 bg-card z-20 grid grid-cols-[2fr,1fr,1fr] gap-2">
+                        <span>Task Name</span>
+                        <span>Start Date</span>
+                        <span>End Date</span>
+                    </div>
+                    <div ref={leftPaneRef} className="overflow-y-auto" style={{ height: `${ganttItems.length * ROW_HEIGHT}px`, maxHeight: '70vh' }}>
                         <div className="divide-y divide-border">
                             {ganttItems.map((item, index) => {
                                 const isProject = item.type === 'project';
                                 const data = item.data;
-                                
                                 const isTaskOverdue = !isProject && data.endDate && isPast(new Date(data.endDate)) && (data.completionPercentage ?? 0) < 100;
 
                                 return (
@@ -202,12 +226,14 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateCha
                             })}
                         </div>
                     </div>
+                </Card>
 
-                    {/* Gantt Timeline */}
-                    <div ref={timelineContainerRef} className="flex-1 overflow-x-auto relative">
+                {/* Gantt Timeline Card */}
+                <Card className="flex-1 rounded-l-none overflow-hidden">
+                    <div ref={timelineContainerRef} className="overflow-x-auto h-full">
                         {getHeader()}
-                        {/* Body */}
-                        <div className="relative" style={{ width: days.length * DAY_WIDTH, height: ganttItems.length * ROW_HEIGHT }}>
+                         <div ref={rightPaneRef} className="relative overflow-y-scroll" style={{ width: days.length * DAY_WIDTH, height: `${ganttItems.length * ROW_HEIGHT}px`, maxHeight: '70vh' }}>
+                            {/* Grid lines */}
                              {days.map((day, index) => (
                                 <div key={`grid-${index}`} className="absolute top-0 bottom-0 border-r" style={{ left: (index + 1) * DAY_WIDTH }}></div>
                              ))}
@@ -230,6 +256,7 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateCha
                                 return null;
                             })}
 
+                            {/* Bars */}
                             {ganttItems.map((item, index) => {
                                 const { data, type } = item;
                                 if(!data.startDate || !data.endDate) return null;
@@ -287,7 +314,7 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateCha
                             })}
                         </div>
                     </div>
-                </div>
+                </Card>
             </div>
         </div>
     );
