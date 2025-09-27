@@ -2,7 +2,7 @@
 'use client';
 
 import * as React from 'react';
-import { eachDayOfInterval, eachMonthOfInterval, format, differenceInDays, startOfMonth, endOfMonth, isToday, startOfDay, eachWeekOfInterval } from 'date-fns';
+import { eachDayOfInterval, eachMonthOfInterval, format, differenceInDays, startOfMonth, endOfMonth, isToday, startOfDay, eachWeekOfInterval, isPast } from 'date-fns';
 import type { Project } from './projects-list';
 import type { Task } from './tasks-list';
 import { Button } from '@/components/ui/button';
@@ -151,13 +151,15 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateCha
                             {ganttItems.map((item, index) => {
                                 const isProject = item.type === 'project';
                                 const data = item.data;
+                                
+                                const isTaskOverdue = !isProject && data.endDate && isPast(new Date(data.endDate)) && (data.completionPercentage ?? 0) < 100;
+
                                 return (
                                     <div 
                                         key={`${item.type}-${data.id}`} 
                                         className={cn(
                                             "flex items-center",
-                                            !isProject && index % 2 === 1 && "bg-blue-500/5",
-                                            isProject && "bg-sky-500 text-white"
+                                            isProject ? 'bg-sky-500 text-white' : (index % 2 !== 0 && 'bg-blue-500/5'),
                                         )}
                                         style={{ height: ROW_HEIGHT, paddingLeft: isProject ? '0.5rem' : '2rem' }}
                                     >
@@ -182,7 +184,7 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateCha
                                             </>
                                         ) : (
                                             <>
-                                                <div className="truncate text-xs flex-[2]">
+                                                <div className={cn("truncate text-xs flex-[2]", isTaskOverdue && "text-red-500 font-semibold")}>
                                                     <Link href={`/project-management/tasks/${data.id}`} className="hover:underline">
                                                         {data.title}
                                                     </Link>
@@ -210,7 +212,7 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateCha
                                 <div key={`grid-${index}`} className="absolute top-0 bottom-0 border-r" style={{ left: (index + 1) * DAY_WIDTH }}></div>
                              ))}
                              {ganttItems.map((item, index) => (
-                                 <div key={`row-line-${index}`} className={cn("absolute left-0 right-0 border-b", !item.data.startDate && "bg-transparent", item.type !== 'project' && index % 2 === 1 && "bg-blue-500/5")} style={{ top: (index + 1) * ROW_HEIGHT }}></div>
+                                 <div key={`row-line-${index}`} className={cn("absolute left-0 right-0 border-b", !item.data.startDate && "bg-transparent", item.type !== 'project' && index % 2 !== 0 && "bg-blue-500/5")} style={{ top: (index + 1) * ROW_HEIGHT }}></div>
                              ))}
                              {isToday(new Date()) && days.some(d => isToday(d)) && days.map((day, index) => {
                                 if (isToday(day)) {
