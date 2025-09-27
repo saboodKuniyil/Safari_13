@@ -2,7 +2,7 @@
 'use client';
 
 import * as React from 'react';
-import { eachDayOfInterval, eachMonthOfInterval, format, differenceInDays, startOfMonth, endOfMonth, isToday, startOfDay, eachWeekOfInterval, isPast } from 'date-fns';
+import { eachDayOfInterval, eachMonthOfInterval, format, differenceInDays, startOfMonth, endOfMonth, isToday, startOfDay, eachWeekOfInterval, isPast, differenceInCalendarDays } from 'date-fns';
 import type { Project } from './projects-list';
 import type { Task } from './tasks-list';
 import { Button } from '@/components/ui/button';
@@ -242,12 +242,25 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateCha
                                 const width = duration * DAY_WIDTH;
 
                                 let progress = 0;
+                                let isBehindSchedule = false;
+
                                 if (type === 'project') {
                                     const projectTasks = tasks.filter(t => t.projectId === data.id);
                                     const totalCompletion = projectTasks.reduce((sum, task) => sum + (task.completionPercentage ?? 0), 0);
                                     progress = projectTasks.length > 0 ? totalCompletion / projectTasks.length : 0;
                                 } else {
                                     progress = data.completionPercentage ?? 0;
+                                    const today = startOfDay(new Date());
+                                    if (today > itemStartDate && today <= itemEndDate) {
+                                        const totalDuration = differenceInCalendarDays(itemEndDate, itemStartDate);
+                                        const elapsedDuration = differenceInCalendarDays(today, itemStartDate);
+                                        const expectedProgress = totalDuration > 0 ? (elapsedDuration / totalDuration) * 100 : 0;
+                                        if (progress < expectedProgress) {
+                                            isBehindSchedule = true;
+                                        }
+                                    } else if (today > itemEndDate && progress < 100) {
+                                         isBehindSchedule = true;
+                                    }
                                 }
 
                                 return (
@@ -257,7 +270,7 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateCha
                                                 <TooltipTrigger asChild>
                                                     <div className={cn("absolute h-6 rounded-md flex items-center px-2 w-full", type === 'project' ? 'bg-sky-300' : 'bg-blue-300')}>
                                                         <div className={cn("absolute left-0 top-0 h-full rounded-md", type === 'project' ? 'bg-sky-500' : 'bg-blue-500')} style={{ width: `${progress}%` }} />
-                                                        <span className={cn("relative text-black truncate z-10", type === 'project' ? 'font-medium text-sm' : 'text-xs')}>
+                                                        <span className={cn("relative text-black truncate z-10", type === 'project' ? 'font-medium text-sm' : 'text-xs', isBehindSchedule && 'text-red-600 font-bold')}>
                                                             {data.title}
                                                         </span>
                                                     </div>
