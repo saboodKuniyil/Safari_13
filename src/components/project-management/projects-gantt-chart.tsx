@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -152,12 +151,12 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange }: GanttCh
                                         className={cn(
                                             "flex items-center p-2",
                                             !isProject && index % 2 === 1 && "bg-blue-500/5",
-                                            isProject && "bg-rose-800 text-white"
+                                            isProject && "bg-sky-500 text-white"
                                         )}
                                         style={{ height: ROW_HEIGHT, paddingLeft: isProject ? '0.5rem' : '2rem' }}
                                     >
                                         {isProject && (
-                                            <Button variant="ghost" size="icon" className="h-6 w-6 mr-1 hover:bg-rose-700" onClick={() => toggleProjectExpansion(data.id)}>
+                                            <Button variant="ghost" size="icon" className="h-6 w-6 mr-1 hover:bg-sky-600" onClick={() => toggleProjectExpansion(data.id)}>
                                                 {expandedProjects.has(data.id) ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                                             </Button>
                                         )}
