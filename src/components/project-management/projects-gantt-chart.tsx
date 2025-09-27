@@ -12,6 +12,7 @@ import { getTaskBlueprints } from '@/lib/db';
 import { Filter, ChevronDown, ChevronRight } from 'lucide-react';
 import type { TaskBlueprint } from './task-blueprints-list';
 import Link from 'next/link';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 const DAY_WIDTH = 40; // width of a single day column in pixels
 
