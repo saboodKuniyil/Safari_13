@@ -797,6 +797,44 @@
         "dueDate": "2025-10-22",
         "status": "sent",
         "salesOrderId": "N/A"
+      },
+      {
+        "id": "INV-1005",
+        "title": "tCcc",
+        "customer": "Jane Doe",
+        "items": [
+          {
+            "id": "RM_WOOD_7001",
+            "name": "Plywood Sheet 4x8",
+            "quantity": 500,
+            "rate": 75,
+            "type": "product"
+          }
+        ],
+        "totalAmount": 37500,
+        "invoiceDate": "2025-07-10",
+        "dueDate": "2025-10-27",
+        "status": "sent",
+        "salesOrderId": "N/A"
+      },
+      {
+        "id": "INV-1006",
+        "title": "dddfd",
+        "customer": "Jane Doe",
+        "items": [
+          {
+            "id": "FG_APPL_7003",
+            "name": "Stainless Steel Refrigerator",
+            "quantity": 250,
+            "rate": 2500,
+            "type": "product"
+          }
+        ],
+        "totalAmount": 625000,
+        "invoiceDate": "2025-09-27",
+        "dueDate": "2025-10-27",
+        "status": "sent",
+        "salesOrderId": "N/A"
       }
     ]
   },
@@ -1033,7 +1071,7 @@
         "name": "Accounts Receivable",
         "type": "Current Assets",
         "description": "Money owed by customers",
-        "balance": 40672
+        "balance": 703172
       },
       {
         "id": "CU-ASS-1003",
@@ -1103,7 +1141,7 @@
         "name": "Sales Revenue",
         "type": "Income",
         "description": "Revenue from sales of goods",
-        "balance": 40672
+        "balance": 703172
       },
       {
         "id": "INC-4002",
@@ -1267,6 +1305,38 @@
           {
             "accountId": "INC-4001",
             "credit": 19311
+          }
+        ],
+        "type": "sales"
+      },
+      {
+        "id": "JRN-1008",
+        "date": "2025-07-10",
+        "notes": "Invoice #INV-1005 for Jane Doe",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1002",
+            "debit": 37500
+          },
+          {
+            "accountId": "INC-4001",
+            "credit": 37500
+          }
+        ],
+        "type": "sales"
+      },
+      {
+        "id": "JRN-1009",
+        "date": "2025-09-27",
+        "notes": "Invoice #INV-1006 for Jane Doe",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1002",
+            "debit": 625000
+          },
+          {
+            "accountId": "INC-4001",
+            "credit": 625000
           }
         ],
         "type": "sales"

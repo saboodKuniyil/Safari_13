@@ -56,6 +56,8 @@ export function CreateManualInvoiceForm({ customers, products }: CreateManualInv
     const formRef = React.useRef<HTMLFormElement>(null);
     const { currency } = useModules();
     const router = useRouter();
+    
+    const finishedGoods = React.useMemo(() => products.filter(p => p.type === 'Finished Good'), [products]);
 
     const formatCurrency = React.useCallback((amount: number) => {
         if (!currency) {
@@ -194,7 +196,7 @@ export function CreateManualInvoiceForm({ customers, products }: CreateManualInv
                         </TabsList>
                         <TabsContent value="product" className="pt-4">
                             <div className="flex items-end gap-2">
-                                <div className="flex-1 space-y-1"><Label>Product</Label><Select onValueChange={setSelectedProduct}><SelectTrigger><SelectValue placeholder="Select a product" /></SelectTrigger><SelectContent>{products.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({formatCurrency(p.salesPrice)})</SelectItem>)}</SelectContent></Select></div>
+                                <div className="flex-1 space-y-1"><Label>Product</Label><Select onValueChange={setSelectedProduct}><SelectTrigger><SelectValue placeholder="Select a product" /></SelectTrigger><SelectContent>{finishedGoods.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({formatCurrency(p.salesPrice)})</SelectItem>)}</SelectContent></Select></div>
                                 <div className="space-y-1"><Label>Quantity</Label><Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-24" min="1" /></div>
                                 <Button type="button" onClick={handleAddProduct}><Plus className="h-4 w-4 mr-2" />Add</Button>
                             </div>
