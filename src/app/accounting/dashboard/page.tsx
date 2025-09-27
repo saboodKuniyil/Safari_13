@@ -9,8 +9,12 @@ import Link from "next/link";
 import { ArrowUp, ArrowDown } from "lucide-react";
 import { RadialChart } from "@/components/charts/radial-chart";
 import { BarLineChart } from "@/components/charts/bar-line-chart";
-import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { CashFlowChart } from "@/components/charts/line-chart";
 import { useModules } from "@/context/modules-context";
+import { Button } from "@/components/ui/button";
+import { Table, TableRow, TableCell } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
+
 
 async function getMonthlyData() {
     const journals = await getJournals();
@@ -128,7 +132,7 @@ async function AccountingDashboard() {
              <Card className="lg:col-span-1"><CardHeader><CardTitle className="text-sm font-medium text-muted-foreground">Current Ratio</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{formatCurrency(currentRatio, 2)}</div><p className="text-xs text-muted-foreground">3 or higher</p></CardContent></Card>
         </div>
          <div className="grid grid-cols-1 lg:grid-cols-7 gap-4">
-            <Card className="lg:col-span-5"><CardHeader><CardTitle>Cash at end of month</CardTitle></CardHeader><CardContent className="h-[250px]"><ResponsiveContainer width="100%" height="100%"><LineChart data={cashEndOfMonthData} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}><XAxis dataKey="name" stroke="hsl(var(--muted-foreground))" fontSize={12} /><YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} /><Tooltip contentStyle={{ backgroundColor: 'hsl(var(--background))', border: '1px solid hsl(var(--border))' }} /><Legend /><Line type="monotone" dataKey="value" name="Cash at end of month" stroke="hsl(var(--chart-3))" strokeWidth={2} dot={{ r: 4 }} /></LineChart></ResponsiveContainer></CardContent></Card>
+            <Card className="lg:col-span-5"><CardHeader><CardTitle>Cash at end of month</CardTitle></CardHeader><CardContent className="h-[250px]"><CashFlowChart data={cashEndOfMonthData} /></CardContent></Card>
             <RadialChart value={incomeBudgetPercentage} label="% of Income Budget" budget={incomeBudget} balance={pnlData.totalRevenue - incomeBudget} color="hsl(var(--chart-2))" />
             <RadialChart value={expenseBudgetPercentage} label="% of Expenses Budget" budget={expenseBudget} balance={pnlData.totalExpenses - expenseBudget} color="hsl(var(--destructive))" />
          </div>
