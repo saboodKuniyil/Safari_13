@@ -1,88 +1,84 @@
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Briefcase, CheckSquare, AlertTriangle, Settings, Home } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import ProjectsPage from "../projects/page";
-import TasksPage from "../tasks/page";
-import IssuesPage from "../issues/page";
-import ProjectManagementSettingsPage from "../settings/page";
+import { getProjects, getTasks } from '@/lib/db';
+import type { Project, Task } from '@/lib/db';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { BarChart, Briefcase, DollarSign, Percent } from "lucide-react";
+import { ProjectsByStatusChart } from '@/components/project-management/projects-by-status-chart';
+import { ProjectsByManagerChart } from '@/components/project-management/projects-by-manager-chart';
+import { ProjectsByPriorityChart } from '@/components/project-management/projects-by-priority-chart';
 
-export default function ProjectManagementDashboardPage() {
+async function getProjectData() {
+    const [projects, tasks] = await Promise.all([
+        getProjects(),
+        getTasks(),
+    ]);
+    return { projects, tasks };
+}
+
+function formatCurrency(amount: number, compact = false) {
+    if (compact) {
+        if (amount >= 1000000) return `$${(amount / 1000000).toFixed(1)}M`;
+        if (amount >= 1000) return `$${(amount / 1000).toFixed(1)}K`;
+    }
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+}
+
+export default async function ProjectManagementDashboardPage() {
+    const { projects, tasks } = await getProjectData();
+
+    const totalProjects = projects.length;
+    const totalBudget = tasks.reduce((acc, task) => acc + (task.budget || 0), 0);
+    const totalExpense = tasks.reduce((acc, task) => acc + (task.actualAmount || 0), 0);
+    const budgetUtilization = totalBudget > 0 ? (totalExpense / totalBudget) * 100 : 0;
 
     const stats = [
         {
-            title: "Active Projects",
-            value: "12",
+            title: "Total Projects",
+            value: totalProjects.toString(),
             Icon: Briefcase,
         },
         {
-            title: "Tasks Completed",
-            value: "234",
-            Icon: CheckSquare,
+            title: "Total Expense",
+            value: formatCurrency(totalExpense, true),
+            Icon: DollarSign,
         },
         {
-            title: "Open Issues",
-            value: "15",
-            Icon: AlertTriangle,
+            title: "Total Budget",
+            value: formatCurrency(totalBudget, true),
+            Icon: DollarSign,
+        },
+        {
+            title: "Budget Utilization",
+            value: `${budgetUtilization.toFixed(1)}%`,
+            Icon: Percent,
         },
     ];
 
   return (
     <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
-      <div className="flex items-center justify-between space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight font-headline">Project Management</h1>
-      </div>
-       <Tabs defaultValue="dashboard" className="space-y-4">
-          <TabsList>
-             <TabsTrigger value="dashboard">
-              <Home className="mr-2 h-4 w-4" />
-              Dashboard
-            </TabsTrigger>
-            <TabsTrigger value="projects">
-              <Briefcase className="mr-2 h-4 w-4" />
-              Projects
-            </TabsTrigger>
-            <TabsTrigger value="tasks">
-              <CheckSquare className="mr-2 h-4 w-4" />
-              Tasks
-            </TabsTrigger>
-            <TabsTrigger value="issues">
-              <AlertTriangle className="mr-2 h-4 w-4" />
-              Issues
-            </TabsTrigger>
-            <TabsTrigger value="settings">
-              <Settings className="mr-2 h-4 w-4" />
-              Settings
-            </TabsTrigger>
-          </TabsList>
-          <TabsContent value="dashboard">
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                    {stats.map((stat) => (
-                        <Card key={stat.title} className="hover:shadow-lg transition-shadow duration-300">
-                            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                                <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
-                                <stat.Icon className={`h-4 w-4 text-muted-foreground`} />
-                            </CardHeader>
-                            <CardContent>
-                                <div className="text-2xl font-bold">{stat.value}</div>
-                            </CardContent>
-                        </Card>
-                    ))}
-                </div>
-          </TabsContent>
-          <TabsContent value="projects">
-            <ProjectsPage />
-          </TabsContent>
-          <TabsContent value="tasks">
-            <TasksPage />
-          </TabsContent>
-          <TabsContent value="issues">
-            <IssuesPage />
-          </TabsContent>
-          <TabsContent value="settings">
-            <ProjectManagementSettingsPage />
-          </TabsContent>
-        </Tabs>
+        <div className="flex items-center justify-between space-y-2">
+            <h1 className="text-3xl font-bold tracking-tight font-headline">Project Management Summary</h1>
+        </div>
+         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            {stats.map((stat) => (
+                <Card key={stat.title} className="hover:shadow-lg transition-shadow duration-300">
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
+                        <BarChart className={`h-4 w-4 text-muted-foreground`} />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">{stat.value}</div>
+                    </CardContent>
+                </Card>
+            ))}
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <ProjectsByStatusChart projects={projects} />
+            <ProjectsByManagerChart projects={projects} />
+        </div>
+         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+             <ProjectsByPriorityChart tasks={tasks} />
+        </div>
     </main>
   );
 }
