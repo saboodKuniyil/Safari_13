@@ -48,10 +48,13 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import { AddProjectDialog } from './add-project-dialog';
 import type { Task } from './tasks-list';
-import { ChevronRight, PlusCircle } from 'lucide-react';
+import { ChevronRight, PlusCircle, Save } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import type { TaskBlueprint } from './task-blueprints-list';
 import { AddTaskDialog } from './add-task-dialog';
+import { useActionState } from 'react';
+import { createQuickProject } from '@/app/project-management/projects/actions';
+import { useToast } from '@/hooks/use-toast';
 
 
 export type Project = {
@@ -270,6 +273,7 @@ const SubTasksList = ({ tasks }: { tasks: Task[] }) => {
   );
 };
 
+const quickCreateInitialState = { message: '', errors: {} };
 
 interface ProjectsListProps {
   data: Project[];
@@ -288,6 +292,20 @@ export function ProjectsList({ data, tasks, taskBlueprints }: ProjectsListProps)
     });
   const [rowSelection, setRowSelection] = React.useState({});
   const [expanded, setExpanded] = React.useState<ExpandedState>({});
+  const [quickCreateState, quickCreateDispatch] = useActionState(createQuickProject, quickCreateInitialState);
+  const [newProjectName, setNewProjectName] = React.useState('');
+  const { toast } = useToast();
+
+  React.useEffect(() => {
+    if (quickCreateState.message) {
+      if (quickCreateState.errors) {
+        toast({ variant: 'destructive', title: 'Error', description: quickCreateState.message });
+      } else {
+        toast({ title: 'Success', description: quickCreateState.message });
+        setNewProjectName('');
+      }
+    }
+  }, [quickCreateState, toast]);
   
   const columns = React.useMemo(() => getColumns(tasks, data, taskBlueprints), [tasks, data, taskBlueprints]);
 
@@ -420,6 +438,23 @@ export function ProjectsList({ data, tasks, taskBlueprints }: ProjectsListProps)
                         </TableCell>
                     </TableRow>
                     )}
+                     <TableRow>
+                      <TableCell colSpan={3} className="p-1">
+                        <form action={quickCreateDispatch}>
+                            <div className="flex gap-2 items-center">
+                                <Button type="submit" size="sm"><Save className="h-4 w-4 mr-2"/>Save</Button>
+                                <Input 
+                                    name="title"
+                                    placeholder="Enter new project name to quick-add" 
+                                    className="h-8"
+                                    value={newProjectName}
+                                    onChange={(e) => setNewProjectName(e.target.value)}
+                                />
+                            </div>
+                        </form>
+                      </TableCell>
+                      <TableCell colSpan={columns.length - 3}></TableCell>
+                    </TableRow>
                 </TableBody>
                 </Table>
             </div>

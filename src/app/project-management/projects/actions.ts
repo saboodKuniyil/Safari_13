@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { z } from 'zod';
@@ -6,6 +7,7 @@ import { getProjects, createProject as createDbProject, updateProject as updateD
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { Project } from '@/components/project-management/projects-list';
+import { format } from 'date-fns';
 
 const projectSchema = z.object({
   id: z.string(),
@@ -161,5 +163,49 @@ export async function deleteProject(projectId: string): Promise<{ message: strin
         }
         console.error('Database Error:', error);
         return { message: 'Failed to delete project.' };
+    }
+}
+
+const quickCreateProjectSchema = z.object({
+  title: z.string().min(1, 'Title is required'),
+});
+
+export async function createQuickProject(
+  prevState: { message: string, errors?: any },
+  formData: FormData
+): Promise<{ message: string, errors?: any }> {
+    const validatedFields = quickCreateProjectSchema.safeParse({
+        title: formData.get('title'),
+    });
+
+    if (!validatedFields.success) {
+        return {
+            message: 'Failed to create project.',
+            errors: validatedFields.error.flatten().fieldErrors,
+        };
+    }
+
+    try {
+        const id = await getNextProjectId();
+        const today = format(new Date(), 'yyyy-MM-dd');
+        
+        const newProject: Project = {
+            id,
+            title: validatedFields.data.title,
+            description: '',
+            manager: 'Unassigned',
+            customer: 'Unassigned',
+            startDate: today,
+            endDate: today,
+            status: 'in-progress',
+            taskBlueprintId: 'bp-construction' // Default blueprint
+        };
+
+        await createDbProject(newProject);
+        revalidatePath('/project-management/projects');
+        return { message: 'Project created successfully.' };
+    } catch (error) {
+        console.error('Database Error:', error);
+        return { message: 'Failed to create project.' };
     }
 }
