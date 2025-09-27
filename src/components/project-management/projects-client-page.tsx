@@ -1,9 +1,10 @@
 
+
 'use client';
 
 import * as React from 'react';
 import { ProjectsGanttChart, GanttView } from "@/components/project-management/projects-gantt-chart";
-import { getProjects as fetchProjects, getTasks as fetchTasks, getTaskBlueprints as fetchTaskBlueprints } from '@/lib/db';
+import { getProjects as fetchProjects, getTasks as fetchTasks, getTaskBlueprints as fetchTaskBlueprints, getEstimations } from '@/lib/db';
 import type { Project } from "@/components/project-management/projects-list";
 import type { Task } from "@/components/project-management/tasks-list";
 import type { TaskBlueprint } from "@/components/project-management/task-blueprints-list";
@@ -21,17 +22,20 @@ import { Card, CardContent } from "@/components/ui/card";
 import { AddProjectDialog } from '@/components/project-management/add-project-dialog';
 import { useRouter } from 'next/navigation';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuCheckboxItem, DropdownMenuTrigger, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
+import type { Estimation } from '@/lib/db';
 
 interface ProjectsClientPageProps {
     initialProjects: Project[];
     initialTasks: Task[];
     initialTaskBlueprints: TaskBlueprint[];
+    estimations: Estimation[];
 }
 
 export function ProjectsClientPage({ 
     initialProjects, 
     initialTasks, 
-    initialTaskBlueprints 
+    initialTaskBlueprints,
+    estimations,
 }: ProjectsClientPageProps) {
   const [projects, setProjects] = React.useState<Project[]>(initialProjects);
   const [tasks, setTasks] = React.useState<Task[]>(initialTasks);
@@ -52,10 +56,11 @@ export function ProjectsClientPage({
   
   const refreshData = React.useCallback(async () => {
       setIsLoading(true);
-      const { projects, tasks, taskBlueprints } = await getData();
+      const { projects, tasks, taskBlueprints, estimations: fetchedEstimations } = await getData();
       setProjects(projects);
       setTasks(tasks);
       setTaskBlueprints(taskBlueprints);
+      // We may not need to update estimations if they are static for the page load
       setIsLoading(false);
   }, []);
 
@@ -81,12 +86,13 @@ export function ProjectsClientPage({
   }, [tasks, filteredProjectIds]);
 
   async function getData() {
-    const [projects, tasks, taskBlueprints] = await Promise.all([
+    const [projects, tasks, taskBlueprints, estimations] = await Promise.all([
       fetchProjects(),
       fetchTasks(),
       fetchTaskBlueprints(),
+      getEstimations(),
     ]);
-    return { projects, tasks, taskBlueprints };
+    return { projects, tasks, taskBlueprints, estimations };
   }
 
   return (

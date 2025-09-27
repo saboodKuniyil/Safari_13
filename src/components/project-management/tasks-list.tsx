@@ -181,6 +181,11 @@ const getColumns = (
       return value.includes(row.getValue(id))
     },
   },
+   {
+    accessorKey: 'label',
+    header: 'Category',
+     cell: ({ row }) => <Badge variant="secondary" className="capitalize">{row.getValue('label')}</Badge>,
+  },
   {
     accessorKey: 'priority',
     header: 'Priority',
@@ -276,7 +281,12 @@ export function TasksList({ data, projects, taskBlueprints }: TasksListProps) {
     []
   );
   const [columnVisibility, setColumnVisibility] =
-    React.useState<VisibilityState>({});
+    React.useState<VisibilityState>({
+      description: false,
+      priority: false,
+      startDate: false,
+      endDate: false,
+    });
   const [rowSelection, setRowSelection] = React.useState({});
   const [isPending, startTransition] = React.useTransition();
   const { toast } = useToast();
