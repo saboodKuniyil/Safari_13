@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -47,9 +48,10 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import { AddProjectDialog } from './add-project-dialog';
 import type { Task } from './tasks-list';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, PlusCircle } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import type { TaskBlueprint } from './task-blueprints-list';
+import { AddTaskDialog } from './add-task-dialog';
 
 
 export type Project = {
@@ -92,7 +94,7 @@ const formatDate = (dateString: string) => {
     return new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'numeric', day: 'numeric', timeZone: 'UTC' }).format(date);
 };
 
-const getColumns = (tasks: Task[]): ColumnDef<Project>[] => [
+const getColumns = (tasks: Task[], projects: Project[], taskBlueprints: TaskBlueprint[]): ColumnDef<Project>[] => [
   {
     id: 'expander',
     header: () => null,
@@ -193,23 +195,36 @@ const getColumns = (tasks: Task[]): ColumnDef<Project>[] => [
       const project = row.original;
 
       return (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="h-8 w-8 p-0">
-              <span className="sr-only">Open menu</span>
-              <DotsHorizontalIcon className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-            <DropdownMenuItem asChild>
-                <Link href={`/project-management/projects/${project.id}`}>View Project</Link>
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem>Edit Project</DropdownMenuItem>
-            <DropdownMenuItem className="text-red-600">Delete Project</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <div className="flex items-center justify-end">
+            <AddTaskDialog 
+                projects={projects}
+                taskBlueprints={taskBlueprints}
+                defaultProjectId={project.id}
+                trigger={
+                    <Button variant="ghost" size="sm">
+                        <PlusCircle className="mr-2 h-4 w-4" />
+                        Add Task
+                    </Button>
+                }
+            />
+            <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="h-8 w-8 p-0">
+                <span className="sr-only">Open menu</span>
+                <DotsHorizontalIcon className="h-4 w-4" />
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+                <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                <DropdownMenuItem asChild>
+                    <Link href={`/project-management/projects/${project.id}`}>View Project</Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem>Edit Project</DropdownMenuItem>
+                <DropdownMenuItem className="text-red-600">Delete Project</DropdownMenuItem>
+            </DropdownMenuContent>
+            </DropdownMenu>
+        </div>
       );
     },
   },
@@ -274,7 +289,7 @@ export function ProjectsList({ data, tasks, taskBlueprints }: ProjectsListProps)
   const [rowSelection, setRowSelection] = React.useState({});
   const [expanded, setExpanded] = React.useState<ExpandedState>({});
   
-  const columns = React.useMemo(() => getColumns(tasks), [tasks]);
+  const columns = React.useMemo(() => getColumns(tasks, data, taskBlueprints), [tasks, data, taskBlueprints]);
 
 
   const table = useReactTable({
@@ -331,7 +346,7 @@ export function ProjectsList({ data, tasks, taskBlueprints }: ProjectsListProps)
                 <DropdownMenuContent align="end">
                     {table
                     .getAllColumns()
-                    .filter((column) => column.getCanHide() && column.id !== 'expander')
+                    .filter((column) => column.getCanHide())
                     .map((column) => {
                         return (
                         <DropdownMenuCheckboxItem
