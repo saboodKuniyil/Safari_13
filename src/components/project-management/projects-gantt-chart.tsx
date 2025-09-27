@@ -194,11 +194,11 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateCha
                                             "flex items-center",
                                             isProject ? 'bg-sky-500 text-white' : (index % 2 !== 0 && 'bg-blue-500/5'),
                                         )}
-                                        style={{ height: ROW_HEIGHT, paddingLeft: isProject ? '0.5rem' : '2rem', display: 'grid', gridTemplateColumns }}
+                                        style={{ height: ROW_HEIGHT, display: 'grid', gridTemplateColumns }}
                                     >
                                         {isProject ? (
                                             <>
-                                                <div className="flex items-center gap-1 col-span-1 overflow-hidden">
+                                                <div className="flex items-center gap-1 col-span-1 overflow-hidden" style={{paddingLeft: '0.5rem'}}>
                                                     <Button variant="ghost" size="icon" className="h-6 w-6 mr-1 hover:bg-sky-600" onClick={() => toggleProjectExpansion(data.id)}>
                                                         {expandedProjects.has(data.id) ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                                                     </Button>
@@ -217,7 +217,7 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateCha
                                             </>
                                         ) : (
                                             <>
-                                                <div className={cn("truncate text-xs col-span-1 overflow-hidden", isTaskOverdue && "text-red-500 font-semibold")}>
+                                                <div className={cn("truncate text-xs col-span-1 overflow-hidden", isTaskOverdue && "text-red-500 font-semibold")} style={{paddingLeft: '2rem'}}>
                                                     <Link href={`/project-management/tasks/${data.id}`} className="hover:underline">
                                                         {data.title}
                                                     </Link>
@@ -238,9 +238,9 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateCha
                 </Card>
 
                 {/* Gantt Timeline Card */}
-                <div className="flex-1 overflow-hidden">
+                <div className="flex-1 overflow-x-auto">
                     <Card className="rounded-l-none h-full">
-                        <div ref={timelineContainerRef} className="overflow-x-auto h-full">
+                        <div ref={timelineContainerRef} className="h-full">
                             {getHeader()}
                             <div ref={rightPaneRef} className="relative overflow-y-scroll" style={{ width: days.length * DAY_WIDTH, height: `${ganttItems.length * ROW_HEIGHT}px`, maxHeight: '70vh' }}>
                                 {/* Grid lines */}
