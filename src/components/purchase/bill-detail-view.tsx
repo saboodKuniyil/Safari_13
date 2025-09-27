@@ -11,6 +11,7 @@ import { Pencil, Trash2, FileText } from "lucide-react"
 import { useModules } from '@/context/modules-context';
 import { DeleteBillDialog } from './delete-bill-dialog';
 import { EditBillDialog } from './edit-bill-dialog';
+import { parseISO, format } from 'date-fns';
 
 const statusColors: Record<Bill['status'], string> = {
   draft: 'bg-gray-500/20 text-gray-700 dark:text-gray-300',
@@ -22,9 +23,12 @@ const statusColors: Record<Bill['status'], string> = {
 
 const formatDate = (dateString: string) => {
     if (!dateString) return 'Not set';
-    // Treat date as UTC
-    const date = new Date(`${dateString}T00:00:00Z`);
-    return new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(date);
+    try {
+        const date = parseISO(dateString);
+        return format(date, 'MMM dd, yyyy');
+    } catch (error) {
+        return 'Invalid Date';
+    }
 };
 
 interface BillDetailViewProps {

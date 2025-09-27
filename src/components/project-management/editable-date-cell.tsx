@@ -12,24 +12,21 @@ import { useToast } from '@/hooks/use-toast';
 import { updateProjectDates } from '@/app/project-management/projects/actions';
 import type { Project } from './projects-list';
 
-interface EditableDateCellProps {
-  project: Project;
-  field: 'startDate' | 'endDate';
-}
-
 const formatDateUTC = (dateString: string | undefined) => {
     if (!dateString) return 'Not set';
-    // Treat the date string as UTC to avoid timezone shifts.
-    // '2025-07-30' becomes '2025-07-30T00:00:00.000Z'
-    const date = new Date(`${dateString}T00:00:00Z`);
-    // Format the date, still in UTC context
-    return format(date, 'MMM dd, yyyy');
+    try {
+        const date = parseISO(dateString);
+        return format(date, 'MMM dd, yyyy');
+    } catch (error) {
+        console.error("Invalid date string for formatting:", dateString, error);
+        return "Invalid Date";
+    }
 };
 
 
 export function EditableDateCell({ project, field }: EditableDateCellProps) {
   const initialDateString = project[field];
-  const initialDate = initialDateString ? new Date(`${initialDateString}T00:00:00Z`) : undefined;
+  const initialDate = initialDateString ? parseISO(initialDateString) : undefined;
 
   const [date, setDate] = React.useState<Date | undefined>(initialDate);
   const [isOpen, setIsOpen] = React.useState(false);
@@ -38,7 +35,7 @@ export function EditableDateCell({ project, field }: EditableDateCellProps) {
 
   React.useEffect(() => {
     // Ensure the date state is updated if the prop changes
-    const newInitialDate = initialDateString ? new Date(`${initialDateString}T00:00:00Z`) : undefined;
+    const newInitialDate = initialDateString ? parseISO(initialDateString) : undefined;
     setDate(newInitialDate);
   }, [initialDateString]);
 
