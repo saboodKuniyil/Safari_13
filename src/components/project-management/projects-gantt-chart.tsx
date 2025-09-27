@@ -49,7 +49,7 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange }: GanttCh
             const scrollLeft = todayRect.left - containerRect.left - (containerRect.width / 2) + (todayRect.width / 2);
             container.scrollLeft = scrollLeft;
         }
-    }, [dateRange]);
+    }, [dateRange, view]);
 
     const startDate = dateRange?.from || new Date();
     const endDate = dateRange?.to || new Date();
@@ -137,8 +137,8 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange }: GanttCh
                 <div className="flex bg-card">
                     {/* Item List */}
                     <div className="w-80 border-r min-w-[20rem]">
-                        <div className="h-16 flex items-center p-2 border-b font-semibold sticky top-0 bg-card z-20">
-                            Project Name
+                         <div className="h-[65px] flex items-center p-2 border-b font-semibold sticky top-0 bg-card z-20">
+                            Task Name
                         </div>
                         <div className="divide-y divide-border">
                             {ganttItems.map((item) => {
@@ -210,9 +210,9 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange }: GanttCh
                                              <Tooltip>
                                                 <TooltipTrigger asChild>
                                                     <div 
-                                                        className={`absolute h-8 rounded-md flex items-center px-2 w-full ${type === 'project' ? 'bg-purple-600' : 'bg-blue-500'}`}
+                                                        className={`absolute h-8 rounded-md flex items-center px-2 w-full ${type === 'project' ? 'bg-primary' : 'bg-secondary-foreground'}`}
                                                     >
-                                                        <span className="text-xs font-medium text-white truncate">
+                                                        <span className={`text-white truncate ${type === 'project' ? 'font-medium text-sm' : 'text-xs'}`}>
                                                             {type === 'task' ? `${data.title} (${(data as Task).assignee})` : data.title}
                                                         </span>
                                                     </div>
@@ -228,9 +228,6 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange }: GanttCh
                             })}
                         </div>
                     </div>
-                </div>
-                 <div className="p-2 border-t flex justify-between items-center text-sm">
-                    <span>Total Count: {projects.length}</span>
                 </div>
             </div>
         </div>
