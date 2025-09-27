@@ -20,7 +20,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Card, CardContent } from "@/components/ui/card";
 import { AddProjectDialog } from '@/components/project-management/add-project-dialog';
 import { useRouter } from 'next/navigation';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuCheckboxItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuCheckboxItem, DropdownMenuTrigger, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 
 
 export default function ProjectsPage() {
@@ -39,6 +39,7 @@ export default function ProjectsPage() {
   
   const [showStartDate, setShowStartDate] = React.useState(true);
   const [showEndDate, setShowEndDate] = React.useState(true);
+  const [filteredProjectIds, setFilteredProjectIds] = React.useState<string[]>([]);
   
   const refreshData = React.useCallback(async () => {
       setIsLoading(true);
@@ -52,6 +53,21 @@ export default function ProjectsPage() {
   React.useEffect(() => {
     refreshData();
   }, [refreshData]);
+  
+  const filteredProjects = React.useMemo(() => {
+    if (filteredProjectIds.length === 0) {
+      return projects;
+    }
+    return projects.filter(p => filteredProjectIds.includes(p.id));
+  }, [projects, filteredProjectIds]);
+
+  const filteredTasks = React.useMemo(() => {
+    if (filteredProjectIds.length === 0) {
+      return tasks;
+    }
+    const selectedProjectIds = new Set(filteredProjectIds);
+    return tasks.filter(t => selectedProjectIds.has(t.projectId));
+  }, [tasks, filteredProjectIds]);
 
   async function getData() {
     const [projects, tasks, taskBlueprints] = await Promise.all([
@@ -71,7 +87,30 @@ export default function ProjectsPage() {
             <div className="sticky top-0 z-20 bg-background/95 backdrop-blur-sm -mx-4 px-4 pt-2 -mt-2">
                 <Card className="mb-4">
                     <CardContent className="p-2 flex items-center gap-2">
-                       <Button variant="outline" size="sm"><Filter className="h-4 w-4 mr-2"/> Filter</Button>
+                      <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                              <Button variant="outline" size="sm"><Filter className="h-4 w-4 mr-2"/> Filter ({filteredProjectIds.length > 0 ? filteredProjectIds.length : 'All'})</Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent>
+                              <DropdownMenuLabel>Filter Projects</DropdownMenuLabel>
+                              <DropdownMenuSeparator />
+                              {projects.map(project => (
+                                  <DropdownMenuCheckboxItem
+                                      key={project.id}
+                                      checked={filteredProjectIds.includes(project.id)}
+                                      onCheckedChange={(checked) => {
+                                          setFilteredProjectIds(current => 
+                                              checked 
+                                              ? [...current, project.id]
+                                              : current.filter(id => id !== project.id)
+                                          )
+                                      }}
+                                  >
+                                      {project.title}
+                                  </DropdownMenuCheckboxItem>
+                              ))}
+                          </DropdownMenuContent>
+                      </DropdownMenu>
                        <AddProjectDialog taskBlueprints={taskBlueprints} />
                        <TabsList>
                             <TabsTrigger value="gantt"><GanttChart className="mr-2 h-4 w-4" />Gantt</TabsTrigger>
@@ -128,8 +167,8 @@ export default function ProjectsPage() {
             </div>
             <TabsContent value="gantt">
                    <ProjectsGanttChart 
-                        projects={projects} 
-                        tasks={tasks} 
+                        projects={filteredProjects} 
+                        tasks={filteredTasks} 
                         view={ganttView} 
                         dateRange={dateRange} 
                         onDateChange={refreshData}
@@ -139,8 +178,8 @@ export default function ProjectsPage() {
             </TabsContent>
             <TabsContent value="list">
                  <ProjectsList 
-                    data={projects} 
-                    tasks={tasks} 
+                    data={filteredProjects} 
+                    tasks={filteredTasks} 
                     taskBlueprints={taskBlueprints} 
                     onDataChange={refreshData} 
                 />
