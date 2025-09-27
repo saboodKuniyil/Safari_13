@@ -22,6 +22,7 @@ import {
 } from '@tanstack/react-table';
 import Link from 'next/link';
 import { useActionState } from 'react';
+import { format, parseISO } from 'date-fns';
 
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -94,9 +95,9 @@ const priorityColors = {
 // Helper function to format dates consistently
 const formatDate = (dateString: string | undefined) => {
     if (!dateString) return 'N/A';
-    // Append 'T00:00:00Z' to treat date strings as UTC, preventing timezone shifts.
-    const date = new Date(dateString.includes('T') ? dateString : `${dateString}T00:00:00Z`);
-    return new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'numeric', day: 'numeric', timeZone: 'UTC' }).format(date);
+    // Use parseISO to handle ISO strings correctly and format to a consistent format
+    const date = parseISO(dateString);
+    return format(date, 'yyyy-MM-dd');
 };
 
 const getColumns = (

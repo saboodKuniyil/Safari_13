@@ -17,10 +17,17 @@ interface EditableDateCellProps {
   field: 'startDate' | 'endDate';
 }
 
+const formatDateUTC = (dateString: string | undefined) => {
+    if (!dateString) return 'Not set';
+    // The date string is in ISO format (UTC), so we parse it and format it in UTC.
+    const date = parseISO(dateString);
+    return format(date, 'MMM dd, yyyy');
+};
+
+
 export function EditableDateCell({ project, field }: EditableDateCellProps) {
-  // Fix: Treat the date string as UTC to prevent timezone shifts during parsing.
   const initialDateString = project[field];
-  const initialDate = initialDateString ? new Date(initialDateString.includes('T') ? initialDateString : `${initialDateString}T00:00:00Z`) : undefined;
+  const initialDate = initialDateString ? parseISO(initialDateString) : undefined;
 
   const [date, setDate] = React.useState<Date | undefined>(initialDate);
   const [isOpen, setIsOpen] = React.useState(false);
@@ -29,7 +36,7 @@ export function EditableDateCell({ project, field }: EditableDateCellProps) {
 
   React.useEffect(() => {
     // Ensure the date state is updated if the prop changes
-    const newInitialDate = initialDateString ? new Date(initialDateString.includes('T') ? initialDateString : `${initialDateString}T00:00:00Z`) : undefined;
+    const newInitialDate = initialDateString ? parseISO(initialDateString) : undefined;
     setDate(newInitialDate);
   }, [initialDateString]);
 
@@ -68,7 +75,7 @@ export function EditableDateCell({ project, field }: EditableDateCellProps) {
             !date && 'text-muted-foreground'
           )}
         >
-          {date ? format(date, 'MMM dd, yyyy') : <span>Not set</span>}
+          {formatDateUTC(project[field])}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0">

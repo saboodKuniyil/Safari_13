@@ -19,6 +19,7 @@ import { AddIssueDialog } from "./add-issue-dialog"
 import { TaskBlueprint } from "./task-blueprints-list"
 import { useModules } from "@/context/modules-context"
 import { cn } from "@/lib/utils"
+import { parseISO, format } from 'date-fns';
 
 export type CostDetails = {
     budget: { product: number; labor: number; consumable: number; expense: number; total: number };
@@ -62,8 +63,8 @@ const labelColors: Record<Task['label'], string> = {
 
 const formatDate = (dateString: string | undefined) => {
     if (!dateString) return 'Not set';
-    const date = new Date(dateString.includes('T') ? dateString : `${dateString}T00:00:00Z`);
-    return new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(date);
+    const date = parseISO(dateString);
+    return format(date, 'MMM dd, yyyy');
 };
 
 export function TaskDetailView({ task, project, issues, projects, taskBlueprints, costDetails }: TaskDetailViewProps) {
