@@ -7,7 +7,7 @@
         "description": "Complete renovation of a residential kitchen, including custom cabinetry, new countertops, and modern appliances.",
         "manager": "Alice Johnson",
         "customer": "Innovate Inc.",
-        "startDate": "2025-09-16",
+        "startDate": "2025-09-10",
         "endDate": "2025-10-23",
         "status": "in-progress",
         "taskBlueprintId": "bp-construction"
@@ -45,8 +45,8 @@
         "priority": "high",
         "assignee": "Bob Williams",
         "projectId": "PR_9001",
-        "startDate": "2024-07-01",
-        "endDate": "2024-07-05",
+        "startDate": "2025-09-11",
+        "endDate": "2025-09-23",
         "completionPercentage": 100,
         "budget": 1500,
         "budgetItems": [
@@ -75,8 +75,8 @@
         "priority": "high",
         "assignee": "Charlie Brown",
         "projectId": "PR_9001",
-        "startDate": "2024-07-15",
-        "endDate": "2024-07-30",
+        "startDate": "2025-09-18",
+        "endDate": "2025-09-29",
         "completionPercentage": 50,
         "budget": 8500,
         "budgetItems": [
@@ -105,8 +105,8 @@
         "priority": "medium",
         "assignee": "Diana Prince",
         "projectId": "PR_9001",
-        "startDate": "2024-07-08",
-        "endDate": "2024-07-12",
+        "startDate": "2025-09-10",
+        "endDate": "2025-09-30",
         "completionPercentage": 0,
         "budget": 3000,
         "budgetItems": []
@@ -121,7 +121,7 @@
         "priority": "low",
         "assignee": "Alice",
         "startDate": "2025-09-16T20:00:00.000Z",
-        "endDate": "2025-09-17T20:00:00.000Z",
+        "endDate": "2025-10-04",
         "budget": 1425,
         "budgetItems": [
           {
@@ -309,8 +309,8 @@
         "priority": "medium",
         "assignee": "Unassigned",
         "projectId": "PR_9002",
-        "startDate": "2025-09-27",
-        "endDate": "2025-09-27",
+        "startDate": "2025-09-11",
+        "endDate": "2025-09-21",
         "completionPercentage": 0
       },
       {

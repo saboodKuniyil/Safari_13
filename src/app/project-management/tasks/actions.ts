@@ -1,3 +1,4 @@
+
 'use server';
 
 import { z } from 'zod';
@@ -378,6 +379,24 @@ export async function updateTaskDates(
     
     if (!taskToUpdate) {
       return { success: false, message: 'Task not found.' };
+    }
+    
+    const projects = await getProjects();
+    const project = projects.find(p => p.id === taskToUpdate.projectId);
+    
+    if (!project) {
+        return { success: false, message: 'Parent project not found.' };
+    }
+    
+    const newDateObj = new Date(newDate);
+    const projectStartDate = new Date(project.startDate);
+    const projectEndDate = new Date(project.endDate);
+
+    if (newDateObj < projectStartDate) {
+        return { success: false, message: `Task date cannot be before project start date (${format(projectStartDate, 'MMM dd, yyyy')}).` };
+    }
+    if (newDateObj > projectEndDate) {
+        return { success: false, message: `Task date cannot be after project end date (${format(projectEndDate, 'MMM dd, yyyy')}).` };
     }
 
     const updatedTask = {
