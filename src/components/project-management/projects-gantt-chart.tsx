@@ -163,13 +163,12 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateCha
         }
     }
     
-    let gridTemplateColumns = 'auto';
+    let gridTemplateColumns = '1fr';
     if (showStartDate) gridTemplateColumns += ' 120px';
     if (showEndDate) gridTemplateColumns += ' 120px';
 
     return (
-        <div className="w-full">
-            <div className="flex">
+        <div className="w-full grid" style={{gridTemplateColumns: 'auto 1fr'}}>
                 {/* Item List Card */}
                 <Card className={cn("rounded-r-none border-r-0 transition-all max-w-[200px]", 
                     showStartDate && showEndDate && "w-[450px] min-w-[450px]",
@@ -239,95 +238,94 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateCha
                 </Card>
 
                 {/* Gantt Timeline Card */}
-                <Card className="flex-1 rounded-l-none overflow-hidden">
-                    <div ref={timelineContainerRef} className="overflow-x-auto h-full">
-                        {getHeader()}
-                         <div ref={rightPaneRef} className="relative overflow-y-scroll" style={{ width: days.length * DAY_WIDTH, height: `${ganttItems.length * ROW_HEIGHT}px`, maxHeight: '70vh' }}>
-                            {/* Grid lines */}
-                             {days.map((day, index) => (
-                                <div key={`grid-${index}`} className="absolute top-0 bottom-0 border-r" style={{ left: (index + 1) * DAY_WIDTH }}></div>
-                             ))}
-                             {ganttItems.map((item, index) => (
-                                 <div key={`row-line-${index}`} className={cn("absolute left-0 right-0 border-b", !item.data.startDate && "bg-transparent", item.type !== 'project' && index % 2 !== 0 && "bg-blue-500/5")} style={{ top: (index + 1) * ROW_HEIGHT }}></div>
-                             ))}
-                             {isToday(new Date()) && days.some(d => isToday(d)) && days.map((day, index) => {
-                                if (isToday(day)) {
-                                    return (
-                                        <div 
-                                            key="today-marker"
-                                            ref={todayRef}
-                                            className="absolute top-0 bottom-0 w-px bg-red-500 z-10"
-                                            style={{ left: index * DAY_WIDTH + (DAY_WIDTH / 2) }}
-                                        >
-                                            <div className="absolute -top-4 left-1/2 -translate-x-1/2 h-4 w-4 rounded-full bg-red-500" />
-                                        </div>
-                                    )
-                                }
-                                return null;
-                            })}
+                <div className="flex-1 overflow-hidden">
+                    <Card className="rounded-l-none h-full">
+                        <div ref={timelineContainerRef} className="overflow-x-auto h-full">
+                            {getHeader()}
+                            <div ref={rightPaneRef} className="relative overflow-y-scroll" style={{ width: days.length * DAY_WIDTH, height: `${ganttItems.length * ROW_HEIGHT}px`, maxHeight: '70vh' }}>
+                                {/* Grid lines */}
+                                {days.map((day, index) => (
+                                    <div key={`grid-${index}`} className="absolute top-0 bottom-0 border-r" style={{ left: (index + 1) * DAY_WIDTH }}></div>
+                                ))}
+                                {ganttItems.map((item, index) => (
+                                    <div key={`row-line-${index}`} className={cn("absolute left-0 right-0 border-b", !item.data.startDate && "bg-transparent", item.type !== 'project' && index % 2 !== 0 && "bg-blue-500/5")} style={{ top: (index + 1) * ROW_HEIGHT }}></div>
+                                ))}
+                                {isToday(new Date()) && days.some(d => isToday(d)) && days.map((day, index) => {
+                                    if (isToday(day)) {
+                                        return (
+                                            <div 
+                                                key="today-marker"
+                                                ref={todayRef}
+                                                className="absolute top-0 bottom-0 w-px bg-red-500 z-10"
+                                                style={{ left: index * DAY_WIDTH + (DAY_WIDTH / 2) }}
+                                            >
+                                                <div className="absolute -top-4 left-1/2 -translate-x-1/2 h-4 w-4 rounded-full bg-red-500" />
+                                            </div>
+                                        )
+                                    }
+                                    return null;
+                                })}
 
-                            {/* Bars */}
-                            {ganttItems.map((item, index) => {
-                                const { data, type } = item;
-                                if(!data.startDate || !data.endDate) return null;
-                                
-                                const itemStartDate = startOfDay(new Date(data.startDate));
-                                const itemEndDate = startOfDay(new Date(data.endDate));
-                                const offset = differenceInDays(itemStartDate, startDate);
-                                const duration = differenceInDays(itemEndDate, itemStartDate) + 1;
-                                const left = offset * DAY_WIDTH;
-                                const width = duration * DAY_WIDTH;
+                                {/* Bars */}
+                                {ganttItems.map((item, index) => {
+                                    const { data, type } = item;
+                                    if(!data.startDate || !data.endDate) return null;
+                                    
+                                    const itemStartDate = startOfDay(new Date(data.startDate));
+                                    const itemEndDate = startOfDay(new Date(data.endDate));
+                                    const offset = differenceInDays(itemStartDate, startDate);
+                                    const duration = differenceInDays(itemEndDate, itemStartDate) + 1;
+                                    const left = offset * DAY_WIDTH;
+                                    const width = duration * DAY_WIDTH;
 
-                                let progress = 0;
-                                let isBehindSchedule = false;
+                                    let progress = 0;
+                                    let isBehindSchedule = false;
 
-                                if (type === 'project') {
-                                    const projectTasks = tasks.filter(t => t.projectId === data.id);
-                                    const totalCompletion = projectTasks.reduce((sum, task) => sum + (task.completionPercentage ?? 0), 0);
-                                    progress = projectTasks.length > 0 ? totalCompletion / projectTasks.length : 0;
-                                } else {
-                                    progress = data.completionPercentage ?? 0;
-                                    const today = startOfDay(new Date());
-                                    if (today > itemStartDate && today <= itemEndDate) {
-                                        const totalDuration = differenceInCalendarDays(itemEndDate, itemStartDate);
-                                        const elapsedDuration = differenceInCalendarDays(today, itemStartDate);
-                                        const expectedProgress = totalDuration > 0 ? (elapsedDuration / totalDuration) * 100 : 0;
-                                        if (progress < expectedProgress) {
+                                    if (type === 'project') {
+                                        const projectTasks = tasks.filter(t => t.projectId === data.id);
+                                        const totalCompletion = projectTasks.reduce((sum, task) => sum + (task.completionPercentage ?? 0), 0);
+                                        progress = projectTasks.length > 0 ? totalCompletion / projectTasks.length : 0;
+                                    } else {
+                                        progress = data.completionPercentage ?? 0;
+                                        const today = startOfDay(new Date());
+                                        if (today > itemStartDate && today <= itemEndDate) {
+                                            const totalDuration = differenceInCalendarDays(itemEndDate, itemStartDate);
+                                            const elapsedDuration = differenceInCalendarDays(today, itemStartDate);
+                                            const expectedProgress = totalDuration > 0 ? (elapsedDuration / totalDuration) * 100 : 0;
+                                            if (progress < expectedProgress) {
+                                                isBehindSchedule = true;
+                                            }
+                                        } else if (today > itemEndDate && progress < 100) {
                                             isBehindSchedule = true;
                                         }
-                                    } else if (today > itemEndDate && progress < 100) {
-                                         isBehindSchedule = true;
                                     }
-                                }
 
-                                return (
-                                    <div key={`${type}-${data.id}`} className="absolute flex items-center" style={{ top: index * ROW_HEIGHT, left: left, width: width, height: ROW_HEIGHT }}>
-                                        <TooltipProvider>
-                                             <Tooltip>
-                                                <TooltipTrigger asChild>
-                                                    <div className={cn("absolute h-6 rounded-md flex items-center px-2 w-full", type === 'project' ? 'bg-sky-300' : 'bg-blue-300')}>
-                                                        <div className={cn("absolute left-0 top-0 h-full rounded-md", type === 'project' ? 'bg-sky-500' : 'bg-blue-500')} style={{ width: `${progress}%` }} />
-                                                        <span className={cn("relative text-white truncate z-10", type === 'project' ? 'font-medium text-sm' : 'text-xs', isBehindSchedule && 'text-red-600 font-bold')}>
-                                                            {data.title} ({progress.toFixed(0)}%)
-                                                        </span>
-                                                    </div>
-                                                </TooltipTrigger>
-                                                <TooltipContent>
-                                                    <p>{data.title}</p>
-                                                    <p className="text-sm text-muted-foreground">{format(itemStartDate, 'MMM d')} - {format(itemEndDate, 'MMM d')}</p>
-                                                    <p className="text-sm font-semibold">Progress: {progress.toFixed(0)}%</p>
-                                                </TooltipContent>
-                                            </Tooltip>
-                                        </TooltipProvider>
-                                    </div>
-                                );
-                            })}
+                                    return (
+                                        <div key={`${type}-${data.id}`} className="absolute flex items-center" style={{ top: index * ROW_HEIGHT, left: left, width: width, height: ROW_HEIGHT }}>
+                                            <TooltipProvider>
+                                                <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                        <div className={cn("absolute h-6 rounded-md flex items-center px-2 w-full", type === 'project' ? 'bg-sky-300' : 'bg-blue-300')}>
+                                                            <div className={cn("absolute left-0 top-0 h-full rounded-md", type === 'project' ? 'bg-sky-500' : 'bg-blue-500')} style={{ width: `${progress}%` }} />
+                                                            <span className={cn("relative text-white truncate z-10", type === 'project' ? 'font-medium text-sm' : 'text-xs', isBehindSchedule && 'text-red-600 font-bold')}>
+                                                                {data.title} ({progress.toFixed(0)}%)
+                                                            </span>
+                                                        </div>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent>
+                                                        <p>{data.title}</p>
+                                                        <p className="text-sm text-muted-foreground">{format(itemStartDate, 'MMM d')} - {format(itemEndDate, 'MMM d')}</p>
+                                                        <p className="text-sm font-semibold">Progress: {progress.toFixed(0)}%</p>
+                                                    </TooltipContent>
+                                                </Tooltip>
+                                            </TooltipProvider>
+                                        </div>
+                                    );
+                                })}
+                            </div>
                         </div>
-                    </div>
-                </Card>
-            </div>
+                    </Card>
+                </div>
         </div>
     );
 }
-
-    
