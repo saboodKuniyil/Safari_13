@@ -217,7 +217,7 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange }: GanttCh
                                                     <div 
                                                         className={cn(
                                                             "absolute h-6 rounded-md flex items-center px-2 w-full",
-                                                            type === 'project' ? 'bg-primary' : 'bg-secondary-foreground'
+                                                            type === 'project' ? 'bg-rose-800' : 'bg-secondary-foreground'
                                                         )}
                                                     >
                                                         <span className={cn(
