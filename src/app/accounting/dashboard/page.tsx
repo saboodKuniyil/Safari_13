@@ -1,5 +1,5 @@
 
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DollarSign, Scale, BookOpen, Landmark, TrendingUp, TrendingDown, Library } from "lucide-react";
 import { getAccounts, getAppSettings } from "@/lib/db";
 import { getProfitAndLossData, getBalanceSheetData } from "@/app/reports/actions";
@@ -7,6 +7,7 @@ import { format, startOfYear } from 'date-fns';
 import { useModules } from "@/context/modules-context";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+import Link from "next/link";
 
 async function AccountingDashboard() {
     const today = new Date();
@@ -29,31 +30,37 @@ async function AccountingDashboard() {
             title: "Total Receivables",
             value: arAccount?.balance ?? 0,
             Icon: DollarSign,
+            href: `/accounting/reports/account-ledger?accountId=${arAccount?.id}`
         },
         {
             title: "Total Payables",
             value: apAccount?.balance ?? 0,
             Icon: DollarSign,
+            href: `/accounting/reports/account-ledger?accountId=${apAccount?.id}`
         },
         {
             title: "Net Income (YTD)",
             value: pnlData.netIncome,
             Icon: Scale,
+            href: '/accounting/reports/profit-and-loss'
         },
          {
             title: "Gross Profit (YTD)",
             value: pnlData.grossProfit,
             Icon: TrendingUp,
+            href: '/accounting/reports/profit-and-loss'
         },
         {
             title: "Total Assets",
             value: balanceSheetData.assets.total,
             Icon: Landmark,
+            href: '/accounting/reports/balance-sheet'
         },
         {
             title: "Total Liabilities",
             value: balanceSheetData.liabilities.total,
             Icon: TrendingDown,
+            href: '/accounting/reports/balance-sheet'
         },
     ];
 
@@ -69,13 +76,15 @@ async function AccountingDashboard() {
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {stats.map((stat) => (
                     <Card key={stat.title} className="hover:shadow-lg transition-shadow duration-300">
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
-                            <stat.Icon className={`h-4 w-4 text-muted-foreground`} />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold">{formatCurrency(stat.value)}</div>
-                        </CardContent>
+                        <Link href={stat.href}>
+                            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                                <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
+                                <stat.Icon className={`h-4 w-4 text-muted-foreground`} />
+                            </CardHeader>
+                            <CardContent>
+                                <div className="text-2xl font-bold">{formatCurrency(stat.value)}</div>
+                            </CardContent>
+                        </Link>
                     </Card>
                 ))}
         </div>
@@ -83,32 +92,40 @@ async function AccountingDashboard() {
             <Card>
                  <CardHeader>
                     <CardTitle>Account Balances</CardTitle>
-                    <CardDescription>A quick look at key account balances.</CardDescription>
+                    <p className="text-sm text-muted-foreground">A quick look at key account balances.</p>
                 </CardHeader>
                 <CardContent className="space-y-4">
                      <div className="grid grid-cols-2 gap-4">
-                        <div className="rounded-lg border p-4">
-                            <div className="flex items-center justify-between">
-                                <p className="text-sm font-medium text-muted-foreground">Cash on Hand</p>
-                                <BookOpen className="h-4 w-4 text-muted-foreground" />
+                        <Link href={`/accounting/reports/account-ledger?accountId=${cashAccount?.id}`}>
+                            <div className="rounded-lg border p-4 hover:bg-muted/50 transition-colors">
+                                <div className="flex items-center justify-between">
+                                    <p className="text-sm font-medium text-muted-foreground">Cash on Hand</p>
+                                    <BookOpen className="h-4 w-4 text-muted-foreground" />
+                                </div>
+                                <div className="mt-2 text-2xl font-bold">{formatCurrency(cashAccount?.balance ?? 0)}</div>
+                                <p className="text-xs text-muted-foreground">{cashAccount?.name}</p>
                             </div>
-                            <div className="mt-2 text-2xl font-bold">{formatCurrency(cashAccount?.balance ?? 0)}</div>
-                            <p className="text-xs text-muted-foreground">{cashAccount?.name}</p>
-                        </div>
-                        <div className="rounded-lg border p-4">
-                            <div className="flex items-center justify-between">
-                                <p className="text-sm font-medium text-muted-foreground">Total Equity</p>
-                                <Library className="h-4 w-4 text-muted-foreground" />
+                        </Link>
+                         <Link href="/accounting/reports/balance-sheet">
+                            <div className="rounded-lg border p-4 hover:bg-muted/50 transition-colors">
+                                <div className="flex items-center justify-between">
+                                    <p className="text-sm font-medium text-muted-foreground">Total Equity</p>
+                                    <Library className="h-4 w-4 text-muted-foreground" />
+                                </div>
+                                <div className="mt-2 text-2xl font-bold">{formatCurrency(balanceSheetData.equity.total)}</div>
+                                <p className="text-xs text-muted-foreground">Owner's equity and retained earnings.</p>
                             </div>
-                            <div className="mt-2 text-2xl font-bold">{formatCurrency(balanceSheetData.equity.total)}</div>
-                            <p className="text-xs text-muted-foreground">Owner's equity and retained earnings.</p>
-                        </div>
+                        </Link>
                     </div>
                     <div className="text-sm text-muted-foreground">
-                        YTD Revenue: <span className="font-semibold text-foreground">{formatCurrency(pnlData.totalRevenue)}</span>
+                        <Link href="/accounting/reports/profit-and-loss" className="hover:underline">
+                            YTD Revenue: <span className="font-semibold text-foreground">{formatCurrency(pnlData.totalRevenue)}</span>
+                        </Link>
                     </div>
                      <div className="text-sm text-muted-foreground">
-                        YTD Expenses: <span className="font-semibold text-foreground">{formatCurrency(pnlData.totalExpenses)}</span>
+                        <Link href="/accounting/reports/profit-and-loss" className="hover:underline">
+                            YTD Expenses: <span className="font-semibold text-foreground">{formatCurrency(pnlData.totalExpenses)}</span>
+                        </Link>
                     </div>
                 </CardContent>
             </Card>
