@@ -18,16 +18,24 @@ interface EditableDateCellProps {
 }
 
 export function EditableDateCell({ project, field }: EditableDateCellProps) {
-  const initialDate = project[field] ? parseISO(project[field]) : undefined;
+  // Fix: Treat the date string as UTC to prevent timezone shifts during parsing.
+  const initialDateString = project[field];
+  const initialDate = initialDateString ? new Date(initialDateString.includes('T') ? initialDateString : `${initialDateString}T00:00:00Z`) : undefined;
+
   const [date, setDate] = React.useState<Date | undefined>(initialDate);
   const [isOpen, setIsOpen] = React.useState(false);
   const [isPending, startTransition] = React.useTransition();
   const { toast } = useToast();
 
+  React.useEffect(() => {
+    // Ensure the date state is updated if the prop changes
+    const newInitialDate = initialDateString ? new Date(initialDateString.includes('T') ? initialDateString : `${initialDateString}T00:00:00Z`) : undefined;
+    setDate(newInitialDate);
+  }, [initialDateString]);
+
   const handleDateSelect = (selectedDate: Date | undefined) => {
     if (selectedDate) {
       const formattedDate = format(selectedDate, 'yyyy-MM-dd');
-      // Optimistically update the UI
       setDate(selectedDate);
       
       startTransition(async () => {
@@ -43,7 +51,6 @@ export function EditableDateCell({ project, field }: EditableDateCellProps) {
             title: 'Error',
             description: result.message,
           });
-          // Revert optimistic update on failure
           setDate(initialDate);
         }
         setIsOpen(false);
