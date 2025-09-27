@@ -21,8 +21,9 @@ import {
   useReactTable,
 } from '@tanstack/react-table';
 import Link from 'next/link';
+import { useActionState } from 'react';
 
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   DropdownMenu,
@@ -50,9 +51,10 @@ import type { Project } from './projects-list';
 import type { TaskBlueprint } from './task-blueprints-list';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Progress } from '../ui/progress';
-import { updateTaskStatus } from '@/app/project-management/tasks/actions';
+import { updateTaskStatus, createQuickTask } from '@/app/project-management/tasks/actions';
 import { useToast } from '@/hooks/use-toast';
 import type { BudgetItem } from '@/lib/db';
+import { Save } from 'lucide-react';
 
 export type Task = {
   id: string;
@@ -255,6 +257,8 @@ const getColumns = (
   },
 ];
 
+const quickCreateInitialState = { message: '', errors: {} };
+
 interface TasksListProps {
     data: Task[];
     projects: Project[];
@@ -271,6 +275,22 @@ export function TasksList({ data, projects, taskBlueprints }: TasksListProps) {
   const [rowSelection, setRowSelection] = React.useState({});
   const [isPending, startTransition] = React.useTransition();
   const { toast } = useToast();
+  
+  const [quickCreateState, quickCreateDispatch] = useActionState(createQuickTask, quickCreateInitialState);
+  const [newTaskName, setNewTaskName] = React.useState('');
+  const [newTaskProjectId, setNewTaskProjectId] = React.useState('');
+
+
+  React.useEffect(() => {
+    if (quickCreateState.message) {
+      if (quickCreateState.errors) {
+        toast({ variant: 'destructive', title: 'Error', description: quickCreateState.message });
+      } else {
+        toast({ title: 'Success', description: quickCreateState.message });
+        setNewTaskName('');
+      }
+    }
+  }, [quickCreateState, toast]);
 
 
   const handleStatusChange = React.useCallback((taskId: string, newStatus: string) => {
@@ -429,6 +449,34 @@ export function TasksList({ data, projects, taskBlueprints }: TasksListProps) {
                         </TableCell>
                     </TableRow>
                     )}
+                     <TableRow>
+                        <TableCell colSpan={3} className="p-1">
+                            <form action={quickCreateDispatch}>
+                                <div className="flex gap-2 items-center">
+                                    <Button type="submit" size="sm"><Save className="h-4 w-4 mr-2"/>Save Task</Button>
+                                    <Input
+                                        name="title"
+                                        placeholder="Enter new task name to quick-add" 
+                                        className="h-8"
+                                        value={newTaskName}
+                                        onChange={(e) => setNewTaskName(e.target.value)}
+                                    />
+                                </div>
+                                <input type="hidden" name="projectId" value={newTaskProjectId} />
+                            </form>
+                        </TableCell>
+                        <TableCell colSpan={columns.length - 3}>
+                            <Select onValueChange={setNewTaskProjectId} value={newTaskProjectId}>
+                                <SelectTrigger className="h-8">
+                                    <SelectValue placeholder="Select Project for New Task" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {projects.map((p) => <SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>)}
+                                </SelectContent>
+                            </Select>
+                            {quickCreateState.errors?.projectId && <p className="text-destructive text-xs mt-1">{quickCreateState.errors.projectId[0]}</p>}
+                        </TableCell>
+                    </TableRow>
                 </TableBody>
                 </Table>
             </div>

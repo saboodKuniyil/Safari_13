@@ -22,6 +22,17 @@
         "startDate": "2024-05-15",
         "endDate": "2024-08-15",
         "taskBlueprintId": "bp-construction"
+      },
+      {
+        "id": "PR_9003",
+        "title": "this is line  project",
+        "description": "",
+        "manager": "Unassigned",
+        "customer": "Unassigned",
+        "startDate": "2025-09-27",
+        "endDate": "2025-09-27",
+        "status": "in-progress",
+        "taskBlueprintId": "bp-construction"
       }
     ],
     "tasks": [

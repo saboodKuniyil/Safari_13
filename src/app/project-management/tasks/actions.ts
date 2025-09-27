@@ -7,6 +7,7 @@ import { getTasks, createTask as createDbTask, updateTask as updateDbTask, delet
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { BudgetItem, Task } from '@/lib/db';
+import { format } from 'date-fns';
 
 const budgetItemSchema = z.object({
   id: z.string(),
@@ -313,4 +314,57 @@ export async function createTasksFromEstimation(projectId: string, estimationId:
     console.error("Error creating tasks from estimation:", error);
     return { message: 'Failed to create tasks from estimation.', success: false };
   }
+}
+
+const quickCreateTaskSchema = z.object({
+  title: z.string().min(1, 'Title is required'),
+  projectId: z.string().min(1, 'Project is required'),
+});
+
+export async function createQuickTask(
+  prevState: { message: string, errors?: any },
+  formData: FormData
+): Promise<{ message: string, errors?: any }> {
+    const validatedFields = quickCreateTaskSchema.safeParse({
+        title: formData.get('title'),
+        projectId: formData.get('projectId'),
+    });
+
+    if (!validatedFields.success) {
+        return {
+            message: 'Failed to create task.',
+            errors: validatedFields.error.flatten().fieldErrors,
+        };
+    }
+
+    try {
+        const { title, projectId } = validatedFields.data;
+        const id = await getNextTaskId();
+        const today = format(new Date(), 'yyyy-MM-dd');
+
+        const blueprintInfo = await getBlueprintInfo(projectId);
+        const initialStatus = blueprintInfo?.firstStatus || 'todo';
+        const initialCompletion = await getCompletionPercentageForStatus(projectId, initialStatus) ?? 0;
+        
+        const newTask: Task = {
+            id,
+            title,
+            description: '',
+            status: initialStatus,
+            label: 'feature',
+            priority: 'medium',
+            assignee: 'Unassigned',
+            projectId,
+            startDate: today,
+            endDate: today,
+            completionPercentage: initialCompletion,
+        };
+
+        await createDbTask(newTask);
+        revalidatePath('/project-management/tasks');
+        return { message: 'Task created successfully.' };
+    } catch (error) {
+        console.error('Database Error:', error);
+        return { message: 'Failed to create task.' };
+    }
 }
