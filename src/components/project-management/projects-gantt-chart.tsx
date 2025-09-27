@@ -218,7 +218,7 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange }: GanttCh
                                                         className={`absolute h-6 rounded-md flex items-center px-2 w-full ${type === 'project' ? 'bg-primary' : 'bg-secondary-foreground'}`}
                                                     >
                                                         <span className={cn("text-white truncate", type === 'project' ? 'font-medium text-sm' : 'text-xs')}>
-                                                            {type === 'task' ? `${data.title} (${(data as Task).assignee})` : data.title}
+                                                            {data.title}
                                                         </span>
                                                     </div>
                                                 </TooltipTrigger>
