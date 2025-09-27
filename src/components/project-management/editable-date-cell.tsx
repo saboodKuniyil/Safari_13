@@ -1,0 +1,77 @@
+
+'use client';
+
+import * as React from 'react';
+import { format, parseISO } from 'date-fns';
+import { Calendar as CalendarIcon } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Calendar } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { useToast } from '@/hooks/use-toast';
+import { updateProjectDates } from '@/app/project-management/projects/actions';
+import type { Project } from './projects-list';
+
+interface EditableDateCellProps {
+  project: Project;
+  field: 'startDate' | 'endDate';
+}
+
+export function EditableDateCell({ project, field }: EditableDateCellProps) {
+  const initialDate = project[field] ? parseISO(project[field]) : undefined;
+  const [date, setDate] = React.useState<Date | undefined>(initialDate);
+  const [isOpen, setIsOpen] = React.useState(false);
+  const [isPending, startTransition] = React.useTransition();
+  const { toast } = useToast();
+
+  const handleDateSelect = (selectedDate: Date | undefined) => {
+    if (selectedDate) {
+      const formattedDate = format(selectedDate, 'yyyy-MM-dd');
+      // Optimistically update the UI
+      setDate(selectedDate);
+      
+      startTransition(async () => {
+        const result = await updateProjectDates(project.id, field, formattedDate);
+        if (result.success) {
+          toast({
+            title: 'Success',
+            description: `Project ${field.replace('Date', '')} date updated.`,
+          });
+        } else {
+          toast({
+            variant: 'destructive',
+            title: 'Error',
+            description: result.message,
+          });
+          // Revert optimistic update on failure
+          setDate(initialDate);
+        }
+        setIsOpen(false);
+      });
+    }
+  };
+
+  return (
+    <Popover open={isOpen} onOpenChange={setIsOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          variant={'ghost'}
+          className={cn(
+            'w-full justify-start text-left font-normal px-2',
+            !date && 'text-muted-foreground'
+          )}
+        >
+          {date ? format(date, 'MMM dd, yyyy') : <span>Not set</span>}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-auto p-0">
+        <Calendar
+          mode="single"
+          selected={date}
+          onSelect={handleDateSelect}
+          initialFocus
+        />
+      </PopoverContent>
+    </Popover>
+  );
+}

@@ -293,3 +293,39 @@ export async function createQuickTask(
         return { message: 'Failed to create task.' };
     }
 }
+
+export async function updateProjectDates(
+  projectId: string,
+  field: 'startDate' | 'endDate',
+  newDate: string
+): Promise<{ success: boolean; message: string }> {
+  try {
+    const projects = await getProjects();
+    const projectToUpdate = projects.find(p => p.id === projectId);
+    
+    if (!projectToUpdate) {
+      return { success: false, message: 'Project not found.' };
+    }
+
+    const updatedProject = {
+      ...projectToUpdate,
+      [field]: newDate,
+    };
+    
+    // Basic validation
+    if (field === 'startDate' && new Date(newDate) > new Date(updatedProject.endDate)) {
+      return { success: false, message: 'Start date cannot be after end date.' };
+    }
+     if (field === 'endDate' && new Date(newDate) < new Date(updatedProject.startDate)) {
+      return { success: false, message: 'End date cannot be before start date.' };
+    }
+
+    await updateDbProject(updatedProject);
+
+    revalidatePath('/project-management/projects');
+    return { success: true, message: 'Project date updated successfully.' };
+  } catch (error) {
+    console.error(`Failed to update project ${field}:`, error);
+    return { success: false, message: `Failed to update project ${field}.` };
+  }
+}

@@ -3,7 +3,7 @@ import { ProjectsGanttChart } from "@/components/project-management/projects-gan
 import { getProjects as fetchProjects, getTasks as fetchTasks, getTaskBlueprints as fetchTaskBlueprints } from '@/lib/db';
 import type { Project } from "@/components/project-management/projects-list";
 import type { Task } from "@/components/project-management/tasks-list";
-import type { TaskBlueprint } from '@/components/project-management/task-blueprints-list';
+import type { TaskBlueprint } from "@/components/project-management/task-blueprints-list";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { GanttChart, List } from "lucide-react";
 import { ProjectsList } from "@/components/project-management/projects-list";
@@ -25,7 +25,7 @@ export default async function ProjectsPage() {
        <div className="flex items-center justify-between space-y-2">
         <h1 className="text-3xl font-bold tracking-tight font-headline">Projects</h1>
       </div>
-        <Tabs defaultValue="gantt">
+        <Tabs defaultValue="list">
             <TabsList>
                 <TabsTrigger value="gantt"><GanttChart className="mr-2 h-4 w-4" />Gantt View</TabsTrigger>
                 <TabsTrigger value="list"><List className="mr-2 h-4 w-4" />List View</TabsTrigger>

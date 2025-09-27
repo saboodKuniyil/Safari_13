@@ -56,6 +56,7 @@ import { AddTaskDialog } from './add-task-dialog';
 import { useActionState } from 'react';
 import { createQuickProject, createQuickTask } from '@/app/project-management/projects/actions';
 import { useToast } from '@/hooks/use-toast';
+import { EditableDateCell } from './editable-date-cell';
 
 
 export type Project = {
@@ -90,13 +91,6 @@ const taskPriorityColors: Record<Task['priority'], string> = {
     'medium': 'text-yellow-600',
     'high': 'text-red-600',
 }
-
-// Helper function to format dates consistently
-const formatDate = (dateString: string) => {
-    // Append 'T00:00:00Z' to treat date strings as UTC, preventing timezone shifts.
-    const date = new Date(dateString.includes('T') ? dateString : `${dateString}T00:00:00Z`);
-    return new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'numeric', day: 'numeric', timeZone: 'UTC' }).format(date);
-};
 
 const SubTasksList = ({ tasks, project, taskBlueprints }: { tasks: Task[], project: Project, taskBlueprints: TaskBlueprint[] }) => {
     const [quickTaskState, quickTaskDispatch] = useActionState(createQuickTask, { message: '', errors: {} });
@@ -264,12 +258,12 @@ const getColumns = (
   {
     accessorKey: 'startDate',
     header: 'Start Date',
-    cell: ({ row }) => <div>{formatDate(row.getValue('startDate'))}</div>,
+    cell: ({ row }) => <EditableDateCell project={row.original} field="startDate" />,
   },
   {
     accessorKey: 'endDate',
     header: 'End Date',
-    cell: ({ row }) => <div>{formatDate(row.getValue('endDate'))}</div>,
+    cell: ({ row }) => <EditableDateCell project={row.original} field="endDate" />,
   },
   {
     id: 'actions',

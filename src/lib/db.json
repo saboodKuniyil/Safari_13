@@ -312,6 +312,19 @@
         "startDate": "2025-09-27",
         "endDate": "2025-09-27",
         "completionPercentage": 0
+      },
+      {
+        "id": "TS_72011",
+        "title": "this is a line task for this project",
+        "description": "",
+        "status": "to-do",
+        "label": "feature",
+        "priority": "medium",
+        "assignee": "Unassigned",
+        "projectId": "PR_9003",
+        "startDate": "2025-09-27",
+        "endDate": "2025-09-27",
+        "completionPercentage": 0
       }
     ],
     "issues": [
