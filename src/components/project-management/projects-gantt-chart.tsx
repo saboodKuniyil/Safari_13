@@ -163,9 +163,9 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateCha
         }
     }
     
-    let gridTemplateColumns = '2fr';
-    if (showStartDate) gridTemplateColumns += ' 1fr';
-    if (showEndDate) gridTemplateColumns += ' 1fr';
+    let gridTemplateColumns = 'auto';
+    if (showStartDate) gridTemplateColumns += ' 120px';
+    if (showEndDate) gridTemplateColumns += ' 120px';
 
     return (
         <div className="w-full">
@@ -177,7 +177,7 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateCha
                     ((showStartDate && !showEndDate) || (!showStartDate && showEndDate)) && "w-[350px] min-w-[350px]"
                 )}>
                      <div className="h-14 flex items-center p-2 border-b font-semibold sticky top-0 bg-card z-20" style={{ display: 'grid', gridTemplateColumns }}>
-                        <span>Task Name</span>
+                        <span className="truncate">Task Name</span>
                         {showStartDate && <span>Start Date</span>}
                         {showEndDate && <span>End Date</span>}
                     </div>
@@ -199,7 +199,7 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateCha
                                     >
                                         {isProject ? (
                                             <>
-                                                <div className="flex items-center gap-1 col-span-1">
+                                                <div className="flex items-center gap-1 col-span-1 overflow-hidden">
                                                     <Button variant="ghost" size="icon" className="h-6 w-6 mr-1 hover:bg-sky-600" onClick={() => toggleProjectExpansion(data.id)}>
                                                         {expandedProjects.has(data.id) ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                                                     </Button>
@@ -218,7 +218,7 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateCha
                                             </>
                                         ) : (
                                             <>
-                                                <div className={cn("truncate text-xs col-span-1", isTaskOverdue && "text-red-500 font-semibold")}>
+                                                <div className={cn("truncate text-xs col-span-1 overflow-hidden", isTaskOverdue && "text-red-500 font-semibold")}>
                                                     <Link href={`/project-management/tasks/${data.id}`} className="hover:underline">
                                                         {data.title}
                                                     </Link>
@@ -329,3 +329,5 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateCha
         </div>
     );
 }
+
+    
