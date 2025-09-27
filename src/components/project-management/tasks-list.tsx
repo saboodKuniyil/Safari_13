@@ -96,7 +96,8 @@ const priorityColors = {
 const formatDate = (dateString: string | undefined) => {
     if (!dateString) return 'N/A';
     try {
-        const date = parseISO(dateString);
+        const [year, month, day] = dateString.split('T')[0].split('-').map(Number);
+        const date = new Date(Date.UTC(year, month - 1, day));
         return format(date, 'yyyy-MM-dd');
     } catch (e) {
         return 'Invalid Date';

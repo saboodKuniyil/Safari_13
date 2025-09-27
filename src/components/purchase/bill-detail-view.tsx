@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -24,7 +23,8 @@ const statusColors: Record<Bill['status'], string> = {
 const formatDate = (dateString: string) => {
     if (!dateString) return 'Not set';
     try {
-        const date = parseISO(dateString);
+        const [year, month, day] = dateString.split('T')[0].split('-').map(Number);
+        const date = new Date(Date.UTC(year, month - 1, day));
         return format(date, 'MMM dd, yyyy');
     } catch (error) {
         return 'Invalid Date';

@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -12,10 +11,18 @@ import { useToast } from '@/hooks/use-toast';
 import { updateProjectDates } from '@/app/project-management/projects/actions';
 import type { Project } from './projects-list';
 
+interface EditableDateCellProps {
+    project: Project;
+    field: 'startDate' | 'endDate';
+}
+
 const formatDateUTC = (dateString: string | undefined) => {
     if (!dateString) return 'Not set';
     try {
-        const date = parseISO(dateString);
+        // Fix: Split the date string to handle both 'YYYY-MM-DD' and ISO strings correctly.
+        // This ensures the date is treated as a UTC date, not local time.
+        const [year, month, day] = dateString.split('T')[0].split('-').map(Number);
+        const date = new Date(Date.UTC(year, month - 1, day));
         return format(date, 'MMM dd, yyyy');
     } catch (error) {
         console.error("Invalid date string for formatting:", dateString, error);
@@ -26,6 +33,7 @@ const formatDateUTC = (dateString: string | undefined) => {
 
 export function EditableDateCell({ project, field }: EditableDateCellProps) {
   const initialDateString = project[field];
+  // The parseISO is fine for the calendar component, but not for initial display.
   const initialDate = initialDateString ? parseISO(initialDateString) : undefined;
 
   const [date, setDate] = React.useState<Date | undefined>(initialDate);
@@ -34,7 +42,6 @@ export function EditableDateCell({ project, field }: EditableDateCellProps) {
   const { toast } = useToast();
 
   React.useEffect(() => {
-    // Ensure the date state is updated if the prop changes
     const newInitialDate = initialDateString ? parseISO(initialDateString) : undefined;
     setDate(newInitialDate);
   }, [initialDateString]);
