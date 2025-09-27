@@ -2,7 +2,7 @@
 'use client';
 
 import * as React from 'react';
-import { eachDayOfInterval, eachMonthOfInterval, format, differenceInDays, startOfMonth, endOfMonth, addMonths, isToday, startOfDay, eachWeekOfInterval } from 'date-fns';
+import { eachDayOfInterval, eachMonthOfInterval, format, differenceInDays, startOfMonth, endOfMonth, isToday, startOfDay, eachWeekOfInterval } from 'date-fns';
 import type { Project } from './projects-list';
 import type { Task } from './tasks-list';
 import { Button } from '@/components/ui/button';
@@ -10,9 +10,10 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { DateRange } from 'react-day-picker';
+import { cn } from '@/lib/utils';
 
-const DAY_WIDTH = 30; // width of a single day column in pixels
-const ROW_HEIGHT = 40; // height of a single row in pixels
+const DAY_WIDTH = 20; // width of a single day column in pixels
+const ROW_HEIGHT = 32; // height of a single row in pixels
 
 export type GanttView = 'Months' | 'Weeks' | 'Days';
 
@@ -142,21 +143,24 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange }: GanttCh
                             Task Name
                         </div>
                         <div className="divide-y divide-border">
-                            {ganttItems.map((item) => {
+                            {ganttItems.map((item, index) => {
                                 const isProject = item.type === 'project';
                                 const data = item.data;
                                 return (
                                     <div 
                                         key={`${item.type}-${data.id}`} 
-                                        className="h-10 flex items-center p-2"
-                                        style={{ paddingLeft: isProject ? '0.5rem' : '2rem' }}
+                                        className={cn(
+                                            "flex items-center p-2",
+                                            index % 2 === 1 && "bg-blue-500/5"
+                                        )}
+                                        style={{ height: ROW_HEIGHT, paddingLeft: isProject ? '0.5rem' : '2rem' }}
                                     >
                                         {isProject && (
                                             <Button variant="ghost" size="icon" className="h-6 w-6 mr-1" onClick={() => toggleProjectExpansion(data.id)}>
                                                 {expandedProjects.has(data.id) ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                                             </Button>
                                         )}
-                                        <div className="text-sm truncate font-medium">
+                                        <div className={cn("truncate", isProject ? "font-medium text-sm" : "text-xs")}>
                                              <Link href={isProject ? `/project-management/projects/${data.id}`: `/project-management/tasks/${data.id}`} className="hover:underline">
                                                 {data.title}
                                             </Link>
@@ -176,7 +180,7 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange }: GanttCh
                                 <div key={`grid-${index}`} className="absolute top-0 bottom-0 border-r" style={{ left: (index + 1) * DAY_WIDTH }}></div>
                              ))}
                              {ganttItems.map((_, index) => (
-                                 <div key={`row-line-${index}`} className="absolute left-0 right-0 border-b" style={{ top: (index + 1) * ROW_HEIGHT }}></div>
+                                 <div key={`row-line-${index}`} className={cn("absolute left-0 right-0 border-b", index % 2 === 1 && "bg-blue-500/5")} style={{ top: (index + 1) * ROW_HEIGHT }}></div>
                              ))}
                              {isToday(new Date()) && days.some(d => isToday(d)) && days.map((day, index) => {
                                 if (isToday(day)) {
@@ -206,14 +210,14 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange }: GanttCh
                                 const width = duration * DAY_WIDTH;
 
                                 return (
-                                    <div key={`${type}-${data.id}`} className="absolute h-10 flex items-center" style={{ top: index * ROW_HEIGHT, left: left, width: width }}>
+                                    <div key={`${type}-${data.id}`} className="absolute flex items-center" style={{ top: index * ROW_HEIGHT, left: left, width: width, height: ROW_HEIGHT }}>
                                         <TooltipProvider>
                                              <Tooltip>
                                                 <TooltipTrigger asChild>
                                                     <div 
-                                                        className={`absolute h-7 rounded-md flex items-center px-2 w-full ${type === 'project' ? 'bg-primary' : 'bg-secondary-foreground'}`}
+                                                        className={`absolute h-6 rounded-md flex items-center px-2 w-full ${type === 'project' ? 'bg-primary' : 'bg-secondary-foreground'}`}
                                                     >
-                                                        <span className={`text-white truncate ${type === 'project' ? 'font-medium text-sm' : 'text-xs'}`}>
+                                                        <span className={cn("text-white truncate", type === 'project' ? 'font-medium text-sm' : 'text-xs')}>
                                                             {type === 'task' ? `${data.title} (${(data as Task).assignee})` : data.title}
                                                         </span>
                                                     </div>
