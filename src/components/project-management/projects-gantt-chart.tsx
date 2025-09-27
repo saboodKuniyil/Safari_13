@@ -171,7 +171,7 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateCha
         <div className="w-full">
             <div className="flex">
                 {/* Item List Card */}
-                <Card className={cn("rounded-r-none border-r-0 transition-all max-w-[300px]", 
+                <Card className={cn("rounded-r-none border-r-0 transition-all max-w-[200px]", 
                     showStartDate && showEndDate && "w-[450px] min-w-[450px]",
                     !showStartDate && !showEndDate && "w-[250px] min-w-[250px]",
                     ((showStartDate && !showEndDate) || (!showStartDate && showEndDate)) && "w-[350px] min-w-[350px]"
