@@ -112,7 +112,7 @@ export default function ProjectsPage() {
                     data={projects} 
                     tasks={tasks} 
                     taskBlueprints={taskBlueprints} 
-                    onDataChange={router.refresh} 
+                    onDataChange={refreshData} 
                 />
             </TabsContent>
         </Tabs>
