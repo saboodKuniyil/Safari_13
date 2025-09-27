@@ -20,39 +20,42 @@ import { addMonths, format, startOfMonth, endOfMonth } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
 import { Card, CardContent } from "@/components/ui/card";
 import { AddProjectDialog } from '@/components/project-management/add-project-dialog';
-
-async function getData() {
-  const [projects, tasks, taskBlueprints] = await Promise.all([
-    fetchProjects(),
-    fetchTasks(),
-    fetchTaskBlueprints(),
-  ]);
-  return { projects, tasks, taskBlueprints };
-}
+import { useRouter } from 'next/navigation';
 
 export default function ProjectsPage() {
   const [projects, setProjects] = React.useState<Project[]>([]);
   const [tasks, setTasks] = React.useState<Task[]>([]);
   const [taskBlueprints, setTaskBlueprints] = React.useState<TaskBlueprint[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
+  const router = useRouter();
 
   const [ganttView, setGanttView] = React.useState<GanttView>('Months');
   const [dateRange, setDateRange] = React.useState<DateRange | undefined>({
     from: startOfMonth(new Date()),
     to: endOfMonth(addMonths(new Date(), 2)),
   });
-
-  React.useEffect(() => {
-    async function loadData() {
+  
+  const refreshData = React.useCallback(async () => {
       setIsLoading(true);
       const { projects, tasks, taskBlueprints } = await getData();
       setProjects(projects);
       setTasks(tasks);
       setTaskBlueprints(taskBlueprints);
       setIsLoading(false);
-    }
-    loadData();
   }, []);
+
+  React.useEffect(() => {
+    refreshData();
+  }, [refreshData]);
+
+  async function getData() {
+    const [projects, tasks, taskBlueprints] = await Promise.all([
+      fetchProjects(),
+      fetchTasks(),
+      fetchTaskBlueprints(),
+    ]);
+    return { projects, tasks, taskBlueprints };
+  }
 
   return (
     <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
@@ -99,7 +102,12 @@ export default function ProjectsPage() {
                    <ProjectsGanttChart projects={projects} tasks={tasks} view={ganttView} dateRange={dateRange} />
             </TabsContent>
             <TabsContent value="list">
-                 <ProjectsList data={projects} tasks={tasks} taskBlueprints={taskBlueprints} />
+                 <ProjectsList 
+                    data={projects} 
+                    tasks={tasks} 
+                    taskBlueprints={taskBlueprints} 
+                    onDataChange={router.refresh} 
+                />
             </TabsContent>
         </Tabs>
     </main>

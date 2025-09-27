@@ -25,7 +25,7 @@ import {
   Row,
 } from '@tanstack/react-table';
 
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   DropdownMenu,
@@ -171,6 +171,7 @@ const getColumns = (
     projects: Project[], 
     taskBlueprints: TaskBlueprint[],
     toggleAddTaskForProject: (projectId: string) => void,
+    onDataChange: () => void,
 ): ColumnDef<Project>[] => [
   {
     id: 'expander',
@@ -258,12 +259,12 @@ const getColumns = (
   {
     accessorKey: 'startDate',
     header: 'Start Date',
-    cell: ({ row }) => <EditableDateCell project={row.original} field="startDate" />,
+    cell: ({ row }) => <EditableDateCell project={row.original} field="startDate" onDateChange={onDataChange} />,
   },
   {
     accessorKey: 'endDate',
     header: 'End Date',
-    cell: ({ row }) => <EditableDateCell project={row.original} field="endDate" />,
+    cell: ({ row }) => <EditableDateCell project={row.original} field="endDate" onDateChange={onDataChange} />,
   },
   {
     id: 'actions',
@@ -306,9 +307,10 @@ interface ProjectsListProps {
   data: Project[];
   tasks: Task[];
   taskBlueprints: TaskBlueprint[];
+  onDataChange: () => void;
 }
 
-export function ProjectsList({ data, tasks, taskBlueprints }: ProjectsListProps) {
+export function ProjectsList({ data, tasks, taskBlueprints, onDataChange }: ProjectsListProps) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
     []
@@ -339,7 +341,7 @@ export function ProjectsList({ data, tasks, taskBlueprints }: ProjectsListProps)
     }
   }, [quickCreateState, toast]);
   
-  const columns = React.useMemo(() => getColumns(tasks, data, taskBlueprints, toggleAddTaskForProject), [tasks, data, taskBlueprints]);
+  const columns = React.useMemo(() => getColumns(tasks, data, taskBlueprints, toggleAddTaskForProject, onDataChange), [tasks, data, taskBlueprints, onDataChange]);
 
 
   const table = useReactTable({

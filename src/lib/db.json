@@ -7,8 +7,8 @@
         "description": "Complete renovation of a residential kitchen, including custom cabinetry, new countertops, and modern appliances.",
         "manager": "Alice Johnson",
         "customer": "Innovate Inc.",
-        "startDate": "2025-07-30T20:00:00.000Z",
-        "endDate": "2025-08-29T20:00:00.000Z",
+        "startDate": "2025-09-02",
+        "endDate": "2025-10-23",
         "status": "in-progress",
         "taskBlueprintId": "bp-construction"
       },
@@ -19,8 +19,8 @@
         "status": "completed",
         "manager": "Alice Johnson",
         "customer": "Innovate Inc.",
-        "startDate": "2024-05-15",
-        "endDate": "2024-08-15",
+        "startDate": "2025-09-02",
+        "endDate": "2025-10-15",
         "taskBlueprintId": "bp-construction"
       },
       {
@@ -29,7 +29,7 @@
         "description": "",
         "manager": "Unassigned",
         "customer": "Unassigned",
-        "startDate": "2025-09-27",
+        "startDate": "2025-09-16",
         "endDate": "2025-09-27",
         "status": "in-progress",
         "taskBlueprintId": "bp-construction"

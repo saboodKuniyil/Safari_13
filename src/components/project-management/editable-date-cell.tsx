@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -14,16 +15,16 @@ import type { Project } from './projects-list';
 interface EditableDateCellProps {
     project: Project;
     field: 'startDate' | 'endDate';
+    onDateChange: () => void;
 }
 
 const formatDateUTC = (dateString: string | undefined) => {
     if (!dateString) return 'Not set';
     try {
-        // Fix: Split the date string to handle both 'YYYY-MM-DD' and ISO strings correctly.
-        // This ensures the date is treated as a UTC date, not local time.
-        const [year, month, day] = dateString.split('T')[0].split('-').map(Number);
-        const date = new Date(Date.UTC(year, month - 1, day));
-        return format(date, 'MMM dd, yyyy');
+        const date = new Date(dateString);
+        // Add timezone offset to 'trick' the formatter into thinking it's UTC
+        const utcDate = new Date(date.getTime() + date.getTimezoneOffset() * 60000);
+        return format(utcDate, 'MMM dd, yyyy');
     } catch (error) {
         console.error("Invalid date string for formatting:", dateString, error);
         return "Invalid Date";
@@ -31,10 +32,9 @@ const formatDateUTC = (dateString: string | undefined) => {
 };
 
 
-export function EditableDateCell({ project, field }: EditableDateCellProps) {
+export function EditableDateCell({ project, field, onDateChange }: EditableDateCellProps) {
   const initialDateString = project[field];
-  // The parseISO is fine for the calendar component, but not for initial display.
-  const initialDate = initialDateString ? parseISO(initialDateString) : undefined;
+  const initialDate = initialDateString ? new Date(initialDateString) : undefined;
 
   const [date, setDate] = React.useState<Date | undefined>(initialDate);
   const [isOpen, setIsOpen] = React.useState(false);
@@ -42,7 +42,7 @@ export function EditableDateCell({ project, field }: EditableDateCellProps) {
   const { toast } = useToast();
 
   React.useEffect(() => {
-    const newInitialDate = initialDateString ? parseISO(initialDateString) : undefined;
+    const newInitialDate = initialDateString ? new Date(initialDateString) : undefined;
     setDate(newInitialDate);
   }, [initialDateString]);
 
@@ -58,6 +58,7 @@ export function EditableDateCell({ project, field }: EditableDateCellProps) {
             title: 'Success',
             description: `Project ${field.replace('Date', '')} date updated.`,
           });
+          onDateChange();
         } else {
           toast({
             variant: 'destructive',
