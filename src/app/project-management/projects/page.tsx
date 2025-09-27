@@ -37,10 +37,16 @@ export default async function ProjectsPage() {
                         <TabsTrigger value="deactivated">Deactivated projects</TabsTrigger>
                     </TabsList>
                     <TabsContent value="active">
-                        <ProjectsGanttChart projects={projects.filter(p => p.status !== 'completed' && p.status !== 'canceled')} />
+                        <ProjectsGanttChart 
+                            projects={projects.filter(p => p.status !== 'completed' && p.status !== 'canceled')} 
+                            tasks={tasks}
+                        />
                     </TabsContent>
                     <TabsContent value="deactivated">
-                        <ProjectsGanttChart projects={projects.filter(p => p.status === 'completed' || p.status === 'canceled')} />
+                        <ProjectsGanttChart 
+                            projects={projects.filter(p => p.status === 'completed' || p.status === 'canceled')} 
+                            tasks={tasks}
+                        />
                     </TabsContent>
                 </Tabs>
             </TabsContent>

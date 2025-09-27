@@ -4,29 +4,46 @@
 import * as React from 'react';
 import { eachDayOfInterval, eachMonthOfInterval, format, differenceInDays, startOfMonth, endOfMonth, addMonths, isToday, startOfDay } from 'date-fns';
 import type { Project } from './projects-list';
+import type { Task } from './tasks-list';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AddProjectDialog } from './add-project-dialog';
 import { getTaskBlueprints } from '@/lib/db';
-import { Filter } from 'lucide-react';
+import { Filter, ChevronDown, ChevronRight } from 'lucide-react';
 import type { TaskBlueprint } from './task-blueprints-list';
 import Link from 'next/link';
-import { Checkbox } from '@/components/ui/checkbox';
 
-const DAY_WIDTH = 30; // width of a single day column in pixels
+const DAY_WIDTH = 40; // width of a single day column in pixels
 
 type GanttView = 'Months' | 'Weeks' | 'Days';
 
-export function ProjectsGanttChart({ projects }: { projects: Project[] }) {
+interface GanttChartProps {
+    projects: Project[];
+    tasks: Task[];
+}
+
+export function ProjectsGanttChart({ projects, tasks }: GanttChartProps) {
     const [view, setView] = React.useState<GanttView>('Months');
     const [startDate, setStartDate] = React.useState(new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1));
     const [endDate, setEndDate] = React.useState(new Date(new Date().getFullYear(), new Date().getMonth() + 4, 1));
     const [taskBlueprints, setTaskBlueprints] = React.useState<TaskBlueprint[]>([]);
-    const [selectedProjectIds, setSelectedProjectIds] = React.useState<string[]>(() => projects.map(p => p.id));
+    const [expandedProjects, setExpandedProjects] = React.useState<Set<string>>(new Set(projects.map(p => p.id)));
     
     React.useEffect(() => {
         getTaskBlueprints().then(setTaskBlueprints);
     }, []);
+    
+    const toggleProjectExpansion = (projectId: string) => {
+        setExpandedProjects(prev => {
+            const newSet = new Set(prev);
+            if (newSet.has(projectId)) {
+                newSet.delete(projectId);
+            } else {
+                newSet.add(projectId);
+            }
+            return newSet;
+        });
+    };
 
     const timelineContainerRef = React.useRef<HTMLDivElement>(null);
     const todayRef = React.useRef<HTMLDivElement>(null);
@@ -37,12 +54,10 @@ export function ProjectsGanttChart({ projects }: { projects: Project[] }) {
             const todayMarker = todayRef.current;
             const containerRect = container.getBoundingClientRect();
             const todayRect = todayMarker.getBoundingClientRect();
-
-            // Center the today marker in the view
             const scrollLeft = todayRect.left - containerRect.left - (containerRect.width / 2) + (todayRect.width / 2);
             container.scrollLeft = scrollLeft;
         }
-    }, [startDate, endDate, selectedProjectIds]);
+    }, [startDate, endDate]);
 
     const months = eachMonthOfInterval({ start: startDate, end: endDate });
     const days = eachDayOfInterval({ start: startDate, end: endDate });
@@ -56,24 +71,15 @@ export function ProjectsGanttChart({ projects }: { projects: Project[] }) {
         setStartDate(addMonths(startDate, 1));
         setEndDate(addMonths(endDate, 1));
     };
-    
-    const handleSelectAll = (checked: boolean | 'indeterminate') => {
-        if (checked === true) {
-            setSelectedProjectIds(projects.map(p => p.id));
-        } else {
-            setSelectedProjectIds([]);
-        }
-    };
 
-    const handleSelectProject = (projectId: string, checked: boolean) => {
-        if (checked) {
-            setSelectedProjectIds(prev => [...prev, projectId]);
-        } else {
-            setSelectedProjectIds(prev => prev.filter(id => id !== projectId));
+    const ganttItems = projects.reduce((acc, project) => {
+        acc.push({ type: 'project', data: project });
+        if (expandedProjects.has(project.id)) {
+            const projectTasks = tasks.filter(t => t.projectId === project.id);
+            projectTasks.forEach(task => acc.push({ type: 'task', data: task }));
         }
-    };
-    
-    const visibleProjects = projects.filter(p => selectedProjectIds.includes(p.id));
+        return acc;
+    }, [] as ({ type: 'project', data: Project } | { type: 'task', data: Task })[]);
 
     return (
         <div className="w-full">
@@ -98,35 +104,34 @@ export function ProjectsGanttChart({ projects }: { projects: Project[] }) {
 
             <div className="border rounded-lg overflow-hidden">
                 <div className="flex bg-card">
-                    {/* Project List */}
-                    <div className="w-64 border-r">
+                    {/* Item List */}
+                    <div className="w-80 border-r min-w-[20rem]">
                         <div className="h-16 flex items-center p-2 border-b font-semibold">
-                            <div className="w-8 flex items-center justify-center">
-                                <Checkbox 
-                                    checked={selectedProjectIds.length === projects.length ? true : (selectedProjectIds.length > 0 ? 'indeterminate' : false)}
-                                    onCheckedChange={handleSelectAll}
-                                />
-                            </div>
-                            <div className="w-16">ID</div>
-                            <div>Project Name</div>
+                            Project Name
                         </div>
-                        <div className="divide-y">
-                            {projects.map(project => (
-                                <div key={project.id} className="h-12 flex items-center p-2 hover:bg-muted/50">
-                                    <div className="w-8 flex items-center justify-center">
-                                         <Checkbox 
-                                            checked={selectedProjectIds.includes(project.id)}
-                                            onCheckedChange={(checked) => handleSelectProject(project.id, checked as boolean)}
-                                        />
+                        <div className="divide-y divide-border">
+                            {ganttItems.map((item, index) => {
+                                const isProject = item.type === 'project';
+                                const data = item.data;
+                                return (
+                                    <div 
+                                        key={`${item.type}-${data.id}`} 
+                                        className="h-12 flex items-center p-2"
+                                        style={{ paddingLeft: isProject ? '0.5rem' : '2rem' }}
+                                    >
+                                        {isProject && (
+                                            <Button variant="ghost" size="icon" className="h-6 w-6 mr-1" onClick={() => toggleProjectExpansion(data.id)}>
+                                                {expandedProjects.has(data.id) ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                                            </Button>
+                                        )}
+                                        <div className="text-sm truncate font-medium">
+                                             <Link href={isProject ? `/project-management/projects/${data.id}`: `/project-management/tasks/${data.id}`} className="hover:underline">
+                                                {data.title}
+                                            </Link>
+                                        </div>
                                     </div>
-                                    <div className="w-16 text-sm">{project.id}</div>
-                                    <div className="text-sm truncate font-medium">
-                                        <Link href={`/project-management/projects/${project.id}`} className="hover:underline">
-                                            {project.title}
-                                        </Link>
-                                    </div>
-                                </div>
-                            ))}
+                                )
+                            })}
                         </div>
                     </div>
 
@@ -156,9 +161,14 @@ export function ProjectsGanttChart({ projects }: { projects: Project[] }) {
                         </div>
 
                         {/* Body */}
-                        <div className="relative" style={{ width: days.length * DAY_WIDTH, height: projects.length * 48 }}>
-                             {/* Today Marker */}
-                             {days.map((day, index) => {
+                        <div className="relative" style={{ width: days.length * DAY_WIDTH, height: ganttItems.length * 48 }}>
+                             {days.map((day, index) => (
+                                <div key={`grid-${index}`} className="absolute top-0 bottom-0 border-r" style={{ left: (index + 1) * DAY_WIDTH }}></div>
+                             ))}
+                             {ganttItems.map((_, index) => (
+                                 <div key={`row-line-${index}`} className="absolute left-0 right-0 border-b" style={{ top: (index + 1) * 48 }}></div>
+                             ))}
+                             {isToday(new Date()) && days.some(d => isToday(d)) && days.map((day, index) => {
                                 if (isToday(day)) {
                                     return (
                                         <div 
@@ -174,28 +184,36 @@ export function ProjectsGanttChart({ projects }: { projects: Project[] }) {
                                 return null;
                             })}
 
-                            {projects.map((project, index) => {
-                                const projStartDate = startOfDay(new Date(project.startDate));
-                                const projEndDate = startOfDay(new Date(project.endDate));
-                                const offset = differenceInDays(projStartDate, startDate);
-                                const duration = differenceInDays(projEndDate, projStartDate) + 1;
+                            {ganttItems.map((item, index) => {
+                                const { data, type } = item;
+                                if(!data.startDate || !data.endDate) return null;
+                                
+                                const itemStartDate = startOfDay(new Date(data.startDate));
+                                const itemEndDate = startOfDay(new Date(data.endDate));
+                                const offset = differenceInDays(itemStartDate, startDate);
+                                const duration = differenceInDays(itemEndDate, itemStartDate) + 1;
                                 const left = offset * DAY_WIDTH;
                                 const width = duration * DAY_WIDTH;
 
                                 return (
-                                    <div key={project.id} className="absolute h-12 flex items-center" style={{ top: index * 48, left: 0, width: '100%' }}>
-                                         <Link 
-                                            href={`/project-management/projects/${project.id}`} 
-                                            className="absolute h-8 bg-primary/80 rounded-md flex items-center px-2 hover:bg-primary"
-                                            style={{ 
-                                                left, 
-                                                width,
-                                                display: selectedProjectIds.includes(project.id) ? 'flex' : 'none'
-                                            }}
-                                            title={`${project.title}: ${format(projStartDate, 'MMM d')} - ${format(projEndDate, 'MMM d')}`}
-                                        >
-                                            <span className="text-xs font-medium text-primary-foreground truncate">{project.title}</span>
-                                        </Link>
+                                    <div key={`${type}-${data.id}`} className="absolute h-12 flex items-center" style={{ top: index * 48, left: left, width: width }}>
+                                        <TooltipProvider>
+                                             <Tooltip>
+                                                <TooltipTrigger asChild>
+                                                    <div 
+                                                        className={`absolute h-8 rounded-md flex items-center px-2 w-full ${type === 'project' ? 'bg-purple-600' : 'bg-blue-500'}`}
+                                                    >
+                                                        <span className="text-xs font-medium text-white truncate">
+                                                            {type === 'task' ? `${data.title} (${(data as Task).assignee})` : data.title}
+                                                        </span>
+                                                    </div>
+                                                </TooltipTrigger>
+                                                <TooltipContent>
+                                                    <p>{data.title}</p>
+                                                    <p className="text-sm text-muted-foreground">{format(itemStartDate, 'MMM d')} - {format(itemEndDate, 'MMM d')}</p>
+                                                </TooltipContent>
+                                            </Tooltip>
+                                        </TooltipProvider>
                                     </div>
                                 );
                             })}
