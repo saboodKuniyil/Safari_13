@@ -5,11 +5,11 @@
         "id": "PR_9001",
         "title": "Modern Kitchen Renovation",
         "description": "Complete renovation of a residential kitchen, including custom cabinetry, new countertops, and modern appliances.",
-        "status": "in-progress",
         "manager": "Alice Johnson",
-        "customer": "John Smith",
-        "startDate": "2024-07-01",
-        "endDate": "2024-09-30",
+        "customer": "Innovate Inc.",
+        "startDate": "2025-07-30T20:00:00.000Z",
+        "endDate": "2025-08-29T20:00:00.000Z",
+        "status": "in-progress",
         "taskBlueprintId": "bp-construction"
       },
       {
