@@ -151,17 +151,18 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange }: GanttCh
                                         key={`${item.type}-${data.id}`} 
                                         className={cn(
                                             "flex items-center p-2",
-                                            index % 2 === 1 && "bg-blue-500/5"
+                                            !isProject && index % 2 === 1 && "bg-blue-500/5",
+                                            isProject && "bg-rose-800 text-white"
                                         )}
                                         style={{ height: ROW_HEIGHT, paddingLeft: isProject ? '0.5rem' : '2rem' }}
                                     >
                                         {isProject && (
-                                            <Button variant="ghost" size="icon" className="h-6 w-6 mr-1" onClick={() => toggleProjectExpansion(data.id)}>
+                                            <Button variant="ghost" size="icon" className="h-6 w-6 mr-1 hover:bg-rose-700" onClick={() => toggleProjectExpansion(data.id)}>
                                                 {expandedProjects.has(data.id) ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                                             </Button>
                                         )}
                                         <div className={cn("truncate", isProject ? "font-medium text-sm" : "text-xs")}>
-                                             <Link href={isProject ? `/project-management/projects/${data.id}`: `/project-management/tasks/${data.id}`} className="hover:underline">
+                                             <Link href={isProject ? `/project-management/projects/${data.id}`: `/project-management/tasks/${data.id}`} className={cn("hover:underline", isProject && "text-white")}>
                                                 {data.title}
                                             </Link>
                                         </div>
@@ -179,8 +180,8 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange }: GanttCh
                              {days.map((day, index) => (
                                 <div key={`grid-${index}`} className="absolute top-0 bottom-0 border-r" style={{ left: (index + 1) * DAY_WIDTH }}></div>
                              ))}
-                             {ganttItems.map((_, index) => (
-                                 <div key={`row-line-${index}`} className={cn("absolute left-0 right-0 border-b", index % 2 === 1 && "bg-blue-500/5")} style={{ top: (index + 1) * ROW_HEIGHT }}></div>
+                             {ganttItems.map((item, index) => (
+                                 <div key={`row-line-${index}`} className={cn("absolute left-0 right-0 border-b", item.type !== 'project' && index % 2 === 1 && "bg-blue-500/5")} style={{ top: (index + 1) * ROW_HEIGHT }}></div>
                              ))}
                              {isToday(new Date()) && days.some(d => isToday(d)) && days.map((day, index) => {
                                 if (isToday(day)) {
