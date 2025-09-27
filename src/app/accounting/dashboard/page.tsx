@@ -126,13 +126,13 @@ async function AccountingDashboard() {
             <Card className="lg:col-span-1"><CardHeader><CardTitle className="text-sm font-medium text-muted-foreground">Accounts Payable</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{formatCurrency(apAccount?.balance ?? 0)}</div><p className="text-xs text-red-500 flex items-center"><ArrowDown className="h-4 w-4"/>-15,7% vs previous month</p></CardContent></Card>
             <RadialChart value={netProfitMargin} label="Net Profit Margin %" target={12} color="hsl(var(--chart-2))" />
         </div>
-        <div className="grid grid-cols-1 lg:grid-cols-7 gap-4">
-             <Card className="lg:col-span-5"><CardHeader><CardTitle>Income and Expenses</CardTitle></CardHeader><CardContent className="h-[250px]"><BarLineChart data={monthlyChartData} /></CardContent></Card>
+        <div className="grid grid-cols-1 lg:grid-cols-6 gap-4">
+             <Card className="lg:col-span-4"><CardHeader><CardTitle>Income and Expenses</CardTitle></CardHeader><CardContent className="h-[250px]"><BarLineChart data={monthlyChartData} /></CardContent></Card>
              <Card className="lg:col-span-1"><CardHeader><CardTitle className="text-sm font-medium text-muted-foreground">Quick Ratio</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{formatCurrency(quickRatio, 2)}</div><p className="text-xs text-muted-foreground">1 or higher</p></CardContent></Card>
              <Card className="lg:col-span-1"><CardHeader><CardTitle className="text-sm font-medium text-muted-foreground">Current Ratio</CardTitle></CardHeader><CardContent><div className="text-2xl font-bold">{formatCurrency(currentRatio, 2)}</div><p className="text-xs text-muted-foreground">3 or higher</p></CardContent></Card>
         </div>
-         <div className="grid grid-cols-1 lg:grid-cols-7 gap-4">
-            <Card className="lg:col-span-5"><CardHeader><CardTitle>Cash at end of month</CardTitle></CardHeader><CardContent className="h-[250px]"><CashFlowChart data={cashEndOfMonthData} /></CardContent></Card>
+         <div className="grid grid-cols-1 lg:grid-cols-6 gap-4">
+            <Card className="lg:col-span-4"><CardHeader><CardTitle>Cash at end of month</CardTitle></CardHeader><CardContent className="h-[250px]"><CashFlowChart data={cashEndOfMonthData} /></CardContent></Card>
             <RadialChart value={incomeBudgetPercentage} label="% of Income Budget" budget={incomeBudget} balance={pnlData.totalRevenue - incomeBudget} color="hsl(var(--chart-2))" />
             <RadialChart value={expenseBudgetPercentage} label="% of Expenses Budget" budget={expenseBudget} balance={pnlData.totalExpenses - expenseBudget} color="hsl(var(--destructive))" />
          </div>
@@ -191,3 +191,5 @@ export default async function AccountingDashboardPage() {
     </main>
   );
 }
+
+    
