@@ -215,9 +215,15 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange }: GanttCh
                                              <Tooltip>
                                                 <TooltipTrigger asChild>
                                                     <div 
-                                                        className={`absolute h-6 rounded-md flex items-center px-2 w-full ${type === 'project' ? 'bg-primary' : 'bg-secondary-foreground'}`}
+                                                        className={cn(
+                                                            "absolute h-6 rounded-md flex items-center px-2 w-full",
+                                                            type === 'project' ? 'bg-primary' : 'bg-secondary-foreground'
+                                                        )}
                                                     >
-                                                        <span className={cn("text-white truncate", type === 'project' ? 'font-medium text-sm' : 'text-xs')}>
+                                                        <span className={cn(
+                                                            "text-white truncate", 
+                                                            type === 'project' ? 'font-medium text-sm' : 'text-xs'
+                                                        )}>
                                                             {data.title}
                                                         </span>
                                                     </div>
