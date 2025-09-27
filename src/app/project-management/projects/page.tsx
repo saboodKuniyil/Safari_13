@@ -8,12 +8,11 @@ import type { Project } from "@/components/project-management/projects-list";
 import type { Task } from "@/components/project-management/tasks-list";
 import type { TaskBlueprint } from "@/components/project-management/task-blueprints-list";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { GanttChart, List } from "lucide-react";
+import { GanttChart, List, Filter, CalendarIcon, ChevronDownIcon } from "lucide-react";
 import { ProjectsList } from "@/components/project-management/projects-list";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { CalendarIcon, Filter } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DateRange } from "react-day-picker";
 import { addMonths, format, startOfMonth, endOfMonth } from "date-fns";
@@ -21,6 +20,8 @@ import { Calendar } from "@/components/ui/calendar";
 import { Card, CardContent } from "@/components/ui/card";
 import { AddProjectDialog } from '@/components/project-management/add-project-dialog';
 import { useRouter } from 'next/navigation';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuCheckboxItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+
 
 export default function ProjectsPage() {
   const [projects, setProjects] = React.useState<Project[]>([]);
@@ -29,12 +30,15 @@ export default function ProjectsPage() {
   const [isLoading, setIsLoading] = React.useState(true);
   const router = useRouter();
 
-  const [activeTab, setActiveTab] = React.useState('list');
+  const [activeTab, setActiveTab] = React.useState('gantt');
   const [ganttView, setGanttView] = React.useState<GanttView>('Months');
   const [dateRange, setDateRange] = React.useState<DateRange | undefined>({
     from: startOfMonth(new Date()),
     to: endOfMonth(addMonths(new Date(), 2)),
   });
+  
+  const [showStartDate, setShowStartDate] = React.useState(true);
+  const [showEndDate, setShowEndDate] = React.useState(true);
   
   const refreshData = React.useCallback(async () => {
       setIsLoading(true);
@@ -76,7 +80,7 @@ export default function ProjectsPage() {
                        {activeTab === 'gantt' && (
                          <>
                            <Select value={ganttView} onValueChange={(v) => setGanttView(v as GanttView)}>
-                              <SelectTrigger className="w-[120px] h-8">
+                              <SelectTrigger className="w-[120px] h-9">
                                 <SelectValue/>
                               </SelectTrigger>
                               <SelectContent>
@@ -87,7 +91,7 @@ export default function ProjectsPage() {
                           </Select>
                           <Popover>
                               <PopoverTrigger asChild>
-                                  <Button id="date" variant={"outline"} className={cn("w-auto justify-start text-left font-normal h-8", !dateRange && "text-muted-foreground")}>
+                                  <Button id="date" variant={"outline"} className={cn("w-auto justify-start text-left font-normal h-9", !dateRange && "text-muted-foreground")}>
                                       <CalendarIcon className="mr-2 h-4 w-4" />
                                       {dateRange?.from ? (dateRange.to ? (<>{format(dateRange.from, "LLL dd, y")} - {format(dateRange.to, "LLL dd, y")}</>) : (format(dateRange.from, "LLL dd, y"))) : (<span>Pick a date</span>)}
                                   </Button>
@@ -96,6 +100,27 @@ export default function ProjectsPage() {
                                   <Calendar initialFocus mode="range" defaultMonth={dateRange?.from} selected={dateRange} onSelect={setDateRange} numberOfMonths={2} />
                               </PopoverContent>
                           </Popover>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="outline" size="sm">
+                                Columns <ChevronDownIcon className="ml-2 h-4 w-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent>
+                              <DropdownMenuCheckboxItem
+                                checked={showStartDate}
+                                onCheckedChange={setShowStartDate}
+                              >
+                                Start Date
+                              </DropdownMenuCheckboxItem>
+                              <DropdownMenuCheckboxItem
+                                checked={showEndDate}
+                                onCheckedChange={setShowEndDate}
+                              >
+                                End Date
+                              </DropdownMenuCheckboxItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                          </>
                        )}
                     </CardContent>
@@ -108,6 +133,8 @@ export default function ProjectsPage() {
                         view={ganttView} 
                         dateRange={dateRange} 
                         onDateChange={refreshData}
+                        showStartDate={showStartDate}
+                        showEndDate={showEndDate}
                     />
             </TabsContent>
             <TabsContent value="list">

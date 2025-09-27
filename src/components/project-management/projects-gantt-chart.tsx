@@ -26,9 +26,11 @@ interface GanttChartProps {
     view: GanttView;
     dateRange: DateRange | undefined;
     onDateChange: () => void;
+    showStartDate: boolean;
+    showEndDate: boolean;
 }
 
-export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateChange }: GanttChartProps) {
+export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateChange, showStartDate, showEndDate }: GanttChartProps) {
     const [expandedProjects, setExpandedProjects] = React.useState<Set<string>>(new Set(projects.map(p => p.id)));
     const leftPaneRef = React.useRef<HTMLDivElement>(null);
     const rightPaneRef = React.useRef<HTMLDivElement>(null);
@@ -160,16 +162,20 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateCha
                 );
         }
     }
+    
+    let gridTemplateColumns = '2fr';
+    if (showStartDate) gridTemplateColumns += ' 1fr';
+    if (showEndDate) gridTemplateColumns += ' 1fr';
 
     return (
         <div className="w-full">
             <div className="flex">
                 {/* Item List Card */}
                 <Card className="w-[450px] min-w-[450px] rounded-r-none border-r-0">
-                     <div className="h-14 flex items-center p-2 border-b font-semibold sticky top-0 bg-card z-20 grid grid-cols-[2fr,1fr,1fr] gap-2">
+                     <div className="h-14 flex items-center p-2 border-b font-semibold sticky top-0 bg-card z-20" style={{ display: 'grid', gridTemplateColumns }}>
                         <span>Task Name</span>
-                        <span>Start Date</span>
-                        <span>End Date</span>
+                        {showStartDate && <span>Start Date</span>}
+                        {showEndDate && <span>End Date</span>}
                     </div>
                     <div ref={leftPaneRef} className="overflow-y-auto" style={{ height: `${ganttItems.length * ROW_HEIGHT}px`, maxHeight: '70vh' }}>
                         <div className="divide-y divide-border">
@@ -199,12 +205,12 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateCha
                                                         </Link>
                                                     </div>
                                                 </div>
-                                                <div className="flex-1">
+                                                {showStartDate && <div className="flex-1">
                                                     <EditableDateCell project={data} field="startDate" onDateChange={onDateChange} />
-                                                </div>
-                                                 <div className="flex-1">
+                                                </div>}
+                                                 {showEndDate && <div className="flex-1">
                                                      <EditableDateCell project={data} field="endDate" onDateChange={onDateChange} />
-                                                </div>
+                                                </div>}
                                             </>
                                         ) : (
                                             <>
@@ -213,12 +219,12 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateCha
                                                         {data.title}
                                                     </Link>
                                                 </div>
-                                                 <div className="flex-1">
+                                                 {showStartDate && <div className="flex-1">
                                                     <EditableTaskDateCell task={data} field="startDate" onDateChange={onDateChange} />
-                                                </div>
-                                                 <div className="flex-1">
+                                                </div>}
+                                                 {showEndDate && <div className="flex-1">
                                                      <EditableTaskDateCell task={data} field="endDate" onDateChange={onDateChange} />
-                                                </div>
+                                                </div>}
                                             </>
                                         )}
                                     </div>
