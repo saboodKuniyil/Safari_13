@@ -22,6 +22,7 @@ import {
   useReactTable,
   getExpandedRowModel,
   ExpandedState,
+  Row,
 } from '@tanstack/react-table';
 
 import { Button } from '@/components/ui/button';
@@ -53,7 +54,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import type { TaskBlueprint } from './task-blueprints-list';
 import { AddTaskDialog } from './add-task-dialog';
 import { useActionState } from 'react';
-import { createQuickProject } from '@/app/project-management/projects/actions';
+import { createQuickProject, createQuickTask } from '@/app/project-management/projects/actions';
 import { useToast } from '@/hooks/use-toast';
 
 
@@ -97,7 +98,86 @@ const formatDate = (dateString: string) => {
     return new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'numeric', day: 'numeric', timeZone: 'UTC' }).format(date);
 };
 
-const getColumns = (tasks: Task[], projects: Project[], taskBlueprints: TaskBlueprint[]): ColumnDef<Project>[] => [
+const SubTasksList = ({ tasks, project, taskBlueprints }: { tasks: Task[], project: Project, taskBlueprints: TaskBlueprint[] }) => {
+    const [quickTaskState, quickTaskDispatch] = useActionState(createQuickTask, { message: '', errors: {} });
+    const [newTaskTitle, setNewTaskTitle] = React.useState('');
+    const { toast } = useToast();
+
+    React.useEffect(() => {
+        if (quickTaskState.message) {
+            if (quickTaskState.errors) {
+                toast({ variant: 'destructive', title: 'Error', description: quickTaskState.message });
+            } else {
+                toast({ title: 'Success', description: quickTaskState.message });
+                setNewTaskTitle('');
+            }
+        }
+    }, [quickTaskState, toast]);
+    
+    return (
+        <div className="p-2 bg-muted/50">
+        <h4 className="text-sm font-semibold mb-2">Tasks</h4>
+        <Table>
+            <TableHeader>
+            <TableRow>
+                <TableHead>Title</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Priority</TableHead>
+                <TableHead>Assignee</TableHead>
+            </TableRow>
+            </TableHeader>
+            <TableBody>
+            {tasks.map((task) => (
+                <TableRow key={task.id}>
+                <TableCell className="font-medium max-w-xs truncate">
+                    <Link href={`/project-management/tasks/${task.id}`} className="hover:underline">
+                        {task.title}
+                    </Link>
+                </TableCell>
+                <TableCell><Badge variant="outline" className={`capitalize border-0 ${taskStatusColors[task.status]}`}>{task.status}</Badge></TableCell>
+                <TableCell><div className={`capitalize font-medium ${taskPriorityColors[task.priority]}`}>{task.priority}</div></TableCell>
+                <TableCell>
+                    <div className="flex items-center gap-2">
+                        <Avatar className="h-6 w-6">
+                            <AvatarImage src={`https://placehold.co/100x100.png?text=${task.assignee.charAt(0)}`} />
+                            <AvatarFallback>{task.assignee.charAt(0)}</AvatarFallback>
+                        </Avatar>
+                        {task.assignee}
+                    </div>
+                </TableCell>
+                </TableRow>
+            ))}
+             <TableRow>
+                <TableCell colSpan={4} className="p-1">
+                    <form action={quickTaskDispatch}>
+                        <div className="flex gap-2 items-center">
+                            <input type="hidden" name="projectId" value={project.id} />
+                            <Button type="submit" size="sm"><Save className="h-4 w-4 mr-2"/>Save Task</Button>
+                            <Input 
+                                name="title"
+                                placeholder="Enter new task name..." 
+                                className="h-8"
+                                value={newTaskTitle}
+                                onChange={(e) => setNewTaskTitle(e.target.value)}
+                            />
+                        </div>
+                         {quickTaskState.errors?.title && <p className="text-destructive text-xs mt-1">{quickTaskState.errors.title[0]}</p>}
+                    </form>
+                </TableCell>
+            </TableRow>
+            </TableBody>
+        </Table>
+        </div>
+    );
+};
+
+
+const getColumns = (
+    tasks: Task[], 
+    projects: Project[], 
+    taskBlueprints: TaskBlueprint[],
+    toggleAddTaskForProject: (projectId: string) => void,
+): ColumnDef<Project>[] => [
   {
     id: 'expander',
     header: () => null,
@@ -199,17 +279,10 @@ const getColumns = (tasks: Task[], projects: Project[], taskBlueprints: TaskBlue
 
       return (
         <div className="flex items-center justify-end">
-            <AddTaskDialog 
-                projects={projects}
-                taskBlueprints={taskBlueprints}
-                defaultProjectId={project.id}
-                trigger={
-                    <Button variant="ghost" size="sm">
-                        <PlusCircle className="mr-2 h-4 w-4" />
-                        Add Task
-                    </Button>
-                }
-            />
+            <Button variant="ghost" size="sm" onClick={() => row.toggleExpanded(!row.getIsExpanded())}>
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Add Task
+            </Button>
             <DropdownMenu>
             <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="h-8 w-8 p-0">
@@ -233,46 +306,6 @@ const getColumns = (tasks: Task[], projects: Project[], taskBlueprints: TaskBlue
   },
 ];
 
-const SubTasksList = ({ tasks }: { tasks: Task[] }) => {
-  return (
-    <div className="p-2 bg-muted/50">
-      <h4 className="text-sm font-semibold mb-2">Tasks</h4>
-       <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Title</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead>Priority</TableHead>
-            <TableHead>Assignee</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {tasks.map((task) => (
-            <TableRow key={task.id}>
-              <TableCell className="font-medium max-w-xs truncate">
-                <Link href={`/project-management/tasks/${task.id}`} className="hover:underline">
-                    {task.title}
-                </Link>
-              </TableCell>
-              <TableCell><Badge variant="outline" className={`capitalize border-0 ${taskStatusColors[task.status]}`}>{task.status}</Badge></TableCell>
-              <TableCell><div className={`capitalize font-medium ${taskPriorityColors[task.priority]}`}>{task.priority}</div></TableCell>
-              <TableCell>
-                <div className="flex items-center gap-2">
-                    <Avatar className="h-6 w-6">
-                        <AvatarImage src={`https://placehold.co/100x100.png?text=${task.assignee.charAt(0)}`} />
-                        <AvatarFallback>{task.assignee.charAt(0)}</AvatarFallback>
-                    </Avatar>
-                    {task.assignee}
-                </div>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
-  );
-};
-
 const quickCreateInitialState = { message: '', errors: {} };
 
 interface ProjectsListProps {
@@ -295,6 +328,11 @@ export function ProjectsList({ data, tasks, taskBlueprints }: ProjectsListProps)
   const [quickCreateState, quickCreateDispatch] = useActionState(createQuickProject, quickCreateInitialState);
   const [newProjectName, setNewProjectName] = React.useState('');
   const { toast } = useToast();
+  
+  const toggleAddTaskForProject = (projectId: string) => {
+    // This now just toggles the expansion state
+    setExpanded(prev => ({ ...prev, [projectId]: !prev[projectId] }));
+  };
 
   React.useEffect(() => {
     if (quickCreateState.message) {
@@ -307,7 +345,7 @@ export function ProjectsList({ data, tasks, taskBlueprints }: ProjectsListProps)
     }
   }, [quickCreateState, toast]);
   
-  const columns = React.useMemo(() => getColumns(tasks, data, taskBlueprints), [tasks, data, taskBlueprints]);
+  const columns = React.useMemo(() => getColumns(tasks, data, taskBlueprints, toggleAddTaskForProject), [tasks, data, taskBlueprints]);
 
 
   const table = useReactTable({
@@ -323,7 +361,7 @@ export function ProjectsList({ data, tasks, taskBlueprints }: ProjectsListProps)
     onRowSelectionChange: setRowSelection,
     onExpandedChange: setExpanded,
     getExpandedRowModel: getExpandedRowModel(),
-    getRowCanExpand: (row) => tasks.some(t => t.projectId === row.original.id),
+    getRowCanExpand: () => true, // All rows can be expanded
     state: {
       sorting,
       columnFilters,
@@ -331,9 +369,6 @@ export function ProjectsList({ data, tasks, taskBlueprints }: ProjectsListProps)
       rowSelection,
       expanded,
     },
-    meta: {
-      // You can add any custom meta data here if needed
-    }
   });
 
   return (
@@ -422,7 +457,11 @@ export function ProjectsList({ data, tasks, taskBlueprints }: ProjectsListProps)
                             {row.getIsExpanded() && (
                                 <TableRow>
                                     <TableCell colSpan={columns.length}>
-                                       <SubTasksList tasks={tasks.filter(t => t.projectId === row.original.id)} />
+                                       <SubTasksList 
+                                            tasks={tasks.filter(t => t.projectId === row.original.id)} 
+                                            project={row.original} 
+                                            taskBlueprints={taskBlueprints} 
+                                        />
                                     </TableCell>
                                 </TableRow>
                             )}

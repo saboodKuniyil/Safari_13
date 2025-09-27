@@ -3,11 +3,12 @@
 'use server';
 
 import { z } from 'zod';
-import { getProjects, createProject as createDbProject, updateProject as updateDbProject, deleteProject as deleteDbProject } from '@/lib/db';
+import { getProjects, createProject as createDbProject, updateProject as updateDbProject, deleteTask as deleteDbTask, getTaskBlueprints, getTasks, createTask as createDbTask, deleteProject as deleteDbProject } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import type { Project } from '@/components/project-management/projects-list';
+import type { Project, Task } from '@/lib/db';
 import { format } from 'date-fns';
+import { getNextTaskId } from '../tasks/actions';
 
 const projectSchema = z.object({
   id: z.string(),
@@ -207,5 +208,88 @@ export async function createQuickProject(
     } catch (error) {
         console.error('Database Error:', error);
         return { message: 'Failed to create project.' };
+    }
+}
+
+
+async function getBlueprintInfo(projectId: string): Promise<{ firstStatus?: string; statuses?: {name: string, completionPercentage: number}[] }> {
+    const projects = await getProjects();
+    const project = projects.find(p => p.id === projectId);
+    if (!project) return {};
+
+    const blueprints = await getTaskBlueprints();
+    const blueprint = blueprints.find(b => b.id === project.taskBlueprintId);
+    if (!blueprint || !blueprint.statuses || blueprint.statuses.length === 0) return {};
+    
+    return {
+      firstStatus: blueprint.statuses[0].name.toLowerCase().replace(/\s/g, '-'),
+      statuses: blueprint.statuses,
+    };
+}
+
+async function getCompletionPercentageForStatus(projectId: string, status: string): Promise<number | undefined> {
+    const projects = await getProjects();
+    const project = projects.find(p => p.id === projectId);
+    if (!project) return undefined;
+
+    const blueprints = await getTaskBlueprints();
+    const blueprint = blueprints.find(b => b.id === project.taskBlueprintId);
+    if (!blueprint) return undefined;
+    
+    const statusObj = blueprint.statuses.find(s => s.name.toLowerCase().replace(/\s/g, '-') === status);
+    return statusObj?.completionPercentage;
+}
+
+const quickCreateTaskSchema = z.object({
+  title: z.string().min(1, 'Title is required'),
+  projectId: z.string().min(1, 'Project is required'),
+});
+
+export async function createQuickTask(
+  prevState: { message: string, errors?: any },
+  formData: FormData
+): Promise<{ message: string, errors?: any }> {
+    const validatedFields = quickCreateTaskSchema.safeParse({
+        title: formData.get('title'),
+        projectId: formData.get('projectId'),
+    });
+
+    if (!validatedFields.success) {
+        return {
+            message: 'Failed to create task.',
+            errors: validatedFields.error.flatten().fieldErrors,
+        };
+    }
+
+    try {
+        const { title, projectId } = validatedFields.data;
+        const id = await getNextTaskId();
+        const today = format(new Date(), 'yyyy-MM-dd');
+
+        const blueprintInfo = await getBlueprintInfo(projectId);
+        const initialStatus = blueprintInfo?.firstStatus || 'todo';
+        const initialCompletion = await getCompletionPercentageForStatus(projectId, initialStatus) ?? 0;
+        
+        const newTask: Task = {
+            id,
+            title,
+            description: '',
+            status: initialStatus,
+            label: 'feature',
+            priority: 'medium',
+            assignee: 'Unassigned',
+            projectId,
+            startDate: today,
+            endDate: today,
+            completionPercentage: initialCompletion,
+        };
+
+        await createDbTask(newTask);
+        revalidatePath('/project-management/tasks');
+        revalidatePath('/project-management/projects');
+        return { message: 'Task created successfully.' };
+    } catch (error) {
+        console.error('Database Error:', error);
+        return { message: 'Failed to create task.' };
     }
 }
