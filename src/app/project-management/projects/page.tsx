@@ -99,7 +99,13 @@ export default function ProjectsPage() {
                        </div>
                     </CardContent>
                   </Card>
-                   <ProjectsGanttChart projects={projects} tasks={tasks} view={ganttView} dateRange={dateRange} />
+                   <ProjectsGanttChart 
+                        projects={projects} 
+                        tasks={tasks} 
+                        view={ganttView} 
+                        dateRange={dateRange} 
+                        onDateChange={refreshData}
+                    />
             </TabsContent>
             <TabsContent value="list">
                  <ProjectsList 

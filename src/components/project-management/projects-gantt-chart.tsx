@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -10,6 +11,7 @@ import Link from 'next/link';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { DateRange } from 'react-day-picker';
 import { cn } from '@/lib/utils';
+import { EditableDateCell } from './editable-date-cell';
 
 const DAY_WIDTH = 20; // width of a single day column in pixels
 const ROW_HEIGHT = 32; // height of a single row in pixels
@@ -21,9 +23,10 @@ interface GanttChartProps {
     tasks: Task[];
     view: GanttView;
     dateRange: DateRange | undefined;
+    onDateChange: () => void;
 }
 
-export function ProjectsGanttChart({ projects, tasks, view, dateRange }: GanttChartProps) {
+export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateChange }: GanttChartProps) {
     const [expandedProjects, setExpandedProjects] = React.useState<Set<string>>(new Set(projects.map(p => p.id)));
     
     const toggleProjectExpansion = (projectId: string) => {
@@ -149,7 +152,7 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange }: GanttCh
                                     <div 
                                         key={`${item.type}-${data.id}`} 
                                         className={cn(
-                                            "flex items-center p-2",
+                                            "flex items-center",
                                             !isProject && index % 2 === 1 && "bg-blue-500/5",
                                             isProject && "bg-sky-500 text-white"
                                         )}
