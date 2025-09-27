@@ -20,6 +20,7 @@ import ReactDOMServer from 'react-dom/server';
 import Image from 'next/image';
 import { createSalesOrderFromQuotation } from '@/app/sales/sales-orders/actions';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 
 interface QuotationDetailViewProps {
     quotation: Quotation;
@@ -292,7 +293,7 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
                                                         </>
                                                     ) : (
                                                         <>
-                                                        <p className="font-medium">{item.title}</p>
+                                                        <Link href={`/purchase/products/${item.id}`} className="font-medium hover:underline">{item.title}</Link>
                                                         <p className="text-xs text-muted-foreground mt-1 whitespace-pre-wrap">{item.description}</p>
                                                         </>
                                                     )}
