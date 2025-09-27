@@ -1,5 +1,3 @@
-
-
 'use server';
 
 import { z } from 'zod';
@@ -367,4 +365,41 @@ export async function createQuickTask(
         console.error('Database Error:', error);
         return { message: 'Failed to create task.' };
     }
+}
+
+export async function updateTaskDates(
+  taskId: string,
+  field: 'startDate' | 'endDate',
+  newDate: string
+): Promise<{ success: boolean; message: string }> {
+  try {
+    const tasks = await getTasks();
+    const taskToUpdate = tasks.find(t => t.id === taskId);
+    
+    if (!taskToUpdate) {
+      return { success: false, message: 'Task not found.' };
+    }
+
+    const updatedTask = {
+      ...taskToUpdate,
+      [field]: newDate,
+    };
+    
+    // Basic validation
+    if (field === 'startDate' && updatedTask.endDate && new Date(newDate) > new Date(updatedTask.endDate)) {
+      return { success: false, message: 'Start date cannot be after end date.' };
+    }
+     if (field === 'endDate' && updatedTask.startDate && new Date(newDate) < new Date(updatedTask.startDate)) {
+      return { success: false, message: 'End date cannot be before start date.' };
+    }
+
+    await updateDbTask(updatedTask);
+
+    revalidatePath('/project-management/projects');
+    revalidatePath('/project-management/tasks');
+    return { success: true, message: 'Task date updated successfully.' };
+  } catch (error) {
+    console.error(`Failed to update task ${field}:`, error);
+    return { success: false, message: `Failed to update task ${field}.` };
+  }
 }

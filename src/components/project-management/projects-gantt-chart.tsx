@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -12,9 +11,10 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import type { DateRange } from 'react-day-picker';
 import { cn } from '@/lib/utils';
 import { EditableDateCell } from './editable-date-cell';
+import { EditableTaskDateCell } from './editable-task-date-cell';
 
 const DAY_WIDTH = 20; // width of a single day column in pixels
-const ROW_HEIGHT = 32; // height of a single row in pixels
+const ROW_HEIGHT = 40; // height of a single row in pixels
 
 export type GanttView = 'Months' | 'Weeks' | 'Days';
 
@@ -140,9 +140,11 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateCha
             <div className="border rounded-lg overflow-hidden">
                 <div className="flex bg-card">
                     {/* Item List */}
-                    <div className="w-80 border-r min-w-[20rem]">
-                         <div className="h-14 flex items-center p-2 border-b font-semibold sticky top-0 bg-card z-20">
-                            Task Name
+                    <div className="w-[450px] border-r min-w-[450px]">
+                         <div className="h-14 flex items-center p-2 border-b font-semibold sticky top-0 bg-card z-20 grid grid-cols-[2fr,1fr,1fr] gap-2">
+                            <span>Task Name</span>
+                             <span>Start Date</span>
+                            <span>End Date</span>
                         </div>
                         <div className="divide-y divide-border">
                             {ganttItems.map((item, index) => {
@@ -158,16 +160,40 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateCha
                                         )}
                                         style={{ height: ROW_HEIGHT, paddingLeft: isProject ? '0.5rem' : '2rem' }}
                                     >
-                                        {isProject && (
-                                            <Button variant="ghost" size="icon" className="h-6 w-6 mr-1 hover:bg-sky-600" onClick={() => toggleProjectExpansion(data.id)}>
-                                                {expandedProjects.has(data.id) ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-                                            </Button>
+                                        {isProject ? (
+                                            <>
+                                                <div className="flex items-center gap-1 flex-[2]">
+                                                    <Button variant="ghost" size="icon" className="h-6 w-6 mr-1 hover:bg-sky-600" onClick={() => toggleProjectExpansion(data.id)}>
+                                                        {expandedProjects.has(data.id) ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                                                    </Button>
+                                                    <div className="truncate font-medium text-sm">
+                                                        <Link href={`/project-management/projects/${data.id}`} className="hover:underline text-white">
+                                                            {data.title}
+                                                        </Link>
+                                                    </div>
+                                                </div>
+                                                <div className="flex-1">
+                                                    <EditableDateCell project={data} field="startDate" onDateChange={onDateChange} />
+                                                </div>
+                                                 <div className="flex-1">
+                                                     <EditableDateCell project={data} field="endDate" onDateChange={onDateChange} />
+                                                </div>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <div className="truncate text-xs flex-[2]">
+                                                    <Link href={`/project-management/tasks/${data.id}`} className="hover:underline">
+                                                        {data.title}
+                                                    </Link>
+                                                </div>
+                                                 <div className="flex-1">
+                                                    <EditableTaskDateCell task={data} field="startDate" onDateChange={onDateChange} />
+                                                </div>
+                                                 <div className="flex-1">
+                                                     <EditableTaskDateCell task={data} field="endDate" onDateChange={onDateChange} />
+                                                </div>
+                                            </>
                                         )}
-                                        <div className={cn("truncate", isProject ? "font-medium text-sm" : "text-xs")}>
-                                             <Link href={isProject ? `/project-management/projects/${data.id}`: `/project-management/tasks/${data.id}`} className={cn("hover:underline", isProject && "text-white")}>
-                                                {data.title}
-                                            </Link>
-                                        </div>
                                     </div>
                                 )
                             })}
@@ -183,7 +209,7 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange, onDateCha
                                 <div key={`grid-${index}`} className="absolute top-0 bottom-0 border-r" style={{ left: (index + 1) * DAY_WIDTH }}></div>
                              ))}
                              {ganttItems.map((item, index) => (
-                                 <div key={`row-line-${index}`} className={cn("absolute left-0 right-0 border-b", item.type !== 'project' && index % 2 === 1 && "bg-blue-500/5")} style={{ top: (index + 1) * ROW_HEIGHT }}></div>
+                                 <div key={`row-line-${index}`} className={cn("absolute left-0 right-0 border-b", !item.data.startDate && "bg-transparent", item.type !== 'project' && index % 2 === 1 && "bg-blue-500/5")} style={{ top: (index + 1) * ROW_HEIGHT }}></div>
                              ))}
                              {isToday(new Date()) && days.some(d => isToday(d)) && days.map((day, index) => {
                                 if (isToday(day)) {
