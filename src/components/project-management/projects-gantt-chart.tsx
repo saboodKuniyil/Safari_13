@@ -11,7 +11,8 @@ import Link from 'next/link';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { DateRange } from 'react-day-picker';
 
-const DAY_WIDTH = 40; // width of a single day column in pixels
+const DAY_WIDTH = 30; // width of a single day column in pixels
+const ROW_HEIGHT = 40; // height of a single row in pixels
 
 export type GanttView = 'Months' | 'Weeks' | 'Days';
 
@@ -78,7 +79,7 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange }: GanttCh
                                 const monthEnd = endOfMonth(month);
                                 const daysInMonth = differenceInDays(monthEnd, monthStart) + 1;
                                 return (
-                                    <div key={month.toString()} className="h-8 flex items-center justify-center border-b border-r" style={{ width: daysInMonth * DAY_WIDTH }}>
+                                    <div key={month.toString()} className="h-7 flex items-center justify-center border-b border-r" style={{ width: daysInMonth * DAY_WIDTH }}>
                                         <span className="font-semibold text-sm">{format(month, 'MMM yyyy')}</span>
                                     </div>
                                 );
@@ -86,7 +87,7 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange }: GanttCh
                         </div>
                          <div className="flex" style={{ width: days.length * DAY_WIDTH }}>
                             {days.map(day => (
-                                <div key={day.toString()} className="h-8 flex items-center justify-center border-b border-r text-xs" style={{ width: DAY_WIDTH, minWidth: DAY_WIDTH }}>
+                                <div key={day.toString()} className="h-7 flex items-center justify-center border-b border-r text-xs" style={{ width: DAY_WIDTH, minWidth: DAY_WIDTH }}>
                                     {format(day, 'd')}
                                 </div>
                             ))}
@@ -100,7 +101,7 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange }: GanttCh
                            {weeks.map((weekStart, index) => {
                                 const daysInWeek = 7;
                                 return (
-                                    <div key={index} className="h-8 flex items-center justify-center border-b border-r" style={{ width: daysInWeek * DAY_WIDTH }}>
+                                    <div key={index} className="h-7 flex items-center justify-center border-b border-r" style={{ width: daysInWeek * DAY_WIDTH }}>
                                         <span className="font-semibold text-sm">Week of {format(weekStart, 'MMM d')}</span>
                                     </div>
                                 )
@@ -108,7 +109,7 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange }: GanttCh
                         </div>
                         <div className="flex" style={{ width: days.length * DAY_WIDTH }}>
                             {days.map(day => (
-                                <div key={day.toString()} className="h-8 flex items-center justify-center border-b border-r text-xs" style={{ width: DAY_WIDTH, minWidth: DAY_WIDTH }}>
+                                <div key={day.toString()} className="h-7 flex items-center justify-center border-b border-r text-xs" style={{ width: DAY_WIDTH, minWidth: DAY_WIDTH }}>
                                     {format(day, 'd')}
                                 </div>
                             ))}
@@ -121,7 +122,7 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange }: GanttCh
                     <div className="sticky top-0 z-10 bg-card">
                          <div className="flex" style={{ width: days.length * DAY_WIDTH }}>
                             {days.map(day => (
-                                <div key={day.toString()} className="h-8 flex items-center justify-center border-b border-r text-xs" style={{ width: DAY_WIDTH, minWidth: DAY_WIDTH }}>
+                                <div key={day.toString()} className="h-7 flex items-center justify-center border-b border-r text-xs" style={{ width: DAY_WIDTH, minWidth: DAY_WIDTH }}>
                                     <span className="font-semibold text-sm">{format(day, 'EEE d')}</span>
                                 </div>
                             ))}
@@ -137,7 +138,7 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange }: GanttCh
                 <div className="flex bg-card">
                     {/* Item List */}
                     <div className="w-80 border-r min-w-[20rem]">
-                         <div className="h-[65px] flex items-center p-2 border-b font-semibold sticky top-0 bg-card z-20">
+                         <div className="h-14 flex items-center p-2 border-b font-semibold sticky top-0 bg-card z-20">
                             Task Name
                         </div>
                         <div className="divide-y divide-border">
@@ -147,7 +148,7 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange }: GanttCh
                                 return (
                                     <div 
                                         key={`${item.type}-${data.id}`} 
-                                        className="h-12 flex items-center p-2"
+                                        className="h-10 flex items-center p-2"
                                         style={{ paddingLeft: isProject ? '0.5rem' : '2rem' }}
                                     >
                                         {isProject && (
@@ -170,12 +171,12 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange }: GanttCh
                     <div ref={timelineContainerRef} className="flex-1 overflow-x-auto relative">
                         {getHeader()}
                         {/* Body */}
-                        <div className="relative" style={{ width: days.length * DAY_WIDTH, height: ganttItems.length * 48 }}>
+                        <div className="relative" style={{ width: days.length * DAY_WIDTH, height: ganttItems.length * ROW_HEIGHT }}>
                              {days.map((day, index) => (
                                 <div key={`grid-${index}`} className="absolute top-0 bottom-0 border-r" style={{ left: (index + 1) * DAY_WIDTH }}></div>
                              ))}
                              {ganttItems.map((_, index) => (
-                                 <div key={`row-line-${index}`} className="absolute left-0 right-0 border-b" style={{ top: (index + 1) * 48 }}></div>
+                                 <div key={`row-line-${index}`} className="absolute left-0 right-0 border-b" style={{ top: (index + 1) * ROW_HEIGHT }}></div>
                              ))}
                              {isToday(new Date()) && days.some(d => isToday(d)) && days.map((day, index) => {
                                 if (isToday(day)) {
@@ -205,12 +206,12 @@ export function ProjectsGanttChart({ projects, tasks, view, dateRange }: GanttCh
                                 const width = duration * DAY_WIDTH;
 
                                 return (
-                                    <div key={`${type}-${data.id}`} className="absolute h-12 flex items-center" style={{ top: index * 48, left: left, width: width }}>
+                                    <div key={`${type}-${data.id}`} className="absolute h-10 flex items-center" style={{ top: index * ROW_HEIGHT, left: left, width: width }}>
                                         <TooltipProvider>
                                              <Tooltip>
                                                 <TooltipTrigger asChild>
                                                     <div 
-                                                        className={`absolute h-8 rounded-md flex items-center px-2 w-full ${type === 'project' ? 'bg-primary' : 'bg-secondary-foreground'}`}
+                                                        className={`absolute h-7 rounded-md flex items-center px-2 w-full ${type === 'project' ? 'bg-primary' : 'bg-secondary-foreground'}`}
                                                     >
                                                         <span className={`text-white truncate ${type === 'project' ? 'font-medium text-sm' : 'text-xs'}`}>
                                                             {type === 'task' ? `${data.title} (${(data as Task).assignee})` : data.title}
