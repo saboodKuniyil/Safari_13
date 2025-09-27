@@ -1,5 +1,5 @@
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { DollarSign, Scale, BookOpen, Landmark, TrendingUp, TrendingDown, Library } from "lucide-react";
 import { getAccounts, getAppSettings } from "@/lib/db";
 import { getProfitAndLossData, getBalanceSheetData } from "@/app/reports/actions";
