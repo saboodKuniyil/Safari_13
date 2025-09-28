@@ -2,7 +2,7 @@
 
 'use server';
 
-import { getAccounts, getJournals, getCustomers, getVendors } from '@/lib/db';
+import { getAccounts, getJournals, getCustomers, getVendors, getProjects, getTasks, getDespatches, getExpenses } from '@/lib/db';
 import { parseISO, isWithinInterval, startOfDay, endOfDay } from 'date-fns';
 
 // ... (other types)
@@ -60,6 +60,17 @@ export type LedgerEntry = {
     credit?: number;
     balance: number;
 };
+
+export type ProjectSummaryData = {
+    id: string;
+    title: string;
+    customer: string;
+    status: string;
+    budget: number;
+    actualCost: number;
+    variance: number;
+    completionPercentage: number;
+}[];
 
 
 async function calculateAccountBalancesForPeriod(from: string, to: string) {
@@ -363,3 +374,51 @@ export async function getVendorLedgerData({ vendorId, from, to }: { vendorId: st
     return getEntityLedgerData(vendorId, 'vendor', from, to);
 }
 
+export async function getProjectSummaryData({ from, to }: { from: string, to: string }): Promise<ProjectSummaryData> {
+    const [projects, tasks, despatches, expenses] = await Promise.all([
+        getProjects(),
+        getTasks(),
+        getDespatches(),
+        getExpenses()
+    ]);
+    
+    const startDate = startOfDay(parseISO(from));
+    const endDate = endOfDay(parseISO(to));
+
+    // Filter projects that are active within the date range
+    const relevantProjects = projects.filter(p => {
+        const projectStart = parseISO(p.startDate);
+        const projectEnd = parseISO(p.endDate);
+        return (projectStart <= endDate && projectEnd >= startDate);
+    });
+    
+    return relevantProjects.map(project => {
+        const projectTasks = tasks.filter(t => t.projectId === project.id);
+        const taskIds = new Set(projectTasks.map(t => t.id));
+
+        const projectDespatches = despatches.filter(d => taskIds.has(d.taskId) && isWithinInterval(parseISO(d.despatchDate), { start: startDate, end: endDate }));
+        const projectExpenses = expenses.filter(e => e.taskId && taskIds.has(e.taskId) && isWithinInterval(parseISO(e.date), { start: startDate, end: endDate }));
+
+        const actualMaterialCost = projectDespatches.reduce((sum, d) => sum + d.totalCost, 0);
+        const actualExpenseCost = projectExpenses.reduce((sum, e) => sum + e.amount, 0);
+        
+        // Note: Labor cost is more complex and might require payroll data. This is a simplification.
+        const actualCost = actualMaterialCost + actualExpenseCost;
+        
+        const totalBudget = projectTasks.reduce((sum, t) => sum + (t.budget || 0), 0);
+        
+        const totalCompletion = projectTasks.reduce((sum, t) => sum + (t.completionPercentage || 0), 0);
+        const overallProgress = projectTasks.length > 0 ? totalCompletion / projectTasks.length : 0;
+        
+        return {
+            id: project.id,
+            title: project.title,
+            customer: project.customer,
+            status: project.status,
+            budget: totalBudget,
+            actualCost: actualCost,
+            variance: totalBudget - actualCost,
+            completionPercentage: overallProgress,
+        };
+    });
+}

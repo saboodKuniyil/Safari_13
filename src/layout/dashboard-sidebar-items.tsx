@@ -127,6 +127,11 @@ export function DashboardSidebarItems() {
                             <Link href="/accounting/reports/trial-balance">Trial Balance</Link>
                         </SidebarMenuSubButton>
                     </SidebarMenuItem>
+                     <SidebarMenuItem>
+                        <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports/project-summary'}>
+                            <Link href="/accounting/reports/project-summary">Project Summary</Link>
+                        </SidebarMenuSubButton>
+                    </SidebarMenuItem>
                     <SidebarMenuItem>
                         <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports/account-ledger'}>
                             <Link href="/accounting/reports/account-ledger">Account Ledger</Link>
