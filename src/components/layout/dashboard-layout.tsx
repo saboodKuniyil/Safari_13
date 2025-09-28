@@ -21,10 +21,10 @@ import {
   SidebarHeader,
   SidebarFooter,
 } from '@/components/ui/sidebar';
-import { Logo } from '@/components/logo';
 import { LogOut, Settings, Dot } from 'lucide-react';
 import { DashboardSidebarItems } from '@/components/layout/dashboard-sidebar-items';
 import Image from 'next/image';
+import Link from 'next/link';
 
 export function DashboardLayout({ children, companyProfile }: { children: React.ReactNode, companyProfile: any }) {
 
@@ -40,9 +40,11 @@ export function DashboardLayout({ children, companyProfile }: { children: React.
           <DashboardSidebarItems />
         </SidebarContent>
         <SidebarFooter className='p-4 space-y-2'>
-            <Button variant="outline" className="w-full justify-between bg-transparent hover:bg-sidebar-accent">
-                Configure Features
-                <Settings />
+            <Button variant="outline" className="w-full justify-between bg-transparent hover:bg-sidebar-accent" asChild>
+                <Link href="/modules">
+                    Configure Features
+                    <Settings />
+                </Link>
             </Button>
             <Button variant="outline" className="w-full bg-sidebar-accent hover:bg-sidebar-accent/80">
                 <Dot className="text-blue-500 animate-pulse" />
