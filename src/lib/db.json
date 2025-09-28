@@ -39,11 +39,11 @@
         "title": "this is another line project",
         "description": "",
         "manager": "Unassigned",
-        "customer": "Unassigned",
-        "startDate": "2025-09-28",
-        "endDate": "2025-09-28",
+        "customer": "Innovate Inc.",
+        "startDate": "2025-09-28T00:00:00.000Z",
+        "endDate": "2025-09-28T00:00:00.000Z",
         "status": "in-progress",
-        "taskBlueprintId": "bp-construction"
+        "taskBlueprintId": "bp-software"
       }
     ],
     "tasks": [
@@ -51,14 +51,14 @@
         "id": "TS_72001",
         "title": "Demolition and Site Prep",
         "description": "Clear existing kitchen fixtures and prepare the site for new installations.",
-        "status": "done",
+        "status": "work-in-progress",
         "label": "feature",
         "priority": "high",
         "assignee": "Bob Williams",
         "projectId": "PR_9001",
         "startDate": "2025-09-11",
         "endDate": "2025-09-23",
-        "completionPercentage": 100,
+        "completionPercentage": 43,
         "budget": 1500,
         "budgetItems": [
           {
@@ -81,14 +81,14 @@
         "id": "TS_72002",
         "title": "Install Custom Cabinetry",
         "description": "Assemble and install all upper and lower kitchen cabinets as per the design.",
-        "status": "in-progress",
+        "status": "almost-completed",
         "label": "feature",
         "priority": "high",
         "assignee": "Charlie Brown",
         "projectId": "PR_9001",
         "startDate": "2025-09-11",
         "endDate": "2025-10-04",
-        "completionPercentage": 50,
+        "completionPercentage": 83,
         "budget": 8500,
         "budgetItems": [
           {
@@ -128,7 +128,7 @@
         "title": "Consumable task added",
         "description": "ddd",
         "label": "bug",
-        "status": "to-do",
+        "status": "started",
         "priority": "low",
         "assignee": "Alice",
         "startDate": "2025-09-16T20:00:00.000Z",
@@ -171,7 +171,7 @@
             "type": "expense"
           }
         ],
-        "completionPercentage": 0
+        "completionPercentage": 16
       },
       {
         "id": "TS_72005",
@@ -210,7 +210,7 @@
         "title": "New Scope #2",
         "description": "Created from estimation EST-1001.",
         "label": "feature",
-        "status": "to-do",
+        "status": "almost-completed",
         "priority": "medium",
         "assignee": "Unassigned",
         "projectId": "PR_9001",
@@ -225,14 +225,14 @@
             "description": "25 cu. ft. French door refrigerator."
           }
         ],
-        "completionPercentage": 0
+        "completionPercentage": 83
       },
       {
         "id": "TS_72007",
         "title": "Main Scope",
         "description": "Created from estimation EST-1001.",
         "label": "feature",
-        "status": "in-progress",
+        "status": "work-in-progress",
         "priority": "medium",
         "assignee": "Unassigned",
         "projectId": "PR_9002",
@@ -255,7 +255,7 @@
             "description": "25 cu. ft. French door refrigerator."
           }
         ],
-        "completionPercentage": 50
+        "completionPercentage": 43
       },
       {
         "id": "TS_72008",
@@ -383,16 +383,29 @@
         "name": "Standard Construction",
         "statuses": [
           {
-            "name": "To Do",
-            "completionPercentage": 0
+            "name": "Approved",
+            "completionPercentage": 7,
+            "assignee": "Unassigned"
           },
           {
-            "name": "In Progress",
-            "completionPercentage": 50
+            "name": "Started",
+            "completionPercentage": 16,
+            "assignee": "Unassigned"
           },
           {
-            "name": "Done",
-            "completionPercentage": 100
+            "name": "Work in Progress",
+            "completionPercentage": 43,
+            "assignee": "Unassigned"
+          },
+          {
+            "name": "Almost Completed",
+            "completionPercentage": 83,
+            "assignee": "Unassigned"
+          },
+          {
+            "name": "Delivered",
+            "completionPercentage": 100,
+            "assignee": "Unassigned"
           }
         ]
       },
@@ -402,19 +415,23 @@
         "statuses": [
           {
             "name": "Backlog",
-            "completionPercentage": 0
+            "completionPercentage": 0,
+            "assignee": "Unassigned"
           },
           {
             "name": "In Development",
-            "completionPercentage": 25
+            "completionPercentage": 25,
+            "assignee": "Unassigned"
           },
           {
             "name": "In Review",
-            "completionPercentage": 75
+            "completionPercentage": 75,
+            "assignee": "Alice Johnson"
           },
           {
             "name": "Done",
-            "completionPercentage": 100
+            "completionPercentage": 100,
+            "assignee": "Unassigned"
           }
         ]
       }
@@ -823,6 +840,7 @@
             "description": "25 cu. ft. French door refrigerator.",
             "quantity": 1,
             "rate": 2500,
+            "total": 2500,
             "imageUrl": "https://picsum.photos/seed/fridge/800/800"
           }
         ],
@@ -1052,10 +1070,10 @@
     "employees": [
       {
         "id": "EMP-001",
-        "name": "Alice Johnson",
-        "positionId": "POS-001",
+        "name": "Aravind kumar",
         "phone": "555-1111",
-        "hireDate": "2023-01-15",
+        "positionId": "POS-001",
+        "hireDate": "2023-01-14",
         "workScheduleId": "whp-default",
         "baseSalary": 75000,
         "allowances": 5000,
@@ -1221,13 +1239,16 @@
         "name": "Management"
       },
       {
+        "name": "Manufacturing"
+      },
+      {
+        "name": "Marketing"
+      },
+      {
         "name": "Operations"
       },
       {
         "name": "Sales"
-      },
-      {
-        "name": "Marketing"
       }
     ]
   },
