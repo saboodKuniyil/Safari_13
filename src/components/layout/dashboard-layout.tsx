@@ -22,7 +22,7 @@ import {
   SidebarFooter,
 } from '@/components/ui/sidebar';
 import { LogOut, Settings, Dot } from 'lucide-react';
-import { DashboardSidebarItems } from '@/components/layout/dashboard-sidebar-items';
+import { DashboardSidebarItems } from '@/layout/dashboard-sidebar-items';
 import Image from 'next/image';
 import Link from 'next/link';
 
