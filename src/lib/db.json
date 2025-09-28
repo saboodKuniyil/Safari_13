@@ -385,7 +385,7 @@
           {
             "name": "Approved",
             "completionPercentage": 7,
-            "assignee": "Unassigned"
+            "assignee": "sabood Kuniyil"
           },
           {
             "name": "Started",
@@ -395,7 +395,7 @@
           {
             "name": "Work in Progress",
             "completionPercentage": 43,
-            "assignee": "Unassigned"
+            "assignee": "sabood Kuniyil"
           },
           {
             "name": "Almost Completed",
@@ -1198,7 +1198,15 @@
       "accountNumber": "1234-5678-9012-3456",
       "iban": "AE991230000123456789012"
     },
-    "users": [],
+    "users": [
+      {
+        "id": "USR-001",
+        "name": "sabood Kuniyil",
+        "email": "admin@company.com",
+        "role": "Admin",
+        "status": "active"
+      }
+    ],
     "userRoles": [],
     "workHoursPreferences": [
       {

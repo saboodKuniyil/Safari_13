@@ -20,6 +20,9 @@ import { TaskBlueprint } from "./task-blueprints-list"
 import { useModules } from "@/context/modules-context"
 import { cn } from "@/lib/utils"
 import { parseISO, format } from 'date-fns';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select"
+import { useToast } from "@/hooks/use-toast"
+import { updateTaskStatus } from "@/app/project-management/tasks/actions"
 
 export type CostDetails = {
     budget: { product: number; labor: number; consumable: number; expense: number; total: number };
@@ -35,12 +38,15 @@ interface TaskDetailViewProps {
     costDetails: CostDetails
 }
 
-const statusColors: Record<Task['status'], string> = {
+const statusColors: Record<string, string> = {
     'in-progress': 'bg-blue-500/20 text-blue-700 dark:text-blue-300',
     'done': 'bg-green-500/20 text-green-700 dark:text-green-300',
     'backlog': 'bg-gray-500/20 text-gray-700 dark:text-gray-300',
     'todo': 'bg-purple-500/20 text-purple-700 dark:text-purple-300',
     'canceled': 'bg-red-500/20 text-red-700 dark:text-red-300',
+    'in-development': 'bg-yellow-500/20 text-yellow-700 dark:text-yellow-300',
+    'in-review': 'bg-indigo-500/20 text-indigo-700 dark:text-indigo-300',
+    'merged': 'bg-pink-500/20 text-pink-700 dark:text-pink-300',
 };
 
 const issueStatusColors: Record<Issue['status'], string> = {
@@ -71,6 +77,8 @@ export function TaskDetailView({ task, project, issues, projects, taskBlueprints
     const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
     const { currency } = useModules();
+    const [isPending, startTransition] = React.useTransition();
+    const { toast } = useToast();
 
     const formatCurrency = React.useCallback((amount: number) => {
         if (!currency) {
@@ -86,6 +94,28 @@ export function TaskDetailView({ task, project, issues, projects, taskBlueprints
         { category: 'Other Expenses', budget: costDetails.budget.expense, actual: costDetails.actual.expense },
     ];
     const totalVariance = costDetails.budget.total - costDetails.actual.total;
+
+    const selectedProject = projects.find(p => p.id === task.projectId);
+    const selectedBlueprint = taskBlueprints.find(b => b.id === selectedProject?.taskBlueprintId);
+    const availableStatuses = selectedBlueprint?.statuses ?? [];
+
+    const handleStatusChange = (newStatus: string) => {
+        startTransition(async () => {
+            const result = await updateTaskStatus(task.id, newStatus);
+            if(result.message.includes('success')) {
+                toast({
+                    title: 'Success',
+                    description: result.message,
+                });
+            } else {
+                toast({
+                    variant: 'destructive',
+                    title: 'Error',
+                    description: result.message,
+                });
+            }
+        })
+    };
 
     return (
         <div className="space-y-6">
@@ -105,7 +135,18 @@ export function TaskDetailView({ task, project, issues, projects, taskBlueprints
                                 <Trash2 className="h-4 w-4" />
                                 <span className="sr-only">Delete Task</span>
                             </Button>
-                            <Badge variant="outline" className={`capitalize text-lg border-0 ${statusColors[task.status]}`}>{task.status}</Badge>
+                            <Select value={task.status} onValueChange={handleStatusChange}>
+                                <SelectTrigger className={`w-36 capitalize border-0 shadow-none focus:ring-0 text-left justify-start font-medium px-2 text-lg ${statusColors[task.status]}`}>
+                                    <SelectValue>
+                                        <Badge variant="outline" className={`capitalize text-lg border-0 bg-transparent`}>{task.status.replace('-', ' ')}</Badge>
+                                    </SelectValue>
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {availableStatuses.map(status => (
+                                        <SelectItem key={status.name} value={status.name.toLowerCase().replace(/\s/g, '-')}>{status.name}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
                         </div>
                     </div>
                 </CardHeader>
