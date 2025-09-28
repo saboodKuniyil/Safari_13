@@ -128,6 +128,21 @@ export function TaskDetailView({ task, project, issues, projects, taskBlueprints
                             <CardDescription>{task.id}</CardDescription>
                         </div>
                         <div className="flex items-center gap-2">
+                             <div className="flex flex-wrap items-center gap-2">
+                                {availableStatuses.map((status, index) => {
+                                    const statusId = status.name.toLowerCase().replace(/\s/g, '-');
+                                    const isCurrent = index === currentStatusIndex;
+                                    const isNext = index === currentStatusIndex + 1;
+
+                                    if (isCurrent) {
+                                        return <Button key={statusId} size="sm" className="bg-primary hover:bg-primary cursor-default" disabled>{status.name}</Button>
+                                    }
+                                    if (isNext) {
+                                        return <Button key={statusId} size="sm" variant="default" className="bg-green-600 hover:bg-green-700" onClick={() => handleStatusChange(statusId)} disabled={isPending}>{status.name}</Button>
+                                    }
+                                    return null;
+                                })}
+                            </div>
                              <Button variant="outline" size="icon" onClick={() => setIsEditDialogOpen(true)}>
                                 <Pencil className="h-4 w-4" />
                                 <span className="sr-only">Edit Task</span>
@@ -137,21 +152,6 @@ export function TaskDetailView({ task, project, issues, projects, taskBlueprints
                                 <span className="sr-only">Delete Task</span>
                             </Button>
                         </div>
-                    </div>
-                     <div className="flex flex-wrap items-center gap-2 mt-4 pt-4 border-t">
-                        {availableStatuses.map((status, index) => {
-                            const statusId = status.name.toLowerCase().replace(/\s/g, '-');
-                            const isCurrent = index === currentStatusIndex;
-                            const isNext = index === currentStatusIndex + 1;
-
-                            if (isCurrent) {
-                                return <Button key={statusId} size="sm" className="bg-primary hover:bg-primary cursor-default" disabled>{status.name}</Button>
-                            }
-                            if (isNext) {
-                                return <Button key={statusId} size="sm" variant="default" className="bg-green-600 hover:bg-green-700" onClick={() => handleStatusChange(statusId)} disabled={isPending}>{status.name}</Button>
-                            }
-                            return null;
-                        })}
                     </div>
                 </CardHeader>
                 <CardContent className="space-y-6 p-4 pt-0">
