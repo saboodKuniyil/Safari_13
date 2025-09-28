@@ -1,21 +1,26 @@
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
-export default async function VendorLedgerPage() {
+import { VendorLedgerView } from "@/components/accounting/vendor-ledger-view";
+import { getVendors } from '@/lib/db';
+import type { Vendor } from "@/lib/db";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 
-  return (
-    <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
-        <Card>
-            <CardHeader>
-                <CardTitle>Vendor Ledger</CardTitle>
-                <CardDescription>View detailed transaction history for each vendor.</CardDescription>
-            </CardHeader>
-            <CardContent>
-                <p>Vendor ledger functionality will be implemented here.</p>
-            </CardContent>
-        </Card>
-    </main>
-  );
+async function fetchVendors(): Promise<Vendor[]> {
+  return getVendors();
 }
 
-    
+export default async function VendorLedgerPage() {
+  const vendors = await fetchVendors();
+  
+  return (
+    <Card>
+      <CardHeader>
+          <CardTitle>Vendor Ledger</CardTitle>
+          <CardDescription>View a detailed transaction history for any vendor.</CardDescription>
+      </CardHeader>
+      <CardContent>
+          <VendorLedgerView vendors={vendors} />
+      </CardContent>
+    </Card>
+  );
+}

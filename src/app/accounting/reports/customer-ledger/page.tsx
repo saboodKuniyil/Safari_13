@@ -1,21 +1,26 @@
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
-export default async function CustomerLedgerPage() {
+import { CustomerLedgerView } from "@/components/accounting/customer-ledger-view";
+import { getCustomers } from '@/lib/db';
+import type { Customer } from "@/lib/db";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 
-  return (
-    <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
-        <Card>
-            <CardHeader>
-                <CardTitle>Customer Ledger</CardTitle>
-                <CardDescription>View detailed transaction history for each customer.</CardDescription>
-            </CardHeader>
-            <CardContent>
-                <p>Customer ledger functionality will be implemented here.</p>
-            </CardContent>
-        </Card>
-    </main>
-  );
+async function fetchCustomers(): Promise<Customer[]> {
+  return getCustomers();
 }
 
-    
+export default async function CustomerLedgerPage() {
+  const customers = await fetchCustomers();
+  
+  return (
+    <Card>
+      <CardHeader>
+          <CardTitle>Customer Ledger</CardTitle>
+          <CardDescription>View a detailed transaction history for any customer.</CardDescription>
+      </CardHeader>
+      <CardContent>
+          <CustomerLedgerView customers={customers} />
+      </CardContent>
+    </Card>
+  );
+}

@@ -55,6 +55,17 @@
         "endDate": "2025-09-26",
         "status": "in-progress",
         "taskBlueprintId": "bp-construction"
+      },
+      {
+        "id": "PR_9006",
+        "title": "this is foruth forum",
+        "description": "",
+        "manager": "Unassigned",
+        "customer": "Unassigned",
+        "startDate": "2025-09-28",
+        "endDate": "2025-09-28",
+        "status": "in-progress",
+        "taskBlueprintId": "bp-construction"
       }
     ],
     "tasks": [
@@ -189,9 +200,9 @@
         "title": "Main Scope",
         "description": "Created from estimation EST-1001.",
         "label": "feature",
-        "status": "to-do",
+        "status": "approved",
         "priority": "medium",
-        "assignee": "Unassigned",
+        "assignee": "sabood Kuniyil",
         "projectId": "PR_9001",
         "budget": 20450,
         "budgetItems": [
@@ -212,7 +223,7 @@
             "description": "25 cu. ft. French door refrigerator."
           }
         ],
-        "completionPercentage": 0,
+        "completionPercentage": 7,
         "startDate": "2025-09-16",
         "endDate": "2025-09-30"
       },
@@ -302,9 +313,9 @@
         "title": "this is second task for us",
         "description": "",
         "label": "feature",
-        "status": "to-do",
+        "status": "started",
         "priority": "medium",
-        "assignee": "Unassigned",
+        "assignee": "Bilaal bash",
         "budget": 1100,
         "budgetItems": [
           {
@@ -322,7 +333,7 @@
             "type": "expense"
           }
         ],
-        "completionPercentage": 0
+        "completionPercentage": 16
       },
       {
         "id": "TS_72010",
