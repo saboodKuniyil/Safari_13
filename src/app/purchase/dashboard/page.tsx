@@ -7,7 +7,7 @@ import { ProductsList } from '@/components/products/products-list';
 import BillsPage from "@/app/purchase/bills/page";
 import PurchaseOrdersPage from "@/app/purchase/orders/page";
 import PaymentPage from "@/app/purchase/payment/page";
-import { Users, Package, Truck, FileText, Landmark, LayoutDashboard, Settings } from "lucide-react";
+import { Users, Package, Truck, FileText, Landmark, LayoutDashboard, Settings, BarChart } from "lucide-react";
 import PurchaseSettingsPage from "@/app/purchase/settings/page";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -54,6 +54,10 @@ export default async function PurchaseDashboardPage() {
               <Landmark className="mr-2 h-4 w-4" />
               Payment
             </TabsTrigger>
+            <TabsTrigger value="reports">
+              <BarChart className="mr-2 h-4 w-4" />
+              Reports
+            </TabsTrigger>
             <TabsTrigger value="settings">
               <Settings className="mr-2 h-4 w-4" />
               Settings
@@ -81,6 +85,13 @@ export default async function PurchaseDashboardPage() {
           <TabsContent value="payment">
              <PaymentPage />
           </TabsContent>
+          <TabsContent value="reports">
+            <Card>
+              <CardContent className="pt-6">
+                <p>Purchase reports will be available here.</p>
+              </CardContent>
+            </Card>
+          </TabsContent>
           <TabsContent value="settings">
             <PurchaseSettingsPage />
           </TabsContent>
@@ -88,3 +99,5 @@ export default async function PurchaseDashboardPage() {
     </main>
   );
 }
+
+  

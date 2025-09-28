@@ -152,3 +152,5 @@ export function SalesReportView({ initialInvoices, initialPayments, customers, p
         </Card>
     );
 }
+
+  
