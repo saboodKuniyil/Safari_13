@@ -51,14 +51,14 @@
         "id": "TS_72001",
         "title": "Demolition and Site Prep",
         "description": "Clear existing kitchen fixtures and prepare the site for new installations.",
-        "status": "work-in-progress",
+        "status": "delivered",
         "label": "feature",
         "priority": "high",
-        "assignee": "Bob Williams",
+        "assignee": "sabood Kuniyil",
         "projectId": "PR_9001",
-        "startDate": "2025-09-11",
-        "endDate": "2025-09-23",
-        "completionPercentage": 43,
+        "startDate": "2025-09-10T20:00:00.000Z",
+        "endDate": "2025-09-22T20:00:00.000Z",
+        "completionPercentage": 100,
         "budget": 1500,
         "budgetItems": [
           {
@@ -390,7 +390,7 @@
           {
             "name": "Started",
             "completionPercentage": 16,
-            "assignee": "Unassigned"
+            "assignee": "Bilaal bash"
           },
           {
             "name": "Work in Progress",
@@ -400,12 +400,12 @@
           {
             "name": "Almost Completed",
             "completionPercentage": 83,
-            "assignee": "Unassigned"
+            "assignee": "Bilaal bash"
           },
           {
             "name": "Delivered",
             "completionPercentage": 100,
-            "assignee": "Unassigned"
+            "assignee": "sabood Kuniyil"
           }
         ]
       },
@@ -1203,6 +1203,13 @@
         "id": "USR-001",
         "name": "sabood Kuniyil",
         "email": "admin@company.com",
+        "role": "Admin",
+        "status": "active"
+      },
+      {
+        "id": "USR-002",
+        "name": "Bilaal bash",
+        "email": "sab.amillc@gmail.com",
         "role": "Admin",
         "status": "active"
       }
