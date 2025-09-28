@@ -10,7 +10,7 @@ import type { Task } from "./tasks-list"
 import type { Issue } from "./issues-list"
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar"
 import { Button } from "../ui/button"
-import { Pencil, Trash2, Briefcase, AlertTriangle, PlusCircle, DollarSign, TrendingDown, TrendingUp, Minus } from "lucide-react"
+import { Pencil, Trash2, Briefcase, AlertTriangle, PlusCircle, DollarSign, Check } from "lucide-react"
 import React from "react"
 import Link from "next/link"
 import { EditTaskDialog } from "./edit-task-dialog"
@@ -20,7 +20,6 @@ import { TaskBlueprint } from "./task-blueprints-list"
 import { useModules } from "@/context/modules-context"
 import { cn } from "@/lib/utils"
 import { parseISO, format } from 'date-fns';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select"
 import { useToast } from "@/hooks/use-toast"
 import { updateTaskStatus } from "@/app/project-management/tasks/actions"
 
@@ -98,6 +97,8 @@ export function TaskDetailView({ task, project, issues, projects, taskBlueprints
     const selectedProject = projects.find(p => p.id === task.projectId);
     const selectedBlueprint = taskBlueprints.find(b => b.id === selectedProject?.taskBlueprintId);
     const availableStatuses = selectedBlueprint?.statuses ?? [];
+    
+    const currentStatusIndex = availableStatuses.findIndex(s => s.name.toLowerCase().replace(/\s/g, '-') === task.status);
 
     const handleStatusChange = (newStatus: string) => {
         startTransition(async () => {
@@ -135,19 +136,26 @@ export function TaskDetailView({ task, project, issues, projects, taskBlueprints
                                 <Trash2 className="h-4 w-4" />
                                 <span className="sr-only">Delete Task</span>
                             </Button>
-                            <Select value={task.status} onValueChange={handleStatusChange}>
-                                <SelectTrigger className={`w-36 capitalize border-0 shadow-none focus:ring-0 text-left justify-start font-medium px-2 text-lg ${statusColors[task.status]}`}>
-                                    <SelectValue>
-                                        <Badge variant="outline" className={`capitalize text-lg border-0 bg-transparent`}>{task.status.replace('-', ' ')}</Badge>
-                                    </SelectValue>
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {availableStatuses.map(status => (
-                                        <SelectItem key={status.name} value={status.name.toLowerCase().replace(/\s/g, '-')}>{status.name}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
                         </div>
+                    </div>
+                     <div className="flex flex-wrap items-center gap-2 mt-4 pt-4 border-t">
+                        {availableStatuses.map((status, index) => {
+                            const statusId = status.name.toLowerCase().replace(/\s/g, '-');
+                            const isCurrent = index === currentStatusIndex;
+                            const isPast = index < currentStatusIndex;
+                            const isNext = index === currentStatusIndex + 1;
+
+                            if (isPast) {
+                                return <Button key={statusId} variant="secondary" size="sm" className="cursor-not-allowed"><Check className="mr-2 h-4 w-4"/>{status.name}</Button>
+                            }
+                            if (isCurrent) {
+                                return <Button key={statusId} size="sm" className="bg-primary hover:bg-primary cursor-default" disabled>{status.name}</Button>
+                            }
+                            if (isNext) {
+                                return <Button key={statusId} size="sm" variant="default" className="bg-green-600 hover:bg-green-700" onClick={() => handleStatusChange(statusId)} disabled={isPending}>{status.name}</Button>
+                            }
+                            return <Button key={statusId} size="sm" variant="outline" onClick={() => handleStatusChange(statusId)} disabled={isPending}>{status.name}</Button>
+                        })}
                     </div>
                 </CardHeader>
                 <CardContent className="space-y-6 p-4 pt-0">
