@@ -3,7 +3,7 @@
 'use server';
 
 import { z } from 'zod';
-import { getTasks, createTask as createDbTask, updateTask as updateDbTask, deleteTask as deleteDbTask, getProjects, getTaskBlueprints, getEstimationById } from '@/lib/db';
+import { getTasks, createTask as createDbTask, updateTask as updateDbTask, deleteTask as deleteDbTask, getProjects, getTaskBlueprints, getEstimationById, getUsers } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { BudgetItem, Task } from '@/lib/db';
@@ -68,7 +68,7 @@ export async function getNextTaskId(): Promise<string> {
     return `TS_${nextNumber}`;
 }
 
-async function getBlueprintInfo(projectId: string): Promise<{ firstStatus?: string; statuses?: {name: string, completionPercentage: number}[] }> {
+async function getBlueprintInfo(projectId: string): Promise<{ firstStatus?: string; statuses?: {name: string, completionPercentage: number, assignee?: string}[] }> {
     const projects = await getProjects();
     const project = projects.find(p => p.id === projectId);
     if (!project) return {};
@@ -251,16 +251,36 @@ export async function updateTaskStatus(taskId: string, newStatus: string): Promi
         return { message: 'Task not found.' };
     }
 
-    const completionPercentage = await getCompletionPercentageForStatus(task.projectId, newStatus);
-    if(completionPercentage === undefined) {
-         return { message: 'Could not determine completion percentage for the new status.' };
+    const blueprintInfo = await getBlueprintInfo(task.projectId);
+    const statusInfo = blueprintInfo?.statuses?.find(s => s.name.toLowerCase().replace(/\s/g, '-') === newStatus);
+    
+    if (!statusInfo) {
+        return { message: 'Invalid status for this project\'s blueprint.' };
     }
+
+    const completionPercentage = statusInfo.completionPercentage;
+    const newAssignee = statusInfo.assignee;
+    
+    const updatePayload: Partial<Task> = {
+        status: newStatus,
+        completionPercentage: completionPercentage,
+    };
+    
+    if (newAssignee && newAssignee !== 'Unassigned') {
+        const users = await getUsers();
+        const userExists = users.some(u => u.name === newAssignee);
+        if (userExists) {
+            updatePayload.assignee = newAssignee;
+        } else {
+            console.warn(`Assignee "${newAssignee}" for status "${newStatus}" not found. Task will not be reassigned.`);
+        }
+    }
+
 
     try {
         await updateDbTask({
             id: taskId,
-            status: newStatus,
-            completionPercentage: completionPercentage,
+            ...updatePayload,
         });
 
         revalidatePath('/project-management/tasks');

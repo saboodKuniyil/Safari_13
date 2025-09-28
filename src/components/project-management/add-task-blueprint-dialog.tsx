@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -21,6 +22,8 @@ import { createTaskBlueprint, getNextTaskBlueprintId } from '@/app/settings/pref
 import { useToast } from '@/hooks/use-toast';
 import type { BlueprintStatus } from './task-blueprints-list';
 import { Slider } from '../ui/slider';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { getUsers, User } from '@/lib/db';
 
 const initialState = { message: '', errors: {} };
 
@@ -38,6 +41,7 @@ export function AddTaskBlueprintDialog() {
     { name: 'Done', completionPercentage: 100 },
   ]);
   const [newStatusName, setNewStatusName] = React.useState('');
+  const [users, setUsers] = React.useState<User[]>([]);
 
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
@@ -70,6 +74,7 @@ export function AddTaskBlueprintDialog() {
   React.useEffect(() => {
     if (isOpen) {
       getNextTaskBlueprintId().then(setNextId);
+      getUsers().then(setUsers);
     }
   }, [isOpen]);
   
@@ -98,11 +103,11 @@ export function AddTaskBlueprintDialog() {
           Add Blueprint
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[600px]">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Add New Task Blueprint</DialogTitle>
           <DialogDescription>
-            Define a new set of statuses and their completion percentages.
+            Define a new set of statuses, completion percentages, and default assignees.
           </DialogDescription>
         </DialogHeader>
         <form ref={formRef} action={dispatch} className="grid gap-4 py-4">
@@ -143,22 +148,35 @@ export function AddTaskBlueprintDialog() {
                 </div>
                 <div className="space-y-4">
                     {statuses.map((status, index) => (
-                        <div key={index} className="flex items-center gap-2 p-2 border rounded-md">
+                        <div key={index} className="grid grid-cols-[1fr_120px_1fr_auto] items-center gap-2 p-2 border rounded-md">
                             <Input 
                                 value={status.name}
                                 onChange={(e) => handleStatusChange(index, 'name', e.target.value)}
-                                className="flex-1"
                             />
-                            <div className="flex items-center gap-2 w-48">
+                            <div className="flex items-center gap-2">
                                 <Slider
                                     value={[status.completionPercentage]}
                                     onValueChange={(val) => handleStatusChange(index, 'completionPercentage', val[0])}
                                     max={100}
                                     step={1}
-                                    className="flex-1"
+                                    className="w-20"
                                 />
                                 <span className="text-sm text-muted-foreground w-12 text-right">{status.completionPercentage}%</span>
                             </div>
+                            <Select
+                                value={status.assignee}
+                                onValueChange={(value) => handleStatusChange(index, 'assignee', value)}
+                            >
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Assignee (Optional)" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="Unassigned">Unassigned</SelectItem>
+                                    {users.map(user => (
+                                        <SelectItem key={user.id} value={user.name}>{user.name}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
                             <Button type="button" variant="ghost" size="icon" onClick={() => handleRemoveStatus(status.name)}>
                                 <X className="h-4 w-4" />
                             </Button>
@@ -172,9 +190,7 @@ export function AddTaskBlueprintDialog() {
           </div>
           
           <DialogFooter>
-            <DialogClose asChild>
-              <Button variant="outline">Cancel</Button>
-            </DialogClose>
+            <DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose>
             <SubmitButton />
           </DialogFooter>
         </form>

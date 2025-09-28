@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -24,6 +25,7 @@ import { AddTaskBlueprintDialog } from './add-task-blueprint-dialog';
 export type BlueprintStatus = {
   name: string;
   completionPercentage: number;
+  assignee?: string;
 };
 
 export type TaskBlueprint = {
@@ -49,7 +51,7 @@ export const columns: ColumnDef<TaskBlueprint>[] = [
     cell: ({ row }) => (
         <div className="flex flex-wrap gap-1">
             {(row.getValue('statuses') as BlueprintStatus[]).map((status) => (
-                <Badge key={status.name} variant="secondary">{status.name} ({status.completionPercentage}%)</Badge>
+                <Badge key={status.name} variant="secondary">{status.name} ({status.completionPercentage}%) {status.assignee && `-> ${status.assignee}`}</Badge>
             ))}
       </div>
     ),

@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { z } from 'zod';
@@ -8,6 +9,7 @@ import { revalidatePath } from 'next/cache';
 const blueprintStatusSchema = z.object({
   name: z.string().min(1, 'Status name cannot be empty'),
   completionPercentage: z.coerce.number().min(0).max(100),
+  assignee: z.string().optional(),
 });
 
 const blueprintSchema = z.object({
