@@ -2,7 +2,7 @@
 
 'use server';
 
-import { getAccounts, getJournals, getCustomers, getVendors, getProjects, getTasks, getDespatches, getExpenses } from '@/lib/db';
+import { getAccounts, getJournals, getCustomers, getVendors, getProjects, getTasks, getDespatches, getExpenses, getIssues } from '@/lib/db';
 import { parseISO, isWithinInterval, startOfDay, endOfDay } from 'date-fns';
 
 // ... (other types)
@@ -70,6 +70,8 @@ export type ProjectSummaryData = {
     actualCost: number;
     variance: number;
     completionPercentage: number;
+    taskCount: number;
+    issueCount: number;
 }[];
 
 
@@ -375,9 +377,10 @@ export async function getVendorLedgerData({ vendorId, from, to }: { vendorId: st
 }
 
 export async function getProjectSummaryData({ from, to }: { from: string, to: string }): Promise<ProjectSummaryData> {
-    const [projects, tasks, despatches, expenses] = await Promise.all([
+    const [projects, tasks, issues, despatches, expenses] = await Promise.all([
         getProjects(),
         getTasks(),
+        getIssues(),
         getDespatches(),
         getExpenses()
     ]);
@@ -395,6 +398,9 @@ export async function getProjectSummaryData({ from, to }: { from: string, to: st
     return relevantProjects.map(project => {
         const projectTasks = tasks.filter(t => t.projectId === project.id);
         const taskIds = new Set(projectTasks.map(t => t.id));
+        
+        const projectIssues = issues.filter(i => taskIds.has(i.taskId));
+        const openIssuesCount = projectIssues.filter(i => i.status === 'open').length;
 
         const projectDespatches = despatches.filter(d => taskIds.has(d.taskId) && isWithinInterval(parseISO(d.despatchDate), { start: startDate, end: endDate }));
         const projectExpenses = expenses.filter(e => e.taskId && taskIds.has(e.taskId) && isWithinInterval(parseISO(e.date), { start: startDate, end: endDate }));
@@ -419,6 +425,8 @@ export async function getProjectSummaryData({ from, to }: { from: string, to: st
             actualCost: actualCost,
             variance: totalBudget - actualCost,
             completionPercentage: overallProgress,
+            taskCount: projectTasks.length,
+            issueCount: openIssuesCount,
         };
     });
 }
