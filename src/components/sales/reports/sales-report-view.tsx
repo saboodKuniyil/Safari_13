@@ -10,7 +10,7 @@ import { CalendarIcon } from 'lucide-react';
 import { DateRange } from 'react-day-picker';
 import { addDays, format, startOfMonth } from 'date-fns';
 import { cn } from '@/lib/utils';
-import { getSalesSummary, getSalesByCustomerReport, getSalesByProductReport, type SalesSummary, type SalesByCustomer, type SalesByProduct } from '@/app/sales/reports/actions';
+import { getSalesSummary, getSalesByCustomerReport, getSalesByProductReport, type SalesSummary, type SalesByCustomer, type SalesByProduct } from '@/app/accounting/reports/sales-summary/actions';
 import { useModules } from '@/context/modules-context';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -154,3 +154,5 @@ export function SalesReportView({ initialInvoices, initialPayments, customers, p
 }
 
   
+
+    

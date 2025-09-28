@@ -113,4 +113,5 @@ export async function getSalesByProductReport({ from, to }: { from: string, to: 
     })).sort((a,b) => b.totalRevenue - a.totalRevenue);
 }
 
-  
+
+    

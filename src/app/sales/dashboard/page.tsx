@@ -11,7 +11,6 @@ import { Users, FileSignature, ClipboardList, ShoppingBag, FileText, Receipt, La
 import { Card, CardContent } from "@/components/ui/card";
 import SalesSettingsPage from "../settings/page";
 import { ProductsList } from "@/components/products/products-list";
-import SalesReportsPage from "../reports/page";
 
 async function fetchData() {
   const [quotations, estimations, products, customers, salesOrders] = await Promise.all([
@@ -67,10 +66,6 @@ export default async function SalesDashboardPage() {
               <Receipt className="mr-2 h-4 w-4" />
               Receive Payment
             </TabsTrigger>
-             <TabsTrigger value="reports">
-              <BarChart className="mr-2 h-4 w-4" />
-              Reports
-            </TabsTrigger>
              <TabsTrigger value="settings">
               <Settings className="mr-2 h-4 w-4" />
               Settings
@@ -104,9 +99,6 @@ export default async function SalesDashboardPage() {
            <TabsContent value="receipts">
              <PaymentsPage />
           </TabsContent>
-          <TabsContent value="reports">
-            <SalesReportsPage />
-          </TabsContent>
           <TabsContent value="settings">
               <SalesSettingsPage />
           </TabsContent>
@@ -114,3 +106,5 @@ export default async function SalesDashboardPage() {
     </main>
   );
 }
+
+    

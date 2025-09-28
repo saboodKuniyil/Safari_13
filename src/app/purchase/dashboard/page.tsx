@@ -54,10 +54,6 @@ export default async function PurchaseDashboardPage() {
               <Landmark className="mr-2 h-4 w-4" />
               Payment
             </TabsTrigger>
-            <TabsTrigger value="reports">
-              <BarChart className="mr-2 h-4 w-4" />
-              Reports
-            </TabsTrigger>
             <TabsTrigger value="settings">
               <Settings className="mr-2 h-4 w-4" />
               Settings
@@ -85,13 +81,6 @@ export default async function PurchaseDashboardPage() {
           <TabsContent value="payment">
              <PaymentPage />
           </TabsContent>
-          <TabsContent value="reports">
-            <Card>
-              <CardContent className="pt-6">
-                <p>Purchase reports will be available here.</p>
-              </CardContent>
-            </Card>
-          </TabsContent>
           <TabsContent value="settings">
             <PurchaseSettingsPage />
           </TabsContent>
@@ -101,3 +90,5 @@ export default async function PurchaseDashboardPage() {
 }
 
   
+
+    

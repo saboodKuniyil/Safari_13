@@ -1,4 +1,5 @@
 
+
 import { getInvoices, getPayments, getCustomers, getProducts } from "@/lib/db";
 import { SalesReportView } from "@/components/sales/reports/sales-report-view";
 import type { Invoice, Payment, Customer, Product } from "@/lib/db";
@@ -32,4 +33,4 @@ export default async function SalesReportsPage() {
   );
 }
 
-  
+    
