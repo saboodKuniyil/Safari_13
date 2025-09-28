@@ -21,6 +21,21 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import { AddTaskBlueprintDialog } from './add-task-blueprint-dialog';
+import { Button } from '../ui/button';
+import { Edit, PlusCircle, Trash2 } from 'lucide-react';
+import { EditTaskBlueprintDialog } from './edit-task-blueprint-dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { useToast } from '@/hooks/use-toast';
+import { deleteTaskBlueprint as deleteDbTaskBlueprint } from '@/app/settings/preferences/project-management/task-blueprints/actions';
 
 export type BlueprintStatus = {
   name: string;
@@ -34,35 +49,80 @@ export type TaskBlueprint = {
   statuses: BlueprintStatus[];
 };
 
-export const columns: ColumnDef<TaskBlueprint>[] = [
-  {
-    accessorKey: 'id',
-    header: 'ID',
-    cell: ({ row }) => <div>{row.getValue('id')}</div>,
-  },
-  {
-    accessorKey: 'name',
-    header: 'Name',
-    cell: ({ row }) => <div className="font-medium">{row.getValue('name')}</div>,
-  },
-  {
-    accessorKey: 'statuses',
-    header: 'Statuses',
-    cell: ({ row }) => (
-        <div className="flex flex-wrap gap-1">
-            {(row.getValue('statuses') as BlueprintStatus[]).map((status) => (
-                <Badge key={status.name} variant="secondary">{status.name} ({status.completionPercentage}%) {status.assignee && `-> ${status.assignee}`}</Badge>
-            ))}
-      </div>
-    ),
-  },
-];
-
 interface TaskBlueprintsListProps {
   data: TaskBlueprint[];
 }
 
 export function TaskBlueprintsList({ data }: TaskBlueprintsListProps) {
+  const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
+  const [selectedBlueprint, setSelectedBlueprint] = React.useState<TaskBlueprint | null>(null);
+  const { toast } = useToast();
+
+  const handleEdit = (blueprint: TaskBlueprint) => {
+    setSelectedBlueprint(blueprint);
+    setIsEditDialogOpen(true);
+  };
+
+  const handleDelete = (blueprint: TaskBlueprint) => {
+    setSelectedBlueprint(blueprint);
+    setIsDeleteDialogOpen(true);
+  };
+
+  const confirmDelete = async () => {
+    if (selectedBlueprint) {
+      const result = await deleteDbTaskBlueprint(selectedBlueprint.id);
+      if (result.message.includes('success')) {
+        toast({ title: 'Success', description: result.message });
+      } else {
+        toast({ variant: 'destructive', title: 'Error', description: result.message });
+      }
+      setIsDeleteDialogOpen(false);
+      setSelectedBlueprint(null);
+    }
+  };
+
+
+  const columns: ColumnDef<TaskBlueprint>[] = [
+    {
+      accessorKey: 'id',
+      header: 'ID',
+      cell: ({ row }) => <div>{row.getValue('id')}</div>,
+    },
+    {
+      accessorKey: 'name',
+      header: 'Name',
+      cell: ({ row }) => <div className="font-medium">{row.getValue('name')}</div>,
+    },
+    {
+      accessorKey: 'statuses',
+      header: 'Statuses',
+      cell: ({ row }) => (
+          <div className="flex flex-wrap gap-1">
+              {(row.getValue('statuses') as BlueprintStatus[]).map((status) => (
+                  <Badge key={status.name} variant="secondary">{status.name} ({status.completionPercentage}%) {status.assignee && `-> ${status.assignee}`}</Badge>
+              ))}
+        </div>
+      ),
+    },
+     {
+      id: 'actions',
+      cell: ({ row }) => {
+        const blueprint = row.original;
+        return (
+          <div className="text-right">
+             <Button variant="ghost" size="icon" onClick={() => handleEdit(blueprint)}>
+                <Edit className="h-4 w-4" />
+            </Button>
+            <Button variant="ghost" size="icon" onClick={() => handleDelete(blueprint)}>
+                <Trash2 className="h-4 w-4 text-destructive" />
+            </Button>
+          </div>
+        );
+      },
+    },
+  ];
+
   const table = useReactTable({
     data,
     columns,
@@ -70,6 +130,7 @@ export function TaskBlueprintsList({ data }: TaskBlueprintsListProps) {
   });
 
   return (
+    <>
     <Card>
         <CardHeader className="p-2">
             <CardTitle>Blueprints</CardTitle>
@@ -133,5 +194,30 @@ export function TaskBlueprintsList({ data }: TaskBlueprintsListProps) {
             </div>
         </CardContent>
     </Card>
+     {selectedBlueprint && (
+        <EditTaskBlueprintDialog
+            isOpen={isEditDialogOpen}
+            setIsOpen={setIsEditDialogOpen}
+            blueprintToEdit={selectedBlueprint}
+        />
+     )}
+     <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <AlertDialogContent>
+            <AlertDialogHeader>
+            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+                This action cannot be undone. This will permanently delete the 
+                <span className="font-bold"> "{selectedBlueprint?.name}"</span> blueprint.
+            </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-destructive hover:bg-destructive/90">
+                Delete
+            </AlertDialogAction>
+            </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }

@@ -3,7 +3,7 @@
 'use server';
 
 import { z } from 'zod';
-import { getTaskBlueprints, createTaskBlueprint as createDbTaskBlueprint } from '@/lib/db';
+import { getTaskBlueprints, createTaskBlueprint as createDbTaskBlueprint, updateTaskBlueprint as updateDbTaskBlueprint, deleteTaskBlueprint as deleteDbTaskBlueprint, getProjects } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 
 const blueprintStatusSchema = z.object({
@@ -85,5 +85,50 @@ export async function createTaskBlueprint(
   } catch (error) {
     console.error('Database Error:', error);
     return { message: 'Failed to create blueprint.' };
+  }
+}
+
+export async function updateTaskBlueprint(
+  prevState: BlueprintFormState,
+  formData: FormData
+): Promise<BlueprintFormState> {
+  const validatedFields = blueprintSchema.safeParse({
+    id: formData.get('id'),
+    name: formData.get('name'),
+    statuses: formData.get('statuses'),
+  });
+
+  if (!validatedFields.success) {
+    return {
+      message: 'Failed to update blueprint.',
+      errors: validatedFields.error.flatten().fieldErrors,
+    };
+  }
+
+  try {
+    await updateDbTaskBlueprint(validatedFields.data);
+    revalidatePath('/settings/preferences/project-management');
+    return { message: 'Blueprint updated successfully.' };
+  } catch (error) {
+    console.error('Database Error:', error);
+    return { message: 'Failed to update blueprint.' };
+  }
+}
+
+export async function deleteTaskBlueprint(
+  blueprintId: string
+): Promise<{ message: string }> {
+  try {
+    const projects = await getProjects();
+    const isBlueprintInUse = projects.some(p => p.taskBlueprintId === blueprintId);
+    if (isBlueprintInUse) {
+      return { message: 'Cannot delete blueprint. It is currently in use by one or more projects.' };
+    }
+    await deleteDbTaskBlueprint(blueprintId);
+    revalidatePath('/settings/preferences/project-management');
+    return { message: 'Blueprint deleted successfully.' };
+  } catch (error: any) {
+    console.error('Database Error:', error);
+    return { message: 'Failed to delete blueprint.' };
   }
 }

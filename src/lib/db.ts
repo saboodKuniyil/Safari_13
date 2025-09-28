@@ -680,6 +680,24 @@ export async function createTaskBlueprint(newBlueprint: TaskBlueprint): Promise<
     await writeDb(db);
 }
 
+export async function updateTaskBlueprint(updatedBlueprint: TaskBlueprint): Promise<void> {
+    const db = await readDb();
+    const index = db.projectManagement.taskBlueprints.findIndex(bp => bp.id === updatedBlueprint.id);
+    if (index !== -1) {
+        db.projectManagement.taskBlueprints[index] = updatedBlueprint;
+        await writeDb(db);
+    } else {
+        throw new Error(`Blueprint with id ${updatedBlueprint.id} not found.`);
+    }
+}
+
+export async function deleteTaskBlueprint(blueprintId: string): Promise<void> {
+    const db = await readDb();
+    db.projectManagement.taskBlueprints = db.projectManagement.taskBlueprints.filter(bp => bp.id !== blueprintId);
+    await writeDb(db);
+}
+
+
 // Purchase
 export async function getProducts(): Promise<Product[]> {
     const db = await readDb();
