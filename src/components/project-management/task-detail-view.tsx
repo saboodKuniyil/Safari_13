@@ -142,19 +142,15 @@ export function TaskDetailView({ task, project, issues, projects, taskBlueprints
                         {availableStatuses.map((status, index) => {
                             const statusId = status.name.toLowerCase().replace(/\s/g, '-');
                             const isCurrent = index === currentStatusIndex;
-                            const isPast = index < currentStatusIndex;
                             const isNext = index === currentStatusIndex + 1;
 
-                            if (isPast) {
-                                return <Button key={statusId} variant="secondary" size="sm" className="cursor-not-allowed"><Check className="mr-2 h-4 w-4"/>{status.name}</Button>
-                            }
                             if (isCurrent) {
                                 return <Button key={statusId} size="sm" className="bg-primary hover:bg-primary cursor-default" disabled>{status.name}</Button>
                             }
                             if (isNext) {
                                 return <Button key={statusId} size="sm" variant="default" className="bg-green-600 hover:bg-green-700" onClick={() => handleStatusChange(statusId)} disabled={isPending}>{status.name}</Button>
                             }
-                            return <Button key={statusId} size="sm" variant="outline" onClick={() => handleStatusChange(statusId)} disabled={isPending}>{status.name}</Button>
+                            return null;
                         })}
                     </div>
                 </CardHeader>
