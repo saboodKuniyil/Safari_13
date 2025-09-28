@@ -40,12 +40,6 @@ export function DashboardLayout({ children, companyProfile }: { children: React.
           <DashboardSidebarItems />
         </SidebarContent>
         <SidebarFooter className='p-4 space-y-2'>
-            <Button variant="outline" className="w-full justify-between bg-transparent hover:bg-sidebar-accent" asChild>
-                <Link href="/modules">
-                    Configure Features
-                    <Settings />
-                </Link>
-            </Button>
             <Button variant="outline" className="w-full bg-sidebar-accent hover:bg-sidebar-accent/80">
                 <Dot className="text-blue-500 animate-pulse" />
                 TAKE A LIVE PRODUCT TOUR
