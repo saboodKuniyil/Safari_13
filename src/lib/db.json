@@ -1073,11 +1073,11 @@
         "name": "Aravind kumar",
         "phone": "555-1111",
         "positionId": "POS-001",
-        "hireDate": "2023-01-14",
+        "hireDate": "2023-01-13",
         "workScheduleId": "whp-default",
-        "baseSalary": 75000,
-        "allowances": 5000,
-        "otherDeductions": 2000
+        "baseSalary": 5500,
+        "allowances": 500,
+        "otherDeductions": 0
       },
       {
         "id": "EMP-002",
@@ -1112,10 +1112,17 @@
       },
       {
         "id": "POS-002",
-        "title": "Lead Carpenter",
-        "department": "Labour",
+        "title": "Normal  Carpenter",
+        "department": "Manufacturing",
         "section": "Labour",
-        "baseSalary": 45000
+        "baseSalary": 0
+      },
+      {
+        "id": "POS-003",
+        "title": "Senior Carpenters",
+        "department": "Manufacturing",
+        "section": "Labour",
+        "baseSalary": 0
       }
     ]
   },

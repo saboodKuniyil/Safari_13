@@ -18,12 +18,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PlusCircle, X } from 'lucide-react';
-import { createTaskBlueprint, getNextTaskBlueprintId } from '@/app/settings/preferences/project-management/actions';
+import { createTaskBlueprint, getNextTaskBlueprintId } from '@/app/settings/preferences/project-management/task-blueprints/actions';
 import { useToast } from '@/hooks/use-toast';
 import type { BlueprintStatus } from './task-blueprints-list';
 import { Slider } from '../ui/slider';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { getUsers, User } from '@/lib/db';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '../ui/dropdown-menu';
 
 const initialState = { message: '', errors: {} };
 
@@ -163,20 +163,24 @@ export function AddTaskBlueprintDialog() {
                                 />
                                 <span className="text-sm text-muted-foreground w-12 text-right">{status.completionPercentage}%</span>
                             </div>
-                            <Select
-                                value={status.assignee}
-                                onValueChange={(value) => handleStatusChange(index, 'assignee', value)}
-                            >
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Assignee (Optional)" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="Unassigned">Unassigned</SelectItem>
-                                    {users.map(user => (
-                                        <SelectItem key={user.id} value={user.name}>{user.name}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="outline" className="w-full justify-between">
+                                        {status.assignee || 'Assignee (Optional)'}
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent>
+                                    <DropdownMenuRadioGroup
+                                        value={status.assignee}
+                                        onValueChange={(value) => handleStatusChange(index, 'assignee', value)}
+                                    >
+                                        <DropdownMenuRadioItem value="Unassigned">Unassigned</DropdownMenuRadioItem>
+                                        {users.map(user => (
+                                            <DropdownMenuRadioItem key={user.id} value={user.name}>{user.name}</DropdownMenuRadioItem>
+                                        ))}
+                                    </DropdownMenuRadioGroup>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
                             <Button type="button" variant="ghost" size="icon" onClick={() => handleRemoveStatus(status.name)}>
                                 <X className="h-4 w-4" />
                             </Button>
