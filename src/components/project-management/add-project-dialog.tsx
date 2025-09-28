@@ -242,7 +242,7 @@ export function AddProjectDialog({ taskBlueprints }: AddProjectDialogProps) {
           </div>
           <div className="grid grid-cols-4 items-center gap-4">
             <Label htmlFor="taskBlueprintId" className="text-right">
-              Task Blueprint
+              Task Blueprint*
             </Label>
             <Select name="taskBlueprintId">
               <SelectTrigger className="col-span-3">
@@ -269,3 +269,5 @@ export function AddProjectDialog({ taskBlueprints }: AddProjectDialogProps) {
     </Dialog>
   );
 }
+
+    
