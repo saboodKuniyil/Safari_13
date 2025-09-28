@@ -44,6 +44,17 @@
         "endDate": "2025-09-28T00:00:00.000Z",
         "status": "in-progress",
         "taskBlueprintId": "bp-software"
+      },
+      {
+        "id": "PR_9005",
+        "title": "this is thrid line project",
+        "description": "",
+        "manager": "Unassigned",
+        "customer": "Unassigned",
+        "startDate": "2025-09-17",
+        "endDate": "2025-09-26",
+        "status": "in-progress",
+        "taskBlueprintId": "bp-construction"
       }
     ],
     "tasks": [
