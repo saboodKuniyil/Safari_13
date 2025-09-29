@@ -6,18 +6,20 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { CalendarIcon } from 'lucide-react';
+import { CalendarIcon, Printer } from 'lucide-react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { getBalanceSheetData, type BalanceSheetData } from '@/app/reports/actions';
 import { useModules } from '@/context/modules-context';
 import { Skeleton } from '@/components/ui/skeleton';
+import ReactDOMServer from 'react-dom/server';
+import { BalanceSheetPrintLayout } from './balance-sheet-print-layout';
 
 export function BalanceSheetReport() {
     const [date, setDate] = React.useState<Date | undefined>(new Date());
     const [data, setData] = React.useState<BalanceSheetData | null>(null);
     const [isLoading, setIsLoading] = React.useState(false);
-    const { currency } = useModules();
+    const { currency, companyProfile } = useModules();
 
     const formatCurrency = React.useCallback((amount: number) => {
         if (!currency) {
@@ -38,6 +40,24 @@ export function BalanceSheetReport() {
         handleFetchReport();
     }, [handleFetchReport]);
 
+    const handlePrint = () => {
+        if (!data || !date) return;
+        const printWindow = window.open('', '_blank', 'height=800,width=800');
+        if (printWindow) {
+            const printContent = ReactDOMServer.renderToString(
+                <BalanceSheetPrintLayout
+                    data={data}
+                    asOfDate={format(date, 'PPP')}
+                    companyProfile={companyProfile}
+                    currency={currency}
+                />
+            );
+            printWindow.document.write(printContent);
+            printWindow.document.close();
+            printWindow.focus();
+        }
+    };
+
     return (
         <Card>
             <CardHeader>
@@ -51,7 +71,7 @@ export function BalanceSheetReport() {
                             <PopoverTrigger asChild>
                                 <Button id="date" variant={"outline"} className={cn("w-[240px] justify-start text-left font-normal", !date && "text-muted-foreground")}>
                                     <CalendarIcon className="mr-2 h-4 w-4" />
-                                    {date ? format(date, "PPP") : <span>Pick a date</span>}
+                                    {date ? `As of ${format(date, "PPP")}` : <span>Pick a date</span>}
                                 </Button>
                             </PopoverTrigger>
                             <PopoverContent className="w-auto p-0" align="end">
@@ -60,6 +80,9 @@ export function BalanceSheetReport() {
                         </Popover>
                         <Button onClick={handleFetchReport} disabled={isLoading}>
                             {isLoading ? 'Generating...' : 'Generate Report'}
+                        </Button>
+                        <Button variant="outline" size="icon" onClick={handlePrint} disabled={!data}>
+                            <Printer className="h-4 w-4" />
                         </Button>
                     </div>
                 </div>
