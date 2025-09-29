@@ -1,4 +1,5 @@
 
+
 'use client'
 
 import { Badge } from "@/components/ui/badge"
@@ -96,9 +97,9 @@ export function TaskDetailView({ task, project, issues, projects, taskBlueprints
 
     const selectedProject = projects.find(p => p.id === task.projectId);
     const selectedBlueprint = taskBlueprints.find(b => b.id === selectedProject?.taskBlueprintId);
-    const availableStatuses = selectedBlueprint?.statuses ?? [];
     
-    const currentStatusIndex = availableStatuses.findIndex(s => s.name.toLowerCase().replace(/\s/g, '-') === task.status);
+    const currentStatus = selectedBlueprint?.statuses.find(s => s.id === task.status);
+    const availableTransitions = currentStatus?.transitions || [];
 
     const handleStatusChange = (newStatus: string) => {
         startTransition(async () => {
@@ -129,18 +130,15 @@ export function TaskDetailView({ task, project, issues, projects, taskBlueprints
                         </div>
                         <div className="flex items-center gap-2">
                              <div className="flex flex-wrap items-center gap-2">
-                                {availableStatuses.map((status, index) => {
-                                    const statusId = status.name.toLowerCase().replace(/\s/g, '-');
-                                    const isCurrent = index === currentStatusIndex;
-                                    const isNext = index === currentStatusIndex + 1;
+                                {availableTransitions.map((transition) => {
+                                    const toStatus = selectedBlueprint?.statuses.find(s => s.id === transition.toStatus);
+                                    if (!toStatus) return null;
 
-                                    if (isCurrent) {
-                                        return <Button key={statusId} size="sm" className="bg-primary hover:bg-primary cursor-default" disabled>{status.name}</Button>
-                                    }
-                                    if (isNext) {
-                                        return <Button key={statusId} size="sm" variant="default" className="bg-green-600 hover:bg-green-700" onClick={() => handleStatusChange(statusId)} disabled={isPending}>{status.name}</Button>
-                                    }
-                                    return null;
+                                    return (
+                                        <Button key={transition.id} size="sm" variant="default" className="bg-green-600 hover:bg-green-700" onClick={() => handleStatusChange(toStatus.id)} disabled={isPending}>
+                                            {transition.name}
+                                        </Button>
+                                    )
                                 })}
                             </div>
                              <Button variant="outline" size="icon" onClick={() => setIsEditDialogOpen(true)}>

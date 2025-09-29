@@ -7,7 +7,6 @@ import path from 'path';
 import type { Project } from '@/components/project-management/projects-list';
 import type { Task } from '@/components/project-management/tasks-list';
 import type { Issue } from '@/components/project-management/issues-list';
-import type { BlueprintStatus, TaskBlueprint } from '@/components/project-management/task-blueprints-list';
 import type { Product, Unit } from '@/components/purchase/products-list';
 import type { Currency } from '@/components/settings/currency-management';
 import type { Quotation } from '@/components/sales/quotations-list';
@@ -15,7 +14,26 @@ import type { Attendance } from './payroll';
 
 // All type definitions remain the same
 
-export type { BlueprintStatus, TaskBlueprint };
+export type BlueprintTransition = {
+  id: string;
+  name: string;
+  toStatus: string;
+  // Future properties: conditions, permissions
+};
+
+export type BlueprintStatus = {
+  id: string;
+  name: string;
+  completionPercentage: number;
+  assignee?: string;
+  transitions: BlueprintTransition[];
+};
+
+export type TaskBlueprint = {
+  id: string;
+  name: string;
+  statuses: BlueprintStatus[];
+};
 
 export type FixedAsset = {
     id: string;

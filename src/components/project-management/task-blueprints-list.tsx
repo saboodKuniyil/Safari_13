@@ -22,7 +22,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import { AddTaskBlueprintDialog } from './add-task-blueprint-dialog';
 import { Button } from '../ui/button';
-import { Edit, PlusCircle, Trash2 } from 'lucide-react';
+import { Edit, PlusCircle, Trash2, ArrowRight } from 'lucide-react';
 import { EditTaskBlueprintDialog } from './edit-task-blueprint-dialog';
 import {
   AlertDialog,
@@ -36,18 +36,8 @@ import {
 } from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
 import { deleteTaskBlueprint as deleteDbTaskBlueprint } from '@/app/settings/preferences/project-management/task-blueprints/actions';
+import type { TaskBlueprint, BlueprintStatus, BlueprintTransition } from '@/lib/db';
 
-export type BlueprintStatus = {
-  name: string;
-  completionPercentage: number;
-  assignee?: string;
-};
-
-export type TaskBlueprint = {
-  id: string;
-  name: string;
-  statuses: BlueprintStatus[];
-};
 
 interface TaskBlueprintsListProps {
   data: TaskBlueprint[];
@@ -96,11 +86,14 @@ export function TaskBlueprintsList({ data }: TaskBlueprintsListProps) {
     },
     {
       accessorKey: 'statuses',
-      header: 'Statuses',
+      header: 'Workflow',
       cell: ({ row }) => (
-          <div className="flex flex-wrap gap-1">
-              {(row.getValue('statuses') as BlueprintStatus[]).map((status) => (
-                  <Badge key={status.name} variant="secondary">{status.name} ({status.completionPercentage}%) {status.assignee && `-> ${status.assignee}`}</Badge>
+          <div className="flex flex-wrap items-center gap-2">
+              {row.original.statuses.map((status, index) => (
+                  <React.Fragment key={status.id}>
+                    <Badge variant="secondary">{status.name}</Badge>
+                    {index < row.original.statuses.length -1 && <ArrowRight className="h-4 w-4 text-muted-foreground" />}
+                  </React.Fragment>
               ))}
         </div>
       ),

@@ -19,10 +19,13 @@ import { Label } from '@/components/ui/label';
 import { X } from 'lucide-react';
 import { updateTaskBlueprint } from '@/app/settings/preferences/project-management/task-blueprints/actions';
 import { useToast } from '@/hooks/use-toast';
-import type { TaskBlueprint, BlueprintStatus } from './task-blueprints-list';
+import type { TaskBlueprint, BlueprintStatus, BlueprintTransition } from '@/lib/db';
 import { Slider } from '../ui/slider';
 import { getUsers, User } from '@/lib/db';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '../ui/dropdown-menu';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { Badge } from '../ui/badge';
+
 
 const initialState = { message: '', errors: {} };
 
@@ -42,7 +45,7 @@ export function EditTaskBlueprintDialog({ isOpen, setIsOpen, blueprintToEdit }: 
 
   React.useEffect(() => {
     if (blueprintToEdit) {
-      setStatuses(blueprintToEdit.statuses);
+      setStatuses(blueprintToEdit.statuses || []);
     }
   }, [blueprintToEdit]);
   
@@ -65,20 +68,44 @@ export function EditTaskBlueprintDialog({ isOpen, setIsOpen, blueprintToEdit }: 
   
   const handleAddStatus = () => {
     if (newStatusName.trim() && !statuses.some(s => s.name === newStatusName.trim())) {
-      setStatuses([...statuses, { name: newStatusName.trim(), completionPercentage: 0 }]);
+      setStatuses([...statuses, { id: newStatusName.trim().toLowerCase().replace(/\s/g, '-'), name: newStatusName.trim(), completionPercentage: 0, transitions: [] }]);
       setNewStatusName('');
     }
   };
 
-  const handleRemoveStatus = (statusToRemove: string) => {
-    setStatuses(statuses.filter(status => status.name !== statusToRemove));
+  const handleRemoveStatus = (statusId: string) => {
+    setStatuses(statuses.filter(status => status.id !== statusId));
   };
   
-  const handleStatusChange = (index: number, field: keyof BlueprintStatus, value: string | number) => {
+  const handleStatusChange = (index: number, field: keyof BlueprintStatus, value: any) => {
     const newStatuses = [...statuses];
     (newStatuses[index] as any)[field] = value;
     setStatuses(newStatuses);
   };
+  
+  const handleAddTransition = (fromStatusIndex: number, toStatusName: string) => {
+      const newStatuses = [...statuses];
+      const fromStatus = newStatuses[fromStatusIndex];
+      const toStatus = statuses.find(s => s.name === toStatusName);
+      if (fromStatus && toStatus && !fromStatus.transitions.some(t => t.toStatus === toStatus.id)) {
+        fromStatus.transitions.push({
+            id: `trans-${Date.now()}`,
+            name: `To ${toStatus.name}`,
+            toStatus: toStatus.id,
+        });
+        setStatuses(newStatuses);
+      }
+  };
+  
+  const handleRemoveTransition = (fromStatusIndex: number, toStatusId: string) => {
+    const newStatuses = [...statuses];
+    const fromStatus = newStatuses[fromStatusIndex];
+    if (fromStatus) {
+        fromStatus.transitions = fromStatus.transitions.filter(t => t.toStatus !== toStatusId);
+        setStatuses(newStatuses);
+    }
+  };
+
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -89,9 +116,11 @@ export function EditTaskBlueprintDialog({ isOpen, setIsOpen, blueprintToEdit }: 
             Update the details for the "{blueprintToEdit.name}" blueprint.
           </DialogDescription>
         </DialogHeader>
-        <form action={dispatch} className="grid gap-4 py-4">
+        <form action={(formData) => {
+             formData.set('statuses', JSON.stringify(statuses));
+             dispatch(formData);
+        }} className="grid gap-4 py-4">
             <input type="hidden" name="id" value={blueprintToEdit.id} />
-            <input type="hidden" name="statuses" value={JSON.stringify(statuses)} />
           <div className="grid grid-cols-4 items-center gap-4">
             <Label htmlFor="id-display" className="text-right">
               Blueprint ID
@@ -128,42 +157,69 @@ export function EditTaskBlueprintDialog({ isOpen, setIsOpen, blueprintToEdit }: 
                 </div>
                 <div className="space-y-4">
                     {statuses.map((status, index) => (
-                        <div key={index} className="grid grid-cols-[1fr_120px_1fr_auto] items-center gap-2 p-2 border rounded-md">
-                            <Input 
-                                value={status.name}
-                                onChange={(e) => handleStatusChange(index, 'name', e.target.value)}
-                            />
-                            <div className="flex items-center gap-2">
-                                <Slider
-                                    value={[status.completionPercentage]}
-                                    onValueChange={(val) => handleStatusChange(index, 'completionPercentage', val[0])}
-                                    max={100}
-                                    step={1}
-                                    className="w-20"
+                        <div key={status.id || index} className="p-3 border rounded-md space-y-3">
+                            <div className="grid grid-cols-[1fr_120px_1fr_auto] items-center gap-2">
+                                <Input 
+                                    value={status.name}
+                                    onChange={(e) => handleStatusChange(index, 'name', e.target.value)}
                                 />
-                                <span className="text-sm text-muted-foreground w-12 text-right">{status.completionPercentage}%</span>
+                                <div className="flex items-center gap-2">
+                                    <Slider
+                                        value={[status.completionPercentage]}
+                                        onValueChange={(val) => handleStatusChange(index, 'completionPercentage', val[0])}
+                                        max={100}
+                                        step={1}
+                                        className="w-20"
+                                    />
+                                    <span className="text-sm text-muted-foreground w-12 text-right">{status.completionPercentage}%</span>
+                                </div>
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button variant="outline" className="w-full justify-between">
+                                            {status.assignee || 'Assignee (Optional)'}
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent>
+                                        <DropdownMenuRadioGroup
+                                            value={status.assignee}
+                                            onValueChange={(value) => handleStatusChange(index, 'assignee', value)}
+                                        >
+                                            <DropdownMenuRadioItem value="Unassigned">Unassigned</DropdownMenuRadioItem>
+                                            {users.map(user => (
+                                                <DropdownMenuRadioItem key={user.id} value={user.name}>{user.name}</DropdownMenuRadioItem>
+                                            ))}
+                                        </DropdownMenuRadioGroup>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                                <Button type="button" variant="ghost" size="icon" onClick={() => handleRemoveStatus(status.id)}>
+                                    <X className="h-4 w-4 text-destructive" />
+                                </Button>
                             </div>
-                            <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                    <Button variant="outline" className="w-full justify-between">
-                                        {status.assignee || 'Assignee (Optional)'}
-                                    </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent>
-                                    <DropdownMenuRadioGroup
-                                        value={status.assignee}
-                                        onValueChange={(value) => handleStatusChange(index, 'assignee', value)}
-                                    >
-                                        <DropdownMenuRadioItem value="Unassigned">Unassigned</DropdownMenuRadioItem>
-                                        {users.map(user => (
-                                            <DropdownMenuRadioItem key={user.id} value={user.name}>{user.name}</DropdownMenuRadioItem>
-                                        ))}
-                                    </DropdownMenuRadioGroup>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                            <Button type="button" variant="ghost" size="icon" onClick={() => handleRemoveStatus(status.name)}>
-                                <X className="h-4 w-4" />
-                            </Button>
+                             <div className="space-y-2">
+                                <Label className="text-xs">Transitions To</Label>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    {status.transitions.map(t => (
+                                        <Badge key={t.toStatus} variant="secondary">
+                                            {statuses.find(s => s.id === t.toStatus)?.name || t.toStatus}
+                                            <button type="button" onClick={() => handleRemoveTransition(index, t.toStatus)} className="ml-1 rounded-full hover:bg-muted-foreground/20 p-0.5">
+                                                <X className="h-3 w-3" />
+                                            </button>
+                                        </Badge>
+                                    ))}
+                                    <Select onValueChange={(val) => handleAddTransition(index, val)}>
+                                        <SelectTrigger className="h-7 w-auto px-2 border-dashed">
+                                            <SelectValue placeholder="Add transition..." />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {statuses.filter(s => s.id !== status.id).map(s => (
+                                                <SelectItem key={s.id} value={s.name}>
+                                                    {s.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                            </div>
                         </div>
                     ))}
                 </div>
