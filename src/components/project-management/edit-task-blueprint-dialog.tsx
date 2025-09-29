@@ -83,10 +83,10 @@ export function EditTaskBlueprintDialog({ isOpen, setIsOpen, blueprintToEdit }: 
     setStatuses(newStatuses);
   };
   
-  const handleAddTransition = (fromStatusIndex: number, toStatusName: string) => {
+  const handleAddTransition = (fromStatusIndex: number, toStatusId: string) => {
       const newStatuses = [...statuses];
       const fromStatus = newStatuses[fromStatusIndex];
-      const toStatus = statuses.find(s => s.name === toStatusName);
+      const toStatus = statuses.find(s => s.id === toStatusId);
       if (fromStatus && toStatus && !fromStatus.transitions.some(t => t.toStatus === toStatus.id)) {
         fromStatus.transitions.push({
             id: `trans-${Date.now()}`,
@@ -212,7 +212,7 @@ export function EditTaskBlueprintDialog({ isOpen, setIsOpen, blueprintToEdit }: 
                                         </SelectTrigger>
                                         <SelectContent>
                                             {statuses.filter(s => s.id !== status.id).map(s => (
-                                                <SelectItem key={s.id} value={s.name}>
+                                                <SelectItem key={s.id} value={s.id}>
                                                     {s.name}
                                                 </SelectItem>
                                             ))}
