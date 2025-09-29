@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -16,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { CalendarIcon } from 'lucide-react';
+import { CalendarIcon, Printer } from 'lucide-react';
 import { DateRange } from 'react-day-picker';
 import { addDays, format, startOfMonth } from 'date-fns';
 import { cn } from '@/lib/utils';
@@ -24,6 +23,9 @@ import type { Account } from '@/lib/db';
 import { getAccountLedgerData, type LedgerEntry } from '@/app/reports/actions';
 import { useModules } from '@/context/modules-context';
 import { Skeleton } from '../ui/skeleton';
+import ReactDOMServer from 'react-dom/server';
+import { AccountLedgerPrintLayout } from './reports/account-ledger-print-layout';
+
 
 interface AccountLedgerViewProps {
   accounts: Account[];
@@ -38,7 +40,7 @@ export function AccountLedgerView({ accounts }: AccountLedgerViewProps) {
   const [ledgerData, setLedgerData] = React.useState<LedgerEntry[]>([]);
   const [openingBalance, setOpeningBalance] = React.useState(0);
   const [isLoading, setIsLoading] = React.useState(false);
-  const { currency } = useModules();
+  const { currency, companyProfile } = useModules();
 
   const formatCurrency = React.useCallback((amount: number) => {
     if (!currency) {
@@ -71,8 +73,29 @@ export function AccountLedgerView({ accounts }: AccountLedgerViewProps) {
     }
   }, [selectedAccountId, dateRange]);
   
+  const handlePrint = () => {
+    if (!selectedAccount || !ledgerData || !dateRange?.from) return;
+    const printWindow = window.open('', '_blank', 'height=800,width=800');
+    if (printWindow) {
+      const printContent = ReactDOMServer.renderToString(
+        <AccountLedgerPrintLayout
+          accountName={selectedAccount.name}
+          accountId={selectedAccount.id}
+          entries={ledgerData}
+          openingBalance={openingBalance}
+          fromDate={format(dateRange.from, 'PPP')}
+          toDate={dateRange.to ? format(dateRange.to, 'PPP') : ''}
+          companyProfile={companyProfile}
+          currency={currency}
+        />
+      );
+      printWindow.document.write(printContent);
+      printWindow.document.close();
+      printWindow.focus();
+    }
+  };
+  
   const selectedAccount = accounts.find(a => a.id === selectedAccountId);
-  const hasDebitCreditNature = selectedAccount && ['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold'].includes(selectedAccount.type);
 
   return (
     <div className="space-y-4">
@@ -106,6 +129,9 @@ export function AccountLedgerView({ accounts }: AccountLedgerViewProps) {
             </div>
             <Button onClick={handleFetchReport} disabled={isLoading || !selectedAccountId}>
                 {isLoading ? 'Generating...' : 'Generate Report'}
+            </Button>
+            <Button variant="outline" size="icon" onClick={handlePrint} disabled={!selectedAccount || ledgerData.length === 0}>
+              <Printer className="h-4 w-4" />
             </Button>
         </div>
         

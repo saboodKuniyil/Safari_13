@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -6,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { CalendarIcon } from 'lucide-react';
+import { CalendarIcon, Printer } from 'lucide-react';
 import { DateRange } from 'react-day-picker';
 import { addDays, format, startOfMonth } from 'date-fns';
 import { cn } from '@/lib/utils';
@@ -17,6 +16,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DollarSign, FileText, ShoppingBag, BarChart, Receipt } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHeader, TableHead, TableRow } from '@/components/ui/table';
 import type { Invoice, Payment, Customer, Product } from '@/lib/db';
+import ReactDOMServer from 'react-dom/server';
+import { SalesSummaryPrintLayout } from './sales-summary-print-layout';
 
 interface SalesReportViewProps {
     initialInvoices: Invoice[];
@@ -35,7 +36,7 @@ export function SalesReportView({ initialInvoices, initialPayments, customers, p
     const [salesByProduct, setSalesByProduct] = React.useState<SalesByProduct[]>([]);
 
     const [isLoading, setIsLoading] = React.useState(false);
-    const { currency } = useModules();
+    const { currency, companyProfile } = useModules();
     
     const formatCurrency = React.useCallback((amount: number) => {
         if (!currency) {
@@ -68,6 +69,27 @@ export function SalesReportView({ initialInvoices, initialPayments, customers, p
         handleFetchReport();
     }, [handleFetchReport]);
 
+    const handlePrint = () => {
+        if (!summary || !salesByCustomer || !salesByProduct || !date?.from) return;
+        const printWindow = window.open('', '_blank', 'height=800,width=800');
+        if (printWindow) {
+            const printContent = ReactDOMServer.renderToString(
+                <SalesSummaryPrintLayout
+                    summary={summary}
+                    salesByCustomer={salesByCustomer}
+                    salesByProduct={salesByProduct}
+                    fromDate={format(date.from, 'PPP')}
+                    toDate={date.to ? format(date.to, 'PPP') : ''}
+                    companyProfile={companyProfile}
+                    currency={currency}
+                />
+            );
+            printWindow.document.write(printContent);
+            printWindow.document.close();
+            printWindow.focus();
+        }
+    };
+
     return (
         <Card>
             <CardHeader>
@@ -90,6 +112,9 @@ export function SalesReportView({ initialInvoices, initialPayments, customers, p
                         </Popover>
                          <Button onClick={handleFetchReport} disabled={isLoading}>
                             {isLoading ? 'Generating...' : 'Generate Report'}
+                        </Button>
+                        <Button variant="outline" size="icon" onClick={handlePrint} disabled={!summary}>
+                            <Printer className="h-4 w-4" />
                         </Button>
                     </div>
                 </div>
@@ -152,7 +177,3 @@ export function SalesReportView({ initialInvoices, initialPayments, customers, p
         </Card>
     );
 }
-
-  
-
-    

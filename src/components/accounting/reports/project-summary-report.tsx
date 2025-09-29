@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -6,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { CalendarIcon, Briefcase, CheckSquare, AlertTriangle } from 'lucide-react';
+import { CalendarIcon, Briefcase, CheckSquare, AlertTriangle, Printer } from 'lucide-react';
 import { DateRange } from 'react-day-picker';
 import { format, startOfMonth } from 'date-fns';
 import { cn } from '@/lib/utils';
@@ -19,6 +18,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { getTasks, getIssues, getProjects } from '@/lib/db';
 import type { Task, Issue, Project } from '@/lib/db';
 import Link from 'next/link';
+import ReactDOMServer from 'react-dom/server';
+import { ProjectSummaryPrintLayout } from './project-summary-print-layout';
 
 function ProjectSummaryTable({ data, isLoading, formatCurrency }: { data: ProjectSummaryData, isLoading: boolean, formatCurrency: (amount: number) => string }) {
     return (
@@ -187,7 +188,7 @@ export function ProjectSummaryReport() {
     const [allProjects, setAllProjects] = React.useState<Project[]>([]);
 
     const [isLoading, setIsLoading] = React.useState(false);
-    const { currency } = useModules();
+    const { currency, companyProfile } = useModules();
     
     const formatCurrency = React.useCallback((amount: number) => {
         if (!currency) {
@@ -225,6 +226,25 @@ export function ProjectSummaryReport() {
         handleFetchReport();
     }, [handleFetchReport]);
 
+    const handlePrint = () => {
+        if (!projectData || !date?.from) return;
+        const printWindow = window.open('', '_blank', 'height=800,width=800');
+        if (printWindow) {
+        const printContent = ReactDOMServer.renderToString(
+            <ProjectSummaryPrintLayout
+                data={projectData}
+                fromDate={format(date.from, 'PPP')}
+                toDate={date.to ? format(date.to, 'PPP') : ''}
+                companyProfile={companyProfile}
+                currency={currency}
+            />
+        );
+        printWindow.document.write(printContent);
+        printWindow.document.close();
+        printWindow.focus();
+        }
+    };
+
     return (
         <Card>
             <CardHeader>
@@ -247,6 +267,9 @@ export function ProjectSummaryReport() {
                         </Popover>
                          <Button onClick={handleFetchReport} disabled={isLoading}>
                             {isLoading ? 'Generating...' : 'Generate Report'}
+                        </Button>
+                        <Button variant="outline" size="icon" onClick={handlePrint} disabled={!projectData}>
+                            <Printer className="h-4 w-4" />
                         </Button>
                     </div>
                 </div>

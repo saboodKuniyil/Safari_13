@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -6,20 +5,22 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { CalendarIcon } from 'lucide-react';
+import { CalendarIcon, Printer } from 'lucide-react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { getTrialBalanceData, type TrialBalanceData } from '@/app/reports/actions';
 import { useModules } from '@/context/modules-context';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHeader, TableHead, TableRow, TableFooter } from '@/components/ui/table';
+import ReactDOMServer from 'react-dom/server';
+import { TrialBalancePrintLayout } from './trial-balance-print-layout';
 
 
 export function TrialBalanceReport() {
     const [date, setDate] = React.useState<Date | undefined>(new Date());
     const [data, setData] = React.useState<TrialBalanceData | null>(null);
     const [isLoading, setIsLoading] = React.useState(false);
-    const { currency } = useModules();
+    const { currency, companyProfile } = useModules();
 
     const formatCurrency = React.useCallback((amount: number) => {
         if (!currency) {
@@ -39,6 +40,24 @@ export function TrialBalanceReport() {
     React.useEffect(() => {
         handleFetchReport();
     }, [handleFetchReport]);
+
+    const handlePrint = () => {
+        if (!data || !date) return;
+        const printWindow = window.open('', '_blank', 'height=800,width=800');
+        if (printWindow) {
+            const printContent = ReactDOMServer.renderToString(
+                <TrialBalancePrintLayout
+                    data={data}
+                    asOfDate={format(date, 'PPP')}
+                    companyProfile={companyProfile}
+                    currency={currency}
+                />
+            );
+            printWindow.document.write(printContent);
+            printWindow.document.close();
+            printWindow.focus();
+        }
+    };
 
     return (
         <Card>
@@ -62,6 +81,9 @@ export function TrialBalanceReport() {
                         </Popover>
                          <Button onClick={handleFetchReport} disabled={isLoading}>
                             {isLoading ? 'Generating...' : 'Generate Report'}
+                        </Button>
+                        <Button variant="outline" size="icon" onClick={handlePrint} disabled={!data}>
+                            <Printer className="h-4 w-4" />
                         </Button>
                     </div>
                 </div>
