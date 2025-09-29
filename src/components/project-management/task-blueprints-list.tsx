@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -89,7 +90,7 @@ export function TaskBlueprintsList({ data }: TaskBlueprintsListProps) {
       cell: ({ row }) => (
           <div className="flex flex-wrap items-center gap-2">
               {row.original.statuses.map((status, index) => (
-                  <React.Fragment key={status.id}>
+                  <React.Fragment key={status.id || status.name}>
                     <Badge variant="secondary">{status.name}</Badge>
                     {index < row.original.statuses.length -1 && <ArrowRight className="h-4 w-4 text-muted-foreground" />}
                   </React.Fragment>

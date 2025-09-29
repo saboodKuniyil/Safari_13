@@ -37,7 +37,7 @@ export function AddTaskBlueprintDialog() {
   const [state, dispatch] = useActionState(createTaskBlueprint, initialState);
   const [isOpen, setIsOpen] = React.useState(false);
   const [nextId, setNextId] = React.useState('');
-  const [statuses, setStatuses] = React.useState<Omit<BlueprintStatus, 'id'>[]>([
+  const [statuses, setStatuses] = React.useState<Partial<BlueprintStatus>[]>([
     { name: 'To Do', completionPercentage: 0, transitions: [] },
     { name: 'In Progress', completionPercentage: 50, transitions: [] },
     { name: 'Done', completionPercentage: 100, transitions: [] },
@@ -52,16 +52,9 @@ export function AddTaskBlueprintDialog() {
   React.useEffect(() => {
     if (state.message) {
       if (state.errors && Object.keys(state.errors).length > 0) {
-        toast({
-          variant: 'destructive',
-          title: 'Error',
-          description: state.message,
-        });
+        toast({ variant: 'destructive', title: 'Error', description: state.message });
       } else {
-        toast({
-          title: 'Success',
-          description: state.message,
-        });
+        toast({ title: 'Success', description: state.message });
         setIsOpen(false);
         formRef.current?.reset();
         setStatuses([
@@ -82,7 +75,7 @@ export function AddTaskBlueprintDialog() {
   
   const handleAddStatus = () => {
     if (newStatusName.trim() && !statuses.some(s => s.name === newStatusName.trim())) {
-      setStatuses([...statuses, { name: newStatusName.trim(), completionPercentage: 0, transitions: [] }]);
+      setStatuses([...statuses, { id: newStatusName.trim().toLowerCase().replace(/\s/g, '-'), name: newStatusName.trim(), completionPercentage: 0, transitions: [] }]);
       setNewStatusName('');
     }
   };
@@ -100,7 +93,7 @@ export function AddTaskBlueprintDialog() {
   const handleAddTransition = (fromStatusIndex: number, toStatusName: string) => {
       const newStatuses = [...statuses];
       const fromStatus = newStatuses[fromStatusIndex];
-      if (fromStatus && !fromStatus.transitions.some(t => t.toStatus === toStatusName)) {
+      if (fromStatus && fromStatus.transitions && !fromStatus.transitions.some(t => t.toStatus === toStatusName)) {
         fromStatus.transitions.push({
             id: `trans-${Date.now()}`,
             name: `To ${toStatusName}`,
@@ -113,7 +106,7 @@ export function AddTaskBlueprintDialog() {
   const handleRemoveTransition = (fromStatusIndex: number, toStatusName: string) => {
     const newStatuses = [...statuses];
     const fromStatus = newStatuses[fromStatusIndex];
-    if (fromStatus) {
+    if (fromStatus && fromStatus.transitions) {
         fromStatus.transitions = fromStatus.transitions.filter(t => t.toStatus !== toStatusName);
         setStatuses(newStatuses);
     }
@@ -135,7 +128,7 @@ export function AddTaskBlueprintDialog() {
           </DialogDescription>
         </DialogHeader>
         <form ref={formRef} action={(formData) => {
-             const finalStatuses = statuses.map((s, i) => ({ ...s, id: s.name.toLowerCase().replace(/\s/g, '-') || `status-${i}` }));
+             const finalStatuses = statuses.map((s, i) => ({ ...s, id: s?.name?.toLowerCase().replace(/\s/g, '-') || `status-${i}` }));
              formData.set('statuses', JSON.stringify(finalStatuses));
              dispatch(formData);
         }} className="grid gap-4 py-4">
@@ -183,13 +176,13 @@ export function AddTaskBlueprintDialog() {
                                 />
                                 <div className="flex items-center gap-2">
                                     <Slider
-                                        value={[status.completionPercentage]}
+                                        value={[status.completionPercentage || 0]}
                                         onValueChange={(val) => handleStatusChange(index, 'completionPercentage', val[0])}
                                         max={100}
                                         step={1}
                                         className="w-20"
                                     />
-                                    <span className="text-sm text-muted-foreground w-12 text-right">{status.completionPercentage}%</span>
+                                    <span className="text-sm text-muted-foreground w-12 text-right">{status.completionPercentage || 0}%</span>
                                 </div>
                                 <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
@@ -209,14 +202,14 @@ export function AddTaskBlueprintDialog() {
                                         </DropdownMenuRadioGroup>
                                     </DropdownMenuContent>
                                 </DropdownMenu>
-                                <Button type="button" variant="ghost" size="icon" onClick={() => handleRemoveStatus(status.name)}>
+                                <Button type="button" variant="ghost" size="icon" onClick={() => handleRemoveStatus(status.name!)}>
                                     <X className="h-4 w-4 text-destructive" />
                                 </Button>
                             </div>
                             <div className="space-y-2">
                                 <Label className="text-xs">Transitions To</Label>
                                 <div className="flex flex-wrap items-center gap-2">
-                                    {status.transitions.map(t => (
+                                    {status.transitions?.map(t => (
                                         <Badge key={t.toStatus} variant="secondary">
                                             {t.toStatus}
                                             <button type="button" onClick={() => handleRemoveTransition(index, t.toStatus)} className="ml-1 rounded-full hover:bg-muted-foreground/20 p-0.5">
@@ -230,7 +223,7 @@ export function AddTaskBlueprintDialog() {
                                         </SelectTrigger>
                                         <SelectContent>
                                             {statuses.filter(s => s.name !== status.name).map(s => (
-                                                <SelectItem key={s.name} value={s.name}>
+                                                <SelectItem key={s.name} value={s.name!}>
                                                     {s.name}
                                                 </SelectItem>
                                             ))}
