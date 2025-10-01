@@ -10,7 +10,8 @@ import {
     updateAccountBalance, 
     getAppSettings,
     getInvoiceById,
-    updateInvoice
+    updateInvoice,
+    getCustomers, // Import getCustomers
 } from '@/lib/db';
 import { getNextJournalId } from '@/app/accounting/journals/actions';
 import { revalidatePath } from 'next/cache';
@@ -68,6 +69,8 @@ export async function getNextPaymentId(): Promise<string> {
 async function createJournalEntryForPayment(payment: z.infer<typeof paymentSchema>) {
     const journalId = await getNextJournalId();
     const settings = await getAppSettings();
+    const customers = await getCustomers();
+    const customer = customers.find(c => c.id === payment.customerId);
 
     const accountsReceivableId = settings.accountingSettings?.defaultAccountsReceivableId || 'CU-ASS-1002';
     
@@ -79,7 +82,7 @@ async function createJournalEntryForPayment(payment: z.infer<typeof paymentSchem
     const newJournal: Journal = {
         id: journalId,
         date: payment.paymentDate,
-        notes: `Payment #${payment.id} from customer ${payment.customerId}`,
+        notes: `Payment #${payment.id} from customer ${customer?.name || payment.customerId}`,
         entries: journalEntries,
         type: 'sales_receipt',
     };
@@ -94,15 +97,10 @@ async function createJournalEntryForPayment(payment: z.infer<typeof paymentSchem
             const credit = entry.credit || 0;
             let newBalance = account.balance;
             
-            // For Current Assets, debits increase the balance.
-            if (account.type === 'Current Assets') {
+            if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold'].includes(account.type)) {
                 newBalance += debit - credit;
-            } else {
-                 if (['Fixed Assets', 'Expense', 'Cost of Goods Sold'].includes(account.type)) {
-                    newBalance += debit - credit;
-                } else { // Liabilities, Equity, Income
-                    newBalance += credit - debit;
-                }
+            } else { 
+                newBalance += credit - debit;
             }
             await updateAccountBalance(account.id, newBalance);
         }
