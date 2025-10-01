@@ -1,31 +1,32 @@
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { getQuotations, getEstimations, getProducts, getCustomers, getSalesOrders } from '@/lib/db';
+import { getQuotations, getEstimations, getProducts, getCustomers, getSalesOrders, getPayments } from '@/lib/db';
 import type { Quotation } from "@/components/sales/quotations-list";
 import type { Estimation } from "@/components/sales/estimations-list";
 import type { Product } from "@/components/purchase/products-list";
-import type { Customer, SalesOrder } from "@/lib/db";
+import type { Customer, SalesOrder, Payment } from "@/lib/db";
 import { CustomersList } from '@/components/customers/customers-list';
 import { EstimationsList } from "@/components/sales/estimations-list";
 import { QuotationsList } from "@/components/sales/quotations-list";
 import { SalesOrdersList } from "@/components/sales/sales-orders-list";
-import { Card, CardContent } from "@/components/ui/card";
 import { Users, FileSignature, ClipboardList, ShoppingBag, FileText, Receipt } from "lucide-react";
 import InvoicesPage from "@/app/sales/invoices/page";
+import PaymentsPage from "@/app/sales/receipts/page";
 
 async function fetchData() {
-  const [quotations, estimations, products, customers, salesOrders] = await Promise.all([
+  const [quotations, estimations, products, customers, salesOrders, payments] = await Promise.all([
     getQuotations(),
     getEstimations(),
     getProducts(),
     getCustomers(),
     getSalesOrders(),
+    getPayments()
   ]);
-  return { quotations, estimations, products, customers, salesOrders };
+  return { quotations, estimations, products, customers, salesOrders, payments };
 }
 
 export default async function AccountingSalesPage() {
-  const { quotations, estimations, products, customers, salesOrders } = await fetchData();
+  const { quotations, estimations, products, customers, salesOrders, payments } = await fetchData();
 
   return (
     <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
@@ -54,6 +55,10 @@ export default async function AccountingSalesPage() {
               <FileText className="mr-2 h-4 w-4" />
               Invoices
             </TabsTrigger>
+            <TabsTrigger value="receipts">
+                <Receipt className="mr-2 h-4 w-4" />
+                Sales Receipt
+            </TabsTrigger>
           </TabsList>
           <TabsContent value="customers">
             <CustomersList data={customers} />
@@ -69,6 +74,9 @@ export default async function AccountingSalesPage() {
           </TabsContent>
           <TabsContent value="invoices">
              <InvoicesPage />
+          </TabsContent>
+           <TabsContent value="receipts">
+             <PaymentsPage />
           </TabsContent>
         </Tabs>
     </main>

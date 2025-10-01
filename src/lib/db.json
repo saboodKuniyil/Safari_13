@@ -870,6 +870,76 @@
         "status": "draft",
         "customer": "John Smith",
         "createdDate": "2025-09-19"
+      },
+      {
+        "id": "QUO-1002",
+        "title": "Untitled Quotation",
+        "estimationId": "N/A",
+        "items": [
+          {
+            "id": "RM_WOOD_7001-1758472910883",
+            "title": "Plywood Sheet 4x8",
+            "description": "",
+            "quantity": 9,
+            "rate": 50,
+            "total": 450
+          },
+          {
+            "id": "FG_APPL_7003-1758472931416",
+            "title": "Stainless Steel Refrigerator",
+            "description": "",
+            "quantity": 8,
+            "rate": 2500,
+            "total": 20000
+          },
+          {
+            "id": "FG_APPL_7003-1758472954974",
+            "title": "Stainless Steel Refrigerator",
+            "description": "",
+            "quantity": 3,
+            "rate": 2500,
+            "total": 7500
+          }
+        ],
+        "totalCost": 27950,
+        "status": "draft",
+        "customer": "John Smith",
+        "createdDate": "2025-09-29"
+      },
+      {
+        "id": "QUO-1002",
+        "title": "Untitled Quotation",
+        "estimationId": "N/A",
+        "items": [
+          {
+            "id": "RM_WOOD_7001-1758472910883",
+            "title": "Plywood Sheet 4x8",
+            "description": "",
+            "quantity": 9,
+            "rate": 50,
+            "total": 450
+          },
+          {
+            "id": "FG_APPL_7003-1758472931416",
+            "title": "Stainless Steel Refrigerator",
+            "description": "",
+            "quantity": 8,
+            "rate": 2500,
+            "total": 20000
+          },
+          {
+            "id": "FG_APPL_7003-1758472954974",
+            "title": "Stainless Steel Refrigerator",
+            "description": "",
+            "quantity": 3,
+            "rate": 2500,
+            "total": 7500
+          }
+        ],
+        "totalCost": 27950,
+        "status": "draft",
+        "customer": "John Smith",
+        "createdDate": "2025-09-29"
       }
     ],
     "salesOrders": [],
