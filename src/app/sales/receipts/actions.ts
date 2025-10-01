@@ -94,7 +94,7 @@ async function createJournalEntryForPayment(payment: z.infer<typeof paymentSchem
             const debit = entry.debit || 0;
             const credit = entry.credit || 0;
             let newBalance = account.balance;
-            if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold'].includes(account.type)) {
+             if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold'].includes(account.type)) {
                 newBalance += debit - credit;
             } else { // Liabilities, Equity, Income
                 newBalance += credit - debit;
@@ -131,10 +131,10 @@ export async function createPayment(
   
   const rawData = {
     id: formData.get('id'),
-    customerId: formData.get('customerId'),
+    customerId: formData.get('customerId') || undefined,
     paymentDate: formData.get('paymentDate'),
-    paymentMethod: formData.get('paymentMethod'),
-    depositAccountId: formData.get('depositAccountId'),
+    paymentMethod: formData.get('paymentMethod') || undefined,
+    depositAccountId: formData.get('depositAccountId') || undefined,
     amount: formData.get('amount'),
     invoices: JSON.parse(formData.get('invoices') as string || '[]'),
     notes: formData.get('notes'),
@@ -144,7 +144,7 @@ export async function createPayment(
 
   if (!validatedFields.success) {
     return {
-      message: 'Failed to record payment.',
+      message: 'Failed to record payment. Please check the required fields.',
       errors: validatedFields.error.issues,
     };
   }
@@ -167,3 +167,4 @@ export async function createPayment(
     return { message: 'Failed to record payment.' };
   }
 }
+

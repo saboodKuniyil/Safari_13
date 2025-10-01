@@ -99,15 +99,26 @@ export function ReceivePaymentForm({ customers, invoices, accounts }: ReceivePay
     const amountToApply = appliedInvoices.reduce((sum, inv) => sum + inv.amount, 0);
     const amountDifference = paymentAmount - amountToApply;
 
+    const handleSubmit = (formData: FormData) => {
+        if (!selectedCustomerId || !paymentMethod || !depositAccountId) {
+            toast({
+                variant: 'destructive',
+                title: 'Missing Information',
+                description: 'Please select a customer, payment method, and deposit account.'
+            });
+            return;
+        }
+
+        formData.set('customerId', selectedCustomerId);
+        formData.set('paymentMethod', paymentMethod);
+        formData.set('depositAccountId', depositAccountId);
+        formData.set('invoices', JSON.stringify(appliedInvoices));
+        formData.set('amount', String(paymentAmount));
+        dispatch(formData);
+    };
+
     return (
-        <form action={(formData) => {
-            formData.set('customerId', selectedCustomerId || '');
-            formData.set('paymentMethod', paymentMethod || '');
-            formData.set('depositAccountId', depositAccountId || '');
-            formData.set('invoices', JSON.stringify(appliedInvoices));
-            formData.set('amount', String(paymentAmount));
-            dispatch(formData);
-        }}>
+        <form action={handleSubmit}>
              <Card>
                 <CardHeader>
                     <CardTitle>Receive Payment</CardTitle>
