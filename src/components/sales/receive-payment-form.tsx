@@ -73,7 +73,7 @@ export function ReceivePaymentForm({ customers, invoices, accounts }: ReceivePay
             const customerName = customers.find(c => c.id === selectedCustomerId)?.name;
             const openInvoices = invoices.filter(inv => inv.customer === customerName && (inv.status === 'sent' || inv.status === 'overdue'));
             setOutstandingInvoices(openInvoices);
-            setAppliedInvoices([]); // Reset on customer change
+            setAppliedInvoices([]);
         } else {
             setOutstandingInvoices([]);
             setAppliedInvoices([]);
@@ -100,12 +100,16 @@ export function ReceivePaymentForm({ customers, invoices, accounts }: ReceivePay
     const amountDifference = paymentAmount - amountToApply;
 
     const handleSubmit = (formData: FormData) => {
-        if (!selectedCustomerId || !paymentMethod || !depositAccountId) {
-            toast({
-                variant: 'destructive',
-                title: 'Missing Information',
-                description: 'Please select a customer, payment method, and deposit account.'
-            });
+        if (!selectedCustomerId) {
+            toast({ variant: 'destructive', title: 'Missing Information', description: 'Please select a customer.'});
+            return;
+        }
+        if (!paymentMethod) {
+            toast({ variant: 'destructive', title: 'Missing Information', description: 'Please select a payment method.'});
+            return;
+        }
+        if (!depositAccountId) {
+            toast({ variant: 'destructive', title: 'Missing Information', description: 'Please select a deposit account.'});
             return;
         }
 

@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import { z } from 'zod';
@@ -94,10 +93,16 @@ async function createJournalEntryForPayment(payment: z.infer<typeof paymentSchem
             const debit = entry.debit || 0;
             const credit = entry.credit || 0;
             let newBalance = account.balance;
-             if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold'].includes(account.type)) {
+            
+            // For Current Assets, debits increase the balance.
+            if (account.type === 'Current Assets') {
                 newBalance += debit - credit;
-            } else { // Liabilities, Equity, Income
-                newBalance += credit - debit;
+            } else {
+                 if (['Fixed Assets', 'Expense', 'Cost of Goods Sold'].includes(account.type)) {
+                    newBalance += debit - credit;
+                } else { // Liabilities, Equity, Income
+                    newBalance += credit - debit;
+                }
             }
             await updateAccountBalance(account.id, newBalance);
         }
@@ -108,11 +113,6 @@ async function updateInvoiceStatuses(payment: z.infer<typeof paymentSchema>) {
     for (const appliedInvoice of payment.invoices) {
         const invoice = await getInvoiceById(appliedInvoice.invoiceId);
         if(invoice) {
-            // A more complex app would track amount paid on each invoice.
-            // For now, we simplify: if any amount is paid, it's partially-paid.
-            // If full amount is paid, it's 'paid'. This logic assumes full payment for now.
-            
-            // This is a simplified check. A real system would track balance on each invoice.
             const newStatus: Invoice['status'] = 'paid';
             
             await updateInvoice({
@@ -131,10 +131,10 @@ export async function createPayment(
   
   const rawData = {
     id: formData.get('id'),
-    customerId: formData.get('customerId') || undefined,
+    customerId: formData.get('customerId'),
     paymentDate: formData.get('paymentDate'),
-    paymentMethod: formData.get('paymentMethod') || undefined,
-    depositAccountId: formData.get('depositAccountId') || undefined,
+    paymentMethod: formData.get('paymentMethod'),
+    depositAccountId: formData.get('depositAccountId'),
     amount: formData.get('amount'),
     invoices: JSON.parse(formData.get('invoices') as string || '[]'),
     notes: formData.get('notes'),
@@ -167,4 +167,3 @@ export async function createPayment(
     return { message: 'Failed to record payment.' };
   }
 }
-
