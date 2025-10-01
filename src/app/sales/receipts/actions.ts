@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { z } from 'zod';
@@ -93,7 +94,7 @@ async function createJournalEntryForPayment(payment: z.infer<typeof paymentSchem
             const debit = entry.debit || 0;
             const credit = entry.credit || 0;
             let newBalance = account.balance;
-            if (['Fixed Assets', 'Current Assets', 'Expense'].includes(account.type)) {
+            if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold'].includes(account.type)) {
                 newBalance += debit - credit;
             } else { // Liabilities, Equity, Income
                 newBalance += credit - debit;

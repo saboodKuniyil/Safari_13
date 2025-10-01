@@ -1119,6 +1119,32 @@
         "dueDate": "2025-10-27",
         "status": "sent",
         "salesOrderId": "N/A"
+      },
+      {
+        "id": "INV-1008",
+        "title": "ocotboer",
+        "customer": "sabood Kuniyil",
+        "items": [
+          {
+            "id": "FG_FURN_7004",
+            "name": "Modern Sectional Sofa",
+            "quantity": 12,
+            "rate": 1999,
+            "type": "product"
+          },
+          {
+            "id": "adhoc-1759331240399",
+            "name": "this is low",
+            "quantity": 8,
+            "rate": 2500,
+            "type": "adhoc"
+          }
+        ],
+        "totalAmount": 43988,
+        "invoiceDate": "2025-10-01",
+        "dueDate": "2025-10-31",
+        "status": "sent",
+        "salesOrderId": "N/A"
       }
     ]
   },
@@ -1380,7 +1406,7 @@
         "name": "Accounts Receivable",
         "type": "Current Assets",
         "description": "Money owed by customers",
-        "balance": 740672
+        "balance": 784660
       },
       {
         "id": "CU-ASS-1003",
@@ -1450,7 +1476,7 @@
         "name": "Sales Revenue",
         "type": "Income",
         "description": "Revenue from sales of goods",
-        "balance": 740672
+        "balance": 784660
       },
       {
         "id": "INC-4002",
@@ -1713,6 +1739,22 @@
           }
         ],
         "type": "expense"
+      },
+      {
+        "id": "JRN-1014",
+        "date": "2025-10-01",
+        "notes": "Invoice #INV-1008 for sabood Kuniyil",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1002",
+            "debit": 43988
+          },
+          {
+            "accountId": "INC-4001",
+            "credit": 43988
+          }
+        ],
+        "type": "sales"
       }
     ],
     "expenses": [
