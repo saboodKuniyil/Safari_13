@@ -44,6 +44,8 @@ export function ReceivePaymentForm({ customers, invoices, accounts }: ReceivePay
     const { toast } = useToast();
     const router = useRouter();
     const { currency } = useModules();
+    const formRef = React.useRef<HTMLFormElement>(null);
+
 
     const formatCurrency = React.useCallback((amount: number) => {
         if (!currency) {
@@ -55,7 +57,7 @@ export function ReceivePaymentForm({ customers, invoices, accounts }: ReceivePay
     React.useEffect(() => {
         if (state.message) {
             if (state.errors && state.errors.length > 0) {
-                const errorMessages = state.errors.map(e => e.message).join('\n');
+                const errorMessages = state.errors.map(e => `${e.path.join('.')}: ${e.message}`).join('\n');
                 toast({ variant: 'destructive', title: 'Error', description: errorMessages || state.message });
             } else {
                 toast({ title: 'Success', description: state.message });
@@ -99,7 +101,9 @@ export function ReceivePaymentForm({ customers, invoices, accounts }: ReceivePay
     const amountToApply = appliedInvoices.reduce((sum, inv) => sum + inv.amount, 0);
     const amountDifference = paymentAmount - amountToApply;
 
-    const handleSubmit = (formData: FormData) => {
+    const handleSubmitWrapper = (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        
         if (!selectedCustomerId) {
             toast({ variant: 'destructive', title: 'Missing Information', description: 'Please select a customer.'});
             return;
@@ -113,6 +117,7 @@ export function ReceivePaymentForm({ customers, invoices, accounts }: ReceivePay
             return;
         }
 
+        const formData = new FormData(formRef.current!);
         formData.set('customerId', selectedCustomerId);
         formData.set('paymentMethod', paymentMethod);
         formData.set('depositAccountId', depositAccountId);
@@ -122,7 +127,7 @@ export function ReceivePaymentForm({ customers, invoices, accounts }: ReceivePay
     };
 
     return (
-        <form action={handleSubmit}>
+        <form ref={formRef} onSubmit={handleSubmitWrapper}>
              <Card>
                 <CardHeader>
                     <CardTitle>Receive Payment</CardTitle>

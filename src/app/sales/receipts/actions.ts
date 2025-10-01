@@ -111,6 +111,7 @@ async function updateInvoiceStatuses(payment: z.infer<typeof paymentSchema>) {
     for (const appliedInvoice of payment.invoices) {
         const invoice = await getInvoiceById(appliedInvoice.invoiceId);
         if(invoice) {
+            // This logic is simplified. A real system would track partial payments.
             const newStatus: Invoice['status'] = 'paid';
             
             await updateInvoice({
@@ -156,7 +157,7 @@ export async function createPayment(
     revalidatePath('/accounting/sales');
     revalidatePath('/accounting/journals');
     revalidatePath('/accounting/chart-of-accounts');
-    revalidatePath('/accounting/assets');
+    revalidatePath('/accounting/dashboard');
     revalidatePath('/sales/invoices');
 
     return { message: 'Payment recorded successfully.' };
