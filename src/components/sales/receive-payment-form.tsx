@@ -38,7 +38,7 @@ export function ReceivePaymentForm({ customers, invoices, accounts }: ReceivePay
     const [appliedInvoices, setAppliedInvoices] = React.useState<AppliedInvoice[]>([]);
     const [paymentAmount, setPaymentAmount] = React.useState<number>(0);
     const [paymentDate, setPaymentDate] = React.useState<Date | undefined>(new Date());
-    const [paymentMethod, setPaymentMethod] = React.useState<string>('Cash');
+    const [paymentMethod, setPaymentMethod] = React.useState<string>('');
     const [depositAccountId, setDepositAccountId] = React.useState<string>('');
     
     const { toast } = useToast();
@@ -102,8 +102,8 @@ export function ReceivePaymentForm({ customers, invoices, accounts }: ReceivePay
     return (
         <form action={(formData) => {
             formData.set('customerId', selectedCustomerId || '');
-            formData.set('paymentMethod', paymentMethod);
-            formData.set('depositAccountId', depositAccountId);
+            formData.set('paymentMethod', paymentMethod || '');
+            formData.set('depositAccountId', depositAccountId || '');
             formData.set('invoices', JSON.stringify(appliedInvoices));
             formData.set('amount', String(paymentAmount));
             dispatch(formData);
