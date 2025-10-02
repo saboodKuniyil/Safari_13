@@ -45,17 +45,22 @@ import { Badge } from '@/components/ui/badge';
 import { AddCustomerDialog } from './add-customer-dialog';
 import { EditCustomerDialog } from './edit-customer-dialog';
 import { DeleteCustomerDialog } from './delete-customer-dialog';
-import type { Customer } from '@/lib/db';
+import type { Customer, Invoice, Payment } from '@/lib/db';
 import { exportCustomersToCsv } from '@/app/customers/actions';
 import { useToast } from '@/hooks/use-toast';
 import { ImportCustomersDialog } from './import-customers-dialog';
+import { useModules } from '@/context/modules-context';
 
 const statusColors: Record<Customer['status'], string> = {
   active: 'bg-green-500/20 text-green-700 dark:text-green-300',
   inactive: 'bg-gray-500/20 text-gray-700 dark:text-gray-300',
 };
 
-export function CustomersList({ data }: { data: Customer[] }) {
+type CustomerWithBalance = Customer & {
+  balance: number;
+};
+
+export function CustomersList({ data, invoices, payments }: { data: Customer[]; invoices: Invoice[]; payments: Payment[] }) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({
@@ -70,6 +75,30 @@ export function CustomersList({ data }: { data: Customer[] }) {
   const [selectedCustomer, setSelectedCustomer] = React.useState<Customer | null>(null);
 
   const { toast } = useToast();
+  const { currency } = useModules();
+
+  const formatCurrency = React.useCallback((amount: number) => {
+    if (!currency) {
+      return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+    }
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
+  }, [currency]);
+
+  const customerData = React.useMemo(() => {
+    return data.map(customer => {
+        const customerInvoices = invoices.filter(inv => inv.customer === customer.name);
+        const customerPayments = payments.filter(p => p.customerId === customer.id);
+        const totalBilled = customerInvoices.reduce((acc, inv) => acc + inv.totalAmount, 0);
+        const totalPaid = customerPayments.reduce((acc, p) => acc + p.amount, 0);
+        const balance = totalBilled - totalPaid;
+        
+        return {
+            ...customer,
+            balance
+        };
+    })
+  }, [data, invoices, payments]);
+
 
   const handleEdit = (customer: Customer) => {
     setSelectedCustomer(customer);
@@ -99,7 +128,7 @@ export function CustomersList({ data }: { data: Customer[] }) {
     }
   };
 
-  const columns: ColumnDef<Customer>[] = React.useMemo(() => [
+  const columns: ColumnDef<CustomerWithBalance>[] = React.useMemo(() => [
     {
       id: 'select',
       header: ({ table }) => (
@@ -156,6 +185,20 @@ export function CustomersList({ data }: { data: Customer[] }) {
       header: 'Address',
     },
     {
+      accessorKey: 'balance',
+      header: ({ column }) => (
+        <Button
+          variant="ghost"
+          onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+          className="text-right w-full"
+        >
+          Balance
+          <CaretSortIcon className="ml-2 h-4 w-4" />
+        </Button>
+      ),
+      cell: ({ row }) => <div className="text-right font-mono">{formatCurrency(row.original.balance)}</div>,
+    },
+    {
       accessorKey: 'status',
       header: 'Status',
       cell: ({ row }) => (
@@ -189,10 +232,10 @@ export function CustomersList({ data }: { data: Customer[] }) {
         );
       },
     },
-  ], []);
+  ], [formatCurrency]);
 
   const table = useReactTable({
-    data,
+    data: customerData,
     columns,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
