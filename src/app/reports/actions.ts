@@ -325,10 +325,7 @@ async function getEntityLedgerData(
     
     const isDebitNormal = entityType === 'customer'; // Customers (A/R) are assets, Vendors (A/P) are liabilities.
 
-    const entityJournals = allJournals.filter(j => 
-        (j.notes.includes(entityIdKey)) && 
-        j.entries.some(e => e.accountId === relevantAccountId)
-    );
+    const entityJournals = allJournals.filter(j => j.notes.includes(entityIdKey));
 
     let openingBalance = 0;
     const priorJournals = entityJournals.filter(j => {
