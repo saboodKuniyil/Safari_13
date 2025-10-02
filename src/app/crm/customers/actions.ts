@@ -4,6 +4,7 @@
 import { z } from 'zod';
 import { getCustomers, createCustomer, updateCustomer as updateDbCustomer, deleteCustomer as deleteDbCustomer } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 
 const customerSchema = z.object({
   id: z.string(),
@@ -90,12 +91,17 @@ export async function createCustomerAction(
 
     await createCustomer(validatedFields.data);
 
-    revalidatePath('/crm/customers');
-    return { message: 'Customer created successfully.' };
   } catch (error) {
     console.error('Database Error:', error);
     return { message: 'Failed to create customer.' };
   }
+
+  revalidatePath('/crm/customers');
+  // Since we are now on a dedicated page, we redirect on success.
+  // The toast message will be shown on the list page after redirect.
+  // We can't actually call redirect() here as it throws an error that can't be caught by the form state.
+  // Instead, the client component will handle the redirection.
+  return { message: 'Customer created successfully.' };
 }
 
 export async function updateCustomerAction(

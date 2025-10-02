@@ -216,7 +216,7 @@ export function CustomersList({ data, invoices, payments }: { data: Customer[]; 
         );
       },
     },
-  ], [formatCurrency, handleEdit, handleDelete]);
+  ], [formatCurrency]);
 
   const table = useReactTable({
     data: customerData,
