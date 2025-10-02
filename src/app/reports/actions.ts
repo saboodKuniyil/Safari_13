@@ -314,10 +314,10 @@ async function getEntityLedgerData(
 
     if (entityType === 'customer') {
         relevantAccountId = arAccountId;
-        entityIdKey = `customerId: ${entityId}`;
+        entityIdKey = `(customerId: ${entityId})`;
     } else {
         relevantAccountId = apAccountId;
-        entityIdKey = `vendorId: ${entityId}`;
+        entityIdKey = `(vendorId: ${entityId})`;
     }
     
     const startDate = startOfDay(parseISO(from));

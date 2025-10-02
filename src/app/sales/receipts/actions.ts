@@ -168,4 +168,3 @@ export async function createPayment(
     return { message: 'Failed to record payment.' };
   }
 }
-

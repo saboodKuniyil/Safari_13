@@ -41,11 +41,9 @@ export async function getNextInvoiceId(): Promise<string> {
     return `${prefix}${nextNumber}`;
 }
 
-async function createJournalEntryForInvoice(invoice: Invoice) {
+async function createJournalEntryForInvoice(invoice: Invoice, customerId: string) {
     const journalId = await getNextJournalId();
     const settings = await getAppSettings();
-    const customers = await getCustomers();
-    const customer = customers.find(c => c.name === invoice.customer);
 
     const accountsReceivableId = settings.accountingSettings?.defaultAccountsReceivableId || 'CU-ASS-1002';
     const salesRevenueId = settings.accountingSettings?.defaultSalesRevenueId || 'INC-4001';
@@ -58,7 +56,7 @@ async function createJournalEntryForInvoice(invoice: Invoice) {
     const newJournal: Journal = {
         id: journalId,
         date: invoice.invoiceDate,
-        notes: `Invoice #${invoice.id} for ${invoice.customer} (customerId: ${customer?.id})`,
+        notes: `Invoice #${invoice.id} for ${invoice.customer} (customerId: ${customerId})`,
         entries: journalEntries,
         type: 'sales'
     };
@@ -98,6 +96,13 @@ export async function createInvoiceFromSalesOrder(
     const newInvoiceId = await getNextInvoiceId();
     const invoiceDate = new Date();
     const dueDate = addDays(invoiceDate, 30); // Assuming 30-day payment term
+    
+    const customers = await getCustomers();
+    const customer = customers.find(c => c.name === salesOrder.customer);
+    if (!customer) {
+      return { message: 'Customer not found for this Sales Order.' };
+    }
+
 
     const newInvoice: Invoice = {
         id: newInvoiceId,
@@ -112,7 +117,7 @@ export async function createInvoiceFromSalesOrder(
     };
 
     await createDbInvoice(newInvoice);
-    await createJournalEntryForInvoice(newInvoice);
+    await createJournalEntryForInvoice(newInvoice, customer.id);
     
     revalidatePath('/sales/invoices');
     revalidatePath(`/sales/sales-orders/${salesOrderId}`);
@@ -200,7 +205,7 @@ export async function createManualInvoice(
         };
 
         await createDbInvoice(newInvoice);
-        await createJournalEntryForInvoice(newInvoice);
+        await createJournalEntryForInvoice(newInvoice, customerId);
 
         revalidatePath('/sales/invoices');
         revalidatePath('/accounting/journals');
