@@ -2,7 +2,7 @@
 
 'use server';
 
-import { getAccounts, getJournals, getCustomers, getVendors, getProjects, getTasks, getDespatches, getExpenses, getIssues } from '@/lib/db';
+import { getAccounts, getJournals, getCustomers, getVendors, getProjects, getTasks, getDespatches, getExpenses, getIssues, getAppSettings } from '@/lib/db';
 import { parseISO, isWithinInterval, startOfDay, endOfDay } from 'date-fns';
 
 // ... (other types)
@@ -323,9 +323,10 @@ async function getEntityLedgerData(
     const startDate = startOfDay(parseISO(from));
     const endDate = endOfDay(parseISO(to));
     
-    const isDebitNormal = entityType === 'customer'; // Customers (A/R) are assets, Vendors (A/P) are liabilities.
+    // Customers (A/R) are assets (debit normal), Vendors (A/P) are liabilities (credit normal).
+    const isDebitNormal = entityType === 'customer'; 
 
-    const entityJournals = allJournals.filter(j => j.notes.includes(entityIdKey));
+    const entityJournals = allJournals.filter(j => j.notes?.includes(entityIdKey));
 
     let openingBalance = 0;
     const priorJournals = entityJournals.filter(j => {
@@ -334,11 +335,12 @@ async function getEntityLedgerData(
     });
     
     for (const journal of priorJournals) {
-        const entry = journal.entries.find(e => e.accountId === relevantAccountId);
-        if(entry) {
-            const debit = entry.debit || 0;
-            const credit = entry.credit || 0;
-            openingBalance += isDebitNormal ? (debit - credit) : (credit - debit);
+       for (const entry of journal.entries) {
+            if(entry.accountId === relevantAccountId) {
+                const debit = entry.debit || 0;
+                const credit = entry.credit || 0;
+                openingBalance += isDebitNormal ? (debit - credit) : (credit - debit);
+            }
         }
     }
     
@@ -351,21 +353,27 @@ async function getEntityLedgerData(
     let currentBalance = openingBalance;
 
     for (const journal of periodJournals) {
-        const relevantEntry = journal.entries.find(e => e.accountId === relevantAccountId);
-        if(!relevantEntry) continue;
-
-        const debit = relevantEntry.debit || 0;
-        const credit = relevantEntry.credit || 0;
+        // Find the net effect on the relevant A/R or A/P account in this journal
+        let netChange = 0;
+        for (const entry of journal.entries) {
+            if (entry.accountId === relevantAccountId) {
+                const debit = entry.debit || 0;
+                const credit = entry.credit || 0;
+                netChange += isDebitNormal ? (debit - credit) : (credit - debit);
+            }
+        }
         
-        currentBalance += isDebitNormal ? (debit - credit) : (credit - debit);
-
-        entries.push({
-            date: journal.date,
-            narration: journal.notes,
-            debit: debit > 0 ? debit : undefined,
-            credit: credit > 0 ? credit : undefined,
-            balance: currentBalance,
-        });
+        // If there was any change, create a ledger entry
+        if (netChange !== 0) {
+            currentBalance += netChange;
+            entries.push({
+                date: journal.date,
+                narration: journal.notes,
+                debit: netChange > 0 && isDebitNormal ? netChange : undefined,
+                credit: netChange < 0 && isDebitNormal ? -netChange : (netChange > 0 && !isDebitNormal ? netChange : undefined),
+                balance: currentBalance,
+            });
+        }
     }
 
     return { entries, openingBalance };
