@@ -799,7 +799,7 @@
         "tasks": [
           {
             "id": "task-1758458627251",
-            "title": "Main Scope",
+            "title": "thiii iiihiihihi",
             "description": "this is sone",
             "quantity": 4,
             "items": [
@@ -815,6 +815,14 @@
                 "id": "FG_APPL_7003-1758472931416",
                 "name": "Stainless Steel Refrigerator",
                 "quantity": 8,
+                "cost": 2500,
+                "type": "product",
+                "description": "25 cu. ft. French door refrigerator."
+              },
+              {
+                "id": "FG_APPL_7003-1759415785010",
+                "name": "Stainless Steel Refrigerator",
+                "quantity": 9,
                 "cost": 2500,
                 "type": "product",
                 "description": "25 cu. ft. French door refrigerator."
@@ -842,9 +850,9 @@
             "marginAmount": 0
           }
         ],
-        "subTotal": 89300,
+        "subTotal": 179300,
         "roundOff": 0,
-        "totalCost": 89300,
+        "totalCost": 179300,
         "customerNotes": "",
         "termsAndConditions": "1. Payment to be made within 30 days of the invoice date.\\n2. This quotation is valid for 15 days.",
         "title": "this is estimation"
@@ -864,9 +872,18 @@
             "rate": 2500,
             "total": 2500,
             "imageUrl": "https://picsum.photos/seed/fridge/800/800"
+          },
+          {
+            "id": "manual-1759415391744",
+            "title": "New Item",
+            "description": "",
+            "quantity": 1,
+            "rate": 2500,
+            "total": 2500,
+            "imageUrl": ""
           }
         ],
-        "totalCost": 2500,
+        "totalCost": 5000,
         "status": "draft",
         "customer": "John Smith",
         "createdDate": "2025-09-19"
@@ -970,9 +987,16 @@
             "quantity": 11,
             "rate": 1999,
             "type": "product"
+          },
+          {
+            "id": "FG_FURN_7004",
+            "name": "Modern Sectional Sofa",
+            "quantity": 1,
+            "rate": 1999,
+            "type": "product"
           }
         ],
-        "totalAmount": 24609,
+        "totalAmount": 26608,
         "invoiceDate": "2025-09-18T20:00:00.000Z",
         "dueDate": "2025-10-18T20:00:00.000Z",
         "status": "sent",
@@ -989,11 +1013,25 @@
             "quantity": 9,
             "rate": 1999,
             "type": "product"
+          },
+          {
+            "id": "FG_FURN_7004",
+            "name": "Modern Sectional Sofa",
+            "quantity": 1,
+            "rate": 1999,
+            "type": "product"
+          },
+          {
+            "id": "SRV_LABR_7006",
+            "name": "Plumbing Services",
+            "quantity": 1,
+            "rate": 120,
+            "type": "product"
           }
         ],
-        "totalAmount": 17991,
-        "invoiceDate": "2025-09-19",
-        "dueDate": "2025-10-19",
+        "totalAmount": 20110,
+        "invoiceDate": "2025-09-18T20:00:00.000Z",
+        "dueDate": "2025-10-18T20:00:00.000Z",
         "status": "sent",
         "salesOrderId": "N/A"
       },

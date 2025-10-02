@@ -12,7 +12,7 @@ import { BarLineChart } from "@/components/charts/bar-line-chart";
 import { CashFlowChart } from "@/components/charts/line-chart";
 import { useModules } from "@/context/modules-context";
 import { Button } from "@/components/ui/button";
-import { Table, TableRow, TableCell } from "@/components/ui/table";
+import { Table, TableBody, TableRow, TableCell } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 
 
@@ -140,13 +140,15 @@ async function AccountingDashboard() {
              <Card className="lg:col-span-7"><CardHeader><CardTitle>Income Statement</CardTitle></CardHeader>
                 <CardContent>
                     <Table>
-                        {incomeStatementData.map((item, index) => (
-                             <TableRow key={index} className={cn(item.isBold ? 'font-bold' : '', 'border-b')}>
-                                <TableCell>{item.label}</TableCell>
-                                <TableCell className="text-right">{formatCurrency(item.value)}</TableCell>
-                                <TableCell className="text-right w-24">{item.percentage.toFixed(0)}%</TableCell>
-                            </TableRow>
-                        ))}
+                        <TableBody>
+                            {incomeStatementData.map((item, index) => (
+                                <TableRow key={index} className={cn(item.isBold ? 'font-bold' : '', 'border-b')}>
+                                    <TableCell>{item.label}</TableCell>
+                                    <TableCell className="text-right">{formatCurrency(item.value)}</TableCell>
+                                    <TableCell className="text-right w-24">{item.percentage.toFixed(0)}%</TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
                     </Table>
                 </CardContent>
              </Card>
