@@ -41,11 +41,12 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { AddCustomerDialog } from './add-customer-dialog';
 import { EditCustomerDialog } from './edit-customer-dialog';
 import { DeleteCustomerDialog } from './delete-customer-dialog';
 import type { Customer, Invoice, Payment } from '@/lib/db';
 import { useModules } from '@/context/modules-context';
+import Link from 'next/link';
+import { PlusCircle } from 'lucide-react';
 
 const statusColors: Record<Customer['status'], string> = {
   active: 'bg-green-500/20 text-green-700 dark:text-green-300',
@@ -56,7 +57,7 @@ type CustomerWithBalance = Customer & {
   balance: number;
 };
 
-export function CustomersList({ data, invoices, payments }: { data: Customer[]; invoices: Invoice[]; payments: Payment[] }) {
+export function CustomersList({ data, invoices, payments }: { data: Customer[]; invoices?: Invoice[]; payments?: Payment[] }) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({
@@ -79,6 +80,9 @@ export function CustomersList({ data, invoices, payments }: { data: Customer[]; 
   }, [currency]);
 
   const customerData = React.useMemo(() => {
+    if (!invoices || !payments) {
+        return data.map(customer => ({...customer, balance: 0}));
+    }
     return data.map(customer => {
         const customerInvoices = invoices.filter(inv => inv.customer === customer.name);
         const customerPayments = payments.filter(p => p.customerId === customer.id);
@@ -212,7 +216,7 @@ export function CustomersList({ data, invoices, payments }: { data: Customer[]; 
         );
       },
     },
-  ], [formatCurrency]);
+  ], [formatCurrency, handleEdit, handleDelete]);
 
   const table = useReactTable({
     data: customerData,
@@ -232,6 +236,10 @@ export function CustomersList({ data, invoices, payments }: { data: Customer[]; 
       rowSelection,
     },
   });
+  
+  React.useEffect(() => {
+    table.getColumn('balance')?.toggleVisibility(!!invoices && !!payments);
+  }, [table, invoices, payments]);
 
   return (
     <>
@@ -244,7 +252,12 @@ export function CustomersList({ data, invoices, payments }: { data: Customer[]; 
             className="max-w-sm"
           />
           <div className="flex items-center gap-2">
-            <AddCustomerDialog />
+            <Button asChild>
+              <Link href="/crm/customers/new">
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Add Customer
+              </Link>
+            </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" className="ml-auto">

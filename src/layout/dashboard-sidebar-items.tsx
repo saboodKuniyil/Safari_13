@@ -178,6 +178,14 @@ export function DashboardSidebarItems() {
               <CollapsibleContent>
                 <SidebarMenuSub>
                   <SidebarMenuItem>
+                    <SidebarMenuSubButton asChild isActive={pathname === '/crm/dashboard'}>
+                      <Link href="/crm/dashboard">
+                        <LayoutDashboard />
+                        Dashboard
+                      </Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
                     <SidebarMenuSubButton asChild isActive={pathname === '/crm/calendar'}>
                       <Link href="/crm/calendar">
                         <Calendar />
@@ -186,7 +194,7 @@ export function DashboardSidebarItems() {
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
                   <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/crm/customers'}>
+                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/crm/customers')}>
                       <Link href="/crm/customers">
                         <UsersIcon />
                         Customers
@@ -549,5 +557,3 @@ export function DashboardSidebarItems() {
     </SidebarMenu>
   );
 }
-
-    
