@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import fs from 'fs/promises';
@@ -1250,6 +1249,23 @@ export async function createAccount(newAccount: Account): Promise<void> {
     await writeDb(db);
 }
 
+export async function updateAccount(accountId: string, updatedFields: Partial<Omit<Account, 'id' | 'balance'>>): Promise<void> {
+    const db = await readDb();
+    const index = db.accounting.accounts.findIndex(a => a.id === accountId);
+    if (index !== -1) {
+        db.accounting.accounts[index] = { ...db.accounting.accounts[index], ...updatedFields };
+        await writeDb(db);
+    } else {
+        throw new Error(`Account with id ${accountId} not found.`);
+    }
+}
+
+export async function deleteAccount(accountId: string): Promise<void> {
+    const db = await readDb();
+    db.accounting.accounts = db.accounting.accounts.filter(a => a.id !== accountId);
+    await writeDb(db);
+}
+
 export async function updateAccountBalance(accountId: string, newBalance: number): Promise<void> {
     const db = await readDb();
     const index = db.accounting.accounts.findIndex(a => a.id === accountId);
@@ -1382,5 +1398,3 @@ export async function restoreDbFromJsonContent(content: string): Promise<{ succe
     return { success: false, error: `Failed to restore database: ${error.message}` };
   }
 }
-
-    

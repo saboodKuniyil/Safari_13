@@ -2,7 +2,7 @@
 'use server';
 
 import { z } from 'zod';
-import { getAccounts, createAccount as createDbAccount } from '@/lib/db';
+import { getAccounts, createAccount as createDbAccount, updateAccount as updateDbAccount, deleteAccount as deleteDbAccount } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 
 const accountSchema = z.object({
@@ -113,4 +113,73 @@ export async function createAccount(
     console.error('Database Error:', error);
     return { message: 'Failed to create account.' };
   }
+}
+
+export async function updateAccount(
+    prevState: AccountFormState,
+    formData: FormData
+): Promise<AccountFormState> {
+    const validatedFields = accountSchema.safeParse({
+        id: formData.get('id'),
+        name: formData.get('name'),
+        type: formData.get('type'),
+        description: formData.get('description'),
+    });
+
+    if (!validatedFields.success) {
+        return {
+            message: 'Failed to update account.',
+            errors: validatedFields.error.flatten().fieldErrors,
+        };
+    }
+    
+    const { id, name, type, description } = validatedFields.data;
+
+    try {
+        const accounts = await getAccounts();
+        const existingAccount = accounts.find(a => a.id === id);
+
+        if (!existingAccount) {
+            return { message: 'Account not found.' };
+        }
+
+        if (existingAccount.name.toLowerCase() !== name.toLowerCase()) {
+            const nameExists = accounts.some(a => a.name.toLowerCase() === name.toLowerCase());
+            if (nameExists) {
+                return { message: 'An account with this name already exists.' };
+            }
+        }
+
+        await updateDbAccount(id, { name, type, description: description || '' });
+
+        revalidatePath('/accounting/chart-of-accounts');
+        return { message: 'Account updated successfully.' };
+    } catch (error) {
+        console.error('Database Error:', error);
+        return { message: 'Failed to update account.' };
+    }
+}
+
+export async function deleteAccountAction(accountId: string): Promise<{ message: string }> {
+    try {
+        const accounts = await getAccounts();
+        const accountToDelete = accounts.find(a => a.id === accountId);
+        
+        if (!accountToDelete) {
+            return { message: 'Account not found.' };
+        }
+        
+        if (accountToDelete.balance !== 0) {
+            return { message: 'Cannot delete account with a non-zero balance.' };
+        }
+        
+        // Add check for linked transactions in the future here
+        
+        await deleteDbAccount(accountId);
+        revalidatePath('/accounting/chart-of-accounts');
+        return { message: 'Account deleted successfully.' };
+    } catch (error: any) {
+        console.error('Database Error:', error);
+        return { message: 'Failed to delete account.' };
+    }
 }

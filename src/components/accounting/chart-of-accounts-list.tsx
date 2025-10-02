@@ -5,6 +5,7 @@ import * as React from 'react';
 import {
   CaretSortIcon,
   ChevronDownIcon,
+  DotsHorizontalIcon,
 } from '@radix-ui/react-icons';
 import {
   ColumnDef,
@@ -24,6 +25,9 @@ import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
@@ -41,6 +45,8 @@ import type { Account } from '@/lib/db';
 import { useModules } from '@/context/modules-context';
 import { Badge } from '../ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { EditAccountDialog } from './edit-account-dialog';
+import { DeleteAccountDialog } from './delete-account-dialog';
 
 interface ChartOfAccountsListProps {
   data: Account[];
@@ -56,7 +62,21 @@ export function ChartOfAccountsList({ data }: ChartOfAccountsListProps) {
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});
   const [rowSelection, setRowSelection] = React.useState({});
   
+  const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
+  const [selectedAccount, setSelectedAccount] = React.useState<Account | null>(null);
+
   const { currency } = useModules();
+
+  const handleEdit = (account: Account) => {
+    setSelectedAccount(account);
+    setIsEditDialogOpen(true);
+  };
+
+  const handleDelete = (account: Account) => {
+    setSelectedAccount(account);
+    setIsDeleteDialogOpen(true);
+  };
 
   const formatCurrency = React.useCallback((amount: number) => {
     if (!currency) {
@@ -109,6 +129,37 @@ export function ChartOfAccountsList({ data }: ChartOfAccountsListProps) {
       ),
       cell: ({ row }) => <div className="text-right font-mono">{formatCurrency(row.getValue('balance'))}</div>,
     },
+    {
+      id: 'actions',
+      enableHiding: false,
+      cell: ({ row }) => {
+        const account = row.original;
+        const isSystemAccount = account.id.startsWith('CU-') || account.id.startsWith('ASS-') || account.id.startsWith('INC-') || account.id.startsWith('COGS-') || account.id.startsWith('EXP-') || account.id.startsWith('LIA-') || account.id.startsWith('EQU-');
+
+        if (isSystemAccount) {
+          return null; // Hide actions for system accounts
+        }
+        
+        return (
+          <div className="text-right">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="h-8 w-8 p-0">
+                  <span className="sr-only">Open menu</span>
+                  <DotsHorizontalIcon className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                <DropdownMenuItem onClick={() => handleEdit(account)}>Edit Account</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => handleDelete(account)} className="text-red-600">Delete Account</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        );
+      },
+    },
   ], [formatCurrency]);
 
   const table = useReactTable({
@@ -131,6 +182,7 @@ export function ChartOfAccountsList({ data }: ChartOfAccountsListProps) {
   });
 
   return (
+    <>
     <Card>
         <CardHeader>
             <CardTitle>Accounts</CardTitle>
@@ -239,6 +291,12 @@ export function ChartOfAccountsList({ data }: ChartOfAccountsListProps) {
               </div>
         </CardContent>
     </Card>
-   
+    {selectedAccount && (
+        <>
+            <EditAccountDialog isOpen={isEditDialogOpen} setIsOpen={setIsEditDialogOpen} account={selectedAccount} />
+            <DeleteAccountDialog isOpen={isDeleteDialogOpen} setIsOpen={setIsDeleteDialogOpen} account={selectedAccount} />
+        </>
+    )}
+   </>
   );
 }
