@@ -101,7 +101,7 @@ export default async function AccountingSalesPage() {
              <SalesDashboard invoices={invoices} payments={payments} />
           </TabsContent>
           <TabsContent value="customers">
-            <CustomersList data={customers} />
+            <CustomersList data={customers} invoices={invoices} payments={payments} />
           </TabsContent>
           <TabsContent value="estimations">
             <EstimationsList data={estimations} products={products} customers={customers} />

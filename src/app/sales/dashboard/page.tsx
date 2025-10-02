@@ -1,6 +1,6 @@
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { getQuotations, getEstimations, getProducts, getCustomers, getSalesOrders } from '@/lib/db';
+import { getQuotations, getEstimations, getProducts, getCustomers, getSalesOrders, getInvoices, getPayments } from '@/lib/db';
 import { CustomersList } from '@/components/customers/customers-list';
 import { EstimationsList } from "@/components/sales/estimations-list";
 import { QuotationsList } from "@/components/sales/quotations-list";
@@ -13,19 +13,21 @@ import SalesSettingsPage from "../settings/page";
 import { ProductsList } from "@/components/products/products-list";
 
 async function fetchData() {
-  const [quotations, estimations, products, customers, salesOrders] = await Promise.all([
+  const [quotations, estimations, products, customers, salesOrders, invoices, payments] = await Promise.all([
     getQuotations(),
     getEstimations(),
     getProducts(),
     getCustomers(),
     getSalesOrders(),
+    getInvoices(),
+    getPayments(),
   ]);
-  return { quotations, estimations, products, customers, salesOrders };
+  return { quotations, estimations, products, customers, salesOrders, invoices, payments };
 }
 
 
 export default async function SalesDashboardPage() {
-  const { quotations, estimations, products, customers, salesOrders } = await fetchData();
+  const { quotations, estimations, products, customers, salesOrders, invoices, payments } = await fetchData();
   
   return (
     <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
@@ -79,7 +81,7 @@ export default async function SalesDashboardPage() {
             </Card>
           </TabsContent>
           <TabsContent value="customers">
-            <CustomersList data={customers} />
+            <CustomersList data={customers} invoices={invoices} payments={payments} />
           </TabsContent>
            <TabsContent value="products">
             <ProductsList data={products} />

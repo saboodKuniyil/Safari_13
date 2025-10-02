@@ -60,7 +60,7 @@ type CustomerWithBalance = Customer & {
   balance: number;
 };
 
-export function CustomersList({ data, invoices, payments }: { data: Customer[]; invoices: Invoice[]; payments: Payment[] }) {
+export function CustomersList({ data, invoices, payments }: { data: Customer[]; invoices?: Invoice[]; payments?: Payment[] }) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({
@@ -85,6 +85,9 @@ export function CustomersList({ data, invoices, payments }: { data: Customer[]; 
   }, [currency]);
 
   const customerData = React.useMemo(() => {
+    if (!invoices || !payments) {
+      return data.map(customer => ({...customer, balance: 0}));
+    }
     return data.map(customer => {
         const customerInvoices = invoices.filter(inv => inv.customer === customer.name);
         const customerPayments = payments.filter(p => p.customerId === customer.id);
@@ -252,6 +255,11 @@ export function CustomersList({ data, invoices, payments }: { data: Customer[]; 
       rowSelection,
     },
   });
+
+  React.useEffect(() => {
+    table.getColumn('balance')?.toggleVisibility(!!invoices && !!payments);
+  }, [table, invoices, payments]);
+
 
   return (
     <>
