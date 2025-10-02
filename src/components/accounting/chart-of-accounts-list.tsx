@@ -134,7 +134,9 @@ export function ChartOfAccountsList({ data }: ChartOfAccountsListProps) {
       enableHiding: false,
       cell: ({ row }) => {
         const account = row.original;
-        const isSystemAccount = account.id.startsWith('CU-') || account.id.startsWith('ASS-') || account.id.startsWith('INC-') || account.id.startsWith('COGS-') || account.id.startsWith('EXP-') || account.id.startsWith('LIA-') || account.id.startsWith('EQU-');
+        // System accounts might have a different prefix or a flag.
+        // A simple heuristic could be checking for a number-only suffix.
+        const isSystemAccount = /-[A-Z]/.test(account.id.slice(-2));
 
         if (isSystemAccount) {
           return null; // Hide actions for system accounts
