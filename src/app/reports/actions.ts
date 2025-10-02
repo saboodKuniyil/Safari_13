@@ -305,12 +305,21 @@ async function getEntityLedgerData(
     const allJournals = await getJournals();
     const allCustomers = await getCustomers();
     const allVendors = await getVendors();
+    const allAccounts = await getAccounts();
+    const settings = await getAppSettings();
+
+    const arAccountId = settings.accountingSettings?.defaultAccountsReceivableId || 'CU-ASS-1002';
+    const apAccountId = settings.accountingSettings?.defaultAccountsPayableId || 'CU-LIA-2001';
 
     let entityName: string | undefined;
+    let relevantAccountId: string;
+
     if (entityType === 'customer') {
         entityName = allCustomers.find(c => c.id === entityId)?.name;
+        relevantAccountId = arAccountId;
     } else {
         entityName = allVendors.find(v => v.id === entityId)?.name;
+        relevantAccountId = apAccountId;
     }
     
     if (!entityName) {
@@ -320,53 +329,55 @@ async function getEntityLedgerData(
     const startDate = startOfDay(parseISO(from));
     const endDate = endOfDay(parseISO(to));
     
-    const isDebitNormal = entityType === 'customer'; // Customers are receivables (asset-like), vendors are payables (liability-like)
+    const isDebitNormal = entityType === 'customer'; // Customers (A/R) are assets, Vendors (A/P) are liabilities.
 
     let openingBalance = 0;
     const priorJournals = allJournals.filter(j => {
         const journalDate = parseISO(j.date);
-        return journalDate < startDate && (j.notes.includes(entityName!) || j.notes.includes(entityId));
+        return journalDate < startDate && j.entries.some(e => e.accountId === relevantAccountId);
     });
-
+    
+    // This is a simplification; a true sub-ledger would filter by entity on each transaction.
     for (const journal of priorJournals) {
-        // Debits increase customer balance, credits decrease it. Vice versa for vendors.
-        if (journal.type === 'sales' || journal.type === 'purchase') {
-            openingBalance += isDebitNormal ? (journal.entries[0]?.debit || 0) : (journal.entries[0]?.credit || 0);
-        } else if (journal.type === 'sales_receipt' || journal.type === 'payment') {
-             openingBalance -= isDebitNormal ? (journal.entries[0]?.debit || 0) : (journal.entries[0]?.credit || 0);
+        const entry = journal.entries.find(e => e.accountId === relevantAccountId);
+        if(entry) {
+            const debit = entry.debit || 0;
+            const credit = entry.credit || 0;
+            openingBalance += isDebitNormal ? (debit - credit) : (credit - debit);
         }
     }
     
     const periodJournals = allJournals.filter(j => {
         const journalDate = parseISO(j.date);
-        return isWithinInterval(journalDate, { start: startDate, end: endDate }) && (j.notes.includes(entityName!) || j.notes.includes(entityId));
+        // We look for journals that affect the relevant account AND mention the entity.
+        return isWithinInterval(journalDate, { start: startDate, end: endDate }) &&
+               (j.notes.includes(entityName!) || j.notes.includes(entityId)) &&
+               j.entries.some(e => e.accountId === relevantAccountId);
     }).sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-
+    
     const entries: LedgerEntry[] = [];
     let currentBalance = openingBalance;
 
     for (const journal of periodJournals) {
-        const debit = journal.entries[0]?.debit || 0;
-        const credit = journal.entries[0]?.credit || 0;
+        const relevantEntry = journal.entries.find(e => e.accountId === relevantAccountId);
+        if(!relevantEntry) continue;
+
+        const debit = relevantEntry.debit || 0;
+        const credit = relevantEntry.credit || 0;
         
-        if (isDebitNormal) { // Customer
-            currentBalance += debit - credit;
-        } else { // Vendor
-            currentBalance += credit - debit;
-        }
+        currentBalance += isDebitNormal ? (debit - credit) : (credit - debit);
 
         entries.push({
             date: journal.date,
             narration: journal.notes,
-            debit: journal.type === 'sales' ? debit : undefined,
-            credit: journal.type === 'sales_receipt' ? debit : undefined, // In payment receipt, the cash/bank is debited
+            debit: debit > 0 ? debit : undefined,
+            credit: credit > 0 ? credit : undefined,
             balance: currentBalance,
         });
     }
 
     return { entries, openingBalance };
 }
-
 
 export async function getCustomerLedgerData({ customerId, from, to }: { customerId: string, from: string, to: string }): Promise<{ entries: LedgerEntry[], openingBalance: number }> {
     return getEntityLedgerData(customerId, 'customer', from, to);
@@ -402,7 +413,7 @@ export async function getProjectSummaryData({ from, to }: { from: string, to: st
         const projectIssues = issues.filter(i => taskIds.has(i.taskId));
         const openIssuesCount = projectIssues.filter(i => i.status === 'open').length;
 
-        const projectDespatches = despatches.filter(d => taskIds.has(d.taskId) && isWithinInterval(parseISO(d.despatchDate), { start: startDate, end: endDate }));
+        const projectDespatches = despatches.filter(d => d.taskId && taskIds.has(d.taskId) && isWithinInterval(parseISO(d.despatchDate), { start: startDate, end: endDate }));
         const projectExpenses = expenses.filter(e => e.taskId && taskIds.has(e.taskId) && isWithinInterval(parseISO(e.date), { start: startDate, end: endDate }));
 
         const actualMaterialCost = projectDespatches.reduce((sum, d) => sum + d.totalCost, 0);

@@ -48,7 +48,7 @@ export type PaymentFormState = {
 export async function getNextPaymentId(): Promise<string> {
     const payments = await getPayments();
     const prefix = 'PMT-';
-    if (payments.length === 0) {
+    if (!payments || payments.length === 0) {
         return `${prefix}1001`;
     }
     const paymentIds = payments
@@ -84,7 +84,7 @@ async function createJournalEntryForPayment(payment: z.infer<typeof paymentSchem
         date: payment.paymentDate,
         notes: `Payment #${payment.id} from customer ${customer?.name || payment.customerId}`,
         entries: journalEntries,
-        type: 'sales_receipt',
+        type: 'sales_receipt', // This is the crucial part for the ledger
     };
     await createJournal(newJournal);
 
@@ -159,6 +159,7 @@ export async function createPayment(
     revalidatePath('/accounting/chart-of-accounts');
     revalidatePath('/accounting/dashboard');
     revalidatePath('/sales/invoices');
+    revalidatePath('/accounting/reports/customer-ledger');
 
     return { message: 'Payment recorded successfully.' };
   } catch (error) {

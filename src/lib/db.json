@@ -1396,7 +1396,7 @@
     "accounts": [
       {
         "id": "CU-ASS-1001",
-        "name": "Cash",
+        "name": "Cash Sabood",
         "type": "Current Assets",
         "description": "Cash in hand and at bank",
         "balance": 520500
