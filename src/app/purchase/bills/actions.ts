@@ -15,6 +15,7 @@ import {
     getJournals,
     getProducts,
     updateProductStock,
+    getVendors,
 } from '@/lib/db';
 import { getNextJournalId } from '@/app/accounting/journals/actions';
 import { revalidatePath } from 'next/cache';
@@ -70,6 +71,8 @@ export async function getNextBillId(): Promise<string> {
 async function createJournalEntryForBill(bill: Bill) {
     const journalId = await getNextJournalId();
     const settings = await getAppSettings();
+    const vendors = await getVendors();
+    const vendor = vendors.find(v => v.id === bill.vendorId);
     
     const accountsPayableId = settings.accountingSettings?.defaultAccountsPayableId || 'CU-LIA-2001';
     // Use COGS account as default debit for vendor bills
@@ -84,7 +87,7 @@ async function createJournalEntryForBill(bill: Bill) {
     const newJournal: Journal = {
         id: journalId,
         date: bill.billDate,
-        notes: `Vendor Bill #${bill.id} from ${bill.vendorId}`,
+        notes: `Vendor Bill #${bill.id} from ${vendor?.name} (vendorId: ${bill.vendorId})`,
         entries: journalEntries,
         type: 'purchase',
     };
@@ -305,8 +308,11 @@ export async function updateBill(
             return { message: 'Original bill not found.' };
         }
 
+        const vendors = await getVendors();
+        const vendor = vendors.find(v => v.id === originalBill.vendorId);
+
         // Reverse the original journal entry and stock changes
-        const originalJournalNote = `Vendor Bill #${updatedBillData.id} from ${originalBill.vendorId}`;
+        const originalJournalNote = `Vendor Bill #${updatedBillData.id} from ${vendor?.name} (vendorId: ${originalBill.vendorId})`;
         await reverseJournalEntry(originalJournalNote, originalBill.items);
 
         // Update the bill in the database
@@ -330,8 +336,11 @@ export async function updateBill(
 
 export async function deleteBillAction(bill: Bill): Promise<{ message: string }> {
     try {
+        const vendors = await getVendors();
+        const vendor = vendors.find(v => v.id === bill.vendorId);
+
         // Reverse the associated journal entry and stock
-        const journalNote = `Vendor Bill #${bill.id} from ${bill.vendorId}`;
+        const journalNote = `Vendor Bill #${bill.id} from ${vendor?.name} (vendorId: ${bill.vendorId})`;
         await reverseJournalEntry(journalNote, bill.items);
 
         // Delete the bill itself

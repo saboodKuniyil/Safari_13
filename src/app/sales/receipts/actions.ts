@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { z } from 'zod';
@@ -82,7 +83,7 @@ async function createJournalEntryForPayment(payment: z.infer<typeof paymentSchem
     const newJournal: Journal = {
         id: journalId,
         date: payment.paymentDate,
-        notes: `Payment #${payment.id} from customer ${customer?.name || payment.customerId}`,
+        notes: `Payment #${payment.id} from customer ${customer?.name || payment.customerId} (customerId: ${payment.customerId})`,
         entries: journalEntries,
         type: 'sales_receipt', // This is the crucial part for the ledger
     };
@@ -167,3 +168,4 @@ export async function createPayment(
     return { message: 'Failed to record payment.' };
   }
 }
+

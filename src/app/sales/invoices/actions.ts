@@ -44,6 +44,8 @@ export async function getNextInvoiceId(): Promise<string> {
 async function createJournalEntryForInvoice(invoice: Invoice) {
     const journalId = await getNextJournalId();
     const settings = await getAppSettings();
+    const customers = await getCustomers();
+    const customer = customers.find(c => c.name === invoice.customer);
 
     const accountsReceivableId = settings.accountingSettings?.defaultAccountsReceivableId || 'CU-ASS-1002';
     const salesRevenueId = settings.accountingSettings?.defaultSalesRevenueId || 'INC-4001';
@@ -56,7 +58,7 @@ async function createJournalEntryForInvoice(invoice: Invoice) {
     const newJournal: Journal = {
         id: journalId,
         date: invoice.invoiceDate,
-        notes: `Invoice #${invoice.id} for ${invoice.customer}`,
+        notes: `Invoice #${invoice.id} for ${invoice.customer} (customerId: ${customer?.id})`,
         entries: journalEntries,
         type: 'sales'
     };
