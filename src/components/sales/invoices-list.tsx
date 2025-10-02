@@ -82,6 +82,11 @@ export function InvoicesList({ data, salesOrders, products }: InvoicesListProps)
     {
       accessorKey: 'title',
       header: 'Title',
+       cell: ({ row }) => (
+         <Link href={`/sales/invoices/${row.original.id}`} className="font-medium hover:underline">
+          {row.original.title}
+        </Link>
+      ),
     },
     {
       accessorKey: 'customer',
