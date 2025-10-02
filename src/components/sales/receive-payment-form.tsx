@@ -1,8 +1,7 @@
-
 'use client';
 
 import * as React from 'react';
-import { useActionState } from 'react';
+import { useActionState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -32,6 +31,7 @@ interface ReceivePaymentFormProps {
 
 export function ReceivePaymentForm({ customers, invoices, accounts }: ReceivePaymentFormProps) {
     const [state, dispatch] = useActionState(createPayment, initialState);
+    const [isPending, startTransition] = useTransition();
     const [nextId, setNextId] = React.useState('');
     const [selectedCustomerId, setSelectedCustomerId] = React.useState<string | null>(null);
     const [outstandingInvoices, setOutstandingInvoices] = React.useState<Invoice[]>([]);
@@ -123,7 +123,10 @@ export function ReceivePaymentForm({ customers, invoices, accounts }: ReceivePay
         formData.set('depositAccountId', depositAccountId);
         formData.set('invoices', JSON.stringify(appliedInvoices));
         formData.set('amount', String(paymentAmount));
-        dispatch(formData);
+        
+        startTransition(() => {
+            dispatch(formData);
+        });
     };
 
     return (
@@ -196,7 +199,9 @@ export function ReceivePaymentForm({ customers, invoices, accounts }: ReceivePay
                  </CardContent>
                  <CardFooter className="justify-end gap-2">
                      <Button variant="outline" asChild><Link href="/sales/receipts">Cancel</Link></Button>
-                    <Button type="submit" disabled={!selectedCustomerId || paymentAmount <= 0}>Record Payment</Button>
+                    <Button type="submit" disabled={isPending || !selectedCustomerId || paymentAmount <= 0}>
+                        {isPending ? 'Recording Payment...' : 'Record Payment'}
+                    </Button>
                  </CardFooter>
             </Card>
         </form>
