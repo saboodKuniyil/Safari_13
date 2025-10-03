@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -104,16 +105,8 @@ export function ReceivePaymentForm({ customers, invoices, accounts }: ReceivePay
     const handleSubmitWrapper = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         
-        if (!selectedCustomerId) {
-            toast({ variant: 'destructive', title: 'Missing Information', description: 'Please select a customer.'});
-            return;
-        }
-        if (!paymentMethod) {
-            toast({ variant: 'destructive', title: 'Missing Information', description: 'Please select a payment method.'});
-            return;
-        }
-        if (!depositAccountId) {
-            toast({ variant: 'destructive', title: 'Missing Information', description: 'Please select a deposit account.'});
+        if (!selectedCustomerId || !paymentMethod || !depositAccountId) {
+            toast({ variant: 'destructive', title: 'Missing Information', description: 'Please fill all required fields.'});
             return;
         }
 
@@ -128,6 +121,8 @@ export function ReceivePaymentForm({ customers, invoices, accounts }: ReceivePay
             dispatch(formData);
         });
     };
+    
+    const cashAccounts = accounts.filter(a => a.type === 'Current Assets');
 
     return (
         <form ref={formRef} onSubmit={handleSubmitWrapper}>
@@ -161,7 +156,7 @@ export function ReceivePaymentForm({ customers, invoices, accounts }: ReceivePay
                         </div>
                          <div className="space-y-1">
                             <Label htmlFor="depositAccountId">Deposit To*</Label>
-                            <Select name="depositAccountId" value={depositAccountId} onValueChange={setDepositAccountId}><SelectTrigger><SelectValue placeholder="Select an account" /></SelectTrigger><SelectContent>{accounts.filter(a => a.type === 'Current Assets').map(a => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}</SelectContent></Select>
+                            <Select name="depositAccountId" value={depositAccountId} onValueChange={setDepositAccountId}><SelectTrigger><SelectValue placeholder="Select an account" /></SelectTrigger><SelectContent>{cashAccounts.map(a => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}</SelectContent></Select>
                         </div>
                     </div>
                     
