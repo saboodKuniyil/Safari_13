@@ -403,6 +403,23 @@ export type Bill = {
   notes?: string;
 };
 
+export type AppliedBill = {
+    billId: string;
+    amount: number;
+};
+
+export type PurchasePayment = {
+    id: string;
+    vendorId: string;
+    paymentDate: string;
+    paymentMethod: string;
+    paidFromAccountId: string;
+    amount: number;
+    bills: AppliedBill[];
+    notes?: string;
+};
+
+
 
 // Consolidated Database Structure
 type ProjectManagementDb = {
@@ -419,6 +436,7 @@ type PurchaseDb = {
     vendors: Vendor[];
     purchaseOrders: PurchaseOrder[];
     bills: Bill[];
+    payments: PurchasePayment[];
 };
 
 type SalesDb = {
@@ -479,7 +497,7 @@ type Database = {
 // Default Database State
 const defaultDb: Database = {
     projectManagement: { projects: [], tasks: [], issues: [], taskBlueprints: [] },
-    purchase: { products: [], units: [], productCategories: [], vendors: [], purchaseOrders: [], bills: [] },
+    purchase: { products: [], units: [], productCategories: [], vendors: [], purchaseOrders: [], bills: [], payments: [] },
     sales: { estimations: [], quotations: [], salesOrders: [], payments: [], invoices: [] },
     crm: { customers: [] },
     payroll: { employees: [], positions: [] },
@@ -782,6 +800,20 @@ export async function updateBill(updatedBill: Bill): Promise<void> {
 export async function deleteBill(billId: string): Promise<void> {
     const db = await readDb();
     db.purchase.bills = db.purchase.bills.filter(b => b.id !== billId);
+    await writeDb(db);
+}
+
+export async function getPurchasePayments(): Promise<PurchasePayment[]> {
+    const db = await readDb();
+    return db.purchase.payments || [];
+}
+
+export async function createPurchasePayment(newPayment: PurchasePayment): Promise<void> {
+    const db = await readDb();
+    if (!db.purchase.payments) {
+        db.purchase.payments = [];
+    }
+    db.purchase.payments.push(newPayment);
     await writeDb(db);
 }
 

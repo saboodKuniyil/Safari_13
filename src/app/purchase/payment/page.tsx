@@ -1,11 +1,29 @@
 
-export default function PaymentPage() {
+import { PaymentsList } from "@/components/purchase/payments-list";
+import { getPurchasePayments, getVendors } from '@/lib/db';
+import type { PurchasePayment, Vendor } from "@/lib/db";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+
+async function fetchData() {
+  const [payments, vendors] = await Promise.all([
+    getPurchasePayments(),
+    getVendors()
+  ]);
+  return { payments, vendors };
+}
+
+export default async function PaymentsPage() {
+  const { payments, vendors } = await fetchData();
+
   return (
-    <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
-      <div className="flex items-center justify-between space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight font-headline">Payment</h1>
-      </div>
-      <p>Manage your payments here.</p>
-    </main>
+    <Card>
+        <CardHeader>
+            <CardTitle>Payments Made</CardTitle>
+            <CardDescription>A log of all payments made to vendors.</CardDescription>
+        </CardHeader>
+        <CardContent className="pt-6">
+          <PaymentsList data={payments} vendors={vendors} />
+      </CardContent>
+    </Card>
   );
 }

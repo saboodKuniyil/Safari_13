@@ -1,0 +1,203 @@
+
+'use client';
+
+import * as React from 'react';
+import { useActionState, useTransition } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { CalendarIcon } from 'lucide-react';
+import { createVendorPayment, getNextPurchasePaymentId } from '@/app/purchase/payment/actions';
+import { useToast } from '@/hooks/use-toast';
+import { useModules } from '@/context/modules-context';
+import type { Bill, Vendor, Account, AppliedBill } from '@/lib/db';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../ui/card';
+import Link from 'next/link';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
+import { useRouter } from 'next/navigation';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { Calendar } from '../ui/calendar';
+import { format } from 'date-fns';
+import { cn } from '@/lib/utils';
+import { Checkbox } from '../ui/checkbox';
+
+const initialState = { message: '', errors: [] };
+
+interface VendorPaymentFormProps {
+    vendors: Vendor[];
+    bills: Bill[];
+    accounts: Account[];
+}
+
+export function VendorPaymentForm({ vendors, bills, accounts }: VendorPaymentFormProps) {
+    const [state, dispatch] = useActionState(createVendorPayment, initialState);
+    const [isPending, startTransition] = useTransition();
+    const [nextId, setNextId] = React.useState('');
+    const [selectedVendorId, setSelectedVendorId] = React.useState<string | null>(null);
+    const [outstandingBills, setOutstandingBills] = React.useState<Bill[]>([]);
+    const [appliedBills, setAppliedBills] = React.useState<AppliedBill[]>([]);
+    const [paymentAmount, setPaymentAmount] = React.useState<number>(0);
+    const [paymentDate, setPaymentDate] = React.useState<Date | undefined>(new Date());
+    const [paymentMethod, setPaymentMethod] = React.useState<string>('');
+    const [paidFromAccountId, setPaidFromAccountId] = React.useState<string>('');
+    
+    const { toast } = useToast();
+    const router = useRouter();
+    const { currency } = useModules();
+    const formRef = React.useRef<HTMLFormElement>(null);
+
+
+    const formatCurrency = React.useCallback((amount: number) => {
+        if (!currency) {
+            return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+        }
+        return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
+    }, [currency]);
+
+    React.useEffect(() => {
+        if (state.message) {
+            if (state.errors && state.errors.length > 0) {
+                const errorMessages = state.errors.map(e => `${e.path.join('.')}: ${e.message}`).join('\n');
+                toast({ variant: 'destructive', title: 'Error', description: errorMessages || state.message });
+            } else {
+                toast({ title: 'Success', description: state.message });
+                router.push('/purchase/payment');
+            }
+        }
+    }, [state, toast, router]);
+
+    React.useEffect(() => {
+        getNextPurchasePaymentId().then(setNextId);
+    }, []);
+
+    React.useEffect(() => {
+        if (selectedVendorId) {
+            const openBills = bills.filter(b => b.vendorId === selectedVendorId && (b.status === 'open' || b.status === 'partially-paid'));
+            setOutstandingBills(openBills);
+            setAppliedBills([]);
+        } else {
+            setOutstandingBills([]);
+            setAppliedBills([]);
+        }
+    }, [selectedVendorId, bills]);
+
+    const handleBillSelection = (billId: string, checked: boolean) => {
+        const bill = outstandingBills.find(b => b.id === billId);
+        if (!bill) return;
+
+        if (checked) {
+            setAppliedBills(prev => [...prev, { billId, amount: bill.totalAmount }]);
+        } else {
+            setAppliedBills(prev => prev.filter(b => b.billId !== billId));
+        }
+    };
+    
+    React.useEffect(() => {
+        const totalApplied = appliedBills.reduce((sum, b) => sum + b.amount, 0);
+        setPaymentAmount(totalApplied);
+    }, [appliedBills]);
+    
+    const amountToApply = appliedBills.reduce((sum, b) => sum + b.amount, 0);
+    const amountDifference = paymentAmount - amountToApply;
+
+    const handleSubmitWrapper = (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        
+        if (!selectedVendorId || !paymentMethod || !paidFromAccountId) {
+            toast({ variant: 'destructive', title: 'Missing Information', description: 'Please fill all required fields.'});
+            return;
+        }
+
+        const formData = new FormData(formRef.current!);
+        formData.set('vendorId', selectedVendorId);
+        formData.set('paymentMethod', paymentMethod);
+        formData.set('paidFromAccountId', paidFromAccountId);
+        formData.set('bills', JSON.stringify(appliedBills));
+        formData.set('amount', String(paymentAmount));
+        
+        startTransition(() => {
+            dispatch(formData);
+        });
+    };
+    
+    const cashAccounts = accounts.filter(a => a.type === 'Current Assets');
+
+    return (
+        <form ref={formRef} onSubmit={handleSubmitWrapper}>
+             <Card>
+                <CardHeader>
+                    <CardTitle>Vendor Payment Voucher</CardTitle>
+                    <CardDescription>Record a payment made to a vendor against their outstanding bills.</CardDescription>
+                </CardHeader>
+                 <CardContent className="space-y-6">
+                    <input type="hidden" name="id" value={nextId} />
+                    <input type="hidden" name="paymentDate" value={paymentDate ? format(paymentDate, 'yyyy-MM-dd') : ''} />
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+                        <div className="space-y-1">
+                           <Label htmlFor="vendorId">Vendor*</Label>
+                           <Select onValueChange={setSelectedVendorId}>
+                               <SelectTrigger><SelectValue placeholder="Select a vendor" /></SelectTrigger>
+                               <SelectContent>{vendors.map((v) => (<SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>))}</SelectContent>
+                           </Select>
+                        </div>
+                        <div className="space-y-1">
+                            <Label>Payment Date*</Label>
+                            <Popover>
+                                <PopoverTrigger asChild><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !paymentDate && 'text-muted-foreground')}><CalendarIcon className="mr-2 h-4 w-4" />{paymentDate ? format(paymentDate, 'dd MMM yyyy') : <span>Pick a date</span>}</Button></PopoverTrigger>
+                                <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={paymentDate} onSelect={setPaymentDate} initialFocus /></PopoverContent>
+                            </Popover>
+                        </div>
+                        <div className="space-y-1">
+                            <Label htmlFor="paymentMethod">Payment Method*</Label>
+                            <Select name="paymentMethod" value={paymentMethod} onValueChange={setPaymentMethod}><SelectTrigger><SelectValue placeholder="Select a method" /></SelectTrigger><SelectContent><SelectItem value="Cash">Cash</SelectItem><SelectItem value="Credit Card">Credit Card</SelectItem><SelectItem value="Bank Transfer">Bank Transfer</SelectItem></SelectContent></Select>
+                        </div>
+                         <div className="space-y-1">
+                            <Label htmlFor="paidFromAccountId">Paid From*</Label>
+                            <Select name="paidFromAccountId" value={paidFromAccountId} onValueChange={setPaidFromAccountId}><SelectTrigger><SelectValue placeholder="Select an account" /></SelectTrigger><SelectContent>{cashAccounts.map(a => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}</SelectContent></Select>
+                        </div>
+                    </div>
+                    
+                    {selectedVendorId && (
+                        <div className="space-y-2">
+                            <Label>Outstanding Bills</Label>
+                            <div className="rounded-md border max-h-64 overflow-y-auto">
+                                <Table>
+                                    <TableHeader><TableRow><TableHead className="w-10"></TableHead><TableHead>Bill #</TableHead><TableHead>Due Date</TableHead><TableHead className="text-right">Amount Due</TableHead></TableRow></TableHeader>
+                                    <TableBody>
+                                    {outstandingBills.length > 0 ? (
+                                        outstandingBills.map(bill => (
+                                            <TableRow key={bill.id}>
+                                                <TableCell><Checkbox onCheckedChange={(checked) => handleBillSelection(bill.id, checked as boolean)} checked={appliedBills.some(ab => ab.billId === bill.id)} /></TableCell>
+                                                <TableCell>{bill.id}</TableCell>
+                                                <TableCell>{bill.dueDate}</TableCell>
+                                                <TableCell className="text-right font-mono">{formatCurrency(bill.totalAmount)}</TableCell>
+                                            </TableRow>
+                                        ))
+                                    ) : (
+                                        <TableRow><TableCell colSpan={4} className="h-24 text-center">No outstanding bills for this vendor.</TableCell></TableRow>
+                                    )}
+                                    </TableBody>
+                                </Table>
+                            </div>
+                        </div>
+                    )}
+                    <div className="flex justify-end pt-4">
+                        <div className="w-96 space-y-2">
+                             <div className="flex justify-between items-center"><Label htmlFor="payment-amount">Payment Amount</Label><Input id="payment-amount" type="number" step="0.01" value={paymentAmount} onChange={e => setPaymentAmount(Number(e.target.value))} className="w-32 text-right font-semibold" /></div>
+                             <div className="flex justify-between text-sm"><span className="text-muted-foreground">Amount to Apply</span><span>{formatCurrency(amountToApply)}</span></div>
+                             <div className="flex justify-between font-bold text-base border-t pt-2"><span className={cn(amountDifference !== 0 && 'text-destructive')}>Amount to Credit</span><span className={cn(amountDifference !== 0 && 'text-destructive')}>{formatCurrency(amountDifference)}</span></div>
+                        </div>
+                    </div>
+                 </CardContent>
+                 <CardFooter className="justify-end gap-2">
+                     <Button variant="outline" asChild><Link href="/purchase/payment">Cancel</Link></Button>
+                    <Button type="submit" disabled={isPending || !selectedVendorId || paymentAmount <= 0}>
+                        {isPending ? 'Recording Payment...' : 'Record Payment'}
+                    </Button>
+                 </CardFooter>
+            </Card>
+        </form>
+    );
+}

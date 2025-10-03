@@ -470,7 +470,7 @@
         "subcategory": "Sheets",
         "purchasePrice": 50,
         "salesPrice": 75,
-        "stock": 0,
+        "stock": 100,
         "unit": "pcs",
         "imageUrl": "https://picsum.photos/seed/plywood/800/800"
       },
@@ -781,6 +781,23 @@
           }
         ],
         "totalAmount": 64350,
+        "notes": "",
+        "status": "open"
+      },
+      {
+        "id": "BILL-1003",
+        "vendorId": "VND-003",
+        "billDate": "2025-10-03",
+        "dueDate": "2025-11-02",
+        "items": [
+          {
+            "productId": "RM_WOOD_7001",
+            "name": "Plywood Sheet 4x8",
+            "quantity": 100,
+            "unitPrice": 50
+          }
+        ],
+        "totalAmount": 5000,
         "notes": "",
         "status": "open"
       }
@@ -1534,7 +1551,7 @@
         "name": "Accounts Payable",
         "type": "Current Liability",
         "description": "Money owed to suppliers",
-        "balance": 150150
+        "balance": 155150
       },
       {
         "id": "CU-LIA-2002",
@@ -1597,7 +1614,7 @@
         "name": "Direct Labor",
         "type": "Cost of Goods Sold",
         "description": "Direct labor costs for production/service",
-        "balance": 150150
+        "balance": 155150
       },
       {
         "id": "EXP-6001",
@@ -1896,6 +1913,22 @@
             "credit": 17991
           }
         ]
+      },
+      {
+        "id": "JRN-1018",
+        "date": "2025-10-03",
+        "notes": "Vendor Bill #BILL-1003 from Fine Woodworks Co. (vendorId: VND-003)",
+        "entries": [
+          {
+            "accountId": "COGS-5002",
+            "debit": 5000
+          },
+          {
+            "accountId": "CU-LIA-2001",
+            "credit": 5000
+          }
+        ],
+        "type": "purchase"
       }
     ],
     "expenses": [
