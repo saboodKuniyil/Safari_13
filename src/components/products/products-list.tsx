@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -6,6 +7,18 @@ import {
   ChevronDownIcon,
   DotsHorizontalIcon,
 } from '@radix-ui/react-icons';
+import {
+  ColumnDef,
+  ColumnFiltersState,
+  SortingState,
+  VisibilityState,
+  flexRender,
+  getCoreRowModel,
+  getFilteredRowModel,
+  getPaginationRowModel,
+  getSortedRowModel,
+  useReactTable,
+} from '@tanstack/react-table';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,7 +28,7 @@ import { AddProductDialog } from './add-product-dialog';
 import { useModules } from '@/context/modules-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import Image from 'next/image';
-import { Package, X } from 'lucide-react';
+import { Package, X, LayoutGrid, List } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   Tooltip,
@@ -23,6 +36,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 
 
 export type BillOfMaterialItem = {
@@ -64,13 +79,14 @@ interface ProductsListProps {
   data: Product[];
 }
 
-function ProductCard({ product, formatCurrency }: { product: Product, formatCurrency: (amount: number) => string }) {
-    const getStockColor = (stock: number) => {
-        if (stock === 0) return 'bg-red-500/20 text-red-700 dark:text-red-300';
-        if (stock < 10) return 'bg-yellow-500/20 text-yellow-700 dark:text-yellow-300';
-        return 'bg-green-500/20 text-green-700 dark:text-green-300';
-    }
+const getStockColor = (stock: number) => {
+    if (stock === 0) return 'bg-red-500/20 text-red-700 dark:text-red-300';
+    if (stock < 10) return 'bg-yellow-500/20 text-yellow-700 dark:text-yellow-300';
+    return 'bg-green-500/20 text-green-700 dark:text-green-300';
+}
 
+
+function ProductCard({ product, formatCurrency }: { product: Product, formatCurrency: (amount: number) => string }) {
     return (
         <Card className="flex flex-col overflow-hidden transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
             <div className="relative aspect-square w-full">
@@ -108,7 +124,9 @@ function ProductCard({ product, formatCurrency }: { product: Product, formatCurr
 export function ProductsList({ data }: ProductsListProps) {
   const [searchTerm, setSearchTerm] = React.useState('');
   const [typeFilter, setTypeFilter] = React.useState<string>('all');
-  
+  const [sorting, setSorting] = React.useState<SortingState>([]);
+  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
+
   const { currency } = useModules();
 
   const formatCurrency = React.useCallback((amount: number) => {
@@ -125,47 +143,173 @@ export function ProductsList({ data }: ProductsListProps) {
         return matchesSearch && matchesType;
     });
   }, [data, searchTerm, typeFilter]);
+  
+  const columns: ColumnDef<Product>[] = React.useMemo(() => [
+    {
+        accessorKey: 'name',
+        header: 'Product',
+        cell: ({ row }) => (
+            <div className="flex items-center gap-4">
+                <div className="relative h-12 w-12 rounded-md overflow-hidden bg-muted">
+                    {row.original.imageUrl ? (
+                        <Image src={row.original.imageUrl} alt={row.original.name} fill className="object-cover" />
+                    ) : (
+                        <div className="h-full w-full flex items-center justify-center">
+                            <Package className="h-6 w-6 text-muted-foreground/50" />
+                        </div>
+                    )}
+                </div>
+                <div>
+                    <div className="font-medium truncate max-w-xs">{row.original.name}</div>
+                    <div className="text-xs text-muted-foreground font-mono">{row.original.id}</div>
+                </div>
+            </div>
+        )
+    },
+    {
+        accessorKey: 'type',
+        header: 'Type',
+        cell: ({ row }) => <Badge variant="secondary">{row.original.type}</Badge>
+    },
+    {
+        accessorKey: 'stock',
+        header: 'Stock',
+        cell: ({ row }) => (
+            <Badge variant="outline" className={getStockColor(row.original.stock)}>
+                {row.original.stock} {row.original.unit}
+            </Badge>
+        )
+    },
+    {
+        accessorKey: 'purchasePrice',
+        header: 'Purchase Price',
+        cell: ({ row }) => <div className="text-right font-mono">{formatCurrency(row.original.purchasePrice)}</div>
+    },
+    {
+        accessorKey: 'salesPrice',
+        header: 'Sales Price',
+        cell: ({ row }) => <div className="text-right font-mono font-semibold">{formatCurrency(row.original.salesPrice)}</div>
+    },
+    {
+      id: 'actions',
+      cell: () => (
+          <div className="text-right">
+              <Button variant="ghost" size="icon"><DotsHorizontalIcon className="h-4 w-4" /></Button>
+          </div>
+      )
+    }
+  ], [formatCurrency]);
+  
+   const table = useReactTable({
+    data: filteredData,
+    columns,
+    onSortingChange: setSorting,
+    onColumnFiltersChange: setColumnFilters,
+    getCoreRowModel: getCoreRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+    state: {
+      sorting,
+      columnFilters,
+    },
+  });
 
   return (
     <div className="w-full">
-        <div className="flex flex-wrap items-center justify-between gap-4 py-4">
-            <div className="flex items-center gap-2">
-                <Input
-                    placeholder="Filter products by name or ID..."
-                    value={searchTerm}
-                    onChange={(event) => setSearchTerm(event.target.value)}
-                    className="max-w-sm h-9"
-                />
-                <Select value={typeFilter} onValueChange={setTypeFilter}>
-                    <SelectTrigger className="w-[180px] h-9">
-                        <SelectValue placeholder="Filter by type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="all">All Types</SelectItem>
-                        {productTypes.map((type) => (
-                            <SelectItem key={type} value={type}>{type}</SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-                 {(searchTerm || typeFilter !== 'all') && (
-                    <Button variant="ghost" size="sm" onClick={() => { setSearchTerm(''); setTypeFilter('all'); }}>
-                        <X className="mr-2 h-4 w-4" /> Clear
-                    </Button>
-                )}
+        <Tabs defaultValue="grid">
+            <div className="flex flex-wrap items-center justify-between gap-4 py-4">
+                <div className="flex items-center gap-2">
+                    <Input
+                        placeholder="Filter products by name or ID..."
+                        value={searchTerm}
+                        onChange={(event) => setSearchTerm(event.target.value)}
+                        className="max-w-sm h-9"
+                    />
+                    <Select value={typeFilter} onValueChange={setTypeFilter}>
+                        <SelectTrigger className="w-[180px] h-9">
+                            <SelectValue placeholder="Filter by type" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">All Types</SelectItem>
+                            {productTypes.map((type) => (
+                                <SelectItem key={type} value={type}>{type}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                     {(searchTerm || typeFilter !== 'all') && (
+                        <Button variant="ghost" size="sm" onClick={() => { setSearchTerm(''); setTypeFilter('all'); }}>
+                            <X className="mr-2 h-4 w-4" /> Clear
+                        </Button>
+                    )}
+                </div>
+                 <div className="flex items-center gap-2">
+                    <TabsList>
+                        <TabsTrigger value="grid"><LayoutGrid className="h-4 w-4"/></TabsTrigger>
+                        <TabsTrigger value="list"><List className="h-4 w-4"/></TabsTrigger>
+                    </TabsList>
+                    <AddProductDialog />
+                 </div>
             </div>
-            <AddProductDialog />
-        </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-           {filteredData.map(product => (
-                <ProductCard key={product.id} product={product} formatCurrency={formatCurrency} />
-           ))}
-        </div>
-         {filteredData.length === 0 && (
-            <div className="text-center text-muted-foreground py-20">
-                <p>No products found.</p>
-            </div>
-        )}
+            <TabsContent value="grid">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                {filteredData.map(product => (
+                        <ProductCard key={product.id} product={product} formatCurrency={formatCurrency} />
+                ))}
+                </div>
+                {filteredData.length === 0 && (
+                    <div className="text-center text-muted-foreground py-20">
+                        <p>No products found.</p>
+                    </div>
+                )}
+            </TabsContent>
+
+            <TabsContent value="list">
+                 <div className="rounded-md border">
+                    <Table>
+                        <TableHeader>
+                        {table.getHeaderGroups().map((headerGroup) => (
+                            <TableRow key={headerGroup.id}>
+                            {headerGroup.headers.map((header) => (
+                                <TableHead key={header.id}>
+                                {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                                </TableHead>
+                            ))}
+                            </TableRow>
+                        ))}
+                        </TableHeader>
+                        <TableBody>
+                        {table.getRowModel().rows?.length ? (
+                            table.getRowModel().rows.map((row) => (
+                            <TableRow key={row.id}>
+                                {row.getVisibleCells().map((cell) => (
+                                <TableCell key={cell.id}>
+                                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                                </TableCell>
+                                ))}
+                            </TableRow>
+                            ))
+                        ) : (
+                            <TableRow>
+                            <TableCell colSpan={columns.length} className="h-24 text-center">
+                                No products found.
+                            </TableCell>
+                            </TableRow>
+                        )}
+                        </TableBody>
+                    </Table>
+                    </div>
+                    <div className="flex items-center justify-end space-x-2 py-4">
+                    <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>
+                        Previous
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>
+                        Next
+                    </Button>
+                    </div>
+            </TabsContent>
+        </Tabs>
     </div>
   );
 }
