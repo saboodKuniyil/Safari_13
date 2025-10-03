@@ -282,7 +282,7 @@
       {
         "id": "TS_72008",
         "projectId": "PR_9001",
-        "title": "This is a task",
+        "title": "this is a task",
         "description": "task ",
         "label": "feature",
         "status": "to-do",
@@ -960,7 +960,36 @@
       }
     ],
     "salesOrders": [],
-    "payments": [],
+    "payments": [
+      {
+        "id": "PMT-1001",
+        "customerId": "CUS-001",
+        "paymentDate": "2025-09-20",
+        "paymentMethod": "Bank Transfer",
+        "depositAccountId": "CU-ASS-1001",
+        "amount": 2620,
+        "invoices": [
+          {
+            "invoiceId": "INV-1001",
+            "amount": 2620
+          }
+        ]
+      },
+      {
+        "id": "PMT-1002",
+        "customerId": "CUS-002",
+        "paymentDate": "2025-09-21",
+        "paymentMethod": "Cash",
+        "depositAccountId": "CU-ASS-1001",
+        "amount": 17991,
+        "invoices": [
+          {
+            "invoiceId": "INV-1002",
+            "amount": 17991
+          }
+        ]
+      }
+    ],
     "invoices": [
       {
         "id": "INV-1001",
@@ -999,7 +1028,7 @@
         "totalAmount": 26608,
         "invoiceDate": "2025-09-18T20:00:00.000Z",
         "dueDate": "2025-10-18T20:00:00.000Z",
-        "status": "sent",
+        "status": "paid",
         "salesOrderId": "N/A"
       },
       {
@@ -1032,7 +1061,7 @@
         "totalAmount": 20110,
         "invoiceDate": "2025-09-18T20:00:00.000Z",
         "dueDate": "2025-10-18T20:00:00.000Z",
-        "status": "sent",
+        "status": "paid",
         "salesOrderId": "N/A"
       },
       {
@@ -1107,10 +1136,10 @@
         "customer": "Jane Doe",
         "items": [
           {
-            "id": "RM_WOOD_7001",
-            "name": "Plywood Sheet 4x8",
-            "quantity": 500,
-            "rate": 75,
+            "id": "FG_APPL_7003",
+            "name": "Stainless Steel Refrigerator",
+            "quantity": 250,
+            "rate": 2500,
             "type": "product"
           }
         ],
@@ -1180,7 +1209,7 @@
         ],
         "totalAmount": 43988,
         "invoiceDate": "2025-10-01",
-        "dueDate": "2025-10-31",
+        "dueDate": "2025-11-01",
         "status": "sent",
         "salesOrderId": "N/A"
       },
@@ -1334,7 +1363,7 @@
         "termsAndConditions": "1. Payment to be made within 30 days of the invoice date.\\n2. This quotation is valid for 15 days.",
         "bankName": "Global Biz Bank",
         "accountNumber": "1234-5678-9012-3456",
-        "iban": "AE991230000123456789012",
+        "iban": "AE991230000000000000000",
         "taxPercentage": 5
       },
       "accountingSettings": {
@@ -1378,7 +1407,7 @@
       "address": "123 Innovation Drive, Tech City, 12345",
       "bankName": "Global Biz Bank",
       "accountNumber": "1234-5678-9012-3456",
-      "iban": "AE991230000123456789012"
+      "iban": "AE991230000000000000000"
     },
     "users": [
       {
@@ -1463,14 +1492,14 @@
         "name": "Cash Sabood",
         "type": "Current Assets",
         "description": "Cash in hand and at bank",
-        "balance": 520500
+        "balance": 541111
       },
       {
         "id": "CU-ASS-1002",
         "name": "Accounts Receivable",
         "type": "Current Assets",
         "description": "Money owed by customers",
-        "balance": 877133
+        "balance": 832932
       },
       {
         "id": "CU-ASS-1003",
@@ -1695,7 +1724,7 @@
       {
         "id": "JRN-1007",
         "date": "2025-09-22",
-        "notes": "Invoice #INV-1004 for sabood Kuniyil",
+        "notes": "Invoice #INV-1004 for sabood Kuniyil (customerId: CS_4001)",
         "entries": [
           {
             "accountId": "CU-ASS-1002",
@@ -1711,7 +1740,7 @@
       {
         "id": "JRN-1008",
         "date": "2025-07-10",
-        "notes": "Invoice #INV-1005 for Jane Doe",
+        "notes": "Invoice #INV-1005 for Jane Doe (customerId: CUS-002)",
         "entries": [
           {
             "accountId": "CU-ASS-1002",
@@ -1727,7 +1756,7 @@
       {
         "id": "JRN-1009",
         "date": "2025-09-27",
-        "notes": "Invoice #INV-1006 for Jane Doe",
+        "notes": "Invoice #INV-1006 for Jane Doe (customerId: CUS-002)",
         "entries": [
           {
             "accountId": "CU-ASS-1002",
@@ -1743,7 +1772,7 @@
       {
         "id": "JRN-1010",
         "date": "2025-08-13",
-        "notes": "Invoice #INV-1007 for Jane Doe",
+        "notes": "Invoice #INV-1007 for Jane Doe (customerId: CUS-002)",
         "entries": [
           {
             "accountId": "CU-ASS-1002",
@@ -1759,7 +1788,7 @@
       {
         "id": "JRN-1011",
         "date": "2025-08-07",
-        "notes": "Vendor Bill #BILL-1002 from VND-002",
+        "notes": "Vendor Bill #BILL-1002 from Pro Electricals Inc. (vendorId: VND-002)",
         "entries": [
           {
             "accountId": "COGS-5002",
@@ -1807,7 +1836,7 @@
       {
         "id": "JRN-1014",
         "date": "2025-10-01",
-        "notes": "Invoice #INV-1008 for sabood Kuniyil",
+        "notes": "Invoice #INV-1008 for sabood Kuniyil (customerId: CS_4001)",
         "entries": [
           {
             "accountId": "CU-ASS-1002",
@@ -1835,6 +1864,38 @@
           }
         ],
         "type": "sales"
+      },
+      {
+        "id": "JRN-1016",
+        "date": "2025-09-20",
+        "notes": "Payment #PMT-1001 from customer John Smith (customerId: CUS-001)",
+        "type": "sales_receipt",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1001",
+            "debit": 2620
+          },
+          {
+            "accountId": "CU-ASS-1002",
+            "credit": 2620
+          }
+        ]
+      },
+      {
+        "id": "JRN-1017",
+        "date": "2025-09-21",
+        "notes": "Payment #PMT-1002 from customer Innovate Inc. (customerId: CUS-002)",
+        "type": "sales_receipt",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1001",
+            "debit": 17991
+          },
+          {
+            "accountId": "CU-ASS-1002",
+            "credit": 17991
+          }
+        ]
       }
     ],
     "expenses": [
