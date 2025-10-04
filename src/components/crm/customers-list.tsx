@@ -54,6 +54,8 @@ const statusColors: Record<Customer['status'], string> = {
 };
 
 type CustomerWithBalance = Customer & {
+  totalBilled: number;
+  totalPaid: number;
   balance: number;
 };
 
@@ -64,6 +66,8 @@ export function CustomersList({ data, invoices, payments }: { data: Customer[]; 
     trnNumber: false,
     address: false,
     salesPerson: false,
+    totalBilled: false,
+    totalPaid: false,
   });
   const [rowSelection, setRowSelection] = React.useState({});
   
@@ -81,7 +85,7 @@ export function CustomersList({ data, invoices, payments }: { data: Customer[]; 
 
   const customerData = React.useMemo(() => {
     if (!invoices || !payments) {
-        return data.map(customer => ({...customer, balance: 0}));
+        return data.map(customer => ({...customer, totalBilled: 0, totalPaid: 0, balance: 0}));
     }
     return data.map(customer => {
         const customerInvoices = invoices.filter(inv => inv.customer === customer.name);
@@ -92,6 +96,8 @@ export function CustomersList({ data, invoices, payments }: { data: Customer[]; 
         
         return {
             ...customer,
+            totalBilled,
+            totalPaid,
             balance
         };
     })
@@ -113,7 +119,7 @@ export function CustomersList({ data, invoices, payments }: { data: Customer[]; 
       id: 'select',
       header: ({ table }) => (
         <Checkbox
-          checked={table.getIsAllPageRowsSelected() || (table.getIsSomePageRowsSelected() && "indeterminate")}
+          checked={table.getIsSomePageRowsSelected() || table.getIsAllPageRowsSelected()}
           onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
           aria-label="Select all"
         />
@@ -174,6 +180,34 @@ export function CustomersList({ data, invoices, payments }: { data: Customer[]; 
       accessorKey: 'address',
       header: 'Address',
     },
+     {
+      accessorKey: 'totalBilled',
+      header: ({ column }) => (
+        <Button
+          variant="ghost"
+          onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+          className="text-right w-full"
+        >
+          Total Billed
+          <CaretSortIcon className="ml-2 h-4 w-4" />
+        </Button>
+      ),
+      cell: ({ row }) => <div className="text-right font-mono">{formatCurrency(row.original.totalBilled)}</div>,
+    },
+    {
+      accessorKey: 'totalPaid',
+      header: ({ column }) => (
+        <Button
+          variant="ghost"
+          onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+          className="text-right w-full"
+        >
+          Total Paid
+          <CaretSortIcon className="ml-2 h-4 w-4" />
+        </Button>
+      ),
+      cell: ({ row }) => <div className="text-right font-mono text-green-600">{formatCurrency(row.original.totalPaid)}</div>,
+    },
     {
       accessorKey: 'balance',
       header: ({ column }) => (
@@ -186,7 +220,7 @@ export function CustomersList({ data, invoices, payments }: { data: Customer[]; 
           <CaretSortIcon className="ml-2 h-4 w-4" />
         </Button>
       ),
-      cell: ({ row }) => <div className="text-right font-mono">{formatCurrency(row.original.balance)}</div>,
+      cell: ({ row }) => <div className="text-right font-mono font-semibold">{formatCurrency(row.original.balance)}</div>,
     },
     {
       accessorKey: 'status',
@@ -245,6 +279,8 @@ export function CustomersList({ data, invoices, payments }: { data: Customer[]; 
   
   React.useEffect(() => {
     table.getColumn('balance')?.toggleVisibility(!!invoices && !!payments);
+    table.getColumn('totalBilled')?.toggleVisibility(!!invoices && !!payments);
+    table.getColumn('totalPaid')?.toggleVisibility(!!invoices && !!payments);
   }, [table, invoices, payments]);
 
   return (
