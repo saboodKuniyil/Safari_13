@@ -150,7 +150,12 @@ export function CustomersList({ data, invoices, payments }: { data: Customer[]; 
     },
     {
       accessorKey: 'companyName',
-      header: 'Company Name'
+      header: 'Company Name',
+       cell: ({ row }) => (
+        <Link href={`/accounting/reports/customer-ledger?customerId=${row.original.id}`}>
+            <div className="hover:underline">{row.getValue('companyName')}</div>
+        </Link>
+      ),
     },
     {
       accessorKey: 'salesPerson',

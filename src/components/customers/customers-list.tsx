@@ -50,6 +50,7 @@ import { exportCustomersToCsv } from '@/app/customers/actions';
 import { useToast } from '@/hooks/use-toast';
 import { ImportCustomersDialog } from './import-customers-dialog';
 import { useModules } from '@/context/modules-context';
+import Link from 'next/link';
 
 const statusColors: Record<Customer['status'], string> = {
   active: 'bg-green-500/20 text-green-700 dark:text-green-300',
@@ -165,7 +166,11 @@ export function CustomersList({ data, invoices, payments }: { data: Customer[]; 
           <CaretSortIcon className="ml-2 h-4 w-4" />
         </Button>
       ),
-      cell: ({ row }) => <div className="font-medium">{row.getValue('name')}</div>,
+      cell: ({ row }) => (
+         <Link href={`/accounting/reports/customer-ledger?customerId=${row.original.id}`}>
+            <div className="font-medium hover:underline text-primary">{row.getValue('name')}</div>
+        </Link>
+      ),
     },
     {
       accessorKey: 'companyName',
