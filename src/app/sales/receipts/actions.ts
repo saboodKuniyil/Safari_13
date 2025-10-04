@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import { z } from 'zod';
@@ -12,7 +11,7 @@ import {
     getAppSettings,
     getInvoiceById,
     updateInvoice,
-    getCustomers, // Import getCustomers
+    getCustomers,
 } from '@/lib/db';
 import { getNextJournalId } from '@/app/accounting/journals/actions';
 import { revalidatePath } from 'next/cache';
@@ -74,9 +73,18 @@ async function createJournalEntryForPayment(payment: z.infer<typeof paymentSchem
     const customer = customers.find(c => c.id === payment.customerId);
 
     const accountsReceivableId = settings.accountingSettings?.defaultAccountsReceivableId || 'CU-ASS-1002';
+    // For non-cash/bank, we use a clearing account. This should be a specific account for reconciliation.
+    const clearingAccountId = 'CU-ASS-1004'; 
+
+    let debitAccountId = payment.depositAccountId;
+
+    // If the deposit target is not a cash or bank account, use a clearing account.
+    if (!['Cash', 'Bank'].includes(payment.paymentMethod)) {
+        debitAccountId = clearingAccountId;
+    }
     
     const journalEntries = [
-        { accountId: payment.depositAccountId, debit: payment.amount }, // Debit Cash/Bank
+        { accountId: debitAccountId, debit: payment.amount }, // Debit Cash/Bank/Clearing
         { accountId: accountsReceivableId, credit: payment.amount }, // Credit Accounts Receivable
     ];
 
@@ -85,11 +93,10 @@ async function createJournalEntryForPayment(payment: z.infer<typeof paymentSchem
         date: payment.paymentDate,
         notes: `Payment #${payment.id} from customer ${customer?.name || payment.customerId} (customerId: ${payment.customerId})`,
         entries: journalEntries,
-        type: 'sales_receipt', // This is the crucial part for the ledger
+        type: 'sales_receipt',
     };
     await createJournal(newJournal);
 
-    // Manually update balances as createJournal doesn't do it for other actions
     const accounts = await getAccounts();
     for (const entry of journalEntries) {
         const account = accounts.find(a => a.id === entry.accountId);
@@ -112,7 +119,6 @@ async function updateInvoiceStatuses(payment: z.infer<typeof paymentSchema>) {
     for (const appliedInvoice of payment.invoices) {
         const bill = await getInvoiceById(appliedInvoice.invoiceId);
         if(bill) {
-            // This logic is simplified. A real system would track partial payments.
             const newStatus: Invoice['status'] = 'paid';
             
             await updateInvoice({
@@ -128,28 +134,25 @@ export async function createPayment(
   prevState: PaymentFormState,
   formData: FormData
 ): Promise<PaymentFormState> {
-  
-  const rawData = {
-    id: formData.get('id'),
-    customerId: formData.get('customerId'),
-    paymentDate: formData.get('paymentDate'),
-    paymentMethod: formData.get('paymentMethod'),
-    depositAccountId: formData.get('depositAccountId'),
-    amount: formData.get('amount'),
-    invoices: JSON.parse(formData.get('invoices') as string || '[]'),
-    notes: formData.get('notes'),
-  };
-
-  const validatedFields = paymentSchema.safeParse(rawData);
-
-  if (!validatedFields.success) {
-    return {
-      message: 'Failed to record payment. Please check the required fields.',
-      errors: validatedFields.error.issues,
-    };
-  }
-  
   try {
+    const validatedFields = paymentSchema.safeParse({
+        id: formData.get('id'),
+        customerId: formData.get('customerId'),
+        paymentDate: formData.get('paymentDate'),
+        paymentMethod: formData.get('paymentMethod'),
+        depositAccountId: formData.get('depositAccountId'),
+        amount: formData.get('amount'),
+        invoices: JSON.parse(formData.get('invoices') as string || '[]'),
+        notes: formData.get('notes'),
+    });
+
+    if (!validatedFields.success) {
+        return {
+        message: 'Failed to record payment. Please check the required fields.',
+        errors: validatedFields.error.issues,
+        };
+    }
+    
     await createDbPayment(validatedFields.data);
     await createJournalEntryForPayment(validatedFields.data);
     await updateInvoiceStatuses(validatedFields.data);
@@ -168,4 +171,3 @@ export async function createPayment(
     return { message: 'Failed to record payment due to a server error.' };
   }
 }
-

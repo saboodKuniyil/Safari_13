@@ -10,7 +10,7 @@ import { CalendarIcon } from 'lucide-react';
 import { createPayment, getNextPaymentId } from '@/app/sales/receipts/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useModules } from '@/context/modules-context';
-import type { Invoice, Customer, Account, AppliedInvoice } from '@/lib/db';
+import type { Invoice, Customer, Account, AppliedInvoice, Vendor, Employee } from '@/lib/db';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../ui/card';
 import Link from 'next/link';
@@ -28,9 +28,11 @@ interface ReceivePaymentFormProps {
     customers: Customer[];
     invoices: Invoice[];
     accounts: Account[];
+    vendors: Vendor[];
+    employees: Employee[];
 }
 
-export function ReceivePaymentForm({ customers, invoices, accounts }: ReceivePaymentFormProps) {
+export function ReceivePaymentForm({ customers, invoices, accounts, vendors, employees }: ReceivePaymentFormProps) {
     const [state, dispatch] = useActionState(createPayment, initialState);
     const [isPending, startTransition] = useTransition();
     const [nextId, setNextId] = React.useState('');
@@ -95,7 +97,6 @@ export function ReceivePaymentForm({ customers, invoices, accounts }: ReceivePay
             const openInvoices = invoices.filter(inv => inv.customer === customerName && (inv.status === 'sent' || inv.status === 'overdue'));
             setOutstandingInvoices(openInvoices);
             
-            // If we came from an invoice link, don't clear the applied invoices
             const invoiceIdFromQuery = searchParams.get('invoiceId');
             if (!invoiceIdFromQuery) {
                 setAppliedInvoices([]);
@@ -122,7 +123,7 @@ export function ReceivePaymentForm({ customers, invoices, accounts }: ReceivePay
         setPaymentAmount(totalApplied);
     }, [appliedInvoices]);
     
-    const amountToApply = appliedInvoices.reduce((sum, inv) => sum + inv.amount, 0);
+    const amountToApply = appliedInvoices.reduce((sum, b) => sum + b.amount, 0);
     const amountDifference = paymentAmount - amountToApply;
 
     const handleSubmitWrapper = (e: React.FormEvent<HTMLFormElement>) => {
@@ -145,7 +146,25 @@ export function ReceivePaymentForm({ customers, invoices, accounts }: ReceivePay
         });
     };
     
-    const cashAccounts = accounts.filter(a => a.type === 'Current Assets');
+    const cashAccounts = accounts.filter(a => a.type === 'Cash');
+    const bankAccounts = accounts.filter(a => a.type === 'Bank');
+
+    const getDepositOptions = () => {
+        switch (paymentMethod) {
+            case 'Cash':
+                return cashAccounts.map(a => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>);
+            case 'Bank':
+                return bankAccounts.map(a => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>);
+            case 'Vendor':
+                return vendors.map(v => <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>);
+            case 'Customer':
+                 return customers.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>);
+            case 'Employee':
+                 return employees.map(e => <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>);
+            default:
+                return [];
+        }
+    };
 
     return (
         <form ref={formRef} onSubmit={handleSubmitWrapper}>
@@ -175,11 +194,23 @@ export function ReceivePaymentForm({ customers, invoices, accounts }: ReceivePay
                         </div>
                         <div className="space-y-1">
                             <Label htmlFor="paymentMethod">Payment Method*</Label>
-                            <Select name="paymentMethod" value={paymentMethod} onValueChange={setPaymentMethod}><SelectTrigger><SelectValue placeholder="Select a method" /></SelectTrigger><SelectContent><SelectItem value="Cash">Cash</SelectItem><SelectItem value="Credit Card">Credit Card</SelectItem><SelectItem value="Bank Transfer">Bank Transfer</SelectItem></SelectContent></Select>
+                            <Select name="paymentMethod" value={paymentMethod} onValueChange={setPaymentMethod}>
+                                <SelectTrigger><SelectValue placeholder="Select a method" /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="Cash">Cash</SelectItem>
+                                    <SelectItem value="Bank">Bank</SelectItem>
+                                    <SelectItem value="Vendor">Vendor</SelectItem>
+                                    <SelectItem value="Customer">Customer</SelectItem>
+                                    <SelectItem value="Employee">Employee</SelectItem>
+                                </SelectContent>
+                            </Select>
                         </div>
                          <div className="space-y-1">
                             <Label htmlFor="depositAccountId">Deposit To*</Label>
-                            <Select name="depositAccountId" value={depositAccountId} onValueChange={setDepositAccountId}><SelectTrigger><SelectValue placeholder="Select an account" /></SelectTrigger><SelectContent>{cashAccounts.map(a => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}</SelectContent></Select>
+                            <Select name="depositAccountId" value={depositAccountId} onValueChange={setDepositAccountId}>
+                                <SelectTrigger><SelectValue placeholder="Select an account" /></SelectTrigger>
+                                <SelectContent>{getDepositOptions()}</SelectContent>
+                            </Select>
                         </div>
                     </div>
                     
