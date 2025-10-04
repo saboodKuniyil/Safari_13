@@ -203,6 +203,7 @@ export type Estimation = {
     totalCost: number;
     customerNotes?: string;
     termsAndConditions?: string;
+    subject?: string;
 };
 
 
