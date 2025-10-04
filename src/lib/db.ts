@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import fs from 'fs/promises';
@@ -156,6 +157,8 @@ export type AccountingSettings = {
   defaultWagesPayableId?: string;
   defaultAdminSalaryExpenseId?: string;
   defaultLabourExpenseId?: string;
+  defaultSalesDiscountId?: string;
+  defaultPurchaseDiscountId?: string;
 };
 
 export type WorkHoursSettings = {
@@ -311,6 +314,7 @@ export type SalesOrder = {
 export type AppliedInvoice = {
     invoiceId: string;
     amount: number;
+    discount?: number;
 }
 
 export type Payment = {
@@ -409,6 +413,7 @@ export type Bill = {
 export type AppliedBill = {
     billId: string;
     amount: number;
+    discount?: number;
 };
 
 export type PurchasePayment = {
@@ -529,6 +534,8 @@ const defaultDb: Database = {
                 defaultWagesPayableId: 'CU-LIA-2002',
                 defaultAdminSalaryExpenseId: 'EXP-6002',
                 defaultLabourExpenseId: 'COGS-5002',
+                defaultSalesDiscountId: 'INC-4003',
+                defaultPurchaseDiscountId: 'COGS-5003',
             },
             defaultWorkHoursPreferenceId: 'whp-default',
         },

@@ -1,3 +1,4 @@
+
 {
   "projectManagement": {
     "projects": [
@@ -802,23 +803,7 @@
         "status": "open"
       }
     ],
-    "payments": [
-      {
-        "id": "PPMT-1001",
-        "vendorId": "VND-001",
-        "paymentDate": "2025-10-04",
-        "paymentMethod": "Cash",
-        "paidFromAccountId": "CU-ASS-1001",
-        "amount": 85800,
-        "bills": [
-          {
-            "billId": "BILL-1001",
-            "amount": 85800
-          }
-        ],
-        "notes": ""
-      }
-    ]
+    "payments": []
   },
   "sales": {
     "estimations": [
@@ -994,50 +979,7 @@
       }
     ],
     "salesOrders": [],
-    "payments": [
-      {
-        "id": "PMT-1001",
-        "customerId": "CUS-001",
-        "paymentDate": "2025-09-20",
-        "paymentMethod": "Bank Transfer",
-        "depositAccountId": "CU-ASS-1001",
-        "amount": 2620,
-        "invoices": [
-          {
-            "invoiceId": "INV-1001",
-            "amount": 2620
-          }
-        ]
-      },
-      {
-        "id": "PMT-1002",
-        "customerId": "CUS-002",
-        "paymentDate": "2025-09-21",
-        "paymentMethod": "Cash",
-        "depositAccountId": "CU-ASS-1001",
-        "amount": 17991,
-        "invoices": [
-          {
-            "invoiceId": "INV-1002",
-            "amount": 17991
-          }
-        ]
-      },
-      {
-        "id": "PMT-1003",
-        "customerId": "CS_4001",
-        "paymentDate": "2025-10-04",
-        "paymentMethod": "Cash",
-        "depositAccountId": "CU-ASS-1001",
-        "amount": 19311,
-        "invoices": [
-          {
-            "invoiceId": "INV-1004",
-            "amount": 19311
-          }
-        ]
-      }
-    ],
+    "payments": [],
     "invoices": [
       {
         "id": "INV-1001",
@@ -1422,7 +1364,9 @@
         "defaultDepreciationExpenseId": "EXP-6004",
         "defaultWagesPayableId": "CU-LIA-2002",
         "defaultAdminSalaryExpenseId": "EXP-6002",
-        "defaultLabourExpenseId": "COGS-5002"
+        "defaultLabourExpenseId": "COGS-5002",
+        "defaultSalesDiscountId": "INC-4003",
+        "defaultPurchaseDiscountId": "COGS-5003"
       },
       "defaultWorkHoursPreferenceId": "whp-default"
     },
@@ -1684,6 +1628,20 @@
         "bankName": "Dubai Islamic Bank",
         "accountNumber": "101202303404",
         "iban": "789523321333"
+      },
+      {
+          "id": "INC-4003",
+          "name": "Sales Discount",
+          "type": "Income",
+          "description": "Discounts given to customers, a contra-revenue account.",
+          "balance": 0
+      },
+      {
+          "id": "COGS-5003",
+          "name": "Purchase Discount",
+          "type": "Cost of Goods Sold",
+          "description": "Discounts received from vendors, a contra-expense account.",
+          "balance": 0
       }
     ],
     "journals": [
