@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -25,13 +26,17 @@ import { useModules } from '@/context/modules-context';
 import { Skeleton } from '../ui/skeleton';
 import ReactDOMServer from 'react-dom/server';
 import { AccountLedgerPrintLayout } from './reports/account-ledger-print-layout';
+import { useSearchParams } from 'next/navigation';
 
 interface VendorLedgerViewProps {
   vendors: Vendor[];
 }
 
 export function VendorLedgerView({ vendors }: VendorLedgerViewProps) {
-  const [selectedVendorId, setSelectedVendorId] = React.useState<string | null>(null);
+  const searchParams = useSearchParams();
+  const vendorIdFromUrl = searchParams.get('vendorId');
+
+  const [selectedVendorId, setSelectedVendorId] = React.useState<string | null>(vendorIdFromUrl);
   const [dateRange, setDateRange] = React.useState<DateRange | undefined>({
     from: startOfMonth(new Date()),
     to: new Date(),
@@ -72,6 +77,12 @@ export function VendorLedgerView({ vendors }: VendorLedgerViewProps) {
     }
   }, [selectedVendorId, dateRange]);
   
+  React.useEffect(() => {
+    if (vendorIdFromUrl) {
+      handleFetchReport();
+    }
+  }, [vendorIdFromUrl, handleFetchReport]);
+
   const selectedVendor = vendors.find(v => v.id === selectedVendorId);
 
   const handlePrint = () => {
@@ -101,7 +112,7 @@ export function VendorLedgerView({ vendors }: VendorLedgerViewProps) {
         <div className="flex flex-col md:flex-row gap-4 items-end p-4 border rounded-lg">
             <div className="flex-1 w-full space-y-2">
                 <Label htmlFor="vendor-select">Vendor</Label>
-                <Select onValueChange={setSelectedVendorId}>
+                <Select value={selectedVendorId || ''} onValueChange={setSelectedVendorId}>
                     <SelectTrigger id="vendor-select">
                         <SelectValue placeholder="Select a vendor" />
                     </SelectTrigger>

@@ -46,6 +46,7 @@ import { EditVendorDialog } from './edit-vendor-dialog';
 import { DeleteVendorDialog } from './delete-vendor-dialog';
 import type { Vendor, Bill } from '@/lib/db';
 import { useModules } from '@/context/modules-context';
+import Link from 'next/link';
 
 const statusColors: Record<Vendor['status'], string> = {
   active: 'bg-green-500/20 text-green-700 dark:text-green-300',
@@ -138,6 +139,11 @@ export function VendorsList({ data, bills }: { data: Vendor[]; bills: Bill[] }) 
     {
       accessorKey: 'companyName',
       header: 'Company Name',
+      cell: ({ row }) => (
+        <Link href={`/accounting/reports/vendor-ledger?vendorId=${row.original.id}`}>
+            <div className="font-medium hover:underline text-primary">{row.getValue('companyName')}</div>
+        </Link>
+      ),
     },
     {
       accessorKey: 'displayName',
