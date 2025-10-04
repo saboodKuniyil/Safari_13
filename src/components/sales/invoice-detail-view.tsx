@@ -7,11 +7,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { Invoice, Product, Customer } from "@/lib/db"
 import { Button } from "../ui/button"
-import { Pencil, Trash2, FileText } from "lucide-react"
+import { Pencil, Trash2, Receipt } from "lucide-react"
 import { useModules } from '@/context/modules-context';
 import { DeleteInvoiceDialog } from './delete-invoice-dialog';
 import { EditInvoiceDialog } from './edit-invoice-dialog';
 import { parseISO, format } from 'date-fns';
+import Link from 'next/link';
 
 const statusColors: Record<Invoice['status'], string> = {
   draft: 'bg-gray-500/20 text-gray-700 dark:text-gray-300',
@@ -60,6 +61,21 @@ export function InvoiceDetailView({ invoice, customer, products }: InvoiceDetail
                             <CardDescription>Invoice #{invoice.id}</CardDescription>
                         </div>
                         <div className="flex items-center gap-2">
+                             {invoice.status !== 'paid' && (
+                                <Button asChild>
+                                    <Link href={{
+                                        pathname: '/sales/receipts/new',
+                                        query: { 
+                                            invoiceId: invoice.id, 
+                                            customerId: customer?.id,
+                                            amount: invoice.totalAmount 
+                                        }
+                                    }}>
+                                        <Receipt className="mr-2 h-4 w-4" />
+                                        Receive Payment
+                                    </Link>
+                                </Button>
+                            )}
                              <Button variant="outline" size="icon" onClick={() => setIsEditDialogOpen(true)}>
                                 <Pencil className="h-4 w-4" />
                                 <span className="sr-only">Edit Invoice</span>

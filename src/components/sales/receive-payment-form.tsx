@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../ui/card';
 import Link from 'next/link';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
 import { format } from 'date-fns';
@@ -44,6 +44,7 @@ export function ReceivePaymentForm({ customers, invoices, accounts }: ReceivePay
     
     const { toast } = useToast();
     const router = useRouter();
+    const searchParams = useSearchParams();
     const { currency } = useModules();
     const formRef = React.useRef<HTMLFormElement>(null);
 
@@ -70,18 +71,40 @@ export function ReceivePaymentForm({ customers, invoices, accounts }: ReceivePay
     React.useEffect(() => {
         getNextPaymentId().then(setNextId);
     }, []);
+    
+    // Pre-fill form from URL query parameters
+    React.useEffect(() => {
+        const customerId = searchParams.get('customerId');
+        const invoiceId = searchParams.get('invoiceId');
+        const amount = searchParams.get('amount');
+
+        if (customerId) {
+            setSelectedCustomerId(customerId);
+        }
+        if (invoiceId && amount) {
+             const invoice = invoices.find(inv => inv.id === invoiceId);
+             if(invoice) {
+                setAppliedInvoices([{ invoiceId, amount: parseFloat(amount) }]);
+             }
+        }
+    }, [searchParams, invoices]);
 
     React.useEffect(() => {
         if (selectedCustomerId) {
             const customerName = customers.find(c => c.id === selectedCustomerId)?.name;
             const openInvoices = invoices.filter(inv => inv.customer === customerName && (inv.status === 'sent' || inv.status === 'overdue'));
             setOutstandingInvoices(openInvoices);
-            setAppliedInvoices([]);
+            
+            // If we came from an invoice link, don't clear the applied invoices
+            const invoiceIdFromQuery = searchParams.get('invoiceId');
+            if (!invoiceIdFromQuery) {
+                setAppliedInvoices([]);
+            }
         } else {
             setOutstandingInvoices([]);
             setAppliedInvoices([]);
         }
-    }, [selectedCustomerId, invoices, customers]);
+    }, [selectedCustomerId, invoices, customers, searchParams]);
 
     const handleInvoiceSelection = (invoiceId: string, checked: boolean) => {
         const invoice = outstandingInvoices.find(inv => inv.id === invoiceId);
@@ -138,7 +161,7 @@ export function ReceivePaymentForm({ customers, invoices, accounts }: ReceivePay
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                         <div className="space-y-1">
                            <Label htmlFor="customerId">Customer*</Label>
-                           <Select onValueChange={setSelectedCustomerId}>
+                           <Select value={selectedCustomerId || ''} onValueChange={setSelectedCustomerId}>
                                <SelectTrigger><SelectValue placeholder="Select a customer" /></SelectTrigger>
                                <SelectContent>{customers.map((c) => (<SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>))}</SelectContent>
                            </Select>
