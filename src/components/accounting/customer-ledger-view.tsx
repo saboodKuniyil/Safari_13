@@ -25,13 +25,17 @@ import { useModules } from '@/context/modules-context';
 import { Skeleton } from '../ui/skeleton';
 import ReactDOMServer from 'react-dom/server';
 import { AccountLedgerPrintLayout } from './reports/account-ledger-print-layout';
+import { useSearchParams } from 'next/navigation';
 
 interface CustomerLedgerViewProps {
   customers: Customer[];
 }
 
 export function CustomerLedgerView({ customers }: CustomerLedgerViewProps) {
-  const [selectedCustomerId, setSelectedCustomerId] = React.useState<string | null>(null);
+  const searchParams = useSearchParams();
+  const customerIdFromUrl = searchParams.get('customerId');
+  
+  const [selectedCustomerId, setSelectedCustomerId] = React.useState<string | null>(customerIdFromUrl);
   const [dateRange, setDateRange] = React.useState<DateRange | undefined>({
     from: startOfMonth(new Date()),
     to: new Date(),
@@ -71,6 +75,12 @@ export function CustomerLedgerView({ customers }: CustomerLedgerViewProps) {
         setIsLoading(false);
     }
   }, [selectedCustomerId, dateRange]);
+
+  React.useEffect(() => {
+    if (customerIdFromUrl) {
+      handleFetchReport();
+    }
+  }, [customerIdFromUrl, handleFetchReport]);
   
   const selectedCustomer = customers.find(c => c.id === selectedCustomerId);
 
@@ -101,7 +111,7 @@ export function CustomerLedgerView({ customers }: CustomerLedgerViewProps) {
         <div className="flex flex-col md:flex-row gap-4 items-end p-4 border rounded-lg">
             <div className="flex-1 w-full space-y-2">
                 <Label htmlFor="customer-select">Customer</Label>
-                <Select onValueChange={setSelectedCustomerId}>
+                <Select value={selectedCustomerId || ''} onValueChange={setSelectedCustomerId}>
                     <SelectTrigger id="customer-select">
                         <SelectValue placeholder="Select a customer" />
                     </SelectTrigger>

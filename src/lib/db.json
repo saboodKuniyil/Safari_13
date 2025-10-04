@@ -1008,6 +1008,22 @@
           }
         ],
         "notes": ""
+      },
+      {
+        "id": "PMT-1003",
+        "customerId": "CUS-002",
+        "paymentDate": "2025-10-04",
+        "paymentMethod": "Bank",
+        "depositAccountId": "CU-ASS-1001",
+        "amount": 35000,
+        "invoices": [
+          {
+            "invoiceId": "INV-1005",
+            "amount": 35000,
+            "discount": 2500
+          }
+        ],
+        "notes": ""
       }
     ],
     "invoices": [
@@ -1166,7 +1182,7 @@
         "totalAmount": 37500,
         "invoiceDate": "2025-07-10",
         "dueDate": "2025-10-27",
-        "status": "sent",
+        "status": "paid",
         "salesOrderId": "N/A"
       },
       {
@@ -1514,14 +1530,14 @@
         "name": "Cash Sabood",
         "type": "Cash",
         "description": "Cash in hand and at bank",
-        "balance": 611083
+        "balance": 646083
       },
       {
         "id": "CU-ASS-1002",
         "name": "Accounts Receivable",
         "type": "Current Assets",
         "description": "Money owed by customers",
-        "balance": 677160
+        "balance": 639660
       },
       {
         "id": "CU-ASS-1003",
@@ -1664,7 +1680,7 @@
         "name": "Sales Discount",
         "type": "Income",
         "description": "Discounts given to customers, a contra-revenue account.",
-        "balance": 0
+        "balance": -2500
       },
       {
         "id": "COGS-5003",
@@ -2019,6 +2035,26 @@
           {
             "accountId": "CU-ASS-1002",
             "credit": 92473
+          }
+        ],
+        "type": "sales_receipt"
+      },
+      {
+        "id": "JRN-1023",
+        "date": "2025-10-04",
+        "notes": "Payment #PMT-1003 from customer Jane Doe (customerId: CUS-002)",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1001",
+            "debit": 35000
+          },
+          {
+            "accountId": "CU-ASS-1002",
+            "credit": 37500
+          },
+          {
+            "accountId": "INC-4003",
+            "debit": 2500
           }
         ],
         "type": "sales_receipt"

@@ -142,7 +142,11 @@ export function CustomersList({ data, invoices, payments }: { data: Customer[]; 
           <CaretSortIcon className="ml-2 h-4 w-4" />
         </Button>
       ),
-      cell: ({ row }) => <div className="font-medium">{row.getValue('displayName')}</div>,
+      cell: ({ row }) => (
+        <Link href={`/accounting/reports/customer-ledger?customerId=${row.original.id}`}>
+            <div className="font-medium hover:underline text-primary">{row.getValue('displayName')}</div>
+        </Link>
+      ),
     },
     {
       accessorKey: 'companyName',
