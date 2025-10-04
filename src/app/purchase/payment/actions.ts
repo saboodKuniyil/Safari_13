@@ -29,7 +29,7 @@ const paymentSchema = z.object({
   paymentMethod: z.string().min(1, 'Payment method is required'),
   paidFromAccountId: z.string().min(1, 'Paid From account is required'),
   amount: z.coerce.number().min(0.01, "Payment amount must be positive"),
-  bills: z.array(appliedBillSchema).min(1, 'At least one bill must be selected'),
+  bills: z.string().transform(val => JSON.parse(val)).pipe(z.array(appliedBillSchema).min(1, 'At least one bill must be selected')),
   notes: z.string().optional(),
 }).refine(data => {
     const totalApplied = data.bills.reduce((sum, inv) => sum + inv.amount, 0);
@@ -136,28 +136,16 @@ export async function createVendorPayment(
   prevState: VendorPaymentFormState,
   formData: FormData
 ): Promise<VendorPaymentFormState> {
-  
-  const rawData = {
-    id: formData.get('id'),
-    vendorId: formData.get('vendorId'),
-    paymentDate: formData.get('paymentDate'),
-    paymentMethod: formData.get('paymentMethod'),
-    paidFromAccountId: formData.get('paidFromAccountId'),
-    amount: formData.get('amount'),
-    bills: JSON.parse(formData.get('bills') as string || '[]'),
-    notes: formData.get('notes'),
-  };
-
-  const validatedFields = paymentSchema.safeParse(rawData);
-
-  if (!validatedFields.success) {
-    return {
-      message: 'Failed to record payment. Please check the required fields.',
-      errors: validatedFields.error.issues,
-    };
-  }
-  
   try {
+    const validatedFields = paymentSchema.safeParse(Object.fromEntries(formData));
+
+    if (!validatedFields.success) {
+      return {
+        message: 'Failed to record payment. Please check the required fields.',
+        errors: validatedFields.error.issues,
+      };
+    }
+    
     await createDbPayment(validatedFields.data);
     await createJournalEntryForVendorPayment(validatedFields.data);
     await updateBillStatuses(validatedFields.data);
@@ -173,6 +161,6 @@ export async function createVendorPayment(
     return { message: 'Payment recorded successfully.' };
   } catch (error) {
     console.error('Database Error:', error);
-    return { message: 'Failed to record payment.' };
+    return { message: 'Failed to record payment due to a server error.' };
   }
 }

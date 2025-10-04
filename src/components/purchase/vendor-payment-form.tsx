@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -33,7 +34,6 @@ interface VendorPaymentFormProps {
 
 export function VendorPaymentForm({ vendors, bills, accounts, customers, employees }: VendorPaymentFormProps) {
     const [state, dispatch] = useActionState(createVendorPayment, initialState);
-    const [isPending, startTransition] = useTransition();
     const [nextId, setNextId] = React.useState('');
     const [selectedVendorId, setSelectedVendorId] = React.useState<string | null>(null);
     const [outstandingBills, setOutstandingBills] = React.useState<Bill[]>([]);
@@ -102,18 +102,6 @@ export function VendorPaymentForm({ vendors, bills, accounts, customers, employe
     const amountToApply = appliedBills.reduce((sum, b) => sum + b.amount, 0);
     const amountDifference = paymentAmount - amountToApply;
 
-    const handleSubmitWrapper = (e: React.FormEvent<HTMLFormElement>) => {
-        e.preventDefault();
-        
-        if (!selectedVendorId || !paymentMethod || !paidFromAccountId) {
-            toast({ variant: 'destructive', title: 'Missing Information', description: 'Please fill all required fields.'});
-            return;
-        }
-
-        const formData = new FormData(formRef.current!);
-        dispatch(formData);
-    };
-    
     const cashAccounts = accounts.filter(a => a.type === 'Cash');
     const bankAccounts = accounts.filter(a => a.type === 'Bank');
 
@@ -210,8 +198,8 @@ export function VendorPaymentForm({ vendors, bills, accounts, customers, employe
                  </CardContent>
                  <CardFooter className="justify-end gap-2">
                      <Button variant="outline" asChild><Link href="/purchase/payment">Cancel</Link></Button>
-                    <Button type="submit" disabled={isPending || !selectedVendorId || paymentAmount <= 0}>
-                        {isPending ? 'Recording Payment...' : 'Record Payment'}
+                    <Button type="submit">
+                        Record Payment
                     </Button>
                  </CardFooter>
             </Card>
