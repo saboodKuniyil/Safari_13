@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -45,9 +44,12 @@ import { DeleteJournalDialog } from './delete-journal-dialog';
 interface JournalsListProps {
   data: Journal[];
   accounts: Account[];
+  title: string;
+  description: string;
+  showCreateButton: boolean;
 }
 
-export function JournalsList({ data, accounts }: JournalsListProps) {
+export function JournalsList({ data, accounts, title, description, showCreateButton }: JournalsListProps) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
 
@@ -101,16 +103,16 @@ export function JournalsList({ data, accounts }: JournalsListProps) {
         <div className="text-right">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="h-8 w-8 p-0">
+                <Button variant="ghost" className="h-8 w-8 p-0" disabled={row.original.type !== 'manual'}>
                   <span className="sr-only">Open menu</span>
                   <DotsHorizontalIcon className="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                <DropdownMenuItem onClick={() => handleEdit(row.original)}>Edit Journal</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleEdit(row.original)} disabled={row.original.type !== 'manual'}>Edit Journal</DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => handleDelete(row.original)} className="text-red-600">Delete Journal</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleDelete(row.original)} className="text-red-600" disabled={row.original.type !== 'manual'}>Delete Journal</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
         </div>
@@ -137,8 +139,8 @@ export function JournalsList({ data, accounts }: JournalsListProps) {
     <>
     <Card>
         <CardHeader>
-            <CardTitle>Journal Entries</CardTitle>
-            <CardDescription>A record of all manual journal entries. System-generated journals can be viewed in the Account Ledger.</CardDescription>
+            <CardTitle>{title}</CardTitle>
+            <CardDescription>{description}</CardDescription>
         </CardHeader>
         <CardContent>
              <div className="w-full">
@@ -149,9 +151,11 @@ export function JournalsList({ data, accounts }: JournalsListProps) {
                         onChange={(event) => table.getColumn('notes')?.setFilterValue(event.target.value)}
                         className="max-w-sm"
                       />
-                  <div className="flex items-center gap-2">
-                    <AddJournalDialog accounts={accounts} />
-                  </div>
+                  {showCreateButton && (
+                    <div className="flex items-center gap-2">
+                        <AddJournalDialog accounts={accounts} />
+                    </div>
+                  )}
                 </div>
                 <div className="rounded-md border">
                   <Table>
@@ -180,7 +184,7 @@ export function JournalsList({ data, accounts }: JournalsListProps) {
                       ) : (
                         <TableRow>
                           <TableCell colSpan={columns.length} className="h-24 text-center">
-                            No manual journal entries found.
+                            No journal entries found.
                           </TableCell>
                         </TableRow>
                       )}

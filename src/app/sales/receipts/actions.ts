@@ -73,13 +73,14 @@ async function createJournalEntryForPayment(payment: z.infer<typeof paymentSchem
     const customer = customers.find(c => c.id === payment.customerId);
 
     const accountsReceivableId = settings.accountingSettings?.defaultAccountsReceivableId || 'CU-ASS-1002';
-    // For non-cash/bank, we use a clearing account. This should be a specific account for reconciliation.
-    const clearingAccountId = 'CU-ASS-1004'; 
+    const clearingAccountId = 'CU-ASS-1004'; // Assuming this exists for non-cash/bank deposits
 
     let debitAccountId = payment.depositAccountId;
 
+    const depositAccount = (await getAccounts()).find(a => a.id === payment.depositAccountId);
+    
     // If the deposit target is not a cash or bank account, use a clearing account.
-    if (!['Cash', 'Bank'].includes(payment.paymentMethod)) {
+    if (depositAccount && !['Cash', 'Bank'].includes(depositAccount.type)) {
         debitAccountId = clearingAccountId;
     }
     

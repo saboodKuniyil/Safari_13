@@ -2,28 +2,53 @@
 import { JournalsList } from "@/components/accounting/journals-list";
 import { getJournals, getAccounts } from '@/lib/db';
 import type { Journal, Account } from "@/lib/db";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AddJournalDialog } from "@/components/accounting/add-journal-dialog";
 
-async function fetchJournals(): Promise<Journal[]> {
-    // Only fetch manual journals for this page
-    const allJournals = await getJournals();
-    return allJournals.filter(j => j.type === 'manual');
-}
-
-async function fetchAccounts(): Promise<Account[]> {
-    return getAccounts();
+async function fetchData() {
+    const [journals, accounts] = await Promise.all([
+        getJournals(),
+        getAccounts()
+    ]);
+    const manualJournals = journals.filter(j => j.type === 'manual');
+    const paymentJournals = journals.filter(j => j.type === 'sales_receipt');
+    return { manualJournals, paymentJournals, accounts };
 }
 
 
 export default async function JournalsPage() {
-  const journals = await fetchJournals();
-  const accounts = await fetchAccounts();
+  const { manualJournals, paymentJournals, accounts } = await fetchData();
 
   return (
     <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
       <div className="flex items-center justify-between space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight font-headline">Manual Journals</h1>
+        <h1 className="text-3xl font-bold tracking-tight font-headline">Journals</h1>
+        <AddJournalDialog accounts={accounts} />
       </div>
-      <JournalsList data={journals} accounts={accounts} />
+       <Tabs defaultValue="manual">
+          <TabsList>
+            <TabsTrigger value="manual">Manual Entries</TabsTrigger>
+            <TabsTrigger value="payment_vouchers">Payment Vouchers</TabsTrigger>
+          </TabsList>
+          <TabsContent value="manual">
+            <JournalsList 
+                data={manualJournals} 
+                accounts={accounts} 
+                title="Manual Journal Entries"
+                description="A record of all manual journal entries. System-generated journals can be viewed in other tabs."
+                showCreateButton={false}
+            />
+          </TabsContent>
+          <TabsContent value="payment_vouchers">
+             <JournalsList 
+                data={paymentJournals} 
+                accounts={accounts} 
+                title="Payment Vouchers"
+                description="A record of all journal entries created from customer payments."
+                showCreateButton={false}
+            />
+          </TabsContent>
+        </Tabs>
     </main>
   );
 }
