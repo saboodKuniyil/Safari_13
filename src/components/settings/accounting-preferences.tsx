@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -88,7 +87,7 @@ export function AccountingPreferences({ accounts }: AccountingPreferencesProps) 
             </div>
              <div className="space-y-2">
                 <Label>Default Accounts Receivable</Label>
-                <Select value={defaultAccountsReceivableId} onValueChange={setDefaultAccountsReceivableId}>
+                <Select value={defaultAccountsReceivableId} onValueChange={setDefaultAccountsReceivableId} disabled>
                     <SelectTrigger><SelectValue placeholder="Select an asset account" /></SelectTrigger>
                     <SelectContent>
                         {assetAccounts.map(acc => (
@@ -99,7 +98,7 @@ export function AccountingPreferences({ accounts }: AccountingPreferencesProps) 
             </div>
              <div className="space-y-2">
                 <Label>Default Accounts Payable</Label>
-                 <Select value={defaultAccountsPayableId} onValueChange={setDefaultAccountsPayableId}>
+                 <Select value={defaultAccountsPayableId} onValueChange={setDefaultAccountsPayableId} disabled>
                     <SelectTrigger><SelectValue placeholder="Select a liability account" /></SelectTrigger>
                     <SelectContent>
                         {liabilityAccounts.map(acc => (

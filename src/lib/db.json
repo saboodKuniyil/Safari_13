@@ -801,7 +801,8 @@
         "notes": "",
         "status": "open"
       }
-    ]
+    ],
+    "payments": []
   },
   "sales": {
     "estimations": [
@@ -1507,7 +1508,7 @@
       {
         "id": "CU-ASS-1001",
         "name": "Cash Sabood",
-        "type": "Current Assets",
+        "type": "Cash",
         "description": "Cash in hand and at bank",
         "balance": 541111
       },
