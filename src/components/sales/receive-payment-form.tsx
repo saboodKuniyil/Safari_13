@@ -108,7 +108,7 @@ export function ReceivePaymentForm({ customers, invoices, accounts, vendors, emp
     }, [selectedCustomerId, invoices, customers, searchParams]);
 
     const handleInvoiceSelection = (invoiceId: string, checked: boolean) => {
-        const invoice = outstandingInvoices.find(inv => inv.id === invoiceId);
+        const invoice = outstandingInvoices.find(b => b.id === invoiceId);
         if (!invoice) return;
 
         if (checked) {
@@ -126,26 +126,6 @@ export function ReceivePaymentForm({ customers, invoices, accounts, vendors, emp
     const amountToApply = appliedInvoices.reduce((sum, b) => sum + b.amount, 0);
     const amountDifference = paymentAmount - amountToApply;
 
-    const handleSubmitWrapper = (e: React.FormEvent<HTMLFormElement>) => {
-        e.preventDefault();
-        
-        if (!selectedCustomerId || !paymentMethod || !depositAccountId) {
-            toast({ variant: 'destructive', title: 'Missing Information', description: 'Please fill all required fields.'});
-            return;
-        }
-
-        const formData = new FormData(formRef.current!);
-        formData.set('customerId', selectedCustomerId);
-        formData.set('paymentMethod', paymentMethod);
-        formData.set('depositAccountId', depositAccountId);
-        formData.set('invoices', JSON.stringify(appliedInvoices));
-        formData.set('amount', String(paymentAmount));
-        
-        startTransition(() => {
-            dispatch(formData);
-        });
-    };
-    
     const cashAccounts = accounts.filter(a => a.type === 'Cash');
     const bankAccounts = accounts.filter(a => a.type === 'Bank');
 
@@ -167,7 +147,23 @@ export function ReceivePaymentForm({ customers, invoices, accounts, vendors, emp
     };
 
     return (
-        <form ref={formRef} onSubmit={handleSubmitWrapper}>
+        <form 
+            ref={formRef} 
+            action={(formData) => {
+                if (!selectedCustomerId || !paymentMethod || !depositAccountId) {
+                    toast({ variant: 'destructive', title: 'Missing Information', description: 'Please fill all required fields.'});
+                    return;
+                }
+                formData.set('customerId', selectedCustomerId);
+                formData.set('paymentMethod', paymentMethod);
+                formData.set('depositAccountId', depositAccountId);
+                formData.set('invoices', JSON.stringify(appliedInvoices));
+                formData.set('amount', String(paymentAmount));
+                startTransition(() => {
+                    dispatch(formData);
+                });
+            }}
+        >
              <Card>
                 <CardHeader>
                     <CardTitle>Receive Payment</CardTitle>
@@ -194,23 +190,11 @@ export function ReceivePaymentForm({ customers, invoices, accounts, vendors, emp
                         </div>
                         <div className="space-y-1">
                             <Label htmlFor="paymentMethod">Payment Method*</Label>
-                            <Select name="paymentMethod" value={paymentMethod} onValueChange={setPaymentMethod}>
-                                <SelectTrigger><SelectValue placeholder="Select a method" /></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="Cash">Cash</SelectItem>
-                                    <SelectItem value="Bank">Bank</SelectItem>
-                                    <SelectItem value="Vendor">Vendor</SelectItem>
-                                    <SelectItem value="Customer">Customer</SelectItem>
-                                    <SelectItem value="Employee">Employee</SelectItem>
-                                </SelectContent>
-                            </Select>
+                            <Select name="paymentMethod" value={paymentMethod} onValueChange={setPaymentMethod}><SelectTrigger><SelectValue placeholder="Select a method" /></SelectTrigger><SelectContent><SelectItem value="Cash">Cash</SelectItem><SelectItem value="Bank">Bank</SelectItem><SelectItem value="Vendor">Vendor</SelectItem><SelectItem value="Customer">Customer</SelectItem><SelectItem value="Employee">Employee</SelectItem></SelectContent></Select>
                         </div>
                          <div className="space-y-1">
                             <Label htmlFor="depositAccountId">Deposit To*</Label>
-                            <Select name="depositAccountId" value={depositAccountId} onValueChange={setDepositAccountId}>
-                                <SelectTrigger><SelectValue placeholder="Select an account" /></SelectTrigger>
-                                <SelectContent>{getDepositOptions()}</SelectContent>
-                            </Select>
+                            <Select name="depositAccountId" value={depositAccountId} onValueChange={setDepositAccountId}><SelectTrigger><SelectValue placeholder="Select an account" /></SelectTrigger><SelectContent>{getDepositOptions()}</SelectContent></Select>
                         </div>
                     </div>
                     
