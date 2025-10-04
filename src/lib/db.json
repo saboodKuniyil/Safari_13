@@ -759,7 +759,7 @@
         ],
         "totalAmount": 85800,
         "notes": "",
-        "status": "open"
+        "status": "paid"
       },
       {
         "id": "BILL-1002",
@@ -802,7 +802,23 @@
         "status": "open"
       }
     ],
-    "payments": []
+    "payments": [
+      {
+        "id": "PPMT-1001",
+        "vendorId": "VND-001",
+        "paymentDate": "2025-10-04",
+        "paymentMethod": "Cash",
+        "paidFromAccountId": "CU-ASS-1001",
+        "amount": 85800,
+        "bills": [
+          {
+            "billId": "BILL-1001",
+            "amount": 85800
+          }
+        ],
+        "notes": ""
+      }
+    ]
   },
   "sales": {
     "estimations": [
@@ -1524,7 +1540,7 @@
         "name": "Cash Sabood",
         "type": "Cash",
         "description": "Cash in hand and at bank",
-        "balance": 560422
+        "balance": 474622
       },
       {
         "id": "CU-ASS-1002",
@@ -1566,7 +1582,7 @@
         "name": "Accounts Payable",
         "type": "Current Liability",
         "description": "Money owed to suppliers",
-        "balance": 155150
+        "balance": 69350
       },
       {
         "id": "CU-LIA-2002",
@@ -1970,6 +1986,22 @@
           }
         ],
         "type": "sales_receipt"
+      },
+      {
+        "id": "JRN-1020",
+        "date": "2025-10-04",
+        "notes": "Payment #PPMT-1001 to vendor Global Building Supplies (vendorId: VND-001)",
+        "entries": [
+          {
+            "accountId": "CU-LIA-2001",
+            "debit": 85800
+          },
+          {
+            "accountId": "CU-ASS-1001",
+            "credit": 85800
+          }
+        ],
+        "type": "purchase"
       }
     ],
     "expenses": [
