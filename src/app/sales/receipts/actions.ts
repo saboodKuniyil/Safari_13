@@ -98,7 +98,7 @@ async function createJournalEntryForPayment(payment: z.infer<typeof paymentSchem
             const credit = entry.credit || 0;
             let newBalance = account.balance;
             
-            if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold'].includes(account.type)) {
+            if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Bank', 'Cash'].includes(account.type)) {
                 newBalance += debit - credit;
             } else { 
                 newBalance += credit - debit;
@@ -110,13 +110,13 @@ async function createJournalEntryForPayment(payment: z.infer<typeof paymentSchem
 
 async function updateInvoiceStatuses(payment: z.infer<typeof paymentSchema>) {
     for (const appliedInvoice of payment.invoices) {
-        const invoice = await getInvoiceById(appliedInvoice.invoiceId);
-        if(invoice) {
+        const bill = await getInvoiceById(appliedInvoice.invoiceId);
+        if(bill) {
             // This logic is simplified. A real system would track partial payments.
             const newStatus: Invoice['status'] = 'paid';
             
             await updateInvoice({
-                ...invoice,
+                ...bill,
                 status: newStatus
             });
         }
@@ -165,6 +165,7 @@ export async function createPayment(
     return { message: 'Payment recorded successfully.' };
   } catch (error) {
     console.error('Database Error:', error);
-    return { message: 'Failed to record payment.' };
+    return { message: 'Failed to record payment due to a server error.' };
   }
 }
+
