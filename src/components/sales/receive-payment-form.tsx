@@ -147,23 +147,7 @@ export function ReceivePaymentForm({ customers, invoices, accounts, vendors, emp
     };
 
     return (
-        <form 
-            ref={formRef} 
-            action={(formData) => {
-                if (!selectedCustomerId || !paymentMethod || !depositAccountId) {
-                    toast({ variant: 'destructive', title: 'Missing Information', description: 'Please fill all required fields.'});
-                    return;
-                }
-                formData.set('customerId', selectedCustomerId);
-                formData.set('paymentMethod', paymentMethod);
-                formData.set('depositAccountId', depositAccountId);
-                formData.set('invoices', JSON.stringify(appliedInvoices));
-                formData.set('amount', String(paymentAmount));
-                startTransition(() => {
-                    dispatch(formData);
-                });
-            }}
-        >
+        <form ref={formRef} action={dispatch}>
              <Card>
                 <CardHeader>
                     <CardTitle>Receive Payment</CardTitle>
@@ -172,12 +156,18 @@ export function ReceivePaymentForm({ customers, invoices, accounts, vendors, emp
                  <CardContent className="space-y-6">
                     <input type="hidden" name="id" value={nextId} />
                     <input type="hidden" name="paymentDate" value={paymentDate ? format(paymentDate, 'yyyy-MM-dd') : ''} />
+                    <input type="hidden" name="customerId" value={selectedCustomerId || ''} />
+                    <input type="hidden" name="paymentMethod" value={paymentMethod} />
+                    <input type="hidden" name="depositAccountId" value={depositAccountId} />
+                    <input type="hidden" name="invoices" value={JSON.stringify(appliedInvoices)} />
+                    <input type="hidden" name="amount" value={String(paymentAmount)} />
+
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                         <div className="space-y-1">
-                           <Label htmlFor="customerId">Customer*</Label>
+                           <Label htmlFor="customerId-select">Customer*</Label>
                            <Select value={selectedCustomerId || ''} onValueChange={setSelectedCustomerId}>
-                               <SelectTrigger><SelectValue placeholder="Select a customer" /></SelectTrigger>
+                               <SelectTrigger id="customerId-select"><SelectValue placeholder="Select a customer" /></SelectTrigger>
                                <SelectContent>{customers.map((c) => (<SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>))}</SelectContent>
                            </Select>
                         </div>
@@ -189,12 +179,12 @@ export function ReceivePaymentForm({ customers, invoices, accounts, vendors, emp
                             </Popover>
                         </div>
                         <div className="space-y-1">
-                            <Label htmlFor="paymentMethod">Payment Method*</Label>
-                            <Select name="paymentMethod" value={paymentMethod} onValueChange={setPaymentMethod}><SelectTrigger><SelectValue placeholder="Select a method" /></SelectTrigger><SelectContent><SelectItem value="Cash">Cash</SelectItem><SelectItem value="Bank">Bank</SelectItem><SelectItem value="Vendor">Vendor</SelectItem><SelectItem value="Customer">Customer</SelectItem><SelectItem value="Employee">Employee</SelectItem></SelectContent></Select>
+                            <Label htmlFor="paymentMethod-select">Payment Method*</Label>
+                            <Select value={paymentMethod} onValueChange={setPaymentMethod}><SelectTrigger id="paymentMethod-select"><SelectValue placeholder="Select a method" /></SelectTrigger><SelectContent><SelectItem value="Cash">Cash</SelectItem><SelectItem value="Bank">Bank</SelectItem><SelectItem value="Vendor">Vendor</SelectItem><SelectItem value="Customer">Customer</SelectItem><SelectItem value="Employee">Employee</SelectItem></SelectContent></Select>
                         </div>
                          <div className="space-y-1">
-                            <Label htmlFor="depositAccountId">Deposit To*</Label>
-                            <Select name="depositAccountId" value={depositAccountId} onValueChange={setDepositAccountId}><SelectTrigger><SelectValue placeholder="Select an account" /></SelectTrigger><SelectContent>{getDepositOptions()}</SelectContent></Select>
+                            <Label htmlFor="depositAccountId-select">Deposit To*</Label>
+                            <Select value={depositAccountId} onValueChange={setDepositAccountId}><SelectTrigger id="depositAccountId-select"><SelectValue placeholder="Select an account" /></SelectTrigger><SelectContent>{getDepositOptions()}</SelectContent></Select>
                         </div>
                     </div>
                     

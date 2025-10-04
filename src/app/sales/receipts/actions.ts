@@ -29,7 +29,7 @@ const paymentSchema = z.object({
   paymentMethod: z.string().min(1, 'Payment method is required'),
   depositAccountId: z.string().min(1, 'Deposit account is required'),
   amount: z.coerce.number().min(0.01, "Payment amount must be positive"),
-  invoices: z.array(appliedInvoiceSchema).min(1, 'At least one invoice must be selected'),
+  invoices: z.string().transform(val => JSON.parse(val)).pipe(z.array(appliedInvoiceSchema).min(1, 'At least one invoice must be selected')),
   notes: z.string().optional(),
 }).refine(data => {
     const totalApplied = data.invoices.reduce((sum, inv) => sum + inv.amount, 0);
@@ -39,6 +39,7 @@ const paymentSchema = z.object({
     message: "Total amount applied to invoices must equal the payment amount.",
     path: ["invoices"],
 });
+
 
 export type PaymentFormState = {
   message: string;
@@ -136,16 +137,7 @@ export async function createPayment(
   formData: FormData
 ): Promise<PaymentFormState> {
   try {
-    const validatedFields = paymentSchema.safeParse({
-        id: formData.get('id'),
-        customerId: formData.get('customerId'),
-        paymentDate: formData.get('paymentDate'),
-        paymentMethod: formData.get('paymentMethod'),
-        depositAccountId: formData.get('depositAccountId'),
-        amount: formData.get('amount'),
-        invoices: JSON.parse(formData.get('invoices') as string || '[]'),
-        notes: formData.get('notes'),
-    });
+    const validatedFields = paymentSchema.safeParse(Object.fromEntries(formData));
 
     if (!validatedFields.success) {
         return {
