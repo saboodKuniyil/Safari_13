@@ -15,7 +15,9 @@ import {
   getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
+  getExpandedRowModel,
   useReactTable,
+  ExpandedState,
 } from '@tanstack/react-table';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -40,6 +42,8 @@ import type { Journal, Account } from '@/lib/db';
 import { AddJournalDialog } from './add-journal-dialog';
 import { EditJournalDialog } from './edit-journal-dialog';
 import { DeleteJournalDialog } from './delete-journal-dialog';
+import { ChevronDownIcon, ChevronRightIcon } from 'lucide-react';
+import { useModules } from '@/context/modules-context';
 
 interface JournalsListProps {
   data: Journal[];
@@ -52,6 +56,8 @@ interface JournalsListProps {
 export function JournalsList({ data, accounts, title, description, showCreateButton }: JournalsListProps) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
+  const [expanded, setExpanded] = React.useState<ExpandedState>({});
+  const { currency } = useModules();
 
   const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
@@ -66,9 +72,30 @@ export function JournalsList({ data, accounts, title, description, showCreateBut
     setSelectedJournal(journal);
     setIsDeleteDialogOpen(true);
   };
+  
+  const formatCurrency = React.useCallback((amount: number) => {
+    if (!currency) {
+        return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+    }
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
+  }, [currency]);
 
 
   const columns: ColumnDef<Journal>[] = React.useMemo(() => [
+    {
+        id: 'expander',
+        header: () => null,
+        cell: ({ row }) => (
+            <Button
+                size="icon"
+                variant="ghost"
+                onClick={row.getToggleExpandedHandler()}
+                disabled={!row.getCanExpand()}
+            >
+                {row.getIsExpanded() ? <ChevronDownIcon /> : <ChevronRightIcon />}
+            </Button>
+        ),
+    },
     {
       accessorKey: 'id',
       header: 'Journal ID',
@@ -94,7 +121,7 @@ export function JournalsList({ data, accounts, title, description, showCreateBut
         header: 'Total Amount',
         cell: ({ row }) => {
             const total = row.original.entries.reduce((sum, entry) => sum + (entry.debit || 0), 0);
-            return <div>{total.toFixed(2)}</div>
+            return <div className="font-mono">{formatCurrency(total)}</div>
         }
     },
     {
@@ -118,21 +145,25 @@ export function JournalsList({ data, accounts, title, description, showCreateBut
         </div>
       ),
     },
-  ], []);
+  ], [formatCurrency]);
 
   const table = useReactTable({
     data,
     columns,
+    state: {
+      sorting,
+      columnFilters,
+      expanded,
+    },
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
+    onExpandedChange: setExpanded,
     getCoreRowModel: getCoreRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
-    state: {
-      sorting,
-      columnFilters,
-    },
+    getExpandedRowModel: getExpandedRowModel(),
+    getRowCanExpand: () => true,
   });
 
   return (
@@ -173,13 +204,44 @@ export function JournalsList({ data, accounts, title, description, showCreateBut
                     <TableBody>
                       {table.getRowModel().rows?.length ? (
                         table.getRowModel().rows.map((row) => (
-                          <TableRow key={row.id}>
-                            {row.getVisibleCells().map((cell) => (
-                              <TableCell key={cell.id}>
-                                {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                              </TableCell>
-                            ))}
-                          </TableRow>
+                          <React.Fragment key={row.id}>
+                            <TableRow>
+                                {row.getVisibleCells().map((cell) => (
+                                <TableCell key={cell.id}>
+                                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                                </TableCell>
+                                ))}
+                            </TableRow>
+                            {row.getIsExpanded() && (
+                                <TableRow className="bg-muted/50 hover:bg-muted/50">
+                                    <TableCell colSpan={columns.length} className="p-2">
+                                        <div className="p-2 bg-background rounded-md border">
+                                            <Table>
+                                                <TableHeader>
+                                                    <TableRow>
+                                                        <TableHead>Account</TableHead>
+                                                        <TableHead className="text-right">Debit</TableHead>
+                                                        <TableHead className="text-right">Credit</TableHead>
+                                                    </TableRow>
+                                                </TableHeader>
+                                                <TableBody>
+                                                    {row.original.entries.map((entry, index) => {
+                                                        const account = accounts.find(a => a.id === entry.accountId);
+                                                        return (
+                                                            <TableRow key={index}>
+                                                                <TableCell className="font-medium">{account?.name || entry.accountId}</TableCell>
+                                                                <TableCell className="text-right font-mono">{entry.debit ? formatCurrency(entry.debit) : '-'}</TableCell>
+                                                                <TableCell className="text-right font-mono">{entry.credit ? formatCurrency(entry.credit) : '-'}</TableCell>
+                                                            </TableRow>
+                                                        )
+                                                    })}
+                                                </TableBody>
+                                            </Table>
+                                        </div>
+                                    </TableCell>
+                                </TableRow>
+                            )}
+                          </React.Fragment>
                         ))
                       ) : (
                         <TableRow>
