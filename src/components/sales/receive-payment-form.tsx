@@ -30,14 +30,17 @@ interface ReceivePaymentFormProps {
     accounts: Account[];
     vendors: Vendor[];
     employees: Employee[];
+    allPayments: any[];
 }
 
-export function ReceivePaymentForm({ customers, invoices, accounts, vendors, employees }: ReceivePaymentFormProps) {
+type InvoiceWithBalance = Invoice & { balanceDue: number };
+
+export function ReceivePaymentForm({ customers, invoices, accounts, vendors, employees, allPayments }: ReceivePaymentFormProps) {
     const [state, dispatch] = useActionState(createPayment, initialState);
     const [isPending, startTransition] = useTransition();
     const [nextId, setNextId] = React.useState('');
     const [selectedCustomerId, setSelectedCustomerId] = React.useState<string | null>(null);
-    const [outstandingInvoices, setOutstandingInvoices] = React.useState<Invoice[]>([]);
+    const [outstandingInvoices, setOutstandingInvoices] = React.useState<InvoiceWithBalance[]>([]);
     const [appliedInvoices, setAppliedInvoices] = React.useState<AppliedInvoice[]>([]);
     const [paymentAmount, setPaymentAmount] = React.useState<number>(0);
     const [paymentDate, setPaymentDate] = React.useState<Date | undefined>(new Date());
@@ -94,8 +97,18 @@ export function ReceivePaymentForm({ customers, invoices, accounts, vendors, emp
     React.useEffect(() => {
         if (selectedCustomerId) {
             const customerName = customers.find(c => c.id === selectedCustomerId)?.name;
-            const openInvoices = invoices.filter(inv => inv.customer === customerName && (inv.status === 'sent' || inv.status === 'overdue'));
-            setOutstandingInvoices(openInvoices);
+            const customerInvoices = invoices.filter(inv => inv.customer === customerName && (inv.status === 'sent' || inv.status === 'overdue' || inv.status === 'partially-paid'));
+            
+            const invoicesWithBalance = customerInvoices.map(invoice => {
+                const paymentsForInvoice = allPayments
+                    .flatMap(p => p.invoices)
+                    .filter(appliedInv => appliedInv.invoiceId === invoice.id);
+                const amountPaid = paymentsForInvoice.reduce((sum, p) => sum + p.amount, 0);
+                const balanceDue = invoice.totalAmount - amountPaid;
+                return { ...invoice, balanceDue };
+            }).filter(inv => inv.balanceDue > 0.01);
+            
+            setOutstandingInvoices(invoicesWithBalance);
             
             const invoiceIdFromQuery = searchParams.get('invoiceId');
             if (!invoiceIdFromQuery) {
@@ -105,17 +118,21 @@ export function ReceivePaymentForm({ customers, invoices, accounts, vendors, emp
             setOutstandingInvoices([]);
             setAppliedInvoices([]);
         }
-    }, [selectedCustomerId, invoices, customers, searchParams]);
+    }, [selectedCustomerId, invoices, customers, allPayments, searchParams]);
 
     const handleInvoiceSelection = (invoiceId: string, checked: boolean) => {
         const invoice = outstandingInvoices.find(b => b.id === invoiceId);
         if (!invoice) return;
 
         if (checked) {
-            setAppliedInvoices(prev => [...prev, { invoiceId, amount: invoice.totalAmount }]);
+            setAppliedInvoices(prev => [...prev, { invoiceId, amount: invoice.balanceDue }]);
         } else {
             setAppliedInvoices(prev => prev.filter(inv => inv.invoiceId !== invoiceId));
         }
+    };
+
+    const handleAppliedAmountChange = (invoiceId: string, newAmount: number) => {
+        setAppliedInvoices(prev => prev.map(inv => inv.invoiceId === invoiceId ? {...inv, amount: newAmount} : inv));
     };
     
     React.useEffect(() => {
@@ -161,7 +178,7 @@ export function ReceivePaymentForm({ customers, invoices, accounts, vendors, emp
                     <input type="hidden" name="depositAccountId" value={depositAccountId} />
                     <input type="hidden" name="invoices" value={JSON.stringify(appliedInvoices)} />
                     <input type="hidden" name="amount" value={String(paymentAmount)} />
-
+                    <input type="hidden" name="notes" value="" /> {/* Add notes field if needed */}
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                         <div className="space-y-1">
@@ -193,19 +210,29 @@ export function ReceivePaymentForm({ customers, invoices, accounts, vendors, emp
                             <Label>Outstanding Invoices</Label>
                             <div className="rounded-md border max-h-64 overflow-y-auto">
                                 <Table>
-                                    <TableHeader><TableRow><TableHead className="w-10"></TableHead><TableHead>Invoice #</TableHead><TableHead>Due Date</TableHead><TableHead className="text-right">Amount Due</TableHead></TableRow></TableHeader>
+                                    <TableHeader><TableRow><TableHead className="w-10"></TableHead><TableHead>Invoice #</TableHead><TableHead>Due Date</TableHead><TableHead className="text-right">Amount Due</TableHead><TableHead className="w-40 text-right">Payment</TableHead></TableRow></TableHeader>
                                     <TableBody>
                                     {outstandingInvoices.length > 0 ? (
-                                        outstandingInvoices.map(inv => (
-                                            <TableRow key={inv.id}>
-                                                <TableCell><Checkbox onCheckedChange={(checked) => handleInvoiceSelection(inv.id, checked as boolean)} checked={appliedInvoices.some(ai => ai.invoiceId === inv.id)} /></TableCell>
-                                                <TableCell>{inv.id}</TableCell>
-                                                <TableCell>{inv.dueDate}</TableCell>
-                                                <TableCell className="text-right font-mono">{formatCurrency(inv.totalAmount)}</TableCell>
+                                        outstandingInvoices.map(invoice => (
+                                            <TableRow key={invoice.id} data-state={appliedInvoices.some(ai => ai.invoiceId === invoice.id) && "selected"}>
+                                                <TableCell><Checkbox onCheckedChange={(checked) => handleInvoiceSelection(invoice.id, checked as boolean)} checked={appliedInvoices.some(ai => ai.invoiceId === invoice.id)} /></TableCell>
+                                                <TableCell>{invoice.id}</TableCell>
+                                                <TableCell>{invoice.dueDate}</TableCell>
+                                                <TableCell className="text-right font-mono">{formatCurrency(invoice.balanceDue)}</TableCell>
+                                                <TableCell className="text-right">
+                                                    <Input
+                                                        type="number"
+                                                        step="0.01"
+                                                        value={appliedInvoices.find(ai => ai.invoiceId === invoice.id)?.amount || ''}
+                                                        onChange={e => handleAppliedAmountChange(invoice.id, Number(e.target.value))}
+                                                        disabled={!appliedInvoices.some(ai => ai.invoiceId === invoice.id)}
+                                                        className="h-8 text-right"
+                                                    />
+                                                </TableCell>
                                             </TableRow>
                                         ))
                                     ) : (
-                                        <TableRow><TableCell colSpan={4} className="h-24 text-center">No outstanding invoices for this customer.</TableCell></TableRow>
+                                        <TableRow><TableCell colSpan={5} className="h-24 text-center">No outstanding invoices for this customer.</TableCell></TableRow>
                                     )}
                                     </TableBody>
                                 </Table>

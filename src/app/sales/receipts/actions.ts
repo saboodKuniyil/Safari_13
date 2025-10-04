@@ -118,15 +118,33 @@ async function createJournalEntryForPayment(payment: z.infer<typeof paymentSchem
 }
 
 async function updateInvoiceStatuses(payment: z.infer<typeof paymentSchema>) {
+    const allPayments = await getPayments();
+
     for (const appliedInvoice of payment.invoices) {
-        const bill = await getInvoiceById(appliedInvoice.invoiceId);
-        if(bill) {
-            const newStatus: Invoice['status'] = 'paid';
+        const invoice = await getInvoiceById(appliedInvoice.invoiceId);
+        if(invoice) {
+            const paymentsForThisInvoice = allPayments
+                .filter(p => p.id !== payment.id) // Exclude the current payment from sum
+                .flatMap(p => p.invoices)
+                .filter(inv => inv.invoiceId === invoice.id);
             
-            await updateInvoice({
-                ...bill,
-                status: newStatus
-            });
+            const totalPaidPrior = paymentsForThisInvoice.reduce((sum, p) => sum + p.amount, 0);
+            const totalPaidNow = totalPaidPrior + appliedInvoice.amount;
+            
+            let newStatus: Invoice['status'] = invoice.status;
+            
+            if (Math.abs(totalPaidNow - invoice.totalAmount) < 0.01) {
+                newStatus = 'paid';
+            } else if (totalPaidNow > 0) {
+                newStatus = 'sent'; // Or a dedicated 'partially-paid' status if you add it
+            }
+
+            if (newStatus !== invoice.status) {
+                await updateInvoice({
+                    ...invoice,
+                    status: newStatus
+                });
+            }
         }
     }
 }

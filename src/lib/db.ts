@@ -332,7 +332,7 @@ export type Invoice = {
   title: string;
   items: InvoiceItem[];
   totalAmount: number;
-  status: 'draft' | 'sent' | 'paid' | 'overdue';
+  status: 'draft' | 'sent' | 'paid' | 'overdue' | 'partially-paid';
   customer: string;
   invoiceDate: string;
   dueDate: string;

@@ -117,16 +117,33 @@ async function createJournalEntryForVendorPayment(payment: z.infer<typeof paymen
 }
 
 async function updateBillStatuses(payment: z.infer<typeof paymentSchema>) {
+    const allPayments = await getPurchasePayments();
+
     for (const appliedBill of payment.bills) {
         const bill = await getBillById(appliedBill.billId);
         if(bill) {
-            // This logic is simplified. A real system would track partial payments.
-            const newStatus: Bill['status'] = 'paid';
+            const paymentsForThisBill = allPayments
+                .filter(p => p.id !== payment.id) // Exclude the current payment from sum
+                .flatMap(p => p.bills)
+                .filter(b => b.billId === bill.id);
             
-            await updateBill({
-                ...bill,
-                status: newStatus
-            });
+            const totalPaidPrior = paymentsForThisBill.reduce((sum, p) => sum + p.amount, 0);
+            const totalPaidNow = totalPaidPrior + appliedBill.amount;
+            
+            let newStatus: Bill['status'] = bill.status;
+            
+            if (Math.abs(totalPaidNow - bill.totalAmount) < 0.01) {
+                newStatus = 'paid';
+            } else if (totalPaidNow > 0) {
+                newStatus = 'partially-paid';
+            }
+
+            if (newStatus !== bill.status) {
+                await updateBill({
+                    ...bill,
+                    status: newStatus
+                });
+            }
         }
     }
 }

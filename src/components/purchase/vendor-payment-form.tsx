@@ -30,13 +30,17 @@ interface VendorPaymentFormProps {
     accounts: Account[];
     customers: Customer[];
     employees: Employee[];
+    allPayments: any[];
 }
 
-export function VendorPaymentForm({ vendors, bills, accounts, customers, employees }: VendorPaymentFormProps) {
+type BillWithBalance = Bill & { balanceDue: number };
+
+export function VendorPaymentForm({ vendors, bills, accounts, customers, employees, allPayments }: VendorPaymentFormProps) {
     const [state, dispatch] = useActionState(createVendorPayment, initialState);
+    const [isPending, startTransition] = useTransition();
     const [nextId, setNextId] = React.useState('');
     const [selectedVendorId, setSelectedVendorId] = React.useState<string | null>(null);
-    const [outstandingBills, setOutstandingBills] = React.useState<Bill[]>([]);
+    const [outstandingBills, setOutstandingBills] = React.useState<BillWithBalance[]>([]);
     const [appliedBills, setAppliedBills] = React.useState<AppliedBill[]>([]);
     const [paymentAmount, setPaymentAmount] = React.useState<number>(0);
     const [paymentDate, setPaymentDate] = React.useState<Date | undefined>(new Date());
@@ -45,6 +49,7 @@ export function VendorPaymentForm({ vendors, bills, accounts, customers, employe
     
     const { toast } = useToast();
     const router = useRouter();
+    const searchParams = useSearchParams();
     const { currency } = useModules();
     const formRef = React.useRef<HTMLFormElement>(null);
 
@@ -72,26 +77,61 @@ export function VendorPaymentForm({ vendors, bills, accounts, customers, employe
         getNextPurchasePaymentId().then(setNextId);
     }, []);
 
+    // Pre-fill form from URL query parameters
+    React.useEffect(() => {
+        const vendorId = searchParams.get('vendorId');
+        const billId = searchParams.get('billId');
+        const amount = searchParams.get('amount');
+
+        if (vendorId) {
+            setSelectedVendorId(vendorId);
+        }
+        if (billId && amount) {
+             const bill = bills.find(b => b.id === billId);
+             if(bill) {
+                setAppliedBills([{ billId, amount: parseFloat(amount) }]);
+             }
+        }
+    }, [searchParams, bills]);
+    
     React.useEffect(() => {
         if (selectedVendorId) {
-            const openBills = bills.filter(b => b.vendorId === selectedVendorId && (b.status === 'open' || b.status === 'partially-paid'));
-            setOutstandingBills(openBills);
-            setAppliedBills([]);
+            const vendorBills = bills.filter(b => b.vendorId === selectedVendorId && (b.status === 'open' || b.status === 'partially-paid'));
+            
+            const billsWithBalance = vendorBills.map(bill => {
+                const paymentsForBill = allPayments
+                    .flatMap(p => p.bills)
+                    .filter(appliedBill => appliedBill.billId === bill.id);
+                const amountPaid = paymentsForBill.reduce((sum, p) => sum + p.amount, 0);
+                const balanceDue = bill.totalAmount - amountPaid;
+                return { ...bill, balanceDue };
+            }).filter(b => b.balanceDue > 0.01);
+
+            setOutstandingBills(billsWithBalance);
+            
+            const billIdFromQuery = searchParams.get('billId');
+            if (!billIdFromQuery) {
+                setAppliedBills([]);
+            }
         } else {
             setOutstandingBills([]);
             setAppliedBills([]);
         }
-    }, [selectedVendorId, bills]);
+    }, [selectedVendorId, bills, allPayments, searchParams]);
 
     const handleBillSelection = (billId: string, checked: boolean) => {
         const bill = outstandingBills.find(b => b.id === billId);
         if (!bill) return;
 
         if (checked) {
-            setAppliedBills(prev => [...prev, { billId, amount: bill.totalAmount }]);
+            setAppliedBills(prev => [...prev, { billId, amount: bill.balanceDue }]);
         } else {
             setAppliedBills(prev => prev.filter(b => b.billId !== billId));
         }
+    };
+
+    const handleAppliedAmountChange = (billId: string, newAmount: number) => {
+        setAppliedBills(prev => prev.map(bill => bill.billId === billId ? {...bill, amount: newAmount} : bill));
     };
     
     React.useEffect(() => {
@@ -169,19 +209,29 @@ export function VendorPaymentForm({ vendors, bills, accounts, customers, employe
                             <Label>Outstanding Bills</Label>
                             <div className="rounded-md border max-h-64 overflow-y-auto">
                                 <Table>
-                                    <TableHeader><TableRow><TableHead className="w-10"></TableHead><TableHead>Bill #</TableHead><TableHead>Due Date</TableHead><TableHead className="text-right">Amount Due</TableHead></TableRow></TableHeader>
+                                    <TableHeader><TableRow><TableHead className="w-10"></TableHead><TableHead>Bill #</TableHead><TableHead>Due Date</TableHead><TableHead className="text-right">Amount Due</TableHead><TableHead className="w-40 text-right">Payment</TableHead></TableRow></TableHeader>
                                     <TableBody>
                                     {outstandingBills.length > 0 ? (
                                         outstandingBills.map(bill => (
-                                            <TableRow key={bill.id}>
+                                            <TableRow key={bill.id} data-state={appliedBills.some(ab => ab.billId === bill.id) && "selected"}>
                                                 <TableCell><Checkbox onCheckedChange={(checked) => handleBillSelection(bill.id, checked as boolean)} checked={appliedBills.some(ab => ab.billId === bill.id)} /></TableCell>
                                                 <TableCell>{bill.id}</TableCell>
                                                 <TableCell>{bill.dueDate}</TableCell>
-                                                <TableCell className="text-right font-mono">{formatCurrency(bill.totalAmount)}</TableCell>
+                                                <TableCell className="text-right font-mono">{formatCurrency(bill.balanceDue)}</TableCell>
+                                                <TableCell>
+                                                    <Input
+                                                        type="number"
+                                                        step="0.01"
+                                                        value={appliedBills.find(ab => ab.billId === bill.id)?.amount || ''}
+                                                        onChange={e => handleAppliedAmountChange(bill.id, Number(e.target.value))}
+                                                        disabled={!appliedBills.some(ab => ab.billId === bill.id)}
+                                                        className="h-8 text-right"
+                                                    />
+                                                </TableCell>
                                             </TableRow>
                                         ))
                                     ) : (
-                                        <TableRow><TableCell colSpan={4} className="h-24 text-center">No outstanding bills for this vendor.</TableCell></TableRow>
+                                        <TableRow><TableCell colSpan={5} className="h-24 text-center">No outstanding bills for this vendor.</TableCell></TableRow>
                                     )}
                                     </TableBody>
                                 </Table>
@@ -198,8 +248,8 @@ export function VendorPaymentForm({ vendors, bills, accounts, customers, employe
                  </CardContent>
                  <CardFooter className="justify-end gap-2">
                      <Button variant="outline" asChild><Link href="/purchase/payment">Cancel</Link></Button>
-                    <Button type="submit">
-                        Record Payment
+                    <Button type="submit" disabled={isPending || !selectedVendorId || paymentAmount <= 0}>
+                        {isPending ? 'Recording Payment...' : 'Record Payment'}
                     </Button>
                  </CardFooter>
             </Card>
