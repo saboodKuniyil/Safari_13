@@ -52,6 +52,7 @@ interface EditAccountDialogProps {
 export function EditAccountDialog({ isOpen, setIsOpen, account }: EditAccountDialogProps) {
   const [state, dispatch] = useActionState(updateAccount, initialState);
   const { toast } = useToast();
+  const [selectedType, setSelectedType] = React.useState(account.type);
   
   React.useEffect(() => {
     if (state.message) {
@@ -64,9 +65,13 @@ export function EditAccountDialog({ isOpen, setIsOpen, account }: EditAccountDia
     }
   }, [state, toast, setIsOpen]);
 
+  React.useEffect(() => {
+    setSelectedType(account.type);
+  }, [account]);
+
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Edit Account</DialogTitle>
           <DialogDescription>Update the details for this account.</DialogDescription>
@@ -76,7 +81,7 @@ export function EditAccountDialog({ isOpen, setIsOpen, account }: EditAccountDia
           
           <div className="space-y-2">
             <Label htmlFor="type">Account Type</Label>
-            <Select name="type" defaultValue={account.type}>
+            <Select name="type" defaultValue={account.type} onValueChange={setSelectedType}>
               <SelectTrigger>
                 <SelectValue placeholder="Select an account type" />
               </SelectTrigger>
@@ -99,6 +104,23 @@ export function EditAccountDialog({ isOpen, setIsOpen, account }: EditAccountDia
             <Label htmlFor="id-display">Account Code</Label>
             <Input id="id-display" value={account.id} readOnly className="bg-muted" />
           </div>
+
+          {selectedType === 'Bank' && (
+            <>
+              <div className="space-y-2">
+                <Label htmlFor="bankName">Bank Name</Label>
+                <Input id="bankName" name="bankName" defaultValue={account.bankName} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="accountNumber">Account Number</Label>
+                <Input id="accountNumber" name="accountNumber" defaultValue={account.accountNumber} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="iban">IBAN</Label>
+                <Input id="iban" name="iban" defaultValue={account.iban} />
+              </div>
+            </>
+          )}
 
           <div className="space-y-2">
             <Label htmlFor="description">Description</Label>

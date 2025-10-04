@@ -81,7 +81,7 @@ export function AddAccountDialog() {
           Add Account
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Add New Account</DialogTitle>
           <DialogDescription>Fill in the details to create a new account.</DialogDescription>
@@ -114,6 +114,23 @@ export function AddAccountDialog() {
             <Label htmlFor="id-display">Account Code</Label>
             <Input id="id-display" value={nextId} readOnly className="bg-muted" />
           </div>
+
+          {selectedType === 'Bank' && (
+            <>
+              <div className="space-y-2">
+                <Label htmlFor="bankName">Bank Name</Label>
+                <Input id="bankName" name="bankName" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="accountNumber">Account Number</Label>
+                <Input id="accountNumber" name="accountNumber" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="iban">IBAN</Label>
+                <Input id="iban" name="iban" />
+              </div>
+            </>
+          )}
 
           <div className="space-y-2">
             <Label htmlFor="description">Description</Label>

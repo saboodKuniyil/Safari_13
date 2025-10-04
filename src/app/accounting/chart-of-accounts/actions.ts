@@ -10,6 +10,9 @@ const accountSchema = z.object({
   name: z.string().min(1, 'Account name is required'),
   type: z.string().min(1, 'Account type is required'),
   description: z.string().optional(),
+  bankName: z.string().optional(),
+  accountNumber: z.string().optional(),
+  iban: z.string().optional(),
 });
 
 export type AccountFormState = {
@@ -19,6 +22,9 @@ export type AccountFormState = {
     name?: string[];
     type?: string[];
     description?: string[];
+    bankName?: string[];
+    accountNumber?: string[];
+    iban?: string[];
   };
 };
 
@@ -78,12 +84,13 @@ export async function createAccount(
   prevState: AccountFormState,
   formData: FormData
 ): Promise<AccountFormState> {
-  const validatedFields = accountSchema.safeParse({
-    id: formData.get('id'),
-    name: formData.get('name'),
-    type: formData.get('type'),
-    description: formData.get('description'),
-  });
+  const data = Object.fromEntries(formData.entries());
+  if (formData.get('type') !== 'Bank') {
+    delete data.bankName;
+    delete data.accountNumber;
+    delete data.iban;
+  }
+  const validatedFields = accountSchema.safeParse(data);
 
   if (!validatedFields.success) {
     return {
@@ -92,7 +99,7 @@ export async function createAccount(
     };
   }
 
-  const { id, name, type, description } = validatedFields.data;
+  const { id, name, type, description, bankName, accountNumber, iban } = validatedFields.data;
 
   try {
     const accounts = await getAccounts();
@@ -107,6 +114,9 @@ export async function createAccount(
         type,
         description: description || '',
         balance: 0,
+        bankName,
+        accountNumber,
+        iban,
     });
 
     revalidatePath('/accounting/chart-of-accounts');
@@ -121,12 +131,13 @@ export async function updateAccount(
     prevState: AccountFormState,
     formData: FormData
 ): Promise<AccountFormState> {
-    const validatedFields = accountSchema.safeParse({
-        id: formData.get('id'),
-        name: formData.get('name'),
-        type: formData.get('type'),
-        description: formData.get('description'),
-    });
+    const data = Object.fromEntries(formData.entries());
+    if (formData.get('type') !== 'Bank') {
+      delete data.bankName;
+      delete data.accountNumber;
+      delete data.iban;
+    }
+    const validatedFields = accountSchema.safeParse(data);
 
     if (!validatedFields.success) {
         return {
@@ -135,7 +146,7 @@ export async function updateAccount(
         };
     }
     
-    const { id, name, type, description } = validatedFields.data;
+    const { id, name, type, description, bankName, accountNumber, iban } = validatedFields.data;
 
     try {
         const accounts = await getAccounts();
@@ -151,8 +162,8 @@ export async function updateAccount(
                 return { message: 'An account with this name already exists.' };
             }
         }
-
-        await updateDbAccount(id, { name, type, description: description || '' });
+        
+        await updateDbAccount(id, { name, type, description: description || '', bankName, accountNumber, iban });
 
         revalidatePath('/accounting/chart-of-accounts');
         return { message: 'Account updated successfully.' };

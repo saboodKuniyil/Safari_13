@@ -255,6 +255,9 @@ export type Account = {
     type: 'Fixed Assets' | 'Current Assets' | 'Bank' | 'Cash' | 'Long term liabilities' | 'Current Liability' | 'Equity' | 'Income' | 'Indirect income' | 'Expense' | 'Cost of Goods Sold' | string;
     description: string;
     balance: number;
+    bankName?: string;
+    accountNumber?: string;
+    iban?: string;
 };
 
 export type JournalEntry = {
