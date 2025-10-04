@@ -43,8 +43,8 @@ export function AccountingPreferences({ accounts }: AccountingPreferencesProps) 
       ...appSettings,
       accountingSettings: {
         ...appSettings.accountingSettings,
-        defaultAccountsPayableId,
-        defaultAccountsReceivableId,
+        defaultAccountsPayableId: 'CU-LIA-2001',
+        defaultAccountsReceivableId: 'CU-ASS-1002',
         defaultSalesRevenueId,
         defaultCashAccountId,
         defaultDepreciationExpenseId,
