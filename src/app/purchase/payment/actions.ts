@@ -84,7 +84,7 @@ async function createJournalEntryForVendorPayment(payment: z.infer<typeof paymen
         date: payment.paymentDate,
         notes: `Payment #${payment.id} to vendor ${vendor?.name || payment.vendorId} (vendorId: ${payment.vendorId})`,
         entries: journalEntries,
-        type: 'purchase', // This is crucial for the vendor ledger
+        type: 'purchase',
     };
     await createJournal(newJournal);
 
@@ -96,7 +96,7 @@ async function createJournalEntryForVendorPayment(payment: z.infer<typeof paymen
             const credit = entry.credit || 0;
             let newBalance = account.balance;
             
-            if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold'].includes(account.type)) {
+            if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Bank', 'Cash'].includes(account.type)) {
                 newBalance += debit - credit;
             } else { 
                 newBalance += credit - debit;

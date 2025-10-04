@@ -11,13 +11,14 @@ async function fetchData() {
         getAccounts()
     ]);
     const manualJournals = journals.filter(j => j.type === 'manual');
-    const paymentJournals = journals.filter(j => j.type === 'sales_receipt');
-    return { manualJournals, paymentJournals, accounts };
+    const salesReceipts = journals.filter(j => j.type === 'sales_receipt');
+    const purchaseVouchers = journals.filter(j => j.type === 'purchase');
+    return { manualJournals, salesReceipts, purchaseVouchers, accounts };
 }
 
 
 export default async function JournalsPage() {
-  const { manualJournals, paymentJournals, accounts } = await fetchData();
+  const { manualJournals, salesReceipts, purchaseVouchers, accounts } = await fetchData();
 
   return (
     <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
@@ -28,7 +29,8 @@ export default async function JournalsPage() {
        <Tabs defaultValue="manual">
           <TabsList>
             <TabsTrigger value="manual">Manual Entries</TabsTrigger>
-            <TabsTrigger value="payment_vouchers">Payment Vouchers</TabsTrigger>
+            <TabsTrigger value="sales_receipts">Sales Receipts</TabsTrigger>
+            <TabsTrigger value="purchase_vouchers">Purchase Vouchers</TabsTrigger>
           </TabsList>
           <TabsContent value="manual">
             <JournalsList 
@@ -39,12 +41,21 @@ export default async function JournalsPage() {
                 showCreateButton={false}
             />
           </TabsContent>
-          <TabsContent value="payment_vouchers">
+          <TabsContent value="sales_receipts">
              <JournalsList 
-                data={paymentJournals} 
+                data={salesReceipts} 
                 accounts={accounts} 
-                title="Payment Vouchers"
+                title="Sales Receipts Vouchers"
                 description="A record of all journal entries created from customer payments."
+                showCreateButton={false}
+            />
+          </TabsContent>
+           <TabsContent value="purchase_vouchers">
+             <JournalsList 
+                data={purchaseVouchers} 
+                accounts={accounts} 
+                title="Purchase Vouchers"
+                description="A record of all journal entries created from vendor payments and bills."
                 showCreateButton={false}
             />
           </TabsContent>
