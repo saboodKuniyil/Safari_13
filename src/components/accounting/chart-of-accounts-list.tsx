@@ -76,7 +76,7 @@ export function ChartOfAccountsList({ data }: ChartOfAccountsListProps) {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
   const [selectedAccount, setSelectedAccount] = React.useState<Account | null>(null);
 
-  const { currency } = useModules();
+  const { currency, appSettings } = useModules();
 
   const handleEdit = (account: Account) => {
     setSelectedAccount(account);
@@ -144,33 +144,32 @@ export function ChartOfAccountsList({ data }: ChartOfAccountsListProps) {
       enableHiding: false,
       cell: ({ row }) => {
         const account = row.original;
-        const isSystemAccount = /-[A-Z]$/.test(account.id);
         
-        if (isSystemAccount) {
-          return null;
-        }
-        
+        const isDefaultAR = account.id === appSettings?.accountingSettings?.defaultAccountsReceivableId;
+        const isDefaultAP = account.id === appSettings?.accountingSettings?.defaultAccountsPayableId;
+        const isSystemAccount = /-[A-Z]$/.test(account.id) || isDefaultAR || isDefaultAP;
+
         return (
           <div className="text-right">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="h-8 w-8 p-0">
+                <Button variant="ghost" className="h-8 w-8 p-0" disabled={isSystemAccount}>
                   <span className="sr-only">Open menu</span>
                   <DotsHorizontalIcon className="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                <DropdownMenuItem onClick={() => handleEdit(account)}>Edit Account</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleEdit(account)} disabled={isSystemAccount}>Edit Account</DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => handleDelete(account)} className="text-red-600">Delete Account</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleDelete(account)} className="text-red-600" disabled={isSystemAccount}>Delete Account</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
         );
       },
     },
-  ], [formatCurrency]);
+  ], [formatCurrency, appSettings]);
 
   const table = useReactTable({
     data,
