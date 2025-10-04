@@ -252,7 +252,7 @@ export type Customer = {
 export type Account = {
     id: string;
     name: string;
-    type: string;
+    type: 'Fixed Assets' | 'Current Assets' | 'Bank' | 'Cash' | 'Long term liabilities' | 'Current Liability' | 'Equity' | 'Income' | 'Indirect income' | 'Expense' | 'Cost of Goods Sold' | string;
     description: string;
     balance: number;
 };

@@ -53,7 +53,17 @@ interface ChartOfAccountsListProps {
 }
 
 const accountTypes = [
-    'Fixed Assets', 'Current Assets', 'Long term liabilities', 'Current Liability', 'Equity', 'Income', 'Indirect income', 'Expense', 'Cost of Goods Sold'
+    'Fixed Assets', 
+    'Current Assets', 
+    'Bank',
+    'Cash',
+    'Long term liabilities', 
+    'Current Liability', 
+    'Equity', 
+    'Income', 
+    'Indirect income', 
+    'Expense', 
+    'Cost of Goods Sold'
 ];
 
 export function ChartOfAccountsList({ data }: ChartOfAccountsListProps) {
@@ -134,12 +144,10 @@ export function ChartOfAccountsList({ data }: ChartOfAccountsListProps) {
       enableHiding: false,
       cell: ({ row }) => {
         const account = row.original;
-        // System accounts might have a different prefix or a flag.
-        // A simple heuristic could be checking for a number-only suffix.
-        const isSystemAccount = /-[A-Z]/.test(account.id.slice(-2));
-
+        const isSystemAccount = /-[A-Z]$/.test(account.id);
+        
         if (isSystemAccount) {
-          return null; // Hide actions for system accounts
+          return null;
         }
         
         return (
