@@ -8,9 +8,10 @@ import { SalesOrdersList } from "@/components/sales/sales-orders-list";
 import InvoicesPage from "../invoices/page";
 import PaymentsPage from "../receipts/page";
 import { Users, FileSignature, ClipboardList, ShoppingBag, FileText, Receipt, LayoutDashboard, Settings, Package, BarChart } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
 import SalesSettingsPage from "../settings/page";
 import { ProductsList } from "@/components/products/products-list";
+import { SalesDashboard } from "@/components/sales/sales-dashboard";
+
 
 async function fetchData() {
   const [quotations, estimations, products, customers, salesOrders, invoices, payments] = await Promise.all([
@@ -74,11 +75,7 @@ export default async function SalesDashboardPage() {
             </TabsTrigger>
           </TabsList>
           <TabsContent value="dashboard">
-             <Card>
-                <CardContent className="pt-6">
-                    <p>Welcome to the Sales Dashboard.</p>
-                </CardContent>
-            </Card>
+             <SalesDashboard invoices={invoices} payments={payments} customers={customers} />
           </TabsContent>
           <TabsContent value="customers">
             <CustomersList data={customers} invoices={invoices} payments={payments} />
@@ -108,5 +105,3 @@ export default async function SalesDashboardPage() {
     </main>
   );
 }
-
-    

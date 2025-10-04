@@ -12,10 +12,9 @@ import { SalesOrdersList } from "@/components/sales/sales-orders-list";
 import { Users, FileSignature, ClipboardList, ShoppingBag, FileText, Receipt, LayoutDashboard } from "lucide-react";
 import InvoicesPage from "@/app/sales/invoices/page";
 import PaymentsPage from "@/app/sales/receipts/page";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { formatCurrency } from '@/lib/utils';
-import { useModules } from "@/context/modules-context";
-
+import { SalesDashboard } from "@/components/sales/sales-dashboard";
 
 async function fetchData() {
   const [quotations, estimations, products, customers, salesOrders, payments, invoices] = await Promise.all([
@@ -30,33 +29,6 @@ async function fetchData() {
   return { quotations, estimations, products, customers, salesOrders, payments, invoices };
 }
 
-function SalesDashboard({ invoices, payments }: { invoices: Invoice[], payments: Payment[] }) {
-    const totalRevenue = invoices.reduce((acc, inv) => acc + inv.totalAmount, 0);
-    const totalReceived = payments.reduce((acc, p) => acc + p.amount, 0);
-    const outstanding = totalRevenue - totalReceived;
-
-    const stats = [
-        { title: "Total Billed Revenue", value: formatCurrency(totalRevenue) },
-        { title: "Total Payments Received", value: formatCurrency(totalReceived) },
-        { title: "Outstanding Receivables", value: formatCurrency(outstanding) },
-        { title: "Number of Invoices", value: invoices.length },
-    ];
-
-    return (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            {stats.map(stat => (
-                <Card key={stat.title}>
-                    <CardHeader className="pb-2">
-                        <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">{stat.value}</div>
-                    </CardContent>
-                </Card>
-            ))}
-        </div>
-    );
-}
 
 export default async function AccountingSalesPage() {
   const { quotations, estimations, products, customers, salesOrders, payments, invoices } = await fetchData();
@@ -98,7 +70,7 @@ export default async function AccountingSalesPage() {
             </TabsTrigger>
           </TabsList>
            <TabsContent value="dashboard">
-             <SalesDashboard invoices={invoices} payments={payments} />
+             <SalesDashboard invoices={invoices} payments={payments} customers={customers} />
           </TabsContent>
           <TabsContent value="customers">
             <CustomersList data={customers} invoices={invoices} payments={payments} />
