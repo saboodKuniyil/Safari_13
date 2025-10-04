@@ -128,26 +128,6 @@ export function DashboardSidebarItems() {
                         </SidebarMenuSubButton>
                     </SidebarMenuItem>
                     <SidebarMenuItem>
-                        <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports/journal'}>
-                            <Link href="/accounting/reports/journal">Journal Report</Link>
-                        </SidebarMenuSubButton>
-                    </SidebarMenuItem>
-                     <SidebarMenuItem>
-                        <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports/project-summary'}>
-                            <Link href="/accounting/reports/project-summary">Project Summary</Link>
-                        </SidebarMenuSubButton>
-                    </SidebarMenuItem>
-                     <SidebarMenuItem>
-                        <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports/sales-summary'}>
-                            <Link href="/accounting/reports/sales-summary">Sales Summary</Link>
-                        </SidebarMenuSubButton>
-                    </SidebarMenuItem>
-                     <SidebarMenuItem>
-                        <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports/purchase-summary'}>
-                            <Link href="/accounting/reports/purchase-summary">Purchase Summary</Link>
-                        </SidebarMenuSubButton>
-                    </SidebarMenuItem>
-                    <SidebarMenuItem>
                         <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports/account-ledger'}>
                             <Link href="/accounting/reports/account-ledger">Account Ledger</Link>
                         </SidebarMenuSubButton>
@@ -259,6 +239,11 @@ export function DashboardSidebarItems() {
                   <SidebarMenuItem>
                     <SidebarMenuSubButton asChild isActive={pathname.startsWith('/sales/receipts')}>
                       <Link href="/sales/receipts"><Receipt />Receive Payment</Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuItem>
+                   <SidebarMenuItem>
+                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/sales/reports')}>
+                      <Link href="/sales/reports"><BarChart />Reports</Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
                 </SidebarMenuSub>

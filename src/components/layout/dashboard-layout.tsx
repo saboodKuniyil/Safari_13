@@ -21,7 +21,7 @@ import {
   SidebarHeader,
   SidebarFooter,
 } from '@/components/ui/sidebar';
-import { LogOut, Settings, Dot } from 'lucide-react';
+import { LogOut, Settings, Dot, Menu } from 'lucide-react';
 import { DashboardSidebarItems } from '@/layout/dashboard-sidebar-items';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -33,18 +33,13 @@ export function DashboardLayout({ children, companyProfile }: { children: React.
       <Sidebar>
         <SidebarHeader className='p-4'>
             <div className="flex items-center justify-center gap-2">
+                 {companyProfile?.logoUrl && <Image src={companyProfile.logoUrl} alt={companyProfile.companyName} width={32} height={32} data-ai-hint="logo" />}
                 <span className="text-xl font-semibold">{companyProfile?.companyName}</span>
             </div>
         </SidebarHeader>
         <SidebarContent>
           <DashboardSidebarItems />
         </SidebarContent>
-        <SidebarFooter className='p-4 space-y-2'>
-            <Button variant="outline" className="w-full bg-sidebar-accent hover:bg-sidebar-accent/80">
-                <Dot className="text-blue-500 animate-pulse" />
-                TAKE A LIVE PRODUCT TOUR
-            </Button>
-        </SidebarFooter>
       </Sidebar>
       <SidebarInset>
         <header className="sticky top-0 z-10 flex h-14 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm md:h-16 md:px-6">
