@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import fs from 'fs/promises';
@@ -272,7 +273,7 @@ export type Journal = {
     notes: string;
     entries: JournalEntry[];
     type: 'manual' | 'sales' | 'purchase' | 'expense' | 'asset_purchase' | 'depreciation' | 'payroll' | 'sales_receipt';
-}
+};
 
 export type Expense = {
     id: string;
@@ -522,6 +523,10 @@ const defaultDb: Database = {
             },
             accountingSettings: {
                 defaultAccountsPayableId: 'CU-LIA-2001',
+                defaultAccountsReceivableId: 'CU-ASS-1002',
+                defaultSalesRevenueId: 'INC-4001',
+                defaultCashAccountId: 'CU-ASS-1001',
+                defaultDepreciationExpenseId: 'EXP-6004',
                 defaultWagesPayableId: 'CU-LIA-2002',
                 defaultAdminSalaryExpenseId: 'EXP-6002',
                 defaultLabourExpenseId: 'COGS-5002',
@@ -1322,6 +1327,24 @@ export async function createJournal(newJournal: Journal): Promise<void> {
     db.accounting.journals.push(newJournal);
     await writeDb(db);
 }
+
+export async function updateJournal(updatedJournal: Journal): Promise<void> {
+    const db = await readDb();
+    const index = db.accounting.journals.findIndex(j => j.id === updatedJournal.id);
+    if (index !== -1) {
+        db.accounting.journals[index] = updatedJournal;
+        await writeDb(db);
+    } else {
+        throw new Error(`Journal with id ${updatedJournal.id} not found.`);
+    }
+}
+
+export async function deleteJournal(journalId: string): Promise<void> {
+    const db = await readDb();
+    db.accounting.journals = db.accounting.journals.filter(j => j.id !== journalId);
+    await writeDb(db);
+}
+
 
 export async function getExpenses(): Promise<Expense[]> {
     const db = await readDb();

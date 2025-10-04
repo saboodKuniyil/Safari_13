@@ -1,16 +1,16 @@
 
+
 'use client';
 
 import * as React from 'react';
 import {
   CaretSortIcon,
-  ChevronDownIcon,
+  DotsHorizontalIcon,
 } from '@radix-ui/react-icons';
 import {
   ColumnDef,
   ColumnFiltersState,
   SortingState,
-  VisibilityState,
   flexRender,
   getCoreRowModel,
   getFilteredRowModel,
@@ -18,7 +18,6 @@ import {
   getSortedRowModel,
   useReactTable,
 } from '@tanstack/react-table';
-
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -30,8 +29,18 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import type { Journal, Account } from '@/lib/db';
 import { AddJournalDialog } from './add-journal-dialog';
+import { EditJournalDialog } from './edit-journal-dialog';
+import { DeleteJournalDialog } from './delete-journal-dialog';
 
 interface JournalsListProps {
   data: Journal[];
@@ -41,6 +50,21 @@ interface JournalsListProps {
 export function JournalsList({ data, accounts }: JournalsListProps) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
+
+  const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
+  const [selectedJournal, setSelectedJournal] = React.useState<Journal | null>(null);
+  
+  const handleEdit = (journal: Journal) => {
+    setSelectedJournal(journal);
+    setIsEditDialogOpen(true);
+  };
+
+  const handleDelete = (journal: Journal) => {
+    setSelectedJournal(journal);
+    setIsDeleteDialogOpen(true);
+  };
+
 
   const columns: ColumnDef<Journal>[] = React.useMemo(() => [
     {
@@ -73,11 +97,24 @@ export function JournalsList({ data, accounts }: JournalsListProps) {
     },
     {
       id: 'actions',
-      cell: ({ row }) => {
-        // This is where you might have edit/delete buttons
-        // For now, we are making them non-editable from this list.
-        return null;
-      },
+      cell: ({ row }) => (
+        <div className="text-right">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="h-8 w-8 p-0">
+                  <span className="sr-only">Open menu</span>
+                  <DotsHorizontalIcon className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                <DropdownMenuItem onClick={() => handleEdit(row.original)}>Edit Journal</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => handleDelete(row.original)} className="text-red-600">Delete Journal</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+        </div>
+      ),
     },
   ], []);
 
@@ -97,6 +134,7 @@ export function JournalsList({ data, accounts }: JournalsListProps) {
   });
 
   return (
+    <>
     <Card>
         <CardHeader>
             <CardTitle>Journal Entries</CardTitle>
@@ -160,6 +198,21 @@ export function JournalsList({ data, accounts }: JournalsListProps) {
               </div>
         </CardContent>
     </Card>
-   
+     {selectedJournal && (
+        <>
+          <EditJournalDialog
+            isOpen={isEditDialogOpen}
+            setIsOpen={setIsEditDialogOpen}
+            journal={selectedJournal}
+            accounts={accounts}
+          />
+          <DeleteJournalDialog
+            isOpen={isDeleteDialogOpen}
+            setIsOpen={setIsDeleteDialogOpen}
+            journal={selectedJournal}
+          />
+        </>
+      )}
+   </>
   );
 }

@@ -1644,6 +1644,16 @@
         "type": "Expense",
         "description": "Advertising and promotional expenses",
         "balance": 0
+      },
+      {
+        "id": "CU-ASS-1001",
+        "name": "Dubai Islamic Bank Account",
+        "type": "Bank",
+        "description": "this is ",
+        "balance": 0,
+        "bankName": "Dubai Islamic Bank",
+        "accountNumber": "101202303404",
+        "iban": "789523321333"
       }
     ],
     "journals": [

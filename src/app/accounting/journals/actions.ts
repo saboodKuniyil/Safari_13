@@ -2,7 +2,7 @@
 'use server';
 
 import { z } from 'zod';
-import { getJournals, createJournal as createDbJournal, getAccounts, updateAccountBalance } from '@/lib/db';
+import { getJournals, createJournal as createDbJournal, updateJournal as updateDbJournal, deleteJournal as deleteDbJournal, getAccounts, updateAccountBalance } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import type { JournalEntry, Journal } from '@/lib/db';
 
@@ -55,22 +55,22 @@ export async function getNextJournalId(): Promise<string> {
     return `JRN-${lastIdNumber + 1}`;
 }
 
-async function updateBalances(entries: JournalEntry[]) {
+async function updateBalances(entries: JournalEntry[], operation: 'add' | 'subtract') {
     const accounts = await getAccounts();
     for (const entry of entries) {
         const account = accounts.find(a => a.id === entry.accountId);
         if (account) {
             const debit = entry.debit || 0;
             const credit = entry.credit || 0;
-            let newBalance = account.balance;
+            let change = 0;
 
-            // Asset, Expense, and COGS accounts increase with debits.
-            // Liability, Equity, and Income accounts increase with credits.
-            if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold'].includes(account.type)) {
-                newBalance += debit - credit;
+            if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Bank', 'Cash'].includes(account.type)) {
+                change = debit - credit;
             } else { // Liabilities, Equity, Income
-                newBalance += credit - debit;
+                change = credit - debit;
             }
+            
+            const newBalance = operation === 'add' ? account.balance + change : account.balance - change;
             await updateAccountBalance(account.id, newBalance);
         }
     }
@@ -104,7 +104,7 @@ export async function createJournal(
         type: 'manual',
     };
     await createDbJournal(newJournal);
-    await updateBalances(validatedFields.data.entries);
+    await updateBalances(validatedFields.data.entries, 'add');
 
     revalidatePath('/accounting/journals');
     revalidatePath('/accounting/chart-of-accounts');
@@ -114,4 +114,80 @@ export async function createJournal(
     console.error('Database Error:', error);
     return { message: 'Failed to create journal entry.' };
   }
+}
+
+export async function updateJournal(
+  prevState: JournalFormState,
+  formData: FormData
+): Promise<JournalFormState> {
+    const rawData = {
+        id: formData.get('id'),
+        date: formData.get('date'),
+        notes: formData.get('notes'),
+        entries: JSON.parse(formData.get('entries') as string),
+    };
+
+    const validatedFields = journalSchema.safeParse(rawData);
+
+    if (!validatedFields.success) {
+        return {
+            message: 'Failed to update journal entry.',
+            errors: validatedFields.error.flatten().fieldErrors,
+        };
+    }
+    
+    try {
+        const journals = await getJournals();
+        const originalJournal = journals.find(j => j.id === validatedFields.data.id);
+        if (!originalJournal) {
+            return { message: "Journal entry not found." };
+        }
+
+        // Reverse old balances
+        await updateBalances(originalJournal.entries, 'subtract');
+
+        const updatedJournal: Journal = {
+            ...validatedFields.data,
+            type: 'manual', // Ensure type is maintained
+        };
+        await updateDbJournal(updatedJournal);
+
+        // Apply new balances
+        await updateBalances(updatedJournal.entries, 'add');
+
+        revalidatePath('/accounting/journals');
+        revalidatePath('/accounting/chart-of-accounts');
+        return { message: 'Journal entry updated successfully.' };
+    } catch (error) {
+        console.error('Database Error:', error);
+        return { message: 'Failed to update journal entry.' };
+    }
+}
+
+
+export async function deleteJournalAction(journalId: string): Promise<{ message: string }> {
+    try {
+        const journals = await getJournals();
+        const journalToDelete = journals.find(j => j.id === journalId);
+
+        if (!journalToDelete) {
+            return { message: 'Journal not found.' };
+        }
+
+        if (journalToDelete.type !== 'manual') {
+            return { message: 'Only manual journal entries can be deleted from this view.' };
+        }
+
+        // Reverse balances before deleting
+        await updateBalances(journalToDelete.entries, 'subtract');
+
+        await deleteDbJournal(journalId);
+
+        revalidatePath('/accounting/journals');
+        revalidatePath('/accounting/chart-of-accounts');
+        return { message: 'Journal entry deleted successfully.' };
+    } catch (error: any) {
+        console.error('Database Error:', error);
+        return { message: 'Failed to delete journal entry.' };
+    }
 }
