@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { z } from 'zod';
@@ -20,6 +21,7 @@ import type { Journal, Bill } from '@/lib/db';
 const appliedBillSchema = z.object({
   billId: z.string(),
   amount: z.coerce.number().min(0.01, "Applied amount must be positive"),
+  discount: z.coerce.number().min(0, "Discount must be non-negative").optional(),
 });
 
 const paymentSchema = z.object({
@@ -32,12 +34,12 @@ const paymentSchema = z.object({
   bills: z.string().transform(val => JSON.parse(val)).pipe(z.array(appliedBillSchema).min(1, 'At least one bill must be selected')),
   notes: z.string().optional(),
 }).refine(data => {
-    const totalApplied = data.bills.reduce((sum, inv) => sum + inv.amount, 0);
+    const invoicesTotal = data.bills.reduce((sum, inv) => sum + inv.amount, 0);
     // Allow for small floating point discrepancies
-    return Math.abs(data.amount - totalApplied) < 0.01;
+    return Math.abs(data.amount - invoicesTotal) < 0.01;
 }, {
-    message: "Total amount applied to bills must equal the payment amount.",
-    path: ["bills"],
+    message: "Total payment amount must equal the sum of amounts applied to bills.",
+    path: ["amount"],
 });
 
 export type VendorPaymentFormState = {
@@ -73,21 +75,28 @@ async function createJournalEntryForVendorPayment(payment: z.infer<typeof paymen
     const vendor = vendors.find(v => v.id === payment.vendorId);
 
     const accountsPayableId = settings.accountingSettings?.defaultAccountsPayableId || 'CU-LIA-2001';
-    const clearingAccountId = 'CU-ASS-1004'; // Assuming this exists for non-cash/bank deposits
+    const purchaseDiscountId = settings.accountingSettings?.defaultPurchaseDiscountId || 'COGS-5003';
+    const clearingAccountId = 'CU-ASS-1004'; 
 
     let creditAccountId = payment.paidFromAccountId;
 
     const paidFromAccount = (await getAccounts()).find(a => a.id === payment.paidFromAccountId);
     
-    // If the paid from target is not a cash or bank account, use a clearing account.
     if (paidFromAccount && !['Cash', 'Bank'].includes(paidFromAccount.type)) {
         creditAccountId = clearingAccountId;
     }
     
+    const totalDiscount = payment.bills.reduce((sum, bill) => sum + (bill.discount || 0), 0);
+    const totalDebit = payment.amount + totalDiscount;
+
     const journalEntries = [
-        { accountId: accountsPayableId, debit: payment.amount }, // Debit Accounts Payable
-        { accountId: creditAccountId, credit: payment.amount }, // Credit Cash/Bank/Clearing
+        { accountId: accountsPayableId, debit: totalDebit },
+        { accountId: creditAccountId, credit: payment.amount },
     ];
+
+    if (totalDiscount > 0) {
+        journalEntries.push({ accountId: purchaseDiscountId, credit: totalDiscount });
+    }
 
     const newJournal: Journal = {
         id: journalId,
@@ -123,12 +132,12 @@ async function updateBillStatuses(payment: z.infer<typeof paymentSchema>) {
         const bill = await getBillById(appliedBill.billId);
         if(bill) {
             const paymentsForThisBill = allPayments
-                .filter(p => p.id !== payment.id) // Exclude the current payment from sum
+                .filter(p => p.id !== payment.id) 
                 .flatMap(p => p.bills)
                 .filter(b => b.billId === bill.id);
             
-            const totalPaidPrior = paymentsForThisBill.reduce((sum, p) => sum + p.amount, 0);
-            const totalPaidNow = totalPaidPrior + appliedBill.amount;
+            const totalPaidPrior = paymentsForThisBill.reduce((sum, p) => sum + p.amount + (p.discount || 0), 0);
+            const totalPaidNow = totalPaidPrior + appliedBill.amount + (appliedBill.discount || 0);
             
             let newStatus: Bill['status'] = bill.status;
             

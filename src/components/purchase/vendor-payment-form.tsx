@@ -10,7 +10,7 @@ import { CalendarIcon } from 'lucide-react';
 import { createVendorPayment, getNextPurchasePaymentId } from '@/app/purchase/payment/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useModules } from '@/context/modules-context';
-import type { Bill, Vendor, Account, AppliedBill, Customer, Employee } from '@/lib/db';
+import type { Bill, Vendor, Account, AppliedBill, Customer, Employee, PurchasePayment } from '@/lib/db';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../ui/card';
 import Link from 'next/link';
@@ -30,7 +30,7 @@ interface VendorPaymentFormProps {
     accounts: Account[];
     customers: Customer[];
     employees: Employee[];
-    allPayments: any[];
+    allPayments: PurchasePayment[];
 }
 
 type BillWithBalance = Bill & { balanceDue: number };
@@ -52,7 +52,6 @@ export function VendorPaymentForm({ vendors, bills, accounts, customers, employe
     const searchParams = useSearchParams();
     const { currency } = useModules();
     const formRef = React.useRef<HTMLFormElement>(null);
-
 
     const formatCurrency = React.useCallback((amount: number) => {
         if (!currency) {
@@ -89,11 +88,11 @@ export function VendorPaymentForm({ vendors, bills, accounts, customers, employe
         if (billId && amount) {
              const bill = bills.find(b => b.id === billId);
              if(bill) {
-                setAppliedBills([{ billId, amount: parseFloat(amount) }]);
+                setAppliedBills([{ billId, amount: parseFloat(amount), discount: 0 }]);
              }
         }
     }, [searchParams, bills]);
-    
+
     React.useEffect(() => {
         if (selectedVendorId) {
             const vendorBills = bills.filter(b => b.vendorId === selectedVendorId && (b.status === 'open' || b.status === 'partially-paid'));
@@ -102,7 +101,7 @@ export function VendorPaymentForm({ vendors, bills, accounts, customers, employe
                 const paymentsForBill = allPayments
                     .flatMap(p => p.bills)
                     .filter(appliedBill => appliedBill.billId === bill.id);
-                const amountPaid = paymentsForBill.reduce((sum, p) => sum + p.amount, 0);
+                const amountPaid = paymentsForBill.reduce((sum, p) => sum + p.amount + (p.discount || 0), 0);
                 const balanceDue = bill.totalAmount - amountPaid;
                 return { ...bill, balanceDue };
             }).filter(b => b.balanceDue > 0.01);
@@ -124,14 +123,27 @@ export function VendorPaymentForm({ vendors, bills, accounts, customers, employe
         if (!bill) return;
 
         if (checked) {
-            setAppliedBills(prev => [...prev, { billId, amount: bill.balanceDue }]);
+            setAppliedBills(prev => [...prev, { billId, amount: bill.balanceDue, discount: 0 }]);
         } else {
             setAppliedBills(prev => prev.filter(b => b.billId !== billId));
         }
     };
 
-    const handleAppliedAmountChange = (billId: string, newAmount: number) => {
-        setAppliedBills(prev => prev.map(bill => bill.billId === billId ? {...bill, amount: newAmount} : bill));
+    const handleAppliedAmountChange = (billId: string, newAmount: number, field: 'amount' | 'discount') => {
+        setAppliedBills(prev => prev.map(bill => {
+            if (bill.billId === billId) {
+                const balanceDue = outstandingBills.find(i => i.id === billId)?.balanceDue || 0;
+                let updatedAmount = field === 'amount' ? newAmount : bill.amount;
+                let updatedDiscount = field === 'discount' ? newAmount : (bill.discount || 0);
+
+                if(field === 'discount') {
+                    updatedAmount = balanceDue - updatedDiscount;
+                }
+                
+                return { ...bill, amount: updatedAmount, discount: updatedDiscount };
+            }
+            return bill;
+        }));
     };
     
     React.useEffect(() => {
@@ -139,8 +151,8 @@ export function VendorPaymentForm({ vendors, bills, accounts, customers, employe
         setPaymentAmount(totalApplied);
     }, [appliedBills]);
     
-    const amountToApply = appliedBills.reduce((sum, b) => sum + b.amount, 0);
-    const amountDifference = paymentAmount - amountToApply;
+    const amountToApply = appliedBills.reduce((sum, b) => sum + b.amount + (b.discount || 0), 0);
+    const amountDifference = paymentAmount - appliedBills.reduce((acc, b) => b.amount, 0);
 
     const cashAccounts = accounts.filter(a => a.type === 'Cash');
     const bankAccounts = accounts.filter(a => a.type === 'Bank');
@@ -177,7 +189,7 @@ export function VendorPaymentForm({ vendors, bills, accounts, customers, employe
                     <input type="hidden" name="paidFromAccountId" value={paidFromAccountId} />
                     <input type="hidden" name="bills" value={JSON.stringify(appliedBills)} />
                     <input type="hidden" name="amount" value={String(paymentAmount)} />
-                    <input type="hidden" name="notes" value="" /> {/* Add notes field if needed */}
+                    <input type="hidden" name="notes" value="" />
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                         <div className="space-y-1">
@@ -209,7 +221,7 @@ export function VendorPaymentForm({ vendors, bills, accounts, customers, employe
                             <Label>Outstanding Bills</Label>
                             <div className="rounded-md border max-h-64 overflow-y-auto">
                                 <Table>
-                                    <TableHeader><TableRow><TableHead className="w-10"></TableHead><TableHead>Bill #</TableHead><TableHead>Due Date</TableHead><TableHead className="text-right">Amount Due</TableHead><TableHead className="w-40 text-right">Payment</TableHead></TableRow></TableHeader>
+                                    <TableHeader><TableRow><TableHead className="w-10"></TableHead><TableHead>Bill #</TableHead><TableHead>Due Date</TableHead><TableHead className="text-right">Amount Due</TableHead><TableHead className="w-32 text-right">Discount</TableHead><TableHead className="w-40 text-right">Payment</TableHead></TableRow></TableHeader>
                                     <TableBody>
                                     {outstandingBills.length > 0 ? (
                                         outstandingBills.map(bill => (
@@ -219,19 +231,15 @@ export function VendorPaymentForm({ vendors, bills, accounts, customers, employe
                                                 <TableCell>{bill.dueDate}</TableCell>
                                                 <TableCell className="text-right font-mono">{formatCurrency(bill.balanceDue)}</TableCell>
                                                 <TableCell>
-                                                    <Input
-                                                        type="number"
-                                                        step="0.01"
-                                                        value={appliedBills.find(ab => ab.billId === bill.id)?.amount || ''}
-                                                        onChange={e => handleAppliedAmountChange(bill.id, Number(e.target.value))}
-                                                        disabled={!appliedBills.some(ab => ab.billId === bill.id)}
-                                                        className="h-8 text-right"
-                                                    />
+                                                    <Input type="number" step="0.01" value={appliedBills.find(ab => ab.billId === bill.id)?.discount || ''} onChange={e => handleAppliedAmountChange(bill.id, Number(e.target.value), 'discount')} disabled={!appliedBills.some(ab => ab.billId === bill.id)} className="h-8 text-right" placeholder="0.00" />
+                                                </TableCell>
+                                                <TableCell>
+                                                    <Input type="number" step="0.01" value={appliedBills.find(ab => ab.billId === bill.id)?.amount || ''} onChange={e => handleAppliedAmountChange(bill.id, Number(e.target.value), 'amount')} disabled={!appliedBills.some(ab => ab.billId === bill.id)} className="h-8 text-right" />
                                                 </TableCell>
                                             </TableRow>
                                         ))
                                     ) : (
-                                        <TableRow><TableCell colSpan={5} className="h-24 text-center">No outstanding bills for this vendor.</TableCell></TableRow>
+                                        <TableRow><TableCell colSpan={6} className="h-24 text-center">No outstanding bills for this vendor.</TableCell></TableRow>
                                     )}
                                     </TableBody>
                                 </Table>
@@ -241,8 +249,8 @@ export function VendorPaymentForm({ vendors, bills, accounts, customers, employe
                     <div className="flex justify-end pt-4">
                         <div className="w-96 space-y-2">
                              <div className="flex justify-between items-center"><Label htmlFor="payment-amount">Payment Amount</Label><Input id="payment-amount" type="number" step="0.01" value={paymentAmount} onChange={e => setPaymentAmount(Number(e.target.value))} className="w-32 text-right font-semibold" /></div>
-                             <div className="flex justify-between text-sm"><span className="text-muted-foreground">Amount to Apply</span><span>{formatCurrency(amountToApply)}</span></div>
-                             <div className="flex justify-between font-bold text-base border-t pt-2"><span className={cn(amountDifference !== 0 && 'text-destructive')}>Amount to Credit</span><span className={cn(amountDifference !== 0 && 'text-destructive')}>{formatCurrency(amountDifference)}</span></div>
+                             <div className="flex justify-between text-sm"><span className="text-muted-foreground">Amount Applied</span><span>{formatCurrency(amountToApply)}</span></div>
+                             <div className="flex justify-between font-bold text-base border-t pt-2"><span className={cn(amountDifference !== 0 && 'text-destructive')}>Overpayment / Underpayment</span><span className={cn(amountDifference !== 0 && 'text-destructive')}>{formatCurrency(amountDifference)}</span></div>
                         </div>
                     </div>
                  </CardContent>

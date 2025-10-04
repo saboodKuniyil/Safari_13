@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { z } from 'zod';
@@ -19,8 +20,10 @@ import type { Journal, Invoice } from '@/lib/db';
 
 const appliedInvoiceSchema = z.object({
   invoiceId: z.string(),
-  amount: z.coerce.number().min(0.01, "Applied amount must be positive"),
+  amount: z.coerce.number().min(0, "Applied amount must be non-negative"),
+  discount: z.coerce.number().min(0, "Discount must be non-negative").optional(),
 });
+
 
 const paymentSchema = z.object({
   id: z.string(),
@@ -32,12 +35,13 @@ const paymentSchema = z.object({
   invoices: z.string().transform(val => JSON.parse(val)).pipe(z.array(appliedInvoiceSchema).min(1, 'At least one invoice must be selected')),
   notes: z.string().optional(),
 }).refine(data => {
-    const totalApplied = data.invoices.reduce((sum, inv) => sum + inv.amount, 0);
+    const totalApplied = data.invoices.reduce((sum, inv) => sum + inv.amount + (inv.discount || 0), 0);
+    const invoicesTotal = data.invoices.reduce((sum, inv) => sum + inv.amount, 0);
     // Allow for small floating point discrepancies
-    return Math.abs(data.amount - totalApplied) < 0.01;
+    return Math.abs(data.amount - invoicesTotal) < 0.01;
 }, {
-    message: "Total amount applied to invoices must equal the payment amount.",
-    path: ["invoices"],
+    message: "Total payment amount must equal the sum of amounts applied to invoices.",
+    path: ["amount"],
 });
 
 
@@ -74,21 +78,28 @@ async function createJournalEntryForPayment(payment: z.infer<typeof paymentSchem
     const customer = customers.find(c => c.id === payment.customerId);
 
     const accountsReceivableId = settings.accountingSettings?.defaultAccountsReceivableId || 'CU-ASS-1002';
-    const clearingAccountId = 'CU-ASS-1004'; // Assuming this exists for non-cash/bank deposits
+    const salesDiscountId = settings.accountingSettings?.defaultSalesDiscountId || 'INC-4003';
+    const clearingAccountId = 'CU-ASS-1004'; 
 
     let debitAccountId = payment.depositAccountId;
 
     const depositAccount = (await getAccounts()).find(a => a.id === payment.depositAccountId);
     
-    // If the deposit target is not a cash or bank account, use a clearing account.
     if (depositAccount && !['Cash', 'Bank'].includes(depositAccount.type)) {
         debitAccountId = clearingAccountId;
     }
     
+    const totalDiscount = payment.invoices.reduce((sum, inv) => sum + (inv.discount || 0), 0);
+    const totalCredit = payment.amount + totalDiscount;
+
     const journalEntries = [
         { accountId: debitAccountId, debit: payment.amount }, // Debit Cash/Bank/Clearing
-        { accountId: accountsReceivableId, credit: payment.amount }, // Credit Accounts Receivable
+        { accountId: accountsReceivableId, credit: totalCredit }, // Credit Accounts Receivable for the full cleared amount
     ];
+
+    if (totalDiscount > 0) {
+        journalEntries.push({ accountId: salesDiscountId, debit: totalDiscount });
+    }
 
     const newJournal: Journal = {
         id: journalId,
@@ -124,19 +135,19 @@ async function updateInvoiceStatuses(payment: z.infer<typeof paymentSchema>) {
         const invoice = await getInvoiceById(appliedInvoice.invoiceId);
         if(invoice) {
             const paymentsForThisInvoice = allPayments
-                .filter(p => p.id !== payment.id) // Exclude the current payment from sum
+                .filter(p => p.id !== payment.id) 
                 .flatMap(p => p.invoices)
                 .filter(inv => inv.invoiceId === invoice.id);
             
-            const totalPaidPrior = paymentsForThisInvoice.reduce((sum, p) => sum + p.amount, 0);
-            const totalPaidNow = totalPaidPrior + appliedInvoice.amount;
+            const totalPaidPrior = paymentsForThisInvoice.reduce((sum, p) => sum + p.amount + (p.discount || 0), 0);
+            const totalPaidNow = totalPaidPrior + appliedInvoice.amount + (appliedInvoice.discount || 0);
             
             let newStatus: Invoice['status'] = invoice.status;
             
             if (Math.abs(totalPaidNow - invoice.totalAmount) < 0.01) {
                 newStatus = 'paid';
             } else if (totalPaidNow > 0) {
-                newStatus = 'sent'; // Or a dedicated 'partially-paid' status if you add it
+                newStatus = 'partially-paid';
             }
 
             if (newStatus !== invoice.status) {

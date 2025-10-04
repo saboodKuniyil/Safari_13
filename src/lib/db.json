@@ -1,4 +1,3 @@
-
 {
   "projectManagement": {
     "projects": [
@@ -979,7 +978,38 @@
       }
     ],
     "salesOrders": [],
-    "payments": [],
+    "payments": [
+      {
+        "id": "PMT-1001",
+        "customerId": "CS_4001",
+        "paymentDate": "2025-10-04",
+        "paymentMethod": "Bank",
+        "depositAccountId": "CU-ASS-1001",
+        "amount": 43988,
+        "invoices": [
+          {
+            "invoiceId": "INV-1008",
+            "amount": 43988
+          }
+        ],
+        "notes": ""
+      },
+      {
+        "id": "PMT-1002",
+        "customerId": "CS_4001",
+        "paymentDate": "2025-10-04",
+        "paymentMethod": "Bank",
+        "depositAccountId": "CU-ASS-1001",
+        "amount": 92473,
+        "invoices": [
+          {
+            "invoiceId": "INV-1009",
+            "amount": 92473
+          }
+        ],
+        "notes": ""
+      }
+    ],
     "invoices": [
       {
         "id": "INV-1001",
@@ -1200,7 +1230,7 @@
         "totalAmount": 43988,
         "invoiceDate": "2025-10-01",
         "dueDate": "2025-11-01",
-        "status": "sent",
+        "status": "paid",
         "salesOrderId": "N/A"
       },
       {
@@ -1226,7 +1256,7 @@
         "totalAmount": 92473,
         "invoiceDate": "2025-10-02",
         "dueDate": "2025-11-01",
-        "status": "sent",
+        "status": "paid",
         "salesOrderId": "N/A"
       }
     ]
@@ -1484,14 +1514,14 @@
         "name": "Cash Sabood",
         "type": "Cash",
         "description": "Cash in hand and at bank",
-        "balance": 474622
+        "balance": 611083
       },
       {
         "id": "CU-ASS-1002",
         "name": "Accounts Receivable",
         "type": "Current Assets",
         "description": "Money owed by customers",
-        "balance": 813621
+        "balance": 677160
       },
       {
         "id": "CU-ASS-1003",
@@ -1630,18 +1660,18 @@
         "iban": "789523321333"
       },
       {
-          "id": "INC-4003",
-          "name": "Sales Discount",
-          "type": "Income",
-          "description": "Discounts given to customers, a contra-revenue account.",
-          "balance": 0
+        "id": "INC-4003",
+        "name": "Sales Discount",
+        "type": "Income",
+        "description": "Discounts given to customers, a contra-revenue account.",
+        "balance": 0
       },
       {
-          "id": "COGS-5003",
-          "name": "Purchase Discount",
-          "type": "Cost of Goods Sold",
-          "description": "Discounts received from vendors, a contra-expense account.",
-          "balance": 0
+        "id": "COGS-5003",
+        "name": "Purchase Discount",
+        "type": "Cost of Goods Sold",
+        "description": "Discounts received from vendors, a contra-expense account.",
+        "balance": 0
       }
     ],
     "journals": [
@@ -1960,6 +1990,38 @@
           }
         ],
         "type": "purchase"
+      },
+      {
+        "id": "JRN-1021",
+        "date": "2025-10-04",
+        "notes": "Payment #PMT-1001 from customer sabood Kuniyil (customerId: CS_4001)",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1001",
+            "debit": 43988
+          },
+          {
+            "accountId": "CU-ASS-1002",
+            "credit": 43988
+          }
+        ],
+        "type": "sales_receipt"
+      },
+      {
+        "id": "JRN-1022",
+        "date": "2025-10-04",
+        "notes": "Payment #PMT-1002 from customer sabood Kuniyil (customerId: CS_4001)",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1001",
+            "debit": 92473
+          },
+          {
+            "accountId": "CU-ASS-1002",
+            "credit": 92473
+          }
+        ],
+        "type": "sales_receipt"
       }
     ],
     "expenses": [

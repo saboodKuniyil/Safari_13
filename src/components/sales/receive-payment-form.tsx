@@ -77,7 +77,6 @@ export function ReceivePaymentForm({ customers, invoices, accounts, vendors, emp
         getNextPaymentId().then(setNextId);
     }, []);
     
-    // Pre-fill form from URL query parameters
     React.useEffect(() => {
         const customerId = searchParams.get('customerId');
         const invoiceId = searchParams.get('invoiceId');
@@ -89,7 +88,7 @@ export function ReceivePaymentForm({ customers, invoices, accounts, vendors, emp
         if (invoiceId && amount) {
              const invoice = invoices.find(inv => inv.id === invoiceId);
              if(invoice) {
-                setAppliedInvoices([{ invoiceId, amount: parseFloat(amount) }]);
+                setAppliedInvoices([{ invoiceId, amount: parseFloat(amount), discount: 0 }]);
              }
         }
     }, [searchParams, invoices]);
@@ -103,7 +102,7 @@ export function ReceivePaymentForm({ customers, invoices, accounts, vendors, emp
                 const paymentsForInvoice = allPayments
                     .flatMap(p => p.invoices)
                     .filter(appliedInv => appliedInv.invoiceId === invoice.id);
-                const amountPaid = paymentsForInvoice.reduce((sum, p) => sum + p.amount, 0);
+                const amountPaid = paymentsForInvoice.reduce((sum, p) => sum + p.amount + (p.discount || 0), 0);
                 const balanceDue = invoice.totalAmount - amountPaid;
                 return { ...invoice, balanceDue };
             }).filter(inv => inv.balanceDue > 0.01);
@@ -125,14 +124,27 @@ export function ReceivePaymentForm({ customers, invoices, accounts, vendors, emp
         if (!invoice) return;
 
         if (checked) {
-            setAppliedInvoices(prev => [...prev, { invoiceId, amount: invoice.balanceDue }]);
+            setAppliedInvoices(prev => [...prev, { invoiceId, amount: invoice.balanceDue, discount: 0 }]);
         } else {
             setAppliedInvoices(prev => prev.filter(inv => inv.invoiceId !== invoiceId));
         }
     };
 
-    const handleAppliedAmountChange = (invoiceId: string, newAmount: number) => {
-        setAppliedInvoices(prev => prev.map(inv => inv.invoiceId === invoiceId ? {...inv, amount: newAmount} : inv));
+    const handleAppliedAmountChange = (invoiceId: string, newAmount: number, field: 'amount' | 'discount') => {
+        setAppliedInvoices(prev => prev.map(inv => {
+            if (inv.invoiceId === invoiceId) {
+                const balanceDue = outstandingInvoices.find(i => i.id === invoiceId)?.balanceDue || 0;
+                let updatedAmount = field === 'amount' ? newAmount : inv.amount;
+                let updatedDiscount = field === 'discount' ? newAmount : (inv.discount || 0);
+                
+                if(field === 'discount') {
+                    updatedAmount = balanceDue - updatedDiscount;
+                }
+                
+                return { ...inv, amount: updatedAmount, discount: updatedDiscount };
+            }
+            return inv;
+        }));
     };
     
     React.useEffect(() => {
@@ -140,7 +152,7 @@ export function ReceivePaymentForm({ customers, invoices, accounts, vendors, emp
         setPaymentAmount(totalApplied);
     }, [appliedInvoices]);
     
-    const amountToApply = appliedInvoices.reduce((sum, b) => sum + b.amount, 0);
+    const amountToApply = appliedInvoices.reduce((sum, b) => sum + b.amount + (b.discount || 0), 0);
     const amountDifference = paymentAmount - amountToApply;
 
     const cashAccounts = accounts.filter(a => a.type === 'Cash');
@@ -178,7 +190,7 @@ export function ReceivePaymentForm({ customers, invoices, accounts, vendors, emp
                     <input type="hidden" name="depositAccountId" value={depositAccountId} />
                     <input type="hidden" name="invoices" value={JSON.stringify(appliedInvoices)} />
                     <input type="hidden" name="amount" value={String(paymentAmount)} />
-                    <input type="hidden" name="notes" value="" /> {/* Add notes field if needed */}
+                    <input type="hidden" name="notes" value="" /> 
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                         <div className="space-y-1">
@@ -210,7 +222,7 @@ export function ReceivePaymentForm({ customers, invoices, accounts, vendors, emp
                             <Label>Outstanding Invoices</Label>
                             <div className="rounded-md border max-h-64 overflow-y-auto">
                                 <Table>
-                                    <TableHeader><TableRow><TableHead className="w-10"></TableHead><TableHead>Invoice #</TableHead><TableHead>Due Date</TableHead><TableHead className="text-right">Amount Due</TableHead><TableHead className="w-40 text-right">Payment</TableHead></TableRow></TableHeader>
+                                    <TableHeader><TableRow><TableHead className="w-10"></TableHead><TableHead>Invoice #</TableHead><TableHead>Due Date</TableHead><TableHead className="text-right">Amount Due</TableHead><TableHead className="w-32 text-right">Discount</TableHead><TableHead className="w-40 text-right">Payment</TableHead></TableRow></TableHeader>
                                     <TableBody>
                                     {outstandingInvoices.length > 0 ? (
                                         outstandingInvoices.map(invoice => (
@@ -219,20 +231,16 @@ export function ReceivePaymentForm({ customers, invoices, accounts, vendors, emp
                                                 <TableCell>{invoice.id}</TableCell>
                                                 <TableCell>{invoice.dueDate}</TableCell>
                                                 <TableCell className="text-right font-mono">{formatCurrency(invoice.balanceDue)}</TableCell>
-                                                <TableCell className="text-right">
-                                                    <Input
-                                                        type="number"
-                                                        step="0.01"
-                                                        value={appliedInvoices.find(ai => ai.invoiceId === invoice.id)?.amount || ''}
-                                                        onChange={e => handleAppliedAmountChange(invoice.id, Number(e.target.value))}
-                                                        disabled={!appliedInvoices.some(ai => ai.invoiceId === invoice.id)}
-                                                        className="h-8 text-right"
-                                                    />
+                                                <TableCell>
+                                                    <Input type="number" step="0.01" value={appliedInvoices.find(ai => ai.invoiceId === invoice.id)?.discount || ''} onChange={e => handleAppliedAmountChange(invoice.id, Number(e.target.value), 'discount')} disabled={!appliedInvoices.some(ai => ai.invoiceId === invoice.id)} className="h-8 text-right" placeholder="0.00" />
+                                                </TableCell>
+                                                <TableCell>
+                                                    <Input type="number" step="0.01" value={appliedInvoices.find(ai => ai.invoiceId === invoice.id)?.amount || ''} onChange={e => handleAppliedAmountChange(invoice.id, Number(e.target.value), 'amount')} disabled={!appliedInvoices.some(ai => ai.invoiceId === invoice.id)} className="h-8 text-right" />
                                                 </TableCell>
                                             </TableRow>
                                         ))
                                     ) : (
-                                        <TableRow><TableCell colSpan={5} className="h-24 text-center">No outstanding invoices for this customer.</TableCell></TableRow>
+                                        <TableRow><TableCell colSpan={6} className="h-24 text-center">No outstanding invoices for this customer.</TableCell></TableRow>
                                     )}
                                     </TableBody>
                                 </Table>
@@ -242,8 +250,8 @@ export function ReceivePaymentForm({ customers, invoices, accounts, vendors, emp
                     <div className="flex justify-end pt-4">
                         <div className="w-96 space-y-2">
                              <div className="flex justify-between items-center"><Label htmlFor="payment-amount">Payment Amount</Label><Input id="payment-amount" type="number" step="0.01" value={paymentAmount} onChange={e => setPaymentAmount(Number(e.target.value))} className="w-32 text-right font-semibold" /></div>
-                             <div className="flex justify-between text-sm"><span className="text-muted-foreground">Amount to Apply</span><span>{formatCurrency(amountToApply)}</span></div>
-                             <div className="flex justify-between font-bold text-base border-t pt-2"><span className={cn(amountDifference !== 0 && 'text-destructive')}>Amount to Credit</span><span className={cn(amountDifference !== 0 && 'text-destructive')}>{formatCurrency(amountDifference)}</span></div>
+                             <div className="flex justify-between text-sm"><span className="text-muted-foreground">Amount Applied</span><span>{formatCurrency(amountToApply)}</span></div>
+                             <div className="flex justify-between font-bold text-base border-t pt-2"><span className={cn(amountDifference !== 0 && 'text-destructive')}>Balance</span><span className={cn(amountDifference !== 0 && 'text-destructive')}>{formatCurrency(amountDifference)}</span></div>
                         </div>
                     </div>
                  </CardContent>
