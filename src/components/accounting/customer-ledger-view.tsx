@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -16,7 +17,6 @@ import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { CalendarIcon, Printer } from 'lucide-react';
-import { DateRange } from 'react-day-picker';
 import { format, startOfMonth } from 'date-fns';
 import { cn } from '@/lib/utils';
 import type { Customer } from '@/lib/db';
@@ -36,10 +36,8 @@ export function CustomerLedgerView({ customers }: CustomerLedgerViewProps) {
   const customerIdFromUrl = searchParams.get('customerId');
   
   const [selectedCustomerId, setSelectedCustomerId] = React.useState<string | null>(customerIdFromUrl);
-  const [dateRange, setDateRange] = React.useState<DateRange | undefined>({
-    from: startOfMonth(new Date()),
-    to: new Date(),
-  });
+  const [startDate, setStartDate] = React.useState<Date | undefined>(startOfMonth(new Date()));
+  const [endDate, setEndDate] = React.useState<Date | undefined>(new Date());
   const [ledgerData, setLedgerData] = React.useState<LedgerEntry[]>([]);
   const [openingBalance, setOpeningBalance] = React.useState(0);
   const [isLoading, setIsLoading] = React.useState(false);
@@ -53,7 +51,7 @@ export function CustomerLedgerView({ customers }: CustomerLedgerViewProps) {
   }, [currency]);
 
   const handleFetchReport = React.useCallback(async () => {
-    if (!selectedCustomerId || !dateRange?.from || !dateRange?.to) {
+    if (!selectedCustomerId || !startDate || !endDate) {
         setLedgerData([]);
         setOpeningBalance(0);
         return;
@@ -62,8 +60,8 @@ export function CustomerLedgerView({ customers }: CustomerLedgerViewProps) {
     try {
         const { entries, openingBalance } = await getCustomerLedgerData({
             customerId: selectedCustomerId,
-            from: format(dateRange.from, 'yyyy-MM-dd'),
-            to: format(dateRange.to, 'yyyy-MM-dd'),
+            from: format(startDate, 'yyyy-MM-dd'),
+            to: format(endDate, 'yyyy-MM-dd'),
         });
         setLedgerData(entries);
         setOpeningBalance(openingBalance);
@@ -74,7 +72,7 @@ export function CustomerLedgerView({ customers }: CustomerLedgerViewProps) {
     } finally {
         setIsLoading(false);
     }
-  }, [selectedCustomerId, dateRange]);
+  }, [selectedCustomerId, startDate, endDate]);
 
   React.useEffect(() => {
     if (customerIdFromUrl) {
@@ -85,7 +83,7 @@ export function CustomerLedgerView({ customers }: CustomerLedgerViewProps) {
   const selectedCustomer = customers.find(c => c.id === selectedCustomerId);
 
   const handlePrint = () => {
-    if (!selectedCustomer || !ledgerData || !dateRange?.from) return;
+    if (!selectedCustomer || !ledgerData || !startDate) return;
     const printWindow = window.open('', '_blank', 'height=800,width=800');
     if (printWindow) {
       const printContent = ReactDOMServer.renderToString(
@@ -94,8 +92,8 @@ export function CustomerLedgerView({ customers }: CustomerLedgerViewProps) {
           accountId={selectedCustomer.id}
           entries={ledgerData}
           openingBalance={openingBalance}
-          fromDate={format(dateRange.from, 'PPP')}
-          toDate={dateRange.to ? format(dateRange.to, 'PPP') : ''}
+          fromDate={format(startDate, 'PPP')}
+          toDate={endDate ? format(endDate, 'PPP') : ''}
           companyProfile={companyProfile}
           currency={currency}
         />
@@ -123,16 +121,30 @@ export function CustomerLedgerView({ customers }: CustomerLedgerViewProps) {
                 </Select>
             </div>
             <div className="flex-1 w-full space-y-2">
-                <Label htmlFor="date-range">Date range</Label>
+                <Label htmlFor="start-date">Starting Date</Label>
                 <Popover>
                     <PopoverTrigger asChild>
-                        <Button id="date-range" variant={"outline"} className={cn("w-full justify-start text-left font-normal", !dateRange && "text-muted-foreground")}>
+                        <Button id="start-date" variant={"outline"} className={cn("w-full justify-start text-left font-normal", !startDate && "text-muted-foreground")}>
                             <CalendarIcon className="mr-2 h-4 w-4" />
-                            {dateRange?.from ? (dateRange.to ? (<>{format(dateRange.from, "LLL dd, y")} - {format(dateRange.to, "LLL dd, y")}</>) : (format(dateRange.from, "LLL dd, y"))) : (<span>Pick a date</span>)}
+                            {startDate ? format(startDate, "PPP") : <span>Pick a date</span>}
                         </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-0" align="start">
-                        <Calendar initialFocus mode="range" defaultMonth={dateRange?.from} selected={dateRange} onSelect={setDateRange} numberOfMonths={2} />
+                        <Calendar mode="single" selected={startDate} onSelect={setStartDate} initialFocus />
+                    </PopoverContent>
+                </Popover>
+            </div>
+             <div className="flex-1 w-full space-y-2">
+                <Label htmlFor="end-date">Ending Date</Label>
+                <Popover>
+                    <PopoverTrigger asChild>
+                        <Button id="end-date" variant={"outline"} className={cn("w-full justify-start text-left font-normal", !endDate && "text-muted-foreground")}>
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {endDate ? format(endDate, "PPP") : <span>Pick a date</span>}
+                        </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar mode="single" selected={endDate} onSelect={setEndDate} initialFocus />
                     </PopoverContent>
                 </Popover>
             </div>
