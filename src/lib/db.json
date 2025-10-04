@@ -1006,6 +1006,20 @@
             "amount": 17991
           }
         ]
+      },
+      {
+        "id": "PMT-1003",
+        "customerId": "CS_4001",
+        "paymentDate": "2025-10-04",
+        "paymentMethod": "Cash",
+        "depositAccountId": "CU-ASS-1001",
+        "amount": 19311,
+        "invoices": [
+          {
+            "invoiceId": "INV-1004",
+            "amount": 19311
+          }
+        ]
       }
     ],
     "invoices": [
@@ -1145,7 +1159,7 @@
         "totalAmount": 19311,
         "invoiceDate": "2025-09-22",
         "dueDate": "2025-10-22",
-        "status": "sent",
+        "status": "paid",
         "salesOrderId": "N/A"
       },
       {
@@ -1386,13 +1400,13 @@
       },
       "accountingSettings": {
         "defaultAccountsPayableId": "CU-LIA-2001",
+        "defaultAccountsReceivableId": "CU-ASS-1002",
+        "defaultSalesRevenueId": "INC-4001",
+        "defaultCashAccountId": "CU-ASS-1001",
+        "defaultDepreciationExpenseId": "EXP-6004",
         "defaultWagesPayableId": "CU-LIA-2002",
         "defaultAdminSalaryExpenseId": "EXP-6002",
-        "defaultLabourExpenseId": "COGS-5002",
-        "defaultSalesRevenueId": "INC-4001",
-        "defaultAccountsReceivableId": "CU-ASS-1002",
-        "defaultCashAccountId": "CU-ASS-1001",
-        "defaultDepreciationExpenseId": "EXP-6004"
+        "defaultLabourExpenseId": "COGS-5002"
       },
       "defaultWorkHoursPreferenceId": "whp-default"
     },
@@ -1510,14 +1524,14 @@
         "name": "Cash Sabood",
         "type": "Cash",
         "description": "Cash in hand and at bank",
-        "balance": 541111
+        "balance": 560422
       },
       {
         "id": "CU-ASS-1002",
         "name": "Accounts Receivable",
         "type": "Current Assets",
         "description": "Money owed by customers",
-        "balance": 832932
+        "balance": 813621
       },
       {
         "id": "CU-ASS-1003",
@@ -1940,6 +1954,22 @@
           }
         ],
         "type": "purchase"
+      },
+      {
+        "id": "JRN-1019",
+        "date": "2025-10-04",
+        "notes": "Payment #PMT-1003 from customer sabood Kuniyil (customerId: CS_4001)",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1001",
+            "debit": 19311
+          },
+          {
+            "accountId": "CU-ASS-1002",
+            "credit": 19311
+          }
+        ],
+        "type": "sales_receipt"
       }
     ],
     "expenses": [

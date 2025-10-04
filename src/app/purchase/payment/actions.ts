@@ -73,10 +73,20 @@ async function createJournalEntryForVendorPayment(payment: z.infer<typeof paymen
     const vendor = vendors.find(v => v.id === payment.vendorId);
 
     const accountsPayableId = settings.accountingSettings?.defaultAccountsPayableId || 'CU-LIA-2001';
+    const clearingAccountId = 'CU-ASS-1004'; // Assuming this exists for non-cash/bank deposits
+
+    let creditAccountId = payment.paidFromAccountId;
+
+    const paidFromAccount = (await getAccounts()).find(a => a.id === payment.paidFromAccountId);
+    
+    // If the paid from target is not a cash or bank account, use a clearing account.
+    if (paidFromAccount && !['Cash', 'Bank'].includes(paidFromAccount.type)) {
+        creditAccountId = clearingAccountId;
+    }
     
     const journalEntries = [
         { accountId: accountsPayableId, debit: payment.amount }, // Debit Accounts Payable
-        { accountId: payment.paidFromAccountId, credit: payment.amount }, // Credit Cash/Bank
+        { accountId: creditAccountId, credit: payment.amount }, // Credit Cash/Bank/Clearing
     ];
 
     const newJournal: Journal = {

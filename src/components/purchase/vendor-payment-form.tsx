@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -10,12 +9,12 @@ import { CalendarIcon } from 'lucide-react';
 import { createVendorPayment, getNextPurchasePaymentId } from '@/app/purchase/payment/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useModules } from '@/context/modules-context';
-import type { Bill, Vendor, Account, AppliedBill } from '@/lib/db';
+import type { Bill, Vendor, Account, AppliedBill, Customer, Employee } from '@/lib/db';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../ui/card';
 import Link from 'next/link';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
 import { format } from 'date-fns';
@@ -28,9 +27,11 @@ interface VendorPaymentFormProps {
     vendors: Vendor[];
     bills: Bill[];
     accounts: Account[];
+    customers: Customer[];
+    employees: Employee[];
 }
 
-export function VendorPaymentForm({ vendors, bills, accounts }: VendorPaymentFormProps) {
+export function VendorPaymentForm({ vendors, bills, accounts, customers, employees }: VendorPaymentFormProps) {
     const [state, dispatch] = useActionState(createVendorPayment, initialState);
     const [isPending, startTransition] = useTransition();
     const [nextId, setNextId] = React.useState('');
@@ -110,21 +111,31 @@ export function VendorPaymentForm({ vendors, bills, accounts }: VendorPaymentFor
         }
 
         const formData = new FormData(formRef.current!);
-        formData.set('vendorId', selectedVendorId);
-        formData.set('paymentMethod', paymentMethod);
-        formData.set('paidFromAccountId', paidFromAccountId);
-        formData.set('bills', JSON.stringify(appliedBills));
-        formData.set('amount', String(paymentAmount));
-        
-        startTransition(() => {
-            dispatch(formData);
-        });
+        dispatch(formData);
     };
     
-    const cashAccounts = accounts.filter(a => a.type === 'Current Assets');
+    const cashAccounts = accounts.filter(a => a.type === 'Cash');
+    const bankAccounts = accounts.filter(a => a.type === 'Bank');
+
+    const getPaidFromOptions = () => {
+        switch (paymentMethod) {
+            case 'Cash':
+                return cashAccounts.map(a => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>);
+            case 'Bank':
+                return bankAccounts.map(a => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>);
+            case 'Vendor':
+                return vendors.map(v => <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>);
+            case 'Customer':
+                 return customers.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>);
+            case 'Employee':
+                 return employees.map(e => <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>);
+            default:
+                return [];
+        }
+    };
 
     return (
-        <form ref={formRef} onSubmit={handleSubmitWrapper}>
+        <form ref={formRef} action={dispatch}>
              <Card>
                 <CardHeader>
                     <CardTitle>Vendor Payment Voucher</CardTitle>
@@ -133,12 +144,18 @@ export function VendorPaymentForm({ vendors, bills, accounts }: VendorPaymentFor
                  <CardContent className="space-y-6">
                     <input type="hidden" name="id" value={nextId} />
                     <input type="hidden" name="paymentDate" value={paymentDate ? format(paymentDate, 'yyyy-MM-dd') : ''} />
+                    <input type="hidden" name="vendorId" value={selectedVendorId || ''} />
+                    <input type="hidden" name="paymentMethod" value={paymentMethod} />
+                    <input type="hidden" name="paidFromAccountId" value={paidFromAccountId} />
+                    <input type="hidden" name="bills" value={JSON.stringify(appliedBills)} />
+                    <input type="hidden" name="amount" value={String(paymentAmount)} />
+                    <input type="hidden" name="notes" value="" /> {/* Add notes field if needed */}
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                         <div className="space-y-1">
-                           <Label htmlFor="vendorId">Vendor*</Label>
-                           <Select onValueChange={setSelectedVendorId}>
-                               <SelectTrigger><SelectValue placeholder="Select a vendor" /></SelectTrigger>
+                           <Label htmlFor="vendorId-select">Vendor*</Label>
+                           <Select value={selectedVendorId || ''} onValueChange={setSelectedVendorId}>
+                               <SelectTrigger id="vendorId-select"><SelectValue placeholder="Select a vendor" /></SelectTrigger>
                                <SelectContent>{vendors.map((v) => (<SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>))}</SelectContent>
                            </Select>
                         </div>
@@ -150,12 +167,12 @@ export function VendorPaymentForm({ vendors, bills, accounts }: VendorPaymentFor
                             </Popover>
                         </div>
                         <div className="space-y-1">
-                            <Label htmlFor="paymentMethod">Payment Method*</Label>
-                            <Select name="paymentMethod" value={paymentMethod} onValueChange={setPaymentMethod}><SelectTrigger><SelectValue placeholder="Select a method" /></SelectTrigger><SelectContent><SelectItem value="Cash">Cash</SelectItem><SelectItem value="Credit Card">Credit Card</SelectItem><SelectItem value="Bank Transfer">Bank Transfer</SelectItem></SelectContent></Select>
+                            <Label htmlFor="paymentMethod-select">Payment Method*</Label>
+                            <Select value={paymentMethod} onValueChange={setPaymentMethod}><SelectTrigger id="paymentMethod-select"><SelectValue placeholder="Select a method" /></SelectTrigger><SelectContent><SelectItem value="Cash">Cash</SelectItem><SelectItem value="Bank">Bank</SelectItem><SelectItem value="Vendor">Vendor</SelectItem><SelectItem value="Customer">Customer</SelectItem><SelectItem value="Employee">Employee</SelectItem></SelectContent></Select>
                         </div>
                          <div className="space-y-1">
-                            <Label htmlFor="paidFromAccountId">Paid From*</Label>
-                            <Select name="paidFromAccountId" value={paidFromAccountId} onValueChange={setPaidFromAccountId}><SelectTrigger><SelectValue placeholder="Select an account" /></SelectTrigger><SelectContent>{cashAccounts.map(a => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}</SelectContent></Select>
+                            <Label htmlFor="paidFromAccountId-select">Paid From*</Label>
+                            <Select value={paidFromAccountId} onValueChange={setPaidFromAccountId}><SelectTrigger id="paidFromAccountId-select"><SelectValue placeholder="Select an account" /></SelectTrigger><SelectContent>{getPaidFromOptions()}</SelectContent></Select>
                         </div>
                     </div>
                     
