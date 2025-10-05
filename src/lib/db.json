@@ -1024,6 +1024,22 @@
           }
         ],
         "notes": ""
+      },
+      {
+        "id": "PMT-1004",
+        "customerId": "CUS-002",
+        "paymentDate": "2025-10-04",
+        "paymentMethod": "Cash",
+        "depositAccountId": "CU-ASS-1001",
+        "amount": 40000,
+        "invoices": [
+          {
+            "invoiceId": "INV-1006",
+            "amount": 40000,
+            "discount": 30000
+          }
+        ],
+        "notes": ""
       }
     ],
     "invoices": [
@@ -1201,7 +1217,7 @@
         "totalAmount": 625000,
         "invoiceDate": "2025-09-27",
         "dueDate": "2025-10-27",
-        "status": "sent",
+        "status": "partially-paid",
         "salesOrderId": "N/A"
       },
       {
@@ -1549,14 +1565,14 @@
         "name": "Cash Sabood",
         "type": "Cash",
         "description": "Cash in hand and at bank",
-        "balance": 646083
+        "balance": 686083
       },
       {
         "id": "CU-ASS-1002",
         "name": "Accounts Receivable",
         "type": "Current Assets",
         "description": "Money owed by customers",
-        "balance": 662160
+        "balance": 592160
       },
       {
         "id": "CU-ASS-1003",
@@ -1699,7 +1715,7 @@
         "name": "Sales Discount",
         "type": "Income",
         "description": "Discounts given to customers, a contra-revenue account.",
-        "balance": -2500
+        "balance": -32500
       },
       {
         "id": "COGS-5003",
@@ -2093,6 +2109,26 @@
           }
         ],
         "type": "sales"
+      },
+      {
+        "id": "JRN-1025",
+        "date": "2025-10-04",
+        "notes": "Payment #PMT-1004 from customer Jane Doe (customerId: CUS-002)",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1001",
+            "debit": 40000
+          },
+          {
+            "accountId": "CU-ASS-1002",
+            "credit": 70000
+          },
+          {
+            "accountId": "INC-4003",
+            "debit": 30000
+          }
+        ],
+        "type": "sales_receipt"
       }
     ],
     "expenses": [
