@@ -1,4 +1,7 @@
 
+'use client';
+
+import * as React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getAccounts, getAppSettings, getJournals } from "@/lib/db";
 import { getProfitAndLossData, getBalanceSheetData } from "@/app/reports/actions";
@@ -6,23 +9,27 @@ import { format, startOfYear, parseISO, eachMonthOfInterval, endOfMonth } from '
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
-import { ArrowUp, ArrowDown } from "lucide-react";
+import { ArrowUp, ArrowDown, CalendarIcon } from "lucide-react";
 import { RadialChart } from "@/components/charts/radial-chart";
 import { BarLineChart } from "@/components/charts/bar-line-chart";
 import { CashFlowChart } from "@/components/charts/line-chart";
-import { useModules } from "@/context/modules-context";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableRow, TableCell } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { DateRange } from "react-day-picker";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
 
-
-async function getMonthlyData() {
+async function getMonthlyData(dateRange: DateRange) {
     const journals = await getJournals();
     const accounts = await getAccounts();
-    const today = new Date();
-    const startOfThisYear = startOfYear(today);
     
-    const months = eachMonthOfInterval({ start: startOfThisYear, end: today });
+    const interval = {
+        start: dateRange.from || startOfYear(new Date()),
+        end: dateRange.to || new Date()
+    };
+    
+    const months = eachMonthOfInterval(interval);
 
     const incomeAccountTypes = ['Income', 'Indirect income'];
     const expenseAccountTypes = ['Expense', 'Cost of Goods Sold'];
@@ -61,23 +68,38 @@ async function getMonthlyData() {
     return monthlyData;
 }
 
+type AccountingDashboardData = {
+    pnlData: Awaited<ReturnType<typeof getProfitAndLossData>>;
+    balanceSheetData: Awaited<ReturnType<typeof getBalanceSheetData>>;
+    monthlyChartData: Awaited<ReturnType<typeof getMonthlyData>>;
+    arAccount?: any;
+    apAccount?: any;
+    cashAccount?: any;
+}
 
-async function AccountingDashboard() {
-    const today = new Date();
-    const from = format(startOfYear(today), 'yyyy-MM-dd');
-    const to = format(today, 'yyyy-MM-dd');
+function DashboardSkeleton() {
+    return (
+        <div className="space-y-4">
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
+                {[...Array(7)].map((_, i) => (
+                    <Card key={i}>
+                        <CardHeader className="pb-2"><Skeleton className="h-4 w-3/4" /></CardHeader>
+                        <CardContent><Skeleton className="h-8 w-1/2" /><Skeleton className="h-3 w-1/3 mt-1" /></CardContent>
+                    </Card>
+                ))}
+            </div>
+             <div className="grid grid-cols-1 lg:grid-cols-6 gap-4">
+                <Card className="lg:col-span-4"><CardHeader><Skeleton className="h-6 w-1/3" /></CardHeader><CardContent className="h-[250px]"><Skeleton className="h-full w-full" /></CardContent></Card>
+                <Card><CardHeader className="pb-2"><Skeleton className="h-4 w-3/4" /></CardHeader><CardContent><Skeleton className="h-8 w-1/2" /><Skeleton className="h-3 w-1/3 mt-1" /></CardContent></Card>
+                <Card><CardHeader className="pb-2"><Skeleton className="h-4 w-3/4" /></CardHeader><CardContent><Skeleton className="h-8 w-1/2" /><Skeleton className="h-3 w-1/3 mt-1" /></CardContent></Card>
+            </div>
+        </div>
+    )
+}
 
-    const [accounts, appSettings, pnlData, balanceSheetData, monthlyChartData] = await Promise.all([
-        getAccounts(),
-        getAppSettings(),
-        getProfitAndLossData({ from, to }),
-        getBalanceSheetData({ asOf: to }),
-        getMonthlyData(),
-    ]);
-
-    const arAccount = accounts.find(a => a.id === appSettings.accountingSettings?.defaultAccountsReceivableId);
-    const apAccount = accounts.find(a => a.id === appSettings.accountingSettings?.defaultAccountsPayableId);
-    const cashAccount = accounts.find(a => a.id === appSettings.accountingSettings?.defaultCashAccountId);
+function AccountingDashboard({ data }: { data: AccountingDashboardData }) {
+    
+    const { pnlData, balanceSheetData, monthlyChartData, arAccount, apAccount, cashAccount } = data;
 
     const formatCurrency = (amount: number, decimals = 2) => {
         return new Intl.NumberFormat('en-US', {
@@ -92,7 +114,7 @@ async function AccountingDashboard() {
     const currentLiabilities = balanceSheetData.liabilities.current.reduce((sum, item) => sum + item.balance, 0);
     const currentRatio = currentLiabilities > 0 ? currentAssets / currentLiabilities : 0;
     // Simplified Quick Ratio (assuming all current assets except inventory are "quick")
-    const quickRatio = currentLiabilities > 0 ? (currentAssets - (accounts.find(a => a.id === 'CU-ASS-1003')?.balance || 0)) / currentLiabilities : 0;
+    const quickRatio = currentLiabilities > 0 ? (currentAssets - (data.arAccount?.balance || 0)) / currentLiabilities : 0;
     
     // Mock budget data
     const incomeBudget = 50000;
@@ -157,44 +179,63 @@ async function AccountingDashboard() {
   );
 }
 
-function DashboardSkeleton() {
+export default function AccountingDashboardPage() {
+    const [data, setData] = React.useState<AccountingDashboardData | null>(null);
+    const [isLoading, setIsLoading] = React.useState(true);
+    const [date, setDate] = React.useState<DateRange | undefined>({
+        from: startOfYear(new Date()),
+        to: new Date(),
+    });
+
+    const fetchData = React.useCallback(async () => {
+        if (!date?.from || !date?.to) return;
+        setIsLoading(true);
+
+        const from = format(date.from, 'yyyy-MM-dd');
+        const to = format(date.to, 'yyyy-MM-dd');
+        
+        const [accounts, appSettings, pnlData, balanceSheetData, monthlyChartData] = await Promise.all([
+            getAccounts(),
+            getAppSettings(),
+            getProfitAndLossData({ from, to }),
+            getBalanceSheetData({ asOf: to }),
+            getMonthlyData(date),
+        ]);
+
+        const arAccount = accounts.find(a => a.id === appSettings.accountingSettings?.defaultAccountsReceivableId);
+        const apAccount = accounts.find(a => a.id === appSettings.accountingSettings?.defaultAccountsPayableId);
+        const cashAccount = accounts.find(a => a.id === appSettings.accountingSettings?.defaultCashAccountId);
+
+        setData({ pnlData, balanceSheetData, monthlyChartData, arAccount, apAccount, cashAccount });
+        setIsLoading(false);
+    }, [date]);
+
+    React.useEffect(() => {
+        fetchData();
+    }, [fetchData]);
+
     return (
-        <div className="space-y-4">
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
-                {[...Array(7)].map((_, i) => (
-                    <Card key={i}>
-                        <CardHeader className="pb-2"><Skeleton className="h-4 w-3/4" /></CardHeader>
-                        <CardContent><Skeleton className="h-8 w-1/2" /><Skeleton className="h-3 w-1/3 mt-1" /></CardContent>
-                    </Card>
-                ))}
-            </div>
-             <div className="grid grid-cols-1 lg:grid-cols-7 gap-4">
-                <Card className="lg:col-span-5"><CardHeader><Skeleton className="h-6 w-1/3" /></CardHeader><CardContent className="h-[250px]"><Skeleton className="h-full w-full" /></CardContent></Card>
-                <Card><CardHeader className="pb-2"><Skeleton className="h-4 w-3/4" /></CardHeader><CardContent><Skeleton className="h-8 w-1/2" /><Skeleton className="h-3 w-1/3 mt-1" /></CardContent></Card>
-                <Card><CardHeader className="pb-2"><Skeleton className="h-4 w-3/4" /></CardHeader><CardContent><Skeleton className="h-8 w-1/2" /><Skeleton className="h-3 w-1/3 mt-1" /></CardContent></Card>
+        <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
+        <div className="flex items-center justify-between space-y-2">
+            <h1 className="text-3xl font-bold tracking-tight font-headline">Financial Dashboard</h1>
+            <div className="flex items-center space-x-2">
+                <Popover>
+                    <PopoverTrigger asChild>
+                        <Button id="date" variant={"outline"} className={cn("w-[300px] justify-start text-left font-normal", !date && "text-muted-foreground")}>
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {date?.from ? (date.to ? (<>{format(date.from, "LLL dd, y")} - {format(date.to, "LLL dd, y")}</>) : (format(date.from, "LLL dd, y"))) : (<span>Pick a date</span>)}
+                        </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="end">
+                        <Calendar initialFocus mode="range" defaultMonth={date?.from} selected={date} onSelect={setDate} numberOfMonths={2} />
+                    </PopoverContent>
+                </Popover>
+                 <Button onClick={fetchData} disabled={isLoading}>
+                    {isLoading ? 'Generating...' : 'Generate'}
+                </Button>
             </div>
         </div>
-    )
+        {isLoading || !data ? <DashboardSkeleton /> : <AccountingDashboard data={data} />}
+        </main>
+    );
 }
-
-export default async function AccountingDashboardPage() {
-  return (
-    <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
-      <div className="flex items-center justify-between space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight font-headline">Financial Dashboard</h1>
-        <div className="flex items-center space-x-2">
-             <p className="text-sm text-muted-foreground">Last month with data:</p>
-             <Button variant="outline" size="sm">DEC</Button>
-        </div>
-      </div>
-       <Suspense fallback={<DashboardSkeleton />}>
-            <AccountingDashboard />
-        </Suspense>
-    </main>
-  );
-}
-
-    
-    
-
-    
