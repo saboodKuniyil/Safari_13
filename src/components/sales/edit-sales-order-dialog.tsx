@@ -18,15 +18,16 @@ import { Label } from '@/components/ui/label';
 import { CalendarIcon, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '../ui/textarea';
-import type { Product, SalesOrder, SalesOrderItem } from '@/lib/db';
+import type { Product, SalesOrder, SalesOrderItem, Customer } from '@/lib/db';
 import { useModules } from '@/context/modules-context';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
 import { format, parseISO } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '../ui/scroll-area';
-import { updateSalesOrder as updateDbSalesOrder } from '@/lib/db';
+import { updateSalesOrder as updateDbSalesOrder, getCustomers } from '@/lib/db';
 import { Table, TableBody, TableCell, TableHeader, TableHead, TableRow } from '../ui/table';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 
 const initialState = { message: '', errors: [] };
 
@@ -50,6 +51,8 @@ export function EditSalesOrderDialog({ salesOrder, products, isOpen, setIsOpen }
   );
   const [items, setItems] = React.useState<SalesOrderItem[]>(salesOrder.items);
   const [title, setTitle] = React.useState(salesOrder.title);
+  const [customers, setCustomers] = React.useState<Customer[]>([]);
+  const [selectedCustomerId, setSelectedCustomerId] = React.useState('');
   
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
@@ -65,6 +68,17 @@ export function EditSalesOrderDialog({ salesOrder, products, isOpen, setIsOpen }
   }, [currency]);
   
   React.useEffect(() => {
+    async function fetchCustomers() {
+        if(isOpen) {
+            const fetchedCustomers = await getCustomers();
+            setCustomers(fetchedCustomers);
+            const currentCustomer = fetchedCustomers.find(c => c.name === salesOrder.customer || c.displayName === salesOrder.customer);
+            if(currentCustomer) {
+                setSelectedCustomerId(currentCustomer.id);
+            }
+        }
+    }
+    fetchCustomers();
     setOrderDate(parseISO(salesOrder.orderDate));
     setCompletionDate(salesOrder.completionDate ? parseISO(salesOrder.completionDate) : undefined);
     setItems(salesOrder.items);
@@ -82,10 +96,12 @@ export function EditSalesOrderDialog({ salesOrder, products, isOpen, setIsOpen }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const selectedCustomer = customers.find(c => c.id === selectedCustomerId);
 
     const updatedSalesOrder: SalesOrder = {
         ...salesOrder,
         title,
+        customer: selectedCustomer?.displayName || selectedCustomer?.name || salesOrder.customer,
         orderDate: format(orderDate!, 'yyyy-MM-dd'),
         completionDate: completionDate ? format(completionDate, 'yyyy-MM-dd') : undefined,
         items,
@@ -112,7 +128,21 @@ export function EditSalesOrderDialog({ salesOrder, products, isOpen, setIsOpen }
             <ScrollArea className="h-[70vh] pr-4">
             <div className="grid gap-4 py-4">
                 <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2"><Label>Customer</Label><Input value={salesOrder.customer} readOnly className="bg-muted" /></div>
+                    <div className="space-y-2">
+                        <Label>Customer</Label>
+                        <Select value={selectedCustomerId} onValueChange={setSelectedCustomerId}>
+                            <SelectTrigger>
+                                <SelectValue placeholder="Select a customer" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {customers.map(c => (
+                                    <SelectItem key={c.id} value={c.id}>
+                                        {c.displayName || c.name}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
                     <div className="space-y-2"><Label>Quotation #</Label><Input value={salesOrder.quotationId || 'N/A'} readOnly className="bg-muted" /></div>
                 </div>
                 <div className="space-y-2">

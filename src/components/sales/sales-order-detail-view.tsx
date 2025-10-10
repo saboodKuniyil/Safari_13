@@ -72,7 +72,7 @@ export function SalesOrderDetailView({ salesOrder, customer, products, estimatio
     
     const handleCreateInvoice = async () => {
         setIsCreatingInvoice(true);
-        const result = await createInvoiceFromSalesOrder(salesOrder.id);
+        const result = await createInvoiceFromSalesOrder(salesOrder.id, salesOrder.items);
         if (result.invoiceId) {
             toast({
                 title: 'Success',

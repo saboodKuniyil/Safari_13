@@ -1165,7 +1165,7 @@
           }
         ],
         "totalCost": 7500,
-        "status": "sent",
+        "status": "converted",
         "customer": "N/A",
         "createdDate": "2025-10-10"
       },
@@ -1330,10 +1330,10 @@
             "id": "task-1758458627251",
             "title": "Item 001",
             "description": "this is sone",
-            "quantity": 1,
+            "quantity": 2,
             "rate": 47950,
             "imageUrl": "",
-            "total": 47950,
+            "total": 95900,
             "marginPercent": 11.64,
             "marginAmount": "5000"
           },
@@ -1371,12 +1371,35 @@
             "marginAmount": 0
           }
         ],
-        "totalCost": 115500,
+        "totalCost": 163450,
         "status": "fulfilled",
         "customer": "Sanudheen",
         "createdDate": "2025-10-10",
         "orderDate": "2025-10-10",
         "completionDate": "2025-10-09"
+      },
+      {
+        "id": "SO-1003",
+        "quotationId": "QUO-1003",
+        "title": "this is normal quotation",
+        "items": [
+          {
+            "id": "task-1758472943474",
+            "title": "New Scope #2",
+            "description": "this is tow  lllslsls",
+            "quantity": 4,
+            "rate": 7500,
+            "imageUrl": "",
+            "total": 30000,
+            "marginPercent": 0,
+            "marginAmount": 0
+          }
+        ],
+        "totalCost": 30000,
+        "status": "fulfilled",
+        "customer": "N/A",
+        "createdDate": "2025-10-10",
+        "orderDate": "2025-10-10"
       }
     ],
     "payments": [],

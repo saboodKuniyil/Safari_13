@@ -1,5 +1,4 @@
 
-
 import { getSalesOrderById, getCustomers, getProducts, getQuotations, getEstimationById, getProjects } from "@/lib/db";
 import { notFound } from "next/navigation";
 import { SalesOrderDetailView } from "@/components/sales/sales-order-detail-view";
@@ -21,7 +20,7 @@ export default async function SalesOrderDetailPage({ params }: { params: { id: s
         notFound();
     }
 
-    const customer = customers.find(c => c.name === salesOrder.customer);
+    const customer = customers.find(c => c.name === salesOrder.customer || c.displayName === salesOrder.customer);
     const quotation = quotations.find(q => q.id === salesOrder.quotationId);
     const estimation = quotation ? await getEstimationById(quotation.estimationId) : undefined;
 
