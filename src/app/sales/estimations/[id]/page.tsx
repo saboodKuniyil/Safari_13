@@ -1,8 +1,8 @@
 
+
 import { getEstimationById, getProducts, getCustomers } from '@/lib/db';
-import type { Estimation } from "@/components/sales/estimations-list";
 import type { Product } from "@/components/purchase/products-list";
-import type { Customer } from "@/lib/db";
+import type { Customer, Estimation } from "@/lib/db";
 import { notFound } from 'next/navigation';
 import { EstimationDetailView } from '@/components/sales/estimation-detail-view';
 import Link from 'next/link';

@@ -184,7 +184,7 @@ export function EstimationsList({ data, products, customers, projects }: Estimat
           <DropdownMenuContent align="end">
             <DropdownMenuLabel>Actions</DropdownMenuLabel>
             <DropdownMenuItem asChild>
-                <Link href={`/sales/estimations/${estimation.id}`}>View Estimation</Link>
+              <Link href={`/sales/estimations/${estimation.id}`}>View Estimation</Link>
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => router.push(`/sales/estimations/edit/${estimation.id}`)}
