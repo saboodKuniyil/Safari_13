@@ -38,6 +38,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { DeletePaymentDialog } from './delete-payment-dialog';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 
 interface PaymentsListProps {
   data: Payment[];
@@ -243,3 +244,5 @@ export function PaymentsList({ data, customers }: PaymentsListProps) {
     </>
   );
 }
+
+    

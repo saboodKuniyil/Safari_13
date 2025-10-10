@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -30,7 +29,7 @@ interface ReceivePaymentFormProps {
     accounts: Account[];
     vendors: Vendor[];
     employees: Employee[];
-    allPayments: any[];
+    allPayments: Payment[];
 }
 
 type InvoiceWithBalance = Invoice & { balanceDue: number };
@@ -77,26 +76,17 @@ export function ReceivePaymentForm({ customers, invoices, accounts, vendors, emp
         getNextPaymentId().then(setNextId);
     }, []);
     
-    // Pre-fill form from URL query parameters
     React.useEffect(() => {
         const customerId = searchParams.get('customerId');
-        const invoiceId = searchParams.get('invoiceId');
-        const amount = searchParams.get('amount');
-
         if (customerId) {
             setSelectedCustomerId(customerId);
         }
-        if (invoiceId && amount) {
-             const invoice = invoices.find(inv => inv.id === invoiceId);
-             if(invoice) {
-                setAppliedInvoices([{ invoiceId, amount: parseFloat(amount), discount: 0 }]);
-             }
-        }
-    }, [searchParams, invoices]);
+    }, [searchParams]);
 
     React.useEffect(() => {
         if (selectedCustomerId) {
-            const customerName = customers.find(c => c.id === selectedCustomerId)?.name;
+            const customer = customers.find(c => c.id === selectedCustomerId);
+            const customerName = customer?.displayName || customer?.name;
             const customerInvoices = invoices.filter(inv => inv.customer === customerName && (inv.status === 'sent' || inv.status === 'overdue' || inv.status === 'partially-paid'));
             
             const invoicesWithBalance = customerInvoices.map(invoice => {
@@ -109,10 +99,15 @@ export function ReceivePaymentForm({ customers, invoices, accounts, vendors, emp
             }).filter(inv => inv.balanceDue > 0.01);
             
             setOutstandingInvoices(invoicesWithBalance);
-            
+
             const invoiceIdFromQuery = searchParams.get('invoiceId');
-            if (!invoiceIdFromQuery) {
-                setAppliedInvoices([]);
+            if (invoiceIdFromQuery) {
+                const targetInvoice = invoicesWithBalance.find(inv => inv.id === invoiceIdFromQuery);
+                if(targetInvoice) {
+                    setAppliedInvoices([{ invoiceId: invoiceIdFromQuery, amount: targetInvoice.balanceDue, discount: 0 }]);
+                }
+            } else {
+                 setAppliedInvoices([]);
             }
         } else {
             setOutstandingInvoices([]);
@@ -155,7 +150,6 @@ export function ReceivePaymentForm({ customers, invoices, accounts, vendors, emp
     
     const amountToApply = appliedInvoices.reduce((sum, b) => sum + b.amount + (b.discount || 0), 0);
     const amountDifference = paymentAmount - appliedInvoices.reduce((acc, b) => b.amount, 0);
-
 
     const cashAccounts = accounts.filter(a => a.type === 'Cash');
     const bankAccounts = accounts.filter(a => a.type === 'Bank');
@@ -267,3 +261,5 @@ export function ReceivePaymentForm({ customers, invoices, accounts, vendors, emp
         </form>
     );
 }
+
+    
