@@ -13,7 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { Input } from '../ui/input';
 import { Textarea } from '../ui/textarea';
 import { useActionState } from 'react';
-import { updateQuotationAction, updateQuotationStatus } from '@/app/sales/quotations/actions';
+import { updateQuotationAction, updateQuotationStatus, deleteQuotationAction } from '@/app/sales/quotations/actions';
 import { useToast } from '@/hooks/use-toast';
 import { QuotationPrintLayout } from './quotation-print-layout';
 import ReactDOMServer from 'react-dom/server';
@@ -24,6 +24,7 @@ import Link from 'next/link';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { getCustomers } from '@/lib/db';
 import type { Customer } from '@/lib/db';
+import { DeleteQuotationDialog } from './delete-quotation-dialog';
 
 interface QuotationDetailViewProps {
     quotation: Quotation;
@@ -71,6 +72,7 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
     const [customerName, setCustomerName] = React.useState(quotation.customer);
     const [customerId, setCustomerId] = React.useState('');
     const [customers, setCustomers] = React.useState<Customer[]>([]);
+    const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
 
     const { toast } = useToast();
     const router = useRouter();
@@ -114,27 +116,25 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
         setItems(prevItems =>
             prevItems.map(item => {
                 if (item.id === itemId) {
-                    const updatedItem = { ...item, [field]: value };
-    
-                    if (field === 'quantity' || field === 'rate') {
-                        updatedItem.total = (updatedItem.quantity || 0) * (updatedItem.rate || 0);
-                    }
-    
-                    // Recalculate rate if margin changes
+                    const updatedValue = typeof value === 'string' && (field === 'quantity' || field === 'rate' || field === 'marginPercent' || field === 'marginAmount') ? parseFloat(value) || 0 : value;
+                    const updatedItem = { ...item, [field]: updatedValue };
+                    
                     const cost = item.rate - (item.marginAmount || 0);
+                    
                     if (field === 'marginPercent') {
-                        const newMarginAmount = cost * (Number(value) / 100);
+                        const newMarginAmount = cost * (Number(updatedItem.marginPercent) / 100);
                         updatedItem.marginAmount = parseFloat(newMarginAmount.toFixed(2));
-                        updatedItem.rate = cost + newMarginAmount;
+                        updatedItem.rate = parseFloat((cost + newMarginAmount).toFixed(2));
                     } else if (field === 'marginAmount') {
                          if (cost > 0) {
-                            const newMarginPercent = (Number(value) / cost) * 100;
+                            const newMarginPercent = (Number(updatedItem.marginAmount) / cost) * 100;
                             updatedItem.marginPercent = parseFloat(newMarginPercent.toFixed(2));
                         } else {
                             updatedItem.marginPercent = 0;
                         }
-                        updatedItem.rate = cost + Number(value);
+                        updatedItem.rate = parseFloat((cost + Number(updatedItem.marginAmount)).toFixed(2));
                     }
+                    
                     updatedItem.total = updatedItem.quantity * updatedItem.rate;
                     
                     return updatedItem;
@@ -210,7 +210,7 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
         setIsChangingStatus(true);
         const result = await updateQuotationStatus(quotation.id, newStatus);
         if (result.message.includes('success')) {
-            toast({ title: 'Success', description: result.message });
+            toast({ variant: 'success', title: 'Success', description: result.message });
         } else {
             toast({ variant: 'destructive', title: 'Error', description: result.message });
         }
@@ -237,6 +237,7 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
     };
 
     return (
+        <>
         <form ref={formRef} action={updateDispatch}>
             <input type="hidden" name="id" value={quotation.id} />
             <input type="hidden" name="items" value={JSON.stringify(items)} />
@@ -271,6 +272,10 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
                                     Edit
                                 </Button>
                             )}
+                             <Button variant="destructive" size="icon" onClick={() => setIsDeleteDialogOpen(true)}>
+                                <Trash2 className="h-4 w-4" />
+                                <span className="sr-only">Delete Quotation</span>
+                            </Button>
                             <Badge variant="outline" className={`capitalize text-lg border-0 ${statusColors[quotation.status]}`}>{quotation.status}</Badge>
                         </div>
                     </div>
@@ -344,7 +349,7 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
                                     <TableHead className="w-[120px] text-right p-3">RATE</TableHead>
                                     <TableHead className="w-[120px] text-right p-3">MARGIN %</TableHead>
                                     <TableHead className="w-[120px] text-right p-3">MARGIN AMT</TableHead>
-                                    <TableHead className="w-[120px] text-right p-3">AMOUNT</TableHead>
+                                    <TableHead className="w-[120px] text-right p-3">TOTAL</TableHead>
                                     {isEditing && <TableHead className="w-[50px]"></TableHead>}
                                 </TableRow>
                             </TableHeader>
@@ -464,5 +469,11 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
                 </CardContent>
             </Card>
         </form>
+         <DeleteQuotationDialog
+            isOpen={isDeleteDialogOpen}
+            setIsOpen={setIsDeleteDialogOpen}
+            quotation={quotation}
+        />
+        </>
     )
 }

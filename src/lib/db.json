@@ -898,6 +898,7 @@
       {
         "id": "EST-1001",
         "customerId": "CUS-001",
+        "customerName": "John Smith",
         "reference": "",
         "estimationDate": "2025-09-21",
         "expiryDate": "",
@@ -906,7 +907,7 @@
         "tasks": [
           {
             "id": "task-1758458627251",
-            "title": "thiii iiihiihihi",
+            "title": "Item 001",
             "description": "this is sone",
             "quantity": 4,
             "items": [
@@ -940,7 +941,7 @@
           },
           {
             "id": "task-1758472943474",
-            "title": "duprt fst",
+            "title": "item 002",
             "description": "this is tow  lllslsls",
             "quantity": 1,
             "items": [
@@ -958,7 +959,7 @@
           },
           {
             "id": "task-1760097924688",
-            "title": "Jokkerr",
+            "title": "item 003",
             "description": "mather",
             "quantity": 1,
             "items": [
@@ -991,7 +992,7 @@
           },
           {
             "id": "task-1760097929057",
-            "title": "Bench marker",
+            "title": "item 004",
             "description": "ttt",
             "quantity": 1,
             "items": [
@@ -1197,6 +1198,59 @@
         ],
         "totalCost": 200300,
         "status": "converted",
+        "customer": "Sanudheen",
+        "createdDate": "2025-10-10"
+      },
+      {
+        "id": "QUO-1005",
+        "title": "this is estimation",
+        "estimationId": "EST-1001",
+        "items": [
+          {
+            "id": "task-1758458627251",
+            "title": "Item 001",
+            "description": "this is sone",
+            "quantity": 4,
+            "rate": 47950,
+            "imageUrl": "",
+            "total": 191800,
+            "marginPercent": 11.64,
+            "marginAmount": "5000"
+          },
+          {
+            "id": "task-1758472943474",
+            "title": "item 002",
+            "description": "this is tow  lllslsls",
+            "quantity": "5",
+            "rate": 9000,
+            "imageUrl": "",
+            "total": 45000,
+            "marginPercent": "20",
+            "marginAmount": 1500
+          },
+          {
+            "id": "task-1760097924688",
+            "title": "item 003",
+            "description": "mather",
+            "quantity": 1,
+            "rate": 4550,
+            "imageUrl": "",
+            "total": 4550,
+            "marginPercent": "30",
+            "marginAmount": 1050
+          },
+          {
+            "id": "task-1760097929057",
+            "title": "item 004",
+            "description": "ttt",
+            "quantity": 1,
+            "rate": 18000,
+            "imageUrl": "",
+            "total": 18000
+          }
+        ],
+        "totalCost": 259350,
+        "status": "approved",
         "customer": "Sanudheen",
         "createdDate": "2025-10-10"
       }
