@@ -1,8 +1,8 @@
 
 
-import { getEstimationById, getProducts, getCustomers } from '@/lib/db';
+import { getEstimationById, getProducts, getCustomers, getProjects } from '@/lib/db';
 import type { Product } from "@/components/purchase/products-list";
-import type { Customer, Estimation } from "@/lib/db";
+import type { Customer, Estimation, Project } from "@/lib/db";
 import { notFound } from 'next/navigation';
 import { EstimationDetailView } from '@/components/sales/estimation-detail-view';
 import Link from 'next/link';
@@ -21,11 +21,16 @@ async function fetchCustomers(): Promise<Customer[]> {
     return getCustomers();
 }
 
+async function fetchProjects(): Promise<Project[]> {
+    return getProjects();
+}
+
 export default async function EstimationDetailPage({ params }: { params: { id: string } }) {
-  const [estimation, products, customers] = await Promise.all([
+  const [estimation, products, customers, projects] = await Promise.all([
     getEstimation(params.id),
     fetchProducts(),
-    fetchCustomers()
+    fetchCustomers(),
+    fetchProjects(),
   ]);
   
   if (!estimation) {
@@ -42,7 +47,7 @@ export default async function EstimationDetailPage({ params }: { params: { id: s
             </Link>
         </Button>
       </div>
-      <EstimationDetailView estimation={estimation} products={products} customers={customers} />
+      <EstimationDetailView estimation={estimation} products={products} customers={customers} projects={projects} />
     </main>
   );
 }

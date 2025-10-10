@@ -4,9 +4,9 @@
 import * as React from 'react';
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import type { Product, Estimation, EstimationItem, Customer, EstimationTask } from "@/lib/db";
+import type { Product, Estimation, EstimationItem, Customer, EstimationTask, Project } from "@/lib/db";
 import { Button } from "../ui/button"
-import { Pencil, Trash2, FileSignature } from "lucide-react"
+import { Pencil, Trash2, FileSignature, Briefcase } from "lucide-react"
 import { useModules } from '@/context/modules-context';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { DeleteEstimationDialog } from './delete-estimation-dialog';
@@ -15,16 +15,19 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '..
 import { createQuotationFromEstimation } from '@/app/sales/quotations/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
+import { CreateTasksFromEstimationDialog } from './create-tasks-from-estimation-dialog';
 
 interface EstimationDetailViewProps {
     estimation: Estimation;
     products: Product[];
     customers: Customer[];
+    projects: Project[];
 }
 
-export function EstimationDetailView({ estimation, products, customers }: EstimationDetailViewProps) {
+export function EstimationDetailView({ estimation, products, customers, projects }: EstimationDetailViewProps) {
     const { currency } = useModules();
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
+    const [isCreateTasksDialogOpen, setIsCreateTasksDialogOpen] = React.useState(false);
     const [isCreatingQuote, setIsCreatingQuote] = React.useState(false);
     const { toast } = useToast();
     const router = useRouter();
@@ -65,6 +68,10 @@ export function EstimationDetailView({ estimation, products, customers }: Estima
                             <CardDescription>{estimation.id}</CardDescription>
                         </div>
                         <div className="flex items-center gap-2">
+                            <Button type="button" onClick={() => setIsCreateTasksDialogOpen(true)}>
+                                <Briefcase className="mr-2 h-4 w-4" />
+                                Create Tasks
+                             </Button>
                              <Button type="button" onClick={handleCreateQuotation} disabled={isCreatingQuote}>
                                 <FileSignature className="mr-2 h-4 w-4" />
                                 {isCreatingQuote ? 'Creating...' : 'Create Quotation'}
@@ -135,6 +142,12 @@ export function EstimationDetailView({ estimation, products, customers }: Estima
                 isOpen={isDeleteDialogOpen}
                 setIsOpen={setIsDeleteDialogOpen}
                 estimation={estimation}
+            />
+            <CreateTasksFromEstimationDialog
+                isOpen={isCreateTasksDialogOpen}
+                setIsOpen={setIsCreateTasksDialogOpen}
+                estimation={estimation}
+                projects={projects}
             />
         </div>
     )
