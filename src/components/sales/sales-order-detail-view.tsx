@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -12,7 +11,8 @@ import { Pencil, Trash2, FileText, CalendarIcon } from "lucide-react"
 import { useModules } from '@/context/modules-context';
 import { format, parseISO } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
-import { createInvoiceFromSalesOrder, updateSalesOrderStatus } from '@/app/sales/invoices/actions';
+import { createInvoiceFromSalesOrder } from '@/app/sales/invoices/actions';
+import { updateSalesOrderStatus } from '@/app/sales/sales-orders/actions';
 import { useRouter } from 'next/navigation';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
