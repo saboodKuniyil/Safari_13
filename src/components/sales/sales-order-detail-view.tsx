@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -21,6 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import { CreateTasksFromEstimationDialog } from './create-tasks-from-estimation-dialog';
+import { DeleteSalesOrderDialog } from './delete-sales-order-dialog';
 
 const statusColors: Record<SalesOrder['status'], string> = {
   open: 'bg-blue-500/20 text-blue-700 dark:text-blue-300',
@@ -53,6 +53,7 @@ export function SalesOrderDetailView({ salesOrder, customer, products, estimatio
     const router = useRouter();
     const [isCreatingInvoice, setIsCreatingInvoice] = React.useState(false);
     const [isCreateTasksDialogOpen, setIsCreateTasksDialogOpen] = React.useState(false);
+    const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
 
     const [completionDate, setCompletionDate] = React.useState<Date | undefined>(
         salesOrder.completionDate ? parseISO(salesOrder.completionDate) : undefined
@@ -136,7 +137,7 @@ export function SalesOrderDetailView({ salesOrder, customer, products, estimatio
                                 <Pencil className="h-4 w-4" />
                                 <span className="sr-only">Edit Sales Order</span>
                             </Button>
-                            <Button variant="destructive" size="icon" disabled>
+                            <Button variant="destructive" size="icon" onClick={() => setIsDeleteDialogOpen(true)}>
                                 <Trash2 className="h-4 w-4" />
                                 <span className="sr-only">Delete Sales Order</span>
                             </Button>
@@ -223,7 +224,7 @@ export function SalesOrderDetailView({ salesOrder, customer, products, estimatio
                     </div>
                 </CardContent>
             </Card>
-             {estimation && (
+            {estimation && (
                 <CreateTasksFromEstimationDialog
                     isOpen={isCreateTasksDialogOpen}
                     setIsOpen={setIsCreateTasksDialogOpen}
@@ -231,6 +232,11 @@ export function SalesOrderDetailView({ salesOrder, customer, products, estimatio
                     projects={projects}
                 />
             )}
+            <DeleteSalesOrderDialog
+                isOpen={isDeleteDialogOpen}
+                setIsOpen={setIsDeleteDialogOpen}
+                salesOrder={salesOrder}
+            />
         </>
     )
 }

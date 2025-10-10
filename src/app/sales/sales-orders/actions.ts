@@ -3,9 +3,10 @@
 'use server';
 
 import { z } from 'zod';
-import { getQuotationById, updateQuotation, createSalesOrder, getSalesOrders, getSalesOrderById, updateSalesOrder as updateDbSalesOrder } from '@/lib/db';
+import { getQuotationById, updateQuotation, createSalesOrder, getSalesOrders, getSalesOrderById, updateSalesOrder as updateDbSalesOrder, deleteSalesOrder as deleteDbSalesOrder } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import type { SalesOrder } from '@/lib/db';
+import { redirect } from 'next/navigation';
 
 export async function getNextSalesOrderId(): Promise<string> {
     const salesOrders = await getSalesOrders();
@@ -99,4 +100,17 @@ export async function updateSalesOrderStatus(
         console.error('Database Error:', error);
         return { message: 'Failed to update Sales Order status.' };
     }
+}
+
+
+export async function deleteSalesOrderAction(salesOrderId: string): Promise<{ message: string }> {
+    try {
+        await deleteDbSalesOrder(salesOrderId);
+        revalidatePath('/sales/sales-orders');
+    } catch (error) {
+        console.error('Database error:', error);
+        return { message: 'Failed to delete sales order.' };
+    }
+    // This will be caught by the try-catch block but will still work as expected.
+    redirect('/sales/sales-orders');
 }

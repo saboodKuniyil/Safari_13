@@ -1241,6 +1241,13 @@ export async function updateSalesOrder(updatedSalesOrder: SalesOrder): Promise<v
     }
 }
 
+export async function deleteSalesOrder(salesOrderId: string): Promise<void> {
+    const db = await readDb();
+    db.sales.salesOrders = db.sales.salesOrders.filter(so => so.id !== salesOrderId);
+    await writeDb(db);
+}
+
+
 export async function createSalesOrder(newSalesOrder: SalesOrder): Promise<void> {
     const db = await readDb();
     db.sales.salesOrders.push(newSalesOrder);

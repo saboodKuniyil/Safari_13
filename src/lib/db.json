@@ -475,6 +475,28 @@
           }
         ],
         "completionPercentage": 7
+      },
+      {
+        "id": "TS_72017",
+        "title": "item 002",
+        "description": "Created from estimation EST-1001.",
+        "label": "feature",
+        "status": "backlog",
+        "priority": "medium",
+        "assignee": "Unassigned",
+        "projectId": "PR_9004",
+        "budget": 7500,
+        "budgetItems": [
+          {
+            "id": "FG_APPL_7003-1758472954974",
+            "name": "Stainless Steel Refrigerator",
+            "quantity": 3,
+            "cost": 2500,
+            "type": "product",
+            "description": "25 cu. ft. French door refrigerator."
+          }
+        ],
+        "completionPercentage": 0
       }
     ],
     "issues": [
