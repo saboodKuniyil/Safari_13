@@ -7,7 +7,7 @@ import { useActionState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Plus, Trash2, CalendarIcon, ChevronsUpDown } from 'lucide-react';
+import { Plus, Trash2, CalendarIcon, ChevronsUpDown, GripVertical, Check, X } from 'lucide-react';
 import { updateEstimation } from '@/app/sales/estimations/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useModules } from '@/context/modules-context';
@@ -199,7 +199,7 @@ function TaskItem({
                 </div>
                  <div className="flex items-center gap-2">
                     <span className="font-semibold text-lg mr-4">{formatCurrency(taskTotal)}</span>
-                    <Button variant="ghost" size="icon" onClick={() => removeTask(task.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                    <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); removeTask(task.id); }}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                 </div>
             </AccordionTrigger>
             <AccordionContent className="pl-8 pr-2">
