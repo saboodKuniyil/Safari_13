@@ -1,16 +1,20 @@
 
-import { getSalesOrderById, getCustomers, getProducts } from "@/lib/db";
+
+import { getSalesOrderById, getCustomers, getProducts, getQuotations, getEstimationById, getProjects } from "@/lib/db";
 import { notFound } from "next/navigation";
 import { SalesOrderDetailView } from "@/components/sales/sales-order-detail-view";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft } from "lucide-react";
+import type { Quotation } from "@/lib/db";
 
 export default async function SalesOrderDetailPage({ params }: { params: { id: string } }) {
-    const [salesOrder, customers, products] = await Promise.all([
+    const [salesOrder, customers, products, quotations, projects] = await Promise.all([
         getSalesOrderById(params.id),
         getCustomers(),
-        getProducts()
+        getProducts(),
+        getQuotations(),
+        getProjects(),
     ]);
 
     if (!salesOrder) {
@@ -18,6 +22,9 @@ export default async function SalesOrderDetailPage({ params }: { params: { id: s
     }
 
     const customer = customers.find(c => c.name === salesOrder.customer);
+    const quotation = quotations.find(q => q.id === salesOrder.quotationId);
+    const estimation = quotation ? await getEstimationById(quotation.estimationId) : undefined;
+
 
     return (
         <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
@@ -33,6 +40,8 @@ export default async function SalesOrderDetailPage({ params }: { params: { id: s
                 salesOrder={salesOrder} 
                 customer={customer}
                 products={products}
+                estimation={estimation}
+                projects={projects}
             />
         </main>
     )

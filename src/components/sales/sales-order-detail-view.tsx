@@ -1,13 +1,14 @@
 
+
 'use client';
 
 import * as React from 'react';
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import type { SalesOrder, Product, Customer } from "@/lib/db"
+import type { SalesOrder, Product, Customer, Estimation, Project } from "@/lib/db"
 import { Button } from "../ui/button"
-import { Pencil, Trash2, FileText, CalendarIcon } from "lucide-react"
+import { Pencil, Trash2, FileText, CalendarIcon, Briefcase } from "lucide-react"
 import { useModules } from '@/context/modules-context';
 import { format, parseISO } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
@@ -19,6 +20,7 @@ import { Calendar } from '../ui/calendar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
+import { CreateTasksFromEstimationDialog } from './create-tasks-from-estimation-dialog';
 
 const statusColors: Record<SalesOrder['status'], string> = {
   open: 'bg-blue-500/20 text-blue-700 dark:text-blue-300',
@@ -41,13 +43,16 @@ interface SalesOrderDetailViewProps {
     salesOrder: SalesOrder;
     customer?: Customer;
     products: Product[];
+    estimation?: Estimation;
+    projects: Project[];
 }
 
-export function SalesOrderDetailView({ salesOrder, customer, products }: SalesOrderDetailViewProps) {
+export function SalesOrderDetailView({ salesOrder, customer, products, estimation, projects }: SalesOrderDetailViewProps) {
     const { currency } = useModules();
     const { toast } = useToast();
     const router = useRouter();
     const [isCreatingInvoice, setIsCreatingInvoice] = React.useState(false);
+    const [isCreateTasksDialogOpen, setIsCreateTasksDialogOpen] = React.useState(false);
 
     const [completionDate, setCompletionDate] = React.useState<Date | undefined>(
         salesOrder.completionDate ? parseISO(salesOrder.completionDate) : undefined
@@ -115,6 +120,12 @@ export function SalesOrderDetailView({ salesOrder, customer, products }: SalesOr
                             <CardDescription>Sales Order #{salesOrder.id}</CardDescription>
                         </div>
                         <div className="flex items-center gap-2">
+                            {estimation && (
+                                <Button type="button" variant="secondary" onClick={() => setIsCreateTasksDialogOpen(true)}>
+                                    <Briefcase className="mr-2 h-4 w-4" />
+                                    Create Tasks for Project
+                                </Button>
+                            )}
                              {salesOrder.status === 'fulfilled' && (
                                 <Button onClick={handleCreateInvoice} disabled={isCreatingInvoice}>
                                     <FileText className="mr-2 h-4 w-4" />
@@ -212,6 +223,14 @@ export function SalesOrderDetailView({ salesOrder, customer, products }: SalesOr
                     </div>
                 </CardContent>
             </Card>
+             {estimation && (
+                <CreateTasksFromEstimationDialog
+                    isOpen={isCreateTasksDialogOpen}
+                    setIsOpen={setIsCreateTasksDialogOpen}
+                    estimation={estimation}
+                    projects={projects}
+                />
+            )}
         </>
     )
 }
