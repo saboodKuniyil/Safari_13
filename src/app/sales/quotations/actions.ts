@@ -3,7 +3,7 @@
 'use server';
 
 import { z } from 'zod';
-import { getQuotations, createQuotation as createDbQuotation, getEstimationById, updateQuotation as updateDbQuotation, getCustomers, deleteQuotation as deleteDbQuotation } from '@/lib/db';
+import { getQuotations, getQuotationById, updateQuotation as updateDbQuotation, getCustomers, deleteQuotation as deleteDbQuotation, getEstimationById } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { QuotationItem, EstimationItem, Quotation, EstimationTask } from '@/lib/db';
@@ -168,6 +168,7 @@ export async function createQuotationFromEstimation(
 
 const updateQuotationSchema = z.object({
     id: z.string(),
+    title: z.string().min(1, 'Title is required'),
     customer: z.string(),
     items: z.string().transform(val => JSON.parse(val)).pipe(z.array(z.any())),
 });
@@ -175,6 +176,7 @@ const updateQuotationSchema = z.object({
 export async function updateQuotationAction(prevState: any, formData: FormData): Promise<{ message: string, errors?: any }> {
     const validatedFields = updateQuotationSchema.safeParse({
         id: formData.get('id'),
+        title: formData.get('title'),
         customer: formData.get('customer'),
         items: formData.get('items'),
     });
@@ -186,7 +188,7 @@ export async function updateQuotationAction(prevState: any, formData: FormData):
         };
     }
     
-    const { id, items, customer } = validatedFields.data;
+    const { id, title, items, customer } = validatedFields.data;
 
     try {
         const quotations = await getQuotations();
@@ -200,6 +202,7 @@ export async function updateQuotationAction(prevState: any, formData: FormData):
 
         const updatedQuotation: Quotation = {
             ...existingQuotation,
+            title,
             customer: customer,
             items: items.map(({ ...item }: any) => item),
             totalCost,

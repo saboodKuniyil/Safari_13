@@ -80,6 +80,7 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
     const [customerId, setCustomerId] = React.useState('');
     const [customers, setCustomers] = React.useState<Customer[]>([]);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
+    const [title, setTitle] = React.useState(quotation.title);
 
     const { toast } = useToast();
     const router = useRouter();
@@ -126,8 +127,9 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
                     const updatedValue = typeof value === 'string' && (field === 'quantity' || field === 'rate' || field === 'marginPercent' || field === 'marginAmount') ? parseFloat(value) || 0 : value;
                     const updatedItem = { ...item, [field]: updatedValue };
                     
-                    const cost = item.rate - (item.marginAmount || 0);
-                    
+                    const isMarginApplied = (updatedItem.marginAmount ?? 0) > 0 || (updatedItem.marginPercent ?? 0) > 0;
+                    const cost = isMarginApplied ? item.rate - (item.marginAmount || 0) : updatedItem.rate;
+
                     if (field === 'marginPercent') {
                         const newMarginAmount = cost * (Number(updatedItem.marginPercent) / 100);
                         updatedItem.marginAmount = parseFloat(newMarginAmount.toFixed(2));
@@ -211,7 +213,7 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
         if (printWindow) {
             const printContent = ReactDOMServer.renderToString(
                 <QuotationPrintLayout
-                    quotation={{ ...quotation, items, totalCost: subtotal, customer: customerName, customerId: customerId }} // Pass subtotal as it was before tax
+                    quotation={{ ...quotation, title, items, totalCost: subtotal, customer: customerName, customerId: customerId }} // Pass subtotal as it was before tax
                     companyProfile={companyProfile}
                     currency={currency}
                     appSettings={appSettings}
@@ -230,6 +232,7 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
 
     const handleCancelClick = () => {
         setItems(originalItems);
+        setTitle(quotation.title);
         setCustomerName(quotation.customer);
         const currentCustomer = customers.find(c => c.name === quotation.customer || c.displayName === quotation.customer);
         if (currentCustomer) {
@@ -279,7 +282,16 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
                 <CardHeader className="p-0">
                     <div className="flex flex-col md:flex-row items-start justify-between gap-4">
                         <div>
-                            <h1 className="text-3xl font-bold font-headline">{quotation.title}</h1>
+                            {isEditing ? (
+                                <Input 
+                                    name="title" 
+                                    value={title} 
+                                    onChange={(e) => setTitle(e.target.value)} 
+                                    className="text-3xl font-bold font-headline h-auto p-0 border-0 shadow-none focus-visible:ring-0"
+                                />
+                            ) : (
+                                <h1 className="text-3xl font-bold font-headline">{title}</h1>
+                            )}
                             <p className="text-muted-foreground">Quotation #{quotation.id}</p>
                         </div>
                         <div className="flex items-center gap-2 flex-wrap justify-end">
