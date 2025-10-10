@@ -18,7 +18,7 @@ import {
 } from '@/lib/db';
 import { getNextJournalId } from '@/app/accounting/journals/actions';
 import { revalidatePath } from 'next/cache';
-import type { Journal, Invoice, JournalEntry } from '@/lib/db';
+import type { Journal, Invoice, JournalEntry, Payment } from '@/lib/db';
 
 const appliedInvoiceSchema = z.object({
   invoiceId: z.string(),

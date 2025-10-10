@@ -1242,12 +1242,22 @@ export async function getPayments(): Promise<Payment[]> {
     return db.sales.payments;
 }
 
+export async function getPaymentById(id: string): Promise<Payment | undefined> {
+    const db = await readDb();
+    return db.sales.payments.find(p => p.id === id);
+}
+
 export async function createPayment(newPayment: Payment): Promise<void> {
     const db = await readDb();
     db.sales.payments.push(newPayment);
     await writeDb(db);
 }
 
+export async function deletePayment(paymentId: string): Promise<void> {
+    const db = await readDb();
+    db.sales.payments = db.sales.payments.filter(p => p.id !== paymentId);
+    await writeDb(db);
+}
 
 export async function getInvoices(): Promise<Invoice[]> {
     const db = await readDb();
