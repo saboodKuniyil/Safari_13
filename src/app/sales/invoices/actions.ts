@@ -1,5 +1,3 @@
-
-
 'use server';
 
 import { z } from 'zod';
@@ -13,12 +11,14 @@ import {
     getAccounts, 
     updateAccountBalance, 
     getAppSettings, 
-    getCustomers 
+    getCustomers,
+    getJournalByNote,
+    getJournals,
 } from '@/lib/db';
 import { getNextJournalId } from '@/app/accounting/journals/actions';
 import { revalidatePath } from 'next/cache';
 import { addDays, format } from 'date-fns';
-import type { Invoice, InvoiceItem, Journal } from '@/lib/db';
+import type { Invoice, InvoiceItem, Journal, JournalEntry } from '@/lib/db';
 
 export async function getNextInvoiceId(): Promise<string> {
     const invoices = await getInvoices();
@@ -69,12 +69,49 @@ async function createJournalEntryForInvoice(invoice: Invoice, customerId: string
             const debit = entry.debit || 0;
             const credit = entry.credit || 0;
             let newBalance = account.balance;
-            if (['Fixed Assets', 'Current Assets', 'Expense'].includes(account.type)) {
+            if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Bank', 'Cash'].includes(account.type)) {
                 newBalance += debit - credit;
             } else { // Liabilities, Equity, Income
                 newBalance += credit - debit;
             }
             await updateAccountBalance(account.id, newBalance);
+        }
+    }
+}
+
+async function reverseJournalEntry(journalNote: string) {
+    const originalJournal = await getJournalByNote(journalNote);
+
+    if (originalJournal) {
+        const reversedEntries: JournalEntry[] = originalJournal.entries.map(entry => ({
+            accountId: entry.accountId,
+            debit: entry.credit,
+            credit: entry.debit,
+        }));
+
+        const reversingJournalId = await getNextJournalId();
+        await createJournal({
+            id: reversingJournalId,
+            date: originalJournal.date,
+            notes: `REVERSAL of: ${journalNote}`,
+            entries: reversedEntries,
+            type: originalJournal.type,
+        });
+
+        const accounts = await getAccounts();
+        for (const entry of reversedEntries) {
+            const account = accounts.find(a => a.id === entry.accountId);
+            if (account) {
+                const debit = entry.debit || 0;
+                const credit = entry.credit || 0;
+                let newBalance = account.balance;
+                if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Bank', 'Cash'].includes(account.type)) {
+                    newBalance += debit - credit;
+                } else {
+                    newBalance += credit - debit;
+                }
+                await updateAccountBalance(account.id, newBalance);
+            }
         }
     }
 }
@@ -98,7 +135,7 @@ export async function createInvoiceFromSalesOrder(
     const dueDate = addDays(invoiceDate, 30); // Assuming 30-day payment term
     
     const customers = await getCustomers();
-    const customer = customers.find(c => c.name === salesOrder.customer);
+    const customer = customers.find(c => c.name === salesOrder.customer || c.displayName === salesOrder.customer);
     if (!customer) {
       return { message: 'Customer not found for this Sales Order.' };
     }
@@ -195,7 +232,7 @@ export async function createManualInvoice(
         const newInvoice: Invoice = {
             id,
             title,
-            customer: customer.name,
+            customer: customer.displayName || customer.name,
             items,
             totalAmount,
             invoiceDate,
@@ -250,22 +287,36 @@ export async function updateInvoice(prevState: any, formData: FormData): Promise
         const { id, ...invoiceData } = validatedFields.data;
         const invoices = await getInvoices();
         const existingInvoice = invoices.find(i => i.id === id);
-
+        
         if (!existingInvoice) {
             return { message: 'Invoice not found.' };
         }
+        
+        const allCustomers = await getCustomers();
+        const customer = allCustomers.find(c => c.name === existingInvoice.customer || c.displayName === existingInvoice.customer);
+        if (!customer) {
+          return { message: 'Could not find the customer associated with this invoice.' };
+        }
+        
+        // Reverse the old journal entry
+        const originalJournalNote = `Invoice #${existingInvoice.id} for ${existingInvoice.customer} (customerId: ${customer.id})`;
+        await reverseJournalEntry(originalJournalNote);
 
         const updatedInvoice: Invoice = {
             ...existingInvoice,
             ...invoiceData,
         };
 
-        // In a real app, you'd want to handle reversing old journal entries and creating new ones.
-        // For simplicity, we are just updating the invoice details.
+        // Update the invoice in the database
         await updateDbInvoice(updatedInvoice);
+        
+        // Create the new, corrected journal entry
+        await createJournalEntryForInvoice(updatedInvoice, customer.id);
         
         revalidatePath(`/sales/invoices/${updatedInvoice.id}`);
         revalidatePath('/sales/invoices');
+        revalidatePath('/accounting/journals');
+        revalidatePath('/accounting/chart-of-accounts');
         return { message: 'Invoice updated successfully.' };
     } catch(e) {
         return { message: 'Failed to update invoice.' };

@@ -1337,10 +1337,10 @@
             "id": "task-1758458627251",
             "title": "Item 001",
             "description": "this is sone",
-            "quantity": 4,
+            "quantity": 1,
             "rate": 47950,
             "imageUrl": "",
-            "total": 191800,
+            "total": 47950,
             "marginPercent": 11.64,
             "marginAmount": "5000"
           },
@@ -1378,8 +1378,8 @@
             "marginAmount": 0
           }
         ],
-        "totalCost": 259350,
-        "status": "open",
+        "totalCost": 115500,
+        "status": "fulfilled",
         "customer": "Sanudheen",
         "createdDate": "2025-10-10",
         "orderDate": "2025-10-10",
@@ -1599,6 +1599,62 @@
           }
         ],
         "totalAmount": 200300,
+        "status": "sent",
+        "customer": "Sanudheen",
+        "invoiceDate": "2025-10-10",
+        "dueDate": "2025-11-09"
+      },
+      {
+        "id": "INV-1012",
+        "salesOrderId": "SO-1002",
+        "title": "this is quotation made from co",
+        "items": [
+          {
+            "id": "task-1758458627251",
+            "title": "Item 001",
+            "description": "this is sone",
+            "quantity": 1,
+            "rate": 47950,
+            "imageUrl": "",
+            "total": 47950,
+            "marginPercent": 11.64,
+            "marginAmount": "5000"
+          },
+          {
+            "id": "task-1758472943474",
+            "title": "item 002",
+            "description": "this is tow  lllslsls",
+            "quantity": "5",
+            "rate": 9000,
+            "imageUrl": "",
+            "total": 45000,
+            "marginPercent": "20",
+            "marginAmount": 1500
+          },
+          {
+            "id": "task-1760097924688",
+            "title": "item 003",
+            "description": "mather",
+            "quantity": 1,
+            "rate": 4550,
+            "imageUrl": "",
+            "total": 4550,
+            "marginPercent": "30",
+            "marginAmount": 1050
+          },
+          {
+            "id": "task-1760097929057",
+            "title": "item 004",
+            "description": "ttt",
+            "quantity": 1,
+            "rate": 18000,
+            "imageUrl": "",
+            "total": 18000,
+            "marginPercent": 0,
+            "marginAmount": 0
+          }
+        ],
+        "totalAmount": 115500,
         "status": "sent",
         "customer": "Sanudheen",
         "invoiceDate": "2025-10-10",
@@ -1883,7 +1939,7 @@
         "name": "Accounts Receivable",
         "type": "Current Assets",
         "description": "Money owed by customers",
-        "balance": 1036421
+        "balance": 1151921
       },
       {
         "id": "CU-ASS-1003",
@@ -1953,7 +2009,7 @@
         "name": "Sales Revenue",
         "type": "Income",
         "description": "Revenue from sales of goods",
-        "balance": 1099933
+        "balance": 1215433
       },
       {
         "id": "INC-4002",
@@ -2589,6 +2645,22 @@
           {
             "accountId": "INC-4001",
             "credit": 200300
+          }
+        ],
+        "type": "sales"
+      },
+      {
+        "id": "JRN-1035",
+        "date": "2025-10-10",
+        "notes": "Invoice #INV-1012 for Sanudheen (customerId: CUS-003)",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1002",
+            "debit": 115500
+          },
+          {
+            "accountId": "INC-4001",
+            "credit": 115500
           }
         ],
         "type": "sales"

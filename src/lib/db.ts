@@ -1,5 +1,3 @@
-
-
 'use server';
 
 import fs from 'fs/promises';
@@ -1354,6 +1352,11 @@ export async function updateAccountBalance(accountId: string, newBalance: number
 export async function getJournals(): Promise<Journal[]> {
     const db = await readDb();
     return db.accounting.journals;
+}
+
+export async function getJournalByNote(note: string): Promise<Journal | undefined> {
+    const db = await readDb();
+    return db.accounting.journals.find(j => j.notes === note);
 }
 
 export async function createJournal(newJournal: Journal): Promise<void> {
