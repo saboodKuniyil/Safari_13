@@ -47,6 +47,7 @@ import { Badge } from '../ui/badge';
 import type { SalesOrder } from '@/lib/db';
 import type { Quotation } from './quotations-list';
 import { CreateSalesOrderDialog } from './create-sales-order-dialog';
+import { PlusCircle } from 'lucide-react';
 
 interface SalesOrdersListProps {
   data: SalesOrder[];
@@ -217,7 +218,15 @@ export function SalesOrdersList({ data, quotations }: SalesOrdersListProps) {
               onChange={(event) => table.getColumn('title')?.setFilterValue(event.target.value)}
               className="max-w-sm h-8"
             />
-            <CreateSalesOrderDialog quotations={quotations} />
+            <div className="flex gap-2">
+              <Button asChild>
+                <Link href="/sales/sales-orders/new">
+                  <PlusCircle className="mr-2 h-4 w-4" />
+                  Create Manual SO
+                </Link>
+              </Button>
+              <CreateSalesOrderDialog quotations={quotations} />
+            </div>
           </div>
           <div className="rounded-md border">
             <Table>

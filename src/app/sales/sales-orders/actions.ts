@@ -1,11 +1,19 @@
 
-
 'use server';
 
 import { z } from 'zod';
-import { getQuotationById, updateQuotation, createSalesOrder, getSalesOrders, getSalesOrderById, updateSalesOrder as updateDbSalesOrder, deleteSalesOrder as deleteDbSalesOrder } from '@/lib/db';
+import { 
+    getQuotationById, 
+    updateQuotation, 
+    createSalesOrder, 
+    getSalesOrders, 
+    getSalesOrderById, 
+    updateSalesOrder as updateDbSalesOrder,
+    deleteSalesOrder as deleteDbSalesOrder,
+    getCustomers
+} from '@/lib/db';
 import { revalidatePath } from 'next/cache';
-import type { SalesOrder } from '@/lib/db';
+import type { SalesOrder, SalesOrderItem } from '@/lib/db';
 import { redirect } from 'next/navigation';
 
 export async function getNextSalesOrderId(): Promise<string> {
@@ -113,4 +121,91 @@ export async function deleteSalesOrderAction(salesOrderId: string): Promise<{ me
     }
     // This will be caught by the try-catch block but will still work as expected.
     redirect('/sales/sales-orders');
+}
+
+const salesOrderItemSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  title: z.string(),
+  description: z.string().optional(),
+  quantity: z.coerce.number().min(0.001, "Quantity must be positive"),
+  rate: z.coerce.number().min(0, "Rate must be non-negative"),
+  total: z.coerce.number(),
+  type: z.enum(['product', 'adhoc']),
+});
+
+const createManualSOSchema = z.object({
+  id: z.string(),
+  title: z.string().min(1, 'Title is required'),
+  customerId: z.string().min(1, 'Customer is required'),
+  orderDate: z.string(),
+  completionDate: z.string().optional(),
+  items: z.string()
+    .min(1, 'At least one item is required')
+    .transform(val => JSON.parse(val))
+    .pipe(z.array(salesOrderItemSchema).min(1, 'At least one item is required')),
+  totalCost: z.coerce.number(),
+});
+
+
+export type ManualSOFormState = {
+  message: string;
+  salesOrderId?: string;
+  errors?: {
+    id?: string[];
+    title?: string[];
+    customerId?: string[];
+    items?: string[];
+  };
+};
+
+export async function createManualSalesOrder(
+  prevState: ManualSOFormState,
+  formData: FormData
+): Promise<ManualSOFormState> {
+    const validatedFields = createManualSOSchema.safeParse({
+        id: formData.get('id'),
+        title: formData.get('title'),
+        customerId: formData.get('customerId'),
+        orderDate: formData.get('orderDate'),
+        completionDate: formData.get('completionDate'),
+        items: formData.get('items'),
+        totalCost: formData.get('totalCost'),
+    });
+
+    if (!validatedFields.success) {
+        return { message: 'Failed to create sales order.', errors: validatedFields.error.flatten().fieldErrors };
+    }
+
+    try {
+        const { id, title, customerId, items, totalCost, orderDate, completionDate } = validatedFields.data;
+        const allCustomers = await getCustomers();
+        const customer = allCustomers.find(c => c.id === customerId);
+
+        if (!customer) {
+            return { message: 'Customer not found.' };
+        }
+
+        const newSalesOrder: SalesOrder = {
+            id,
+            title,
+            customer: customer.displayName || customer.name,
+            items,
+            totalCost,
+            orderDate,
+            completionDate: completionDate || undefined,
+            status: 'open',
+            quotationId: 'N/A',
+            createdDate: new Date().toISOString().split('T')[0],
+        };
+
+        await createSalesOrder(newSalesOrder);
+
+        revalidatePath('/sales/sales-orders');
+        return { message: 'Sales Order created successfully.', salesOrderId: id };
+
+    } catch (error) {
+        console.error('Database Error:', error);
+        return { message: 'Failed to create sales order.' };
+    }
 }

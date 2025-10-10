@@ -1149,18 +1149,9 @@
       },
       {
         "id": "QUO-1003",
-        "title": "this is estimation",
+        "title": "this is normal quotation",
         "estimationId": "EST-1001",
         "items": [
-          {
-            "id": "task-1758458627251",
-            "title": "thiii iiihiihihi",
-            "description": "this is sone",
-            "quantity": 4,
-            "rate": 42950,
-            "imageUrl": "",
-            "total": 171800
-          },
           {
             "id": "task-1758472943474",
             "title": "New Scope #2",
@@ -1168,11 +1159,13 @@
             "quantity": 1,
             "rate": 7500,
             "imageUrl": "",
-            "total": 7500
+            "total": 7500,
+            "marginPercent": 0,
+            "marginAmount": 0
           }
         ],
-        "totalCost": 179300,
-        "status": "draft",
+        "totalCost": 7500,
+        "status": "sent",
         "customer": "N/A",
         "createdDate": "2025-10-10"
       },
