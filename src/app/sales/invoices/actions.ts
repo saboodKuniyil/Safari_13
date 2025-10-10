@@ -1,3 +1,4 @@
+
 'use server';
 
 import { z } from 'zod';
@@ -145,9 +146,18 @@ export async function createInvoiceFromSalesOrder(
         id: newInvoiceId,
         salesOrderId: salesOrder.id,
         title: salesOrder.title,
-        items: salesOrder.items.map(item => ({...item, id: item.id || `item-${Date.now()}`})),
+        items: salesOrder.items.map(item => ({
+            id: item.id || `item-${Date.now()}`,
+            name: item.name,
+            title: item.title,
+            description: item.description,
+            quantity: item.quantity,
+            rate: item.rate,
+            total: item.total,
+            type: 'product',
+        })),
         totalAmount: salesOrder.totalCost,
-        status: 'sent', // Changed from draft to sent
+        status: 'sent',
         customer: salesOrder.customer,
         invoiceDate: format(invoiceDate, 'yyyy-MM-dd'),
         dueDate: format(dueDate, 'yyyy-MM-dd'),
@@ -173,8 +183,11 @@ export async function createInvoiceFromSalesOrder(
 const invoiceItemSchema = z.object({
   id: z.string(),
   name: z.string(),
+  title: z.string(),
+  description: z.string().optional(),
   quantity: z.coerce.number().min(0.001, "Quantity must be positive"),
   rate: z.coerce.number().min(0, "Rate must be non-negative"),
+  total: z.coerce.number(),
   type: z.enum(['product', 'adhoc']),
 });
 
@@ -333,3 +346,5 @@ export async function deleteInvoice(invoiceId: string): Promise<{message: string
         return { message: 'Failed to delete invoice.' };
     }
 }
+
+    

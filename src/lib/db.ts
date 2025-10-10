@@ -1,3 +1,4 @@
+
 'use server';
 
 import fs from 'fs/promises';
@@ -294,8 +295,6 @@ export type QuotationItem = {
     rate: number; 
     total: number;
     imageUrl?: string;
-    marginPercent?: number;
-    marginAmount?: number;
 };
 
 export type SalesOrderItem = QuotationItem;
@@ -330,7 +329,16 @@ export type Payment = {
     notes?: string;
 };
 
-export type InvoiceItem = Omit<SalesOrderItem, 'marginAmount' | 'marginPercent'>;
+export type InvoiceItem = {
+  id: string;
+  name: string;
+  title: string;
+  description?: string;
+  quantity: number;
+  rate: number;
+  type: 'product' | 'adhoc';
+  total: number;
+};
 
 export type Invoice = {
   id: string;
@@ -1493,3 +1501,5 @@ export async function restoreDbFromJsonContent(content: string): Promise<{ succe
     return { success: false, error: `Failed to restore database: ${error.message}` };
   }
 }
+
+    
