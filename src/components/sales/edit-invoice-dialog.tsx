@@ -150,7 +150,7 @@ export function EditInvoiceDialog({ invoice, products, isOpen, setIsOpen }: Edit
             <input type="hidden" name="title" value={invoice.title} />
             <input type="hidden" name="invoiceDate" value={invoiceDate?.toISOString() ?? ''} />
             <input type="hidden" name="dueDate" value={dueDate?.toISOString() ?? ''} />
-            <input type="hidden" name="items" value={JSON.stringify(items)} />
+            <input type="hidden" name="items" value={items.length > 0 ? JSON.stringify(items) : ''} />
             <input type="hidden" name="totalAmount" value={totalAmount} />
             <ScrollArea className="h-[70vh] pr-4">
             <div className="grid gap-4 py-4">

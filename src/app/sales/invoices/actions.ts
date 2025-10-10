@@ -295,9 +295,8 @@ const updateInvoiceSchema = z.object({
   invoiceDate: z.string(),
   dueDate: z.string(),
   items: z.string()
-    .min(1, 'At least one item is required')
-    .transform(val => JSON.parse(val))
-    .pipe(z.array(invoiceItemSchema).min(1, 'At least one item is required')),
+    .transform(val => val ? JSON.parse(val) : [])
+    .pipe(z.array(invoiceItemSchema)).optional(),
   totalAmount: z.coerce.number(),
 });
 
@@ -337,6 +336,7 @@ export async function updateInvoice(prevState: any, formData: FormData): Promise
         const updatedInvoice: Invoice = {
             ...existingInvoice,
             ...invoiceData,
+            items: invoiceData.items ?? [], // Ensure items is an array
         };
 
         // Update the invoice in the database
@@ -365,5 +365,3 @@ export async function deleteInvoice(invoiceId: string): Promise<{message: string
         return { message: 'Failed to delete invoice.' };
     }
 }
-
-    
