@@ -3,7 +3,7 @@
 'use server';
 
 import { z } from 'zod';
-import { getQuotations, getQuotationById, updateQuotation as updateDbQuotation, getCustomers, deleteQuotation as deleteDbQuotation, getEstimationById } from '@/lib/db';
+import { getQuotations, createQuotation as createDbQuotation, updateQuotation as updateDbQuotation, getCustomers, deleteQuotation as deleteDbQuotation, getEstimationById } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { QuotationItem, EstimationItem, Quotation, EstimationTask } from '@/lib/db';

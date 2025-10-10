@@ -1323,7 +1323,7 @@
           }
         ],
         "totalCost": 200300,
-        "status": "in-progress",
+        "status": "fulfilled",
         "customer": "Sanudheen",
         "createdDate": "2025-10-10",
         "orderDate": "2025-10-10"
@@ -1555,6 +1555,54 @@
         "dueDate": "2025-11-03",
         "status": "sent",
         "salesOrderId": "N/A"
+      },
+      {
+        "id": "INV-1011",
+        "salesOrderId": "SO-1001",
+        "title": "this is estimation",
+        "items": [
+          {
+            "id": "task-1758458627251",
+            "title": "thiii iiihiihihi",
+            "description": "this is sone",
+            "quantity": 4,
+            "rate": 42950,
+            "imageUrl": "",
+            "total": 171800
+          },
+          {
+            "id": "task-1758472943474",
+            "title": "duprt fst",
+            "description": "this is tow  lllslsls",
+            "quantity": 1,
+            "rate": 7500,
+            "imageUrl": "",
+            "total": 7500
+          },
+          {
+            "id": "task-1760097924688",
+            "title": "Jokkerr",
+            "description": "mather",
+            "quantity": 1,
+            "rate": 3000,
+            "imageUrl": "",
+            "total": 3000
+          },
+          {
+            "id": "task-1760097929057",
+            "title": "Bench marker",
+            "description": "ttt",
+            "quantity": 1,
+            "rate": 18000,
+            "imageUrl": "",
+            "total": 18000
+          }
+        ],
+        "totalAmount": 200300,
+        "status": "sent",
+        "customer": "Sanudheen",
+        "invoiceDate": "2025-10-10",
+        "dueDate": "2025-11-09"
       }
     ]
   },
@@ -1835,7 +1883,7 @@
         "name": "Accounts Receivable",
         "type": "Current Assets",
         "description": "Money owed by customers",
-        "balance": 836121
+        "balance": 1036421
       },
       {
         "id": "CU-ASS-1003",
@@ -1905,7 +1953,7 @@
         "name": "Sales Revenue",
         "type": "Income",
         "description": "Revenue from sales of goods",
-        "balance": 899633
+        "balance": 1099933
       },
       {
         "id": "INC-4002",
@@ -2528,6 +2576,22 @@
           }
         ],
         "type": "sales_receipt"
+      },
+      {
+        "id": "JRN-1034",
+        "date": "2025-10-10",
+        "notes": "Invoice #INV-1011 for Sanudheen (customerId: CUS-003)",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1002",
+            "debit": 200300
+          },
+          {
+            "accountId": "INC-4001",
+            "credit": 200300
+          }
+        ],
+        "type": "sales"
       }
     ],
     "expenses": [
