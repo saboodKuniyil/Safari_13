@@ -114,24 +114,27 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
         setItems(prevItems =>
             prevItems.map(item => {
                 if (item.id === itemId) {
-                    const updatedValue = typeof value === 'string' && (field === 'quantity' || field === 'rate' || field === 'marginPercent' || field === 'marginAmount') ? parseFloat(value) || 0 : value;
-                    const updatedItem = { ...item, [field]: updatedValue };
-
+                    const updatedItem = { ...item, [field]: value };
+    
+                    if (field === 'quantity' || field === 'rate') {
+                        updatedItem.total = (updatedItem.quantity || 0) * (updatedItem.rate || 0);
+                    }
+    
+                    // Recalculate rate if margin changes
                     const cost = item.rate - (item.marginAmount || 0);
-
                     if (field === 'marginPercent') {
-                        const newMarginAmount = cost * (updatedItem.marginPercent! / 100);
+                        const newMarginAmount = cost * (Number(value) / 100);
                         updatedItem.marginAmount = parseFloat(newMarginAmount.toFixed(2));
+                        updatedItem.rate = cost + newMarginAmount;
                     } else if (field === 'marginAmount') {
                          if (cost > 0) {
-                            const newMarginPercent = (updatedItem.marginAmount! / cost) * 100;
+                            const newMarginPercent = (Number(value) / cost) * 100;
                             updatedItem.marginPercent = parseFloat(newMarginPercent.toFixed(2));
                         } else {
                             updatedItem.marginPercent = 0;
                         }
+                        updatedItem.rate = cost + Number(value);
                     }
-                    
-                    updatedItem.rate = cost + (updatedItem.marginAmount || 0);
                     updatedItem.total = updatedItem.quantity * updatedItem.rate;
                     
                     return updatedItem;
@@ -140,21 +143,6 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
             })
         );
     };
-    
-    const handleRateChange = (itemId: string, value: string) => {
-        setItems(prevItems =>
-            prevItems.map(item => {
-                if (item.id === itemId) {
-                    const newRate = parseFloat(value) || 0;
-                    const cost = newRate - (item.marginAmount || 0); // This logic might need refinement based on desired behavior
-                    const newTotal = item.quantity * newRate;
-                    return { ...item, rate: newRate, total: newTotal };
-                }
-                return item;
-            })
-        );
-    };
-
 
     const handleAddItem = () => {
         const newItem: QuotationItem = {
@@ -351,110 +339,99 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead className="w-2/5 p-3">Item</TableHead>
-                                    <TableHead className="w-[100px] text-right p-3">Qty</TableHead>
-                                    <TableHead className="w-[120px] text-right p-3">Rate</TableHead>
-                                    <TableHead className="w-[120px] text-right p-3">Margin %</TableHead>
-                                    <TableHead className="w-[120px] text-right p-3">Margin Amt</TableHead>
-                                    <TableHead className="w-[120px] text-right p-3">Amount</TableHead>
-                                    {isEditing && <TableHead className="w-[50px] p-3"></TableHead>}
+                                    <TableHead className="w-2/5 p-3">ITEM</TableHead>
+                                    <TableHead className="w-[100px] text-right p-3">QTY</TableHead>
+                                    <TableHead className="w-[120px] text-right p-3">RATE</TableHead>
+                                    <TableHead className="w-[120px] text-right p-3">MARGIN %</TableHead>
+                                    <TableHead className="w-[120px] text-right p-3">MARGIN AMT</TableHead>
+                                    <TableHead className="w-[120px] text-right p-3">AMOUNT</TableHead>
+                                    {isEditing && <TableHead className="w-[50px]"></TableHead>}
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {items.map(item => (
-                                    <TableRow key={item.id}>
-                                        <TableCell className="p-2 align-top">
-                                            <div className="flex items-start gap-4">
-                                                {item.imageUrl && (
-                                                    <Image src={item.imageUrl} alt={item.title} width={64} height={64} className="rounded-md object-cover w-16 h-16" />
+                                {items.map(item => {
+                                    const isMarginApplied = (item.marginAmount ?? 0) > 0 || (item.marginPercent ?? 0) > 0;
+                                    return (
+                                        <TableRow key={item.id}>
+                                            <TableCell className="p-2 align-top">
+                                                {isEditing ? (
+                                                    <Input 
+                                                        value={item.title}
+                                                        onChange={(e) => handleItemChange(item.id, 'title', e.target.value)}
+                                                        className="font-medium"
+                                                    />
+                                                ) : (
+                                                    <p className="font-medium">{item.title}</p>
                                                 )}
-                                                <div className="flex-1">
-                                                    {isEditing ? (
-                                                        <>
-                                                        <Input 
-                                                            value={item.title}
-                                                            onChange={(e) => handleItemChange(item.id, 'title', e.target.value)}
-                                                            className="font-medium"
-                                                        />
-                                                        <Textarea 
-                                                            value={item.description}
-                                                            onChange={(e) => handleItemChange(item.id, 'description', e.target.value)}
-                                                            className="text-xs text-muted-foreground mt-1"
-                                                            rows={2}
-                                                        />
-                                                        </>
-                                                    ) : (
-                                                        <>
-                                                        <Link href={`/purchase/products/${item.id}`} className="font-medium hover:underline">{item.title}</Link>
-                                                        <p className="text-xs text-muted-foreground mt-1 whitespace-pre-wrap">{item.description}</p>
-                                                        </>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        </TableCell>
-                                        <TableCell className="p-2 align-top text-right">
-                                            {isEditing ? (
-                                                <Input
-                                                    type="number"
-                                                    value={item.quantity}
-                                                    onChange={(e) => handleItemChange(item.id, 'quantity', e.target.value)}
-                                                    className="text-right h-8"
+                                                 <Textarea 
+                                                    value={item.description}
+                                                    onChange={(e) => handleItemChange(item.id, 'description', e.target.value)}
+                                                    className="text-xs text-muted-foreground mt-1"
+                                                    rows={1}
+                                                    disabled={!isEditing}
                                                 />
-                                            ) : (
-                                                item.quantity
-                                            )}
-                                        </TableCell>
-                                        <TableCell className="p-2 align-top text-right">
-                                            {isEditing ? (
-                                                <Input
-                                                    type="number"
-                                                    step="0.01"
-                                                    value={item.rate}
-                                                    onChange={(e) => handleRateChange(item.id, e.target.value)}
-                                                    className="text-right h-8"
-                                                />
-                                            ) : (
-                                                <span>{currency?.symbol} {(item.rate).toFixed(2)}</span>
-                                            )}
-                                        </TableCell>
-                                         <TableCell className="p-2 align-top text-right">
-                                            {isEditing ? (
-                                                <Input
-                                                    type="number"
-                                                    step="0.01"
-                                                    value={item.marginPercent}
-                                                    onChange={(e) => handleItemChange(item.id, 'marginPercent', e.target.value)}
-                                                    className="text-right h-8"
-                                                />
-                                            ) : (
-                                                <span>{item.marginPercent || 0}%</span>
-                                            )}
-                                        </TableCell>
-                                         <TableCell className="p-2 align-top text-right">
-                                            {isEditing ? (
-                                                <Input
-                                                    type="number"
-                                                    step="0.01"
-                                                    value={item.marginAmount}
-                                                    onChange={(e) => handleItemChange(item.id, 'marginAmount', e.target.value)}
-                                                    className="text-right h-8"
-                                                />
-                                            ) : (
-                                                <span>{formatCurrency(item.marginAmount || 0)}</span>
-                                            )}
-                                        </TableCell>
-                                        <TableCell className="p-2 align-top text-right font-medium">
-                                            {currency?.symbol} { (item.total).toFixed(2) }
-                                        </TableCell>
-                                        {isEditing && (
-                                            <TableCell className="p-2 align-top text-right">
-                                                <Button variant="ghost" size="icon" type="button" onClick={() => handleRemoveItem(item.id)}>
-                                                    <Trash2 className="h-4 w-4 text-destructive" />
-                                                </Button>
                                             </TableCell>
-                                        )}
-                                    </TableRow>
-                                ))}
+                                            <TableCell className="p-2 align-top text-right">
+                                                {isEditing ? (
+                                                    <Input
+                                                        type="number"
+                                                        value={item.quantity}
+                                                        onChange={(e) => handleItemChange(item.id, 'quantity', e.target.value)}
+                                                        className="text-right h-8"
+                                                    />
+                                                ) : item.quantity }
+                                            </TableCell>
+                                            <TableCell className="p-2 align-top text-right">
+                                                {isEditing ? (
+                                                    <Input
+                                                        type="number"
+                                                        step="0.01"
+                                                        value={item.rate}
+                                                        onChange={(e) => handleItemChange(item.id, 'rate', e.target.value)}
+                                                        className="text-right h-8"
+                                                        disabled={isMarginApplied}
+                                                    />
+                                                ) : <span>{formatCurrency(item.rate)}</span> }
+                                            </TableCell>
+                                             <TableCell className="p-2 align-top text-right">
+                                                {isEditing ? (
+                                                    <Input
+                                                        type="number"
+                                                        step="0.01"
+                                                        value={item.marginPercent || ''}
+                                                        onChange={(e) => handleItemChange(item.id, 'marginPercent', e.target.value)}
+                                                        className="text-right h-8"
+                                                    />
+                                                ) : (
+                                                    <span>{item.marginPercent || 0}%</span>
+                                                )}
+                                            </TableCell>
+                                             <TableCell className="p-2 align-top text-right">
+                                                {isEditing ? (
+                                                    <Input
+                                                        type="number"
+                                                        step="0.01"
+                                                        value={item.marginAmount || ''}
+                                                        onChange={(e) => handleItemChange(item.id, 'marginAmount', e.target.value)}
+                                                        className="text-right h-8"
+                                                    />
+                                                ) : (
+                                                    <span>{formatCurrency(item.marginAmount || 0)}</span>
+                                                )}
+                                            </TableCell>
+                                            <TableCell className="p-2 align-top text-right font-medium">
+                                                {formatCurrency(item.total)}
+                                            </TableCell>
+                                            {isEditing && (
+                                                <TableCell className="p-2 align-top text-right">
+                                                    <Button variant="ghost" size="icon" type="button" onClick={() => handleRemoveItem(item.id)}>
+                                                        <Trash2 className="h-4 w-4 text-destructive" />
+                                                    </Button>
+                                                </TableCell>
+                                            )}
+                                        </TableRow>
+                                    )
+                                })}
                             </TableBody>
                         </Table>
                     </div>

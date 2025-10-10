@@ -179,6 +179,8 @@ function TaskItem({
 
     const taskTotal = taskSubtotal + (task.marginAmount || 0);
 
+    const isMarginApplied = (task.marginAmount ?? 0) > 0 || (task.marginPercent ?? 0) > 0;
+
     return (
         <AccordionItem value={task.id}>
             <div className="flex items-center">
@@ -202,7 +204,7 @@ function TaskItem({
                         <span className="font-semibold text-lg mr-4">{formatCurrency(taskTotal)}</span>
                     </div>
                 </AccordionTrigger>
-                <Button variant="ghost" size="icon" onClick={() => removeTask(task.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); removeTask(task.id); }}><Trash2 className="h-4 w-4 text-destructive" /></Button>
             </div>
             <AccordionContent className="pl-8 pr-2">
                 <div className="space-y-2 mb-4">
@@ -234,7 +236,7 @@ function TaskItem({
                                      </div>
                                       <div className="w-24">
                                          <Label className="text-xs font-normal">Rate</Label>
-                                        <Input type="number" value={item.cost} onChange={(e) => handleItemFieldChange(item.id, 'cost', Number(e.target.value))} className="h-8 text-right" />
+                                        <Input type="number" value={item.cost} onChange={(e) => handleItemFieldChange(item.id, 'cost', Number(e.target.value))} className="h-8 text-right" disabled={isMarginApplied} />
                                       </div>
                                     <div className="w-28 text-right">
                                         <Label className="text-xs font-normal">Total</Label>
