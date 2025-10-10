@@ -13,10 +13,12 @@ import {
     getInvoiceById,
     updateInvoice,
     getCustomers,
+    deletePayment as deleteDbPayment,
+    getJournals
 } from '@/lib/db';
 import { getNextJournalId } from '@/app/accounting/journals/actions';
 import { revalidatePath } from 'next/cache';
-import type { Journal, Invoice } from '@/lib/db';
+import type { Journal, Invoice, JournalEntry } from '@/lib/db';
 
 const appliedInvoiceSchema = z.object({
   invoiceId: z.string(),
@@ -192,4 +194,77 @@ export async function createPayment(
     console.error('Database Error:', error);
     return { message: 'Failed to record payment due to a server error.' };
   }
+}
+
+async function reverseJournalEntry(journalNote: string) {
+    const journals = await getJournals();
+    const originalJournal = journals.find(j => j.notes === journalNote);
+
+    if (originalJournal) {
+        const reversedEntries: JournalEntry[] = originalJournal.entries.map(entry => ({
+            accountId: entry.accountId,
+            debit: entry.credit,
+            credit: entry.debit,
+        }));
+
+        const reversingJournalId = await getNextJournalId();
+        await createJournal({
+            id: reversingJournalId,
+            date: originalJournal.date,
+            notes: `REVERSAL of: ${journalNote}`,
+            entries: reversedEntries,
+            type: originalJournal.type,
+        });
+
+        const accounts = await getAccounts();
+        for (const entry of reversedEntries) {
+            const account = accounts.find(a => a.id === entry.accountId);
+            if (account) {
+                const debit = entry.debit || 0;
+                const credit = entry.credit || 0;
+                let newBalance = account.balance;
+                if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Bank', 'Cash'].includes(account.type)) {
+                    newBalance += debit - credit;
+                } else {
+                    newBalance += credit - debit;
+                }
+                await updateAccountBalance(account.id, newBalance);
+            }
+        }
+    }
+}
+
+async function reverseInvoiceStatusUpdate(payment: Payment) {
+    for (const appliedInvoice of payment.invoices) {
+        const invoice = await getInvoiceById(appliedInvoice.invoiceId);
+        if (invoice) {
+            const newStatus: Invoice['status'] = invoice.totalAmount > 0 ? 'sent' : 'draft';
+            await updateInvoice({ ...invoice, status: newStatus });
+        }
+    }
+}
+
+export async function deletePayment(payment: Payment): Promise<{ message: string }> {
+    try {
+        const customers = await getCustomers();
+        const customer = customers.find(c => c.id === payment.customerId);
+        const journalNote = `Payment #${payment.id} from customer ${customer?.name || payment.customerId} (customerId: ${payment.customerId})`;
+        
+        await reverseJournalEntry(journalNote);
+        await reverseInvoiceStatusUpdate(payment);
+        await deleteDbPayment(payment.id);
+
+        revalidatePath('/sales/receipts');
+        revalidatePath(`/sales/receipts/${payment.id}`);
+        revalidatePath('/accounting/journals');
+        revalidatePath('/accounting/chart-of-accounts');
+        revalidatePath('/sales/invoices');
+        revalidatePath('/accounting/dashboard');
+        revalidatePath('/accounting/reports/customer-ledger');
+
+        return { message: 'Payment deleted and journal entry reversed successfully.' };
+    } catch (error: any) {
+        console.error("Delete Payment Error:", error);
+        return { message: 'Failed to delete payment.' };
+    }
 }
