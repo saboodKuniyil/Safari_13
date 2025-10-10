@@ -131,9 +131,16 @@ export function QuotationsList({ data, estimations, products }: QuotationsListPr
     accessorKey: 'title',
     header: 'Title',
     cell: ({ row }) => (
-       <Link href={`/sales/quotations/${row.original.id}`} className="font-medium hover:underline">
-          {row.getValue('title')}
-      </Link>
+      <div className="flex items-center gap-2">
+        <Link href={`/sales/quotations/${row.original.id}`} className="font-medium hover:underline">
+            {row.getValue('title')}
+        </Link>
+        {row.original.estimationId !== 'N/A' ? (
+          <Badge variant="secondary" className="font-normal">From Estimation</Badge>
+        ) : (
+          <Badge variant="outline" className="font-normal border-gray-300 dark:border-gray-700 text-muted-foreground">Manual</Badge>
+        )}
+      </div>
     ),
   },
    {
@@ -156,7 +163,7 @@ export function QuotationsList({ data, estimations, products }: QuotationsListPr
           <CaretSortIcon className="ml-2 h-4 w-4" />
         </Button>
     ),
-    cell: ({ row }) => <div>{formatCurrency(row.getValue('totalCost'))}</div>,
+    cell: ({ row }) => <div className="text-right">{formatCurrency(row.getValue('totalCost'))}</div>,
   },
   {
     accessorKey: 'createdDate',
