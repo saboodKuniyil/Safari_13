@@ -79,17 +79,17 @@ export function ReceivePaymentForm({ customers, invoices, accounts, vendors, emp
     
     // Pre-fill form from URL query parameters
     React.useEffect(() => {
-        const customerId = searchParams.get('customerId');
-        if (customerId) {
-            setSelectedCustomerId(customerId);
+        const customerIdFromUrl = searchParams.get('customerId');
+        if (customerIdFromUrl) {
+            setSelectedCustomerId(customerIdFromUrl);
         }
     }, [searchParams]);
 
     React.useEffect(() => {
         if (selectedCustomerId) {
             const customerInvoices = invoices.filter(inv => {
-                const invCustomer = customers.find(c => c.displayName === inv.customer || c.name === inv.customer);
-                return invCustomer?.id === selectedCustomerId && (inv.status === 'sent' || inv.status === 'overdue' || inv.status === 'partially-paid');
+                const invCustomer = customers.find(c => c.id === selectedCustomerId);
+                return (inv.customer === invCustomer?.name || inv.customer === invCustomer?.displayName) && (inv.status === 'sent' || inv.status === 'overdue' || inv.status === 'partially-paid');
             });
             
             const invoicesWithBalance = customerInvoices.map(invoice => {
@@ -117,6 +117,7 @@ export function ReceivePaymentForm({ customers, invoices, accounts, vendors, emp
             setAppliedInvoices([]);
         }
     }, [selectedCustomerId, invoices, customers, allPayments, searchParams]);
+
 
     const handleInvoiceSelection = (invoiceId: string, checked: boolean) => {
         const invoice = outstandingInvoices.find(b => b.id === invoiceId);
