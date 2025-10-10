@@ -139,11 +139,11 @@ export function EstimationsList({ data, products, customers, projects }: Estimat
     ),
   },
   {
-    accessorKey: 'subject',
+    accessorKey: 'estimationName',
     header: 'Estimation Name',
     cell: ({ row }) => (
        <Link href={`/sales/estimations/${row.original.id}`} className="font-medium hover:underline">
-          {row.original.subject || row.original.title}
+          {row.original.estimationName || row.original.title}
       </Link>
     ),
   },
@@ -186,8 +186,18 @@ export function EstimationsList({ data, products, customers, projects }: Estimat
             <DropdownMenuItem asChild>
                 <Link href={`/sales/estimations/${estimation.id}`}>View Estimation</Link>
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => router.push(`/sales/estimations/edit/${estimation.id}`)}>Edit Estimation</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => handleCreateTasks(estimation)}>Create Tasks</DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => router.push(`/sales/estimations/edit/${estimation.id}`)}
+              className="text-blue-600"
+            >
+              Edit Estimation
+            </DropdownMenuItem>
+            <DropdownMenuItem
+                onClick={() => handleCreateTasks(estimation)}
+                className="text-green-600"
+            >
+                Create Tasks
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem className="text-red-600" onClick={() => handleDelete(estimation)}>
                 Delete Estimation
@@ -230,8 +240,8 @@ export function EstimationsList({ data, products, customers, projects }: Estimat
           <div className="flex items-center justify-between py-2">
             <Input
               placeholder="Filter estimations by name..."
-              value={(table.getColumn('subject')?.getFilterValue() as string) ?? ''}
-              onChange={(event) => table.getColumn('subject')?.setFilterValue(event.target.value)}
+              value={(table.getColumn('estimationName')?.getFilterValue() as string) ?? ''}
+              onChange={(event) => table.getColumn('estimationName')?.setFilterValue(event.target.value)}
               className="max-w-sm h-8"
             />
             <div className="flex space-x-2">
