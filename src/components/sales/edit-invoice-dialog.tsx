@@ -80,7 +80,7 @@ export function EditInvoiceDialog({ invoice, products, isOpen, setIsOpen }: Edit
     setInvoiceDate(parseISO(invoice.invoiceDate));
     setDueDate(parseISO(invoice.dueDate));
     setItems(invoice.items);
-  }, [invoice]);
+  }, [invoice, isOpen]);
 
   React.useEffect(() => {
     const total = items.reduce((sum, item) => sum + (item.quantity * item.rate), 0);
@@ -134,7 +134,7 @@ export function EditInvoiceDialog({ invoice, products, isOpen, setIsOpen }: Edit
   };
   
   const handleRemoveItem = (itemId: string) => {
-    setItems(items.filter(item => item.id !== itemId));
+    setItems(prevItems => prevItems.filter(item => item.id !== itemId));
   };
 
 
@@ -147,6 +147,7 @@ export function EditInvoiceDialog({ invoice, products, isOpen, setIsOpen }: Edit
         </DialogHeader>
         <form ref={formRef} action={dispatch}>
             <input type="hidden" name="id" value={invoice.id} />
+            <input type="hidden" name="title" value={invoice.title} />
             <input type="hidden" name="invoiceDate" value={invoiceDate?.toISOString() ?? ''} />
             <input type="hidden" name="dueDate" value={dueDate?.toISOString() ?? ''} />
             <input type="hidden" name="items" value={JSON.stringify(items)} />
@@ -168,12 +169,12 @@ export function EditInvoiceDialog({ invoice, products, isOpen, setIsOpen }: Edit
                             <TableHeader><TableRow><TableHead>Product</TableHead><TableHead className="w-32 text-right">Quantity</TableHead><TableHead className="w-40 text-right">Rate</TableHead><TableHead className="w-40 text-right">Total</TableHead><TableHead className="w-12"></TableHead></TableRow></TableHeader>
                             <TableBody>
                                 {items.map((item, index) => (
-                                    <TableRow key={index}>
+                                    <TableRow key={item.id}>
                                         <TableCell>{item.name}</TableCell>
                                         <TableCell><Input type="number" value={item.quantity} onChange={e => handleItemChange(index, 'quantity', Number(e.target.value))} className="text-right"/></TableCell>
                                         <TableCell><Input type="number" step="0.01" value={item.rate} onChange={e => handleItemChange(index, 'rate', Number(e.target.value))} className="text-right"/></TableCell>
                                         <TableCell className="text-right font-medium">{formatCurrency(item.quantity * item.rate)}</TableCell>
-                                        <TableCell><Button variant="ghost" size="icon" onClick={() => handleRemoveItem(item.id)}><Trash2 className="h-4 w-4 text-destructive"/></Button></TableCell>
+                                        <TableCell><Button variant="ghost" size="icon" type="button" onClick={() => handleRemoveItem(item.id)}><Trash2 className="h-4 w-4 text-destructive"/></Button></TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>
