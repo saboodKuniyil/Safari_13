@@ -70,7 +70,7 @@ export function EstimationDetailView({ estimation, products, customers, projects
                         <div className="flex items-center gap-2">
                             <Button type="button" onClick={() => setIsCreateTasksDialogOpen(true)}>
                                 <Briefcase className="mr-2 h-4 w-4" />
-                                Create Tasks
+                                Create Tasks for Project
                              </Button>
                              <Button type="button" onClick={handleCreateQuotation} disabled={isCreatingQuote}>
                                 <FileSignature className="mr-2 h-4 w-4" />

@@ -1360,7 +1360,8 @@
         "status": "open",
         "customer": "Sanudheen",
         "createdDate": "2025-10-10",
-        "orderDate": "2025-10-10"
+        "orderDate": "2025-10-10",
+        "completionDate": "2025-10-09"
       }
     ],
     "payments": [],
