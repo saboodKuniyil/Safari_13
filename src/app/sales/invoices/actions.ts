@@ -311,9 +311,9 @@ export async function updateInvoice(prevState: any, formData: FormData): Promise
     });
 
     if (!validatedFields.success) {
-        return { message: 'Failed to update invoice.', errors: validatedFields.error.flatten().fieldErrors };
+        return { message: 'Failed to update invoice. Please check the fields.', errors: validatedFields.error.flatten().fieldErrors };
     }
-
+    
     try {
         const { id, ...invoiceData } = validatedFields.data;
         const invoices = await getInvoices();
@@ -336,14 +336,16 @@ export async function updateInvoice(prevState: any, formData: FormData): Promise
         const updatedInvoice: Invoice = {
             ...existingInvoice,
             ...invoiceData,
-            items: invoiceData.items ?? [], // Ensure items is an array
+            items: invoiceData.items ?? [],
         };
 
         // Update the invoice in the database
         await updateDbInvoice(updatedInvoice);
         
         // Create the new, corrected journal entry
-        await createJournalEntryForInvoice(updatedInvoice, customer.id);
+        if (updatedInvoice.totalAmount > 0) {
+            await createJournalEntryForInvoice(updatedInvoice, customer.id);
+        }
         
         revalidatePath(`/sales/invoices/${updatedInvoice.id}`);
         revalidatePath('/sales/invoices');
@@ -351,7 +353,8 @@ export async function updateInvoice(prevState: any, formData: FormData): Promise
         revalidatePath('/accounting/chart-of-accounts');
         return { message: 'Invoice updated successfully.' };
     } catch(e) {
-        return { message: 'Failed to update invoice.' };
+        console.error("Update Invoice Error:", e);
+        return { message: 'Failed to update invoice due to a server error.' };
     }
 }
 
@@ -365,3 +368,5 @@ export async function deleteInvoice(invoiceId: string): Promise<{message: string
         return { message: 'Failed to delete invoice.' };
     }
 }
+
+    

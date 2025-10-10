@@ -1689,9 +1689,18 @@
             "rate": 2500,
             "total": 2500,
             "type": "product"
+          },
+          {
+            "id": "FG_FURN_7004",
+            "name": "Modern Sectional Sofa",
+            "title": "Modern Sectional Sofa",
+            "quantity": 2,
+            "rate": 1999,
+            "total": 3998,
+            "type": "product"
           }
         ],
-        "totalAmount": 2500,
+        "totalAmount": 6498,
         "status": "sent",
         "customer": "Sanudheen",
         "invoiceDate": "2025-10-09T20:00:00.000Z",
@@ -1976,7 +1985,7 @@
         "name": "Accounts Receivable",
         "type": "Current Assets",
         "description": "Money owed by customers",
-        "balance": 1154421
+        "balance": 997469
       },
       {
         "id": "CU-ASS-1003",
@@ -2046,7 +2055,7 @@
         "name": "Sales Revenue",
         "type": "Income",
         "description": "Revenue from sales of goods",
-        "balance": 1217933
+        "balance": 1060981
       },
       {
         "id": "INC-4002",
@@ -2746,6 +2755,38 @@
           {
             "accountId": "INC-4001",
             "credit": 2500
+          }
+        ],
+        "type": "sales"
+      },
+      {
+        "id": "JRN-1039",
+        "date": "2025-10-10",
+        "notes": "REVERSAL of: Invoice #INV-1013 for Sanudheen (customerId: CUS-003)",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1002",
+            "credit": 163450
+          },
+          {
+            "accountId": "INC-4001",
+            "debit": 163450
+          }
+        ],
+        "type": "sales"
+      },
+      {
+        "id": "JRN-1040",
+        "date": "2025-10-09T20:00:00.000Z",
+        "notes": "Invoice #INV-1013 for Sanudheen (customerId: CUS-003)",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1002",
+            "debit": 6498
+          },
+          {
+            "accountId": "INC-4001",
+            "credit": 6498
           }
         ],
         "type": "sales"

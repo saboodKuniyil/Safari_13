@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import fs from 'fs/promises';
@@ -287,17 +288,18 @@ export type Expense = {
     notes?: string;
 };
 
-export type QuotationItem = {
-    id: string; 
-    title: string;
-    description?: string;
-    quantity: number;
-    rate: number; 
-    total: number;
-    imageUrl?: string;
+export type SalesOrderItem = {
+  id: string;
+  name: string;
+  title: string;
+  description?: string;
+  quantity: number;
+  rate: number;
+  type: 'product' | 'adhoc';
+  total: number;
 };
 
-export type SalesOrderItem = QuotationItem;
+export type QuotationItem = SalesOrderItem;
 
 export type SalesOrder = {
     id: string;
@@ -1501,5 +1503,7 @@ export async function restoreDbFromJsonContent(content: string): Promise<{ succe
     return { success: false, error: `Failed to restore database: ${error.message}` };
   }
 }
+
+    
 
     
