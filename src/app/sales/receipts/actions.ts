@@ -235,14 +235,34 @@ async function reverseJournalEntry(journalNote: string) {
 }
 
 async function reverseInvoiceStatusUpdate(payment: Payment) {
+    const allPayments = await getPayments();
+
     for (const appliedInvoice of payment.invoices) {
         const invoice = await getInvoiceById(appliedInvoice.invoiceId);
         if (invoice) {
-            const newStatus: Invoice['status'] = invoice.totalAmount > 0 ? 'sent' : 'draft';
-            await updateInvoice({ ...invoice, status: newStatus });
+            const paymentsForThisBill = allPayments
+                .filter(p => p.id !== payment.id) // Exclude the payment being deleted
+                .flatMap(p => p.invoices)
+                .filter(b => b.invoiceId === invoice.id);
+            
+            const totalPaidRemaining = paymentsForThisBill.reduce((sum, p) => sum + p.amount + (p.discount || 0), 0);
+
+            let newStatus: Invoice['status'] = 'sent'; // Default to sent if no payments left
+            if (totalPaidRemaining > 0 && totalPaidRemaining < invoice.totalAmount) {
+                newStatus = 'partially-paid';
+            } else if (totalPaidRemaining === 0) {
+                 newStatus = 'sent';
+            } else if (totalPaidRemaining >= invoice.totalAmount) {
+                newStatus = 'paid';
+            }
+
+            if (newStatus !== invoice.status) {
+                await updateInvoice({ ...invoice, status: newStatus });
+            }
         }
     }
 }
+
 
 export async function deletePayment(payment: Payment): Promise<{ message: string }> {
     try {

@@ -980,21 +980,6 @@
     "salesOrders": [],
     "payments": [
       {
-        "id": "PMT-1001",
-        "customerId": "CS_4001",
-        "paymentDate": "2025-10-04",
-        "paymentMethod": "Bank",
-        "depositAccountId": "CU-ASS-1001",
-        "amount": 43988,
-        "invoices": [
-          {
-            "invoiceId": "INV-1008",
-            "amount": 43988
-          }
-        ],
-        "notes": ""
-      },
-      {
         "id": "PMT-1002",
         "customerId": "CS_4001",
         "paymentDate": "2025-10-04",
@@ -1304,7 +1289,7 @@
         "totalAmount": 43988,
         "invoiceDate": "2025-10-01",
         "dueDate": "2025-11-01",
-        "status": "paid",
+        "status": "sent",
         "salesOrderId": "N/A"
       },
       {
@@ -1607,14 +1592,14 @@
         "name": "Cash Sabood",
         "type": "Cash",
         "description": "Cash in hand and at bank",
-        "balance": 1307894
+        "balance": 1263906
       },
       {
         "id": "CU-ASS-1002",
         "name": "Accounts Receivable",
         "type": "Current Assets",
         "description": "Money owed by customers",
-        "balance": -29651
+        "balance": 14337
       },
       {
         "id": "CU-ASS-1003",
@@ -2200,6 +2185,22 @@
           {
             "accountId": "CU-ASS-1002",
             "credit": 6811
+          }
+        ],
+        "type": "sales_receipt"
+      },
+      {
+        "id": "JRN-1028",
+        "date": "2025-10-04",
+        "notes": "REVERSAL of: Payment #PMT-1001 from customer sabood Kuniyil (customerId: CS_4001)",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1001",
+            "credit": 43988
+          },
+          {
+            "accountId": "CU-ASS-1002",
+            "debit": 43988
           }
         ],
         "type": "sales_receipt"

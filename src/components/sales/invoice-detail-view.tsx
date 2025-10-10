@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -19,6 +20,7 @@ const statusColors: Record<Invoice['status'], string> = {
   sent: 'bg-blue-500/20 text-blue-700 dark:text-blue-300',
   paid: 'bg-green-500/20 text-green-700 dark:text-green-300',
   overdue: 'bg-red-500/20 text-red-700 dark:text-red-300',
+  'partially-paid': 'bg-yellow-500/20 text-yellow-700 dark:text-yellow-300',
 };
 
 const formatDate = (dateString: string) => {
