@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { z } from 'zod';
@@ -8,6 +9,7 @@ import {
     updateInvoice as updateDbInvoice,
     deleteInvoice as deleteDbInvoice,
     getSalesOrderById, 
+    updateSalesOrder,
     createJournal, 
     getAccounts, 
     updateAccountBalance, 
@@ -19,7 +21,7 @@ import {
 import { getNextJournalId } from '@/app/accounting/journals/actions';
 import { revalidatePath } from 'next/cache';
 import { addDays, format } from 'date-fns';
-import type { Invoice, InvoiceItem, Journal, JournalEntry } from '@/lib/db';
+import type { Invoice, InvoiceItem, Journal, JournalEntry, SalesOrderItem } from '@/lib/db';
 
 export async function getNextInvoiceId(): Promise<string> {
     const invoices = await getInvoices();
@@ -118,7 +120,8 @@ async function reverseJournalEntry(journalNote: string) {
 }
 
 export async function createInvoiceFromSalesOrder(
-  salesOrderId: string
+  salesOrderId: string,
+  selectedItems: SalesOrderItem[]
 ): Promise<{ invoiceId?: string; message?: string }> {
   try {
     const salesOrder = await getSalesOrderById(salesOrderId);
@@ -127,8 +130,8 @@ export async function createInvoiceFromSalesOrder(
       return { message: 'Sales Order not found.' };
     }
     
-    if (salesOrder.status !== 'fulfilled') {
-        return { message: 'Only fulfilled sales orders can be invoiced.' };
+    if (salesOrder.status !== 'fulfilled' && salesOrder.status !== 'in-progress' && salesOrder.status !== 'open') {
+        return { message: `Sales order has status "${salesOrder.status}" and cannot be invoiced.` };
     }
 
     const newInvoiceId = await getNextInvoiceId();
@@ -141,22 +144,23 @@ export async function createInvoiceFromSalesOrder(
       return { message: 'Customer not found for this Sales Order.' };
     }
 
+    const totalAmount = selectedItems.reduce((acc, item) => acc + (item.rate * item.quantity), 0);
 
     const newInvoice: Invoice = {
         id: newInvoiceId,
         salesOrderId: salesOrder.id,
         title: salesOrder.title,
-        items: salesOrder.items.map(item => ({
+        items: selectedItems.map(item => ({
             id: item.id || `item-${Date.now()}`,
             name: item.name,
             title: item.title,
             description: item.description,
             quantity: item.quantity,
             rate: item.rate,
-            total: item.total,
+            total: item.quantity * item.rate,
             type: 'product',
         })),
-        totalAmount: salesOrder.totalCost,
+        totalAmount,
         status: 'sent',
         customer: salesOrder.customer,
         invoiceDate: format(invoiceDate, 'yyyy-MM-dd'),
@@ -166,6 +170,21 @@ export async function createInvoiceFromSalesOrder(
     await createDbInvoice(newInvoice);
     await createJournalEntryForInvoice(newInvoice, customer.id);
     
+    // Update Sales Order status
+    const allInvoicesForSO = (await getInvoices()).filter(inv => inv.salesOrderId === salesOrderId);
+    const totalInvoicedQty = allInvoicesForSO.flatMap(inv => inv.items).reduce((acc, item) => {
+        acc[item.id] = (acc[item.id] || 0) + item.quantity;
+        return acc;
+    }, {} as Record<string, number>);
+
+    const allItemsInvoiced = salesOrder.items.every(soItem => (totalInvoicedQty[soItem.id] || 0) >= soItem.quantity);
+    
+    const newStatus = allItemsInvoiced ? 'fulfilled' : 'in-progress';
+
+    if(salesOrder.status !== newStatus) {
+        await updateSalesOrder({ ...salesOrder, status: newStatus });
+    }
+
     revalidatePath('/sales/invoices');
     revalidatePath(`/sales/sales-orders/${salesOrderId}`);
     revalidatePath('/sales/sales-orders');
