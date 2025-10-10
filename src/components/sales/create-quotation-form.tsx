@@ -7,7 +7,7 @@ import { useActionState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Plus, Trash2, CalendarIcon, Search, Settings } from 'lucide-react';
+import { Plus, Trash2, CalendarIcon, Search, Settings, X } from 'lucide-react';
 import { createQuotationFromScratch, getNextQuotationId } from '@/app/sales/quotations/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useModules } from '@/context/modules-context';
@@ -123,7 +123,7 @@ export function CreateQuotationForm({ customers, products, projects, estimations
                 task.items.map((estItem: EstimationItem) => ({
                     id: estItem.id,
                     title: estItem.name,
-                    description: estItem.notes || '',
+                    description: estItem.description || '',
                     quantity: estItem.quantity,
                     rate: estItem.cost,
                     imageUrl: estItem.imageUrl,
