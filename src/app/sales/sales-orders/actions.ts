@@ -1,8 +1,9 @@
 
+
 'use server';
 
 import { z } from 'zod';
-import { getQuotations, getQuotationById, updateQuotation, createSalesOrder, getSalesOrders } from '@/lib/db';
+import { getQuotationById, updateQuotation, createSalesOrder, getSalesOrders, getSalesOrderById, updateSalesOrder as updateDbSalesOrder } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import type { SalesOrder } from '@/lib/db';
 
@@ -47,12 +48,13 @@ export async function createSalesOrderFromQuotation(
         id: newSalesOrderId,
         quotationId: quotation.id,
         title: quotation.title,
-        items: quotation.items,
+        items: quotation.items.map(item => ({...item, total: item.quantity * item.rate})),
         totalCost: quotation.totalCost,
         status: 'open',
         customer: quotation.customer,
         createdDate: new Date().toISOString().split('T')[0],
         orderDate: new Date().toISOString().split('T')[0],
+        completionDate: undefined,
     };
 
     await createSalesOrder(newSalesOrder);
@@ -69,4 +71,32 @@ export async function createSalesOrderFromQuotation(
     console.error('Database Error:', error);
     return { message: 'Failed to create Sales Order.' };
   }
+}
+
+export async function updateSalesOrderStatus(
+    salesOrderId: string,
+    status: SalesOrder['status'],
+    completionDate?: string | null,
+): Promise<{ message: string }> {
+    try {
+        const salesOrder = await getSalesOrderById(salesOrderId);
+        if (!salesOrder) {
+            return { message: 'Sales Order not found.' };
+        }
+        
+        const updatedSalesOrder: SalesOrder = {
+            ...salesOrder,
+            status,
+            completionDate: completionDate === null ? undefined : (completionDate || salesOrder.completionDate),
+        };
+
+        await updateDbSalesOrder(updatedSalesOrder);
+        revalidatePath(`/sales/sales-orders/${salesOrderId}`);
+        revalidatePath('/sales/sales-orders');
+
+        return { message: `Sales Order status updated to ${status}.` };
+    } catch (error) {
+        console.error('Database Error:', error);
+        return { message: 'Failed to update Sales Order status.' };
+    }
 }

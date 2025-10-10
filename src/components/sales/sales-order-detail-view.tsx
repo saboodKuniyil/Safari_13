@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -7,12 +8,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { SalesOrder, Product, Customer } from "@/lib/db"
 import { Button } from "../ui/button"
-import { Pencil, Trash2, FileText } from "lucide-react"
+import { Pencil, Trash2, FileText, CalendarIcon } from "lucide-react"
 import { useModules } from '@/context/modules-context';
 import { format, parseISO } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
-import { createInvoiceFromSalesOrder } from '@/app/sales/invoices/actions';
+import { createInvoiceFromSalesOrder, updateSalesOrderStatus } from '@/app/sales/invoices/actions';
 import { useRouter } from 'next/navigation';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { Calendar } from '../ui/calendar';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { cn } from '@/lib/utils';
 
 const statusColors: Record<SalesOrder['status'], string> = {
   open: 'bg-blue-500/20 text-blue-700 dark:text-blue-300',
@@ -21,7 +26,7 @@ const statusColors: Record<SalesOrder['status'], string> = {
   canceled: 'bg-red-500/20 text-red-700 dark:text-red-300',
 };
 
-const formatDate = (dateString: string) => {
+const formatDate = (dateString: string | undefined) => {
     if (!dateString) return 'Not set';
     try {
         const date = parseISO(dateString);
@@ -42,6 +47,11 @@ export function SalesOrderDetailView({ salesOrder, customer, products }: SalesOr
     const { toast } = useToast();
     const router = useRouter();
     const [isCreatingInvoice, setIsCreatingInvoice] = React.useState(false);
+
+    const [completionDate, setCompletionDate] = React.useState<Date | undefined>(
+        salesOrder.completionDate ? parseISO(salesOrder.completionDate) : undefined
+    );
+    const [status, setStatus] = React.useState(salesOrder.status);
 
     const formatCurrency = React.useCallback((amount: number) => {
         if (!currency) {
@@ -69,6 +79,30 @@ export function SalesOrderDetailView({ salesOrder, customer, products }: SalesOr
         setIsCreatingInvoice(false);
     };
 
+    const handleDateChange = async (date: Date | undefined) => {
+        setCompletionDate(date);
+        const result = await updateSalesOrderStatus(
+            salesOrder.id,
+            salesOrder.status,
+            date ? format(date, 'yyyy-MM-dd') : null
+        );
+        if (result.message.includes('success')) {
+            toast({ title: 'Success', description: 'Completion date updated.' });
+        } else {
+            toast({ variant: 'destructive', title: 'Error', description: result.message });
+        }
+    };
+    
+    const handleStatusChange = async (newStatus: SalesOrder['status']) => {
+        setStatus(newStatus);
+        const result = await updateSalesOrderStatus(salesOrder.id, newStatus);
+        if (result.message.includes('success')) {
+            toast({ title: 'Success', description: `Status updated to ${newStatus}.` });
+        } else {
+            toast({ variant: 'destructive', title: 'Error', description: result.message });
+        }
+    }
+
 
     return (
          <>
@@ -94,9 +128,21 @@ export function SalesOrderDetailView({ salesOrder, customer, products }: SalesOr
                                 <Trash2 className="h-4 w-4" />
                                 <span className="sr-only">Delete Sales Order</span>
                             </Button>
-                             <Badge variant="outline" className={`capitalize text-lg border-0 ${statusColors[salesOrder.status]}`}>
-                                {salesOrder.status.replace('-', ' ')}
-                            </Badge>
+                             <Select value={status} onValueChange={handleStatusChange}>
+                                 <SelectTrigger className="w-40">
+                                    <SelectValue>
+                                        <Badge variant="outline" className={`capitalize border-0 text-sm ${statusColors[status]}`}>
+                                            {status.replace('-', ' ')}
+                                        </Badge>
+                                    </SelectValue>
+                                 </SelectTrigger>
+                                 <SelectContent>
+                                     <SelectItem value="open">Open</SelectItem>
+                                     <SelectItem value="in-progress">In Progress</SelectItem>
+                                     <SelectItem value="fulfilled">Fulfilled</SelectItem>
+                                     <SelectItem value="canceled">Canceled</SelectItem>
+                                 </SelectContent>
+                             </Select>
                         </div>
                     </div>
                 </CardHeader>
@@ -112,7 +158,22 @@ export function SalesOrderDetailView({ salesOrder, customer, products }: SalesOr
                         </div>
                         <div>
                             <p className="font-semibold">Quotation ID</p>
-                            <p className="text-primary hover:underline">{salesOrder.quotationId}</p>
+                            <Link href={`/sales/quotations/${salesOrder.quotationId}`} className="text-primary hover:underline">{salesOrder.quotationId}</Link>
+                        </div>
+                         <div>
+                            <p className="font-semibold">Completion Date</p>
+                            <Popover>
+                                <PopoverTrigger asChild>
+                                    <Button
+                                    variant={'outline'}
+                                    className={cn('w-full justify-start text-left font-normal', !completionDate && 'text-muted-foreground')}
+                                    >
+                                    <CalendarIcon className="mr-2 h-4 w-4" />
+                                    {completionDate ? format(completionDate, 'PPP') : <span>Set Date</span>}
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={completionDate} onSelect={handleDateChange} initialFocus /></PopoverContent>
+                            </Popover>
                         </div>
                     </div>
 

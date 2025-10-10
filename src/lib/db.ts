@@ -300,7 +300,7 @@ export type QuotationItem = {
     marginAmount?: number;
 };
 
-export type SalesOrderItem = Omit<QuotationItem, 'margin'>;
+export type SalesOrderItem = QuotationItem;
 
 export type SalesOrder = {
     id: string;
@@ -312,6 +312,7 @@ export type SalesOrder = {
     customer: string;
     createdDate: string;
     orderDate: string;
+    completionDate?: string;
 }
 
 export type AppliedInvoice = {
@@ -331,7 +332,7 @@ export type Payment = {
     notes?: string;
 };
 
-export type InvoiceItem = SalesOrderItem;
+export type InvoiceItem = Omit<SalesOrderItem, 'marginAmount' | 'marginPercent'>;
 
 export type Invoice = {
   id: string;
