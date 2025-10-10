@@ -177,6 +177,15 @@ async function calculateBalancesAsOf(asOf: string) {
 export async function getBalanceSheetData({ asOf }: { asOf: string }): Promise<BalanceSheetData> {
     const accounts = await getAccounts();
     const balances = await calculateBalancesAsOf(asOf);
+    const journals = await getJournals();
+    const asOfDate = endOfDay(parseISO(asOf));
+    
+    // Find the start of the financial year (assuming calendar year for now)
+    const yearStart = startOfDay(new Date(asOfDate.getFullYear(), 0, 1));
+    const yearStartDateString = format(yearStart, 'yyyy-MM-dd');
+    const asOfDateString = format(asOfDate, 'yyyy-MM-dd');
+
+    const pnlForYear = await getProfitAndLossData({ from: yearStartDateString, to: asOfDateString });
 
     const data: BalanceSheetData = {
         assets: { current: [], fixed: [], total: 0 },
@@ -203,9 +212,16 @@ export async function getBalanceSheetData({ asOf }: { asOf: string }): Promise<B
 
     data.assets.total = data.assets.current.reduce((s, i) => s + i.balance, 0) + data.assets.fixed.reduce((s, i) => s + i.balance, 0);
     data.liabilities.total = data.liabilities.current.reduce((s, i) => s + i.balance, 0) + data.liabilities.longTerm.reduce((s, i) => s + i.balance, 0);
-    data.equity.total = data.equity.items.reduce((s, i) => s + i.balance, 0);
+    
+    // Add current year's net income to Retained Earnings for a correct balance sheet.
+    const retainedEarningsIndex = data.equity.items.findIndex(item => item.accountName.toLowerCase().includes('retained earnings'));
+    if (retainedEarningsIndex !== -1) {
+        data.equity.items[retainedEarningsIndex].balance += pnlForYear.netIncome;
+    } else {
+        data.equity.items.push({ accountId: 'retained-earnings-current', accountName: "Current Year's Earnings", balance: pnlForYear.netIncome });
+    }
 
-    // TODO: Need to calculate net income for the period and add to retained earnings for a correct balance sheet. This is a simplification.
+    data.equity.total = data.equity.items.reduce((s, i) => s + i.balance, 0);
     data.totalLiabilitiesAndEquity = data.liabilities.total + data.equity.total;
 
     return data;

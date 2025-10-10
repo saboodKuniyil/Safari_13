@@ -72,9 +72,9 @@ type AccountingDashboardData = {
     pnlData: Awaited<ReturnType<typeof getProfitAndLossData>>;
     balanceSheetData: Awaited<ReturnType<typeof getBalanceSheetData>>;
     monthlyChartData: Awaited<ReturnType<typeof getMonthlyData>>;
-    arAccount?: any;
-    apAccount?: any;
-    cashAccount?: any;
+    arBalance: number;
+    apBalance: number;
+    cashBalance: number;
 }
 
 function DashboardSkeleton() {
@@ -99,7 +99,7 @@ function DashboardSkeleton() {
 
 function AccountingDashboard({ data }: { data: AccountingDashboardData }) {
     
-    const { pnlData, balanceSheetData, monthlyChartData, arAccount, apAccount, cashAccount } = data;
+    const { pnlData, balanceSheetData, monthlyChartData, arBalance, apBalance, cashBalance } = data;
 
     const formatCurrency = (amount: number, decimals = 2) => {
         return new Intl.NumberFormat('en-US', {
@@ -114,7 +114,7 @@ function AccountingDashboard({ data }: { data: AccountingDashboardData }) {
     const currentLiabilities = balanceSheetData.liabilities.current.reduce((sum, item) => sum + item.balance, 0);
     const currentRatio = currentLiabilities > 0 ? currentAssets / currentLiabilities : 0;
     // Simplified Quick Ratio (assuming all current assets except inventory are "quick")
-    const quickRatio = currentLiabilities > 0 ? (currentAssets - (data.arAccount?.balance || 0)) / currentLiabilities : 0;
+    const quickRatio = currentLiabilities > 0 ? (currentAssets - (data.arBalance || 0)) / currentLiabilities : 0;
     
     // Mock budget data
     const incomeBudget = 50000;
@@ -134,7 +134,7 @@ function AccountingDashboard({ data }: { data: AccountingDashboardData }) {
     
     const cashEndOfMonthData = monthlyChartData.map((d, i) => {
         const prevMonthTotal = i > 0 ? monthlyChartData.slice(0, i).reduce((acc, curr) => acc + curr.netProfit, 0) : 0;
-        return { name: d.name, value: (cashAccount?.balance || 0) + prevMonthTotal + d.netProfit };
+        return { name: d.name, value: cashBalance + prevMonthTotal + d.netProfit };
     });
 
   return (
@@ -143,9 +143,9 @@ function AccountingDashboard({ data }: { data: AccountingDashboardData }) {
             <Card className="lg:col-span-1"><CardHeader className="items-center pb-2"><CardTitle className="text-sm font-medium text-muted-foreground text-center">Total Income</CardTitle></CardHeader><CardContent className="flex flex-col items-center"><div className="text-lg md:text-xl font-bold break-all">{formatCurrency(pnlData.totalRevenue)}</div><p className="text-xs text-green-500 flex items-center"><ArrowUp className="h-4 w-4"/>16,1% vs previous month</p></CardContent></Card>
             <Card className="lg:col-span-1"><CardHeader className="items-center pb-2"><CardTitle className="text-sm font-medium text-muted-foreground text-center">Total Expenses</CardTitle></CardHeader><CardContent className="flex flex-col items-center"><div className="text-lg md:text-xl font-bold break-all">{formatCurrency(pnlData.totalExpenses)}</div><p className="text-xs text-red-500 flex items-center"><ArrowDown className="h-4 w-4"/>-25,1% vs previous month</p></CardContent></Card>
             <Card className="lg:col-span-1"><CardHeader className="items-center pb-2"><CardTitle className="text-sm font-medium text-muted-foreground text-center">Net Profit</CardTitle></CardHeader><CardContent className="flex flex-col items-center"><div className="text-lg md:text-xl font-bold break-all">{formatCurrency(pnlData.netIncome)}</div><p className="text-xs text-red-500 flex items-center"><ArrowDown className="h-4 w-4"/>-8,8% vs previous month</p></CardContent></Card>
-            <Card className="lg:col-span-1"><CardHeader className="items-center pb-2"><CardTitle className="text-sm font-medium text-muted-foreground text-center">Cash at end of month</CardTitle></CardHeader><CardContent className="flex flex-col items-center"><div className="text-lg md:text-xl font-bold break-all">{formatCurrency(cashAccount?.balance ?? 0)}</div><p className="text-xs text-green-500 flex items-center"><ArrowUp className="h-4 w-4"/>4,9% vs previous month</p></CardContent></Card>
-            <Card className="lg:col-span-1"><CardHeader className="items-center pb-2"><CardTitle className="text-sm font-medium text-muted-foreground text-center">Accounts Receivable</CardTitle></CardHeader><CardContent className="flex flex-col items-center"><div className="text-lg md:text-xl font-bold break-all">{formatCurrency(arAccount?.balance ?? 0)}</div><p className="text-xs text-red-500 flex items-center"><ArrowDown className="h-4 w-4"/>-5,1% vs previous month</p></CardContent></Card>
-            <Card className="lg:col-span-1"><CardHeader className="items-center pb-2"><CardTitle className="text-sm font-medium text-muted-foreground text-center">Accounts Payable</CardTitle></CardHeader><CardContent className="flex flex-col items-center"><div className="text-lg md:text-xl font-bold break-all">{formatCurrency(apAccount?.balance ?? 0)}</div><p className="text-xs text-red-500 flex items-center"><ArrowDown className="h-4 w-4"/>-15,7% vs previous month</p></CardContent></Card>
+            <Card className="lg:col-span-1"><CardHeader className="items-center pb-2"><CardTitle className="text-sm font-medium text-muted-foreground text-center">Cash at end of month</CardTitle></CardHeader><CardContent className="flex flex-col items-center"><div className="text-lg md:text-xl font-bold break-all">{formatCurrency(cashBalance)}</div><p className="text-xs text-green-500 flex items-center"><ArrowUp className="h-4 w-4"/>4,9% vs previous month</p></CardContent></Card>
+            <Card className="lg:col-span-1"><CardHeader className="items-center pb-2"><CardTitle className="text-sm font-medium text-muted-foreground text-center">Accounts Receivable</CardTitle></CardHeader><CardContent className="flex flex-col items-center"><div className="text-lg md:text-xl font-bold break-all">{formatCurrency(arBalance)}</div><p className="text-xs text-red-500 flex items-center"><ArrowDown className="h-4 w-4"/>-5,1% vs previous month</p></CardContent></Card>
+            <Card className="lg:col-span-1"><CardHeader className="items-center pb-2"><CardTitle className="text-sm font-medium text-muted-foreground text-center">Accounts Payable</CardTitle></CardHeader><CardContent className="flex flex-col items-center"><div className="text-lg md:text-xl font-bold break-all">{formatCurrency(apBalance)}</div><p className="text-xs text-red-500 flex items-center"><ArrowDown className="h-4 w-4"/>-15,7% vs previous month</p></CardContent></Card>
             <RadialChart value={netProfitMargin} label="Net Profit Margin %" target={12} color="hsl(var(--chart-2))" />
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-6 gap-4">
@@ -194,19 +194,22 @@ export default function AccountingDashboardPage() {
         const from = format(date.from, 'yyyy-MM-dd');
         const to = format(date.to, 'yyyy-MM-dd');
         
-        const [accounts, appSettings, pnlData, balanceSheetData, monthlyChartData] = await Promise.all([
-            getAccounts(),
+        const [appSettings, pnlData, balanceSheetData, monthlyChartData] = await Promise.all([
             getAppSettings(),
             getProfitAndLossData({ from, to }),
             getBalanceSheetData({ asOf: to }),
             getMonthlyData(date),
         ]);
 
-        const arAccount = accounts.find(a => a.id === appSettings.accountingSettings?.defaultAccountsReceivableId);
-        const apAccount = accounts.find(a => a.id === appSettings.accountingSettings?.defaultAccountsPayableId);
-        const cashAccount = accounts.find(a => a.id === appSettings.accountingSettings?.defaultCashAccountId);
+        const arAccount = balanceSheetData.assets.current.find(a => a.accountId === appSettings.accountingSettings?.defaultAccountsReceivableId);
+        const apAccount = balanceSheetData.liabilities.current.find(a => a.accountId === appSettings.accountingSettings?.defaultAccountsPayableId);
+        const cashAccount = balanceSheetData.assets.current.find(a => a.accountId === appSettings.accountingSettings?.defaultCashAccountId);
+        
+        const arBalance = arAccount?.balance ?? 0;
+        const apBalance = apAccount?.balance ?? 0;
+        const cashBalance = cashAccount?.balance ?? 0;
 
-        setData({ pnlData, balanceSheetData, monthlyChartData, arAccount, apAccount, cashAccount });
+        setData({ pnlData, balanceSheetData, monthlyChartData, arBalance, apBalance, cashBalance });
         setIsLoading(false);
     }, [date]);
 

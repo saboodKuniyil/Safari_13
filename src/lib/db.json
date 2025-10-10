@@ -1040,6 +1040,48 @@
           }
         ],
         "notes": ""
+      },
+      {
+        "id": "PMT-1005",
+        "customerId": "CUS-002",
+        "paymentDate": "2025-10-10",
+        "paymentMethod": "Cash",
+        "depositAccountId": "CU-ASS-1001",
+        "amount": 615000,
+        "invoices": [
+          {
+            "invoiceId": "INV-1006",
+            "amount": 555000,
+            "discount": 0
+          },
+          {
+            "invoiceId": "INV-1007",
+            "amount": 37500,
+            "discount": 0
+          },
+          {
+            "invoiceId": "INV-1010",
+            "amount": 22500,
+            "discount": 0
+          }
+        ],
+        "notes": ""
+      },
+      {
+        "id": "PMT-1006",
+        "customerId": "CUS-001",
+        "paymentDate": "2025-10-10",
+        "paymentMethod": "Cash",
+        "depositAccountId": "CU-ASS-1001",
+        "amount": 6811,
+        "invoices": [
+          {
+            "invoiceId": "INV-1003",
+            "amount": 6811,
+            "discount": 0
+          }
+        ],
+        "notes": ""
       }
     ],
     "invoices": [
@@ -1153,7 +1195,7 @@
         "totalAmount": 6811,
         "invoiceDate": "2025-09-21T20:00:00.000Z",
         "dueDate": "2025-10-21T20:00:00.000Z",
-        "status": "sent",
+        "status": "paid",
         "salesOrderId": "N/A"
       },
       {
@@ -1217,7 +1259,7 @@
         "totalAmount": 625000,
         "invoiceDate": "2025-09-27",
         "dueDate": "2025-10-27",
-        "status": "partially-paid",
+        "status": "paid",
         "salesOrderId": "N/A"
       },
       {
@@ -1236,7 +1278,7 @@
         "totalAmount": 37500,
         "invoiceDate": "2025-08-13",
         "dueDate": "2025-10-27",
-        "status": "sent",
+        "status": "paid",
         "salesOrderId": "N/A"
       },
       {
@@ -1307,7 +1349,7 @@
         "totalAmount": 22500,
         "invoiceDate": "2025-10-04",
         "dueDate": "2025-11-03",
-        "status": "sent",
+        "status": "paid",
         "salesOrderId": "N/A"
       }
     ]
@@ -1565,14 +1607,14 @@
         "name": "Cash Sabood",
         "type": "Cash",
         "description": "Cash in hand and at bank",
-        "balance": 686083
+        "balance": 1307894
       },
       {
         "id": "CU-ASS-1002",
         "name": "Accounts Receivable",
         "type": "Current Assets",
         "description": "Money owed by customers",
-        "balance": 592160
+        "balance": -29651
       },
       {
         "id": "CU-ASS-1003",
@@ -2126,6 +2168,38 @@
           {
             "accountId": "INC-4003",
             "debit": 30000
+          }
+        ],
+        "type": "sales_receipt"
+      },
+      {
+        "id": "JRN-1026",
+        "date": "2025-10-10",
+        "notes": "Payment #PMT-1005 from customer Jane Doe (customerId: CUS-002)",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1001",
+            "debit": 615000
+          },
+          {
+            "accountId": "CU-ASS-1002",
+            "credit": 615000
+          }
+        ],
+        "type": "sales_receipt"
+      },
+      {
+        "id": "JRN-1027",
+        "date": "2025-10-10",
+        "notes": "Payment #PMT-1006 from customer John Smith (customerId: CUS-001)",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1001",
+            "debit": 6811
+          },
+          {
+            "accountId": "CU-ASS-1002",
+            "credit": 6811
           }
         ],
         "type": "sales_receipt"

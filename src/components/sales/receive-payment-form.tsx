@@ -10,7 +10,7 @@ import { CalendarIcon } from 'lucide-react';
 import { createPayment, getNextPaymentId } from '@/app/sales/receipts/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useModules } from '@/context/modules-context';
-import type { Invoice, Customer, Account, AppliedInvoice, Vendor, Employee } from '@/lib/db';
+import type { Invoice, Customer, Account, AppliedInvoice, Vendor, Employee, Payment } from '@/lib/db';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../ui/card';
 import Link from 'next/link';
@@ -77,6 +77,7 @@ export function ReceivePaymentForm({ customers, invoices, accounts, vendors, emp
         getNextPaymentId().then(setNextId);
     }, []);
     
+    // Pre-fill form from URL query parameters
     React.useEffect(() => {
         const customerId = searchParams.get('customerId');
         const invoiceId = searchParams.get('invoiceId');
@@ -153,7 +154,8 @@ export function ReceivePaymentForm({ customers, invoices, accounts, vendors, emp
     }, [appliedInvoices]);
     
     const amountToApply = appliedInvoices.reduce((sum, b) => sum + b.amount + (b.discount || 0), 0);
-    const amountDifference = paymentAmount - amountToApply;
+    const amountDifference = paymentAmount - appliedInvoices.reduce((acc, b) => b.amount, 0);
+
 
     const cashAccounts = accounts.filter(a => a.type === 'Cash');
     const bankAccounts = accounts.filter(a => a.type === 'Bank');
@@ -250,8 +252,8 @@ export function ReceivePaymentForm({ customers, invoices, accounts, vendors, emp
                     <div className="flex justify-end pt-4">
                         <div className="w-96 space-y-2">
                              <div className="flex justify-between items-center"><Label htmlFor="payment-amount">Payment Amount</Label><Input id="payment-amount" type="number" step="0.01" value={paymentAmount} onChange={e => setPaymentAmount(Number(e.target.value))} className="w-32 text-right font-semibold" /></div>
-                             <div className="flex justify-between text-sm"><span className="text-muted-foreground">Amount Applied</span><span>{formatCurrency(amountToApply)}</span></div>
-                             <div className="flex justify-between font-bold text-base border-t pt-2"><span className={cn(amountDifference !== 0 && 'text-destructive')}>Balance</span><span className={cn(amountDifference !== 0 && 'text-destructive')}>{formatCurrency(amountDifference)}</span></div>
+                             <div className="flex justify-between text-sm"><span className="text-muted-foreground">Amount to Apply</span><span>{formatCurrency(amountToApply)}</span></div>
+                             <div className="flex justify-between font-bold text-base border-t pt-2"><span className={cn(amountDifference !== 0 && 'text-destructive')}>Amount to Credit</span><span className={cn(amountDifference !== 0 && 'text-destructive')}>{formatCurrency(amountDifference)}</span></div>
                         </div>
                     </div>
                  </CardContent>
