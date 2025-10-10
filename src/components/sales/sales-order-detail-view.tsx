@@ -21,6 +21,8 @@ import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import { CreateTasksFromEstimationDialog } from './create-tasks-from-estimation-dialog';
 import { DeleteSalesOrderDialog } from './delete-sales-order-dialog';
+import { EditSalesOrderDialog } from './edit-sales-order-dialog';
+
 
 const statusColors: Record<SalesOrder['status'], string> = {
   open: 'bg-blue-500/20 text-blue-700 dark:text-blue-300',
@@ -54,6 +56,7 @@ export function SalesOrderDetailView({ salesOrder, customer, products, estimatio
     const [isCreatingInvoice, setIsCreatingInvoice] = React.useState(false);
     const [isCreateTasksDialogOpen, setIsCreateTasksDialogOpen] = React.useState(false);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
+    const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
 
     const [completionDate, setCompletionDate] = React.useState<Date | undefined>(
         salesOrder.completionDate ? parseISO(salesOrder.completionDate) : undefined
@@ -133,7 +136,7 @@ export function SalesOrderDetailView({ salesOrder, customer, products, estimatio
                                     {isCreatingInvoice ? 'Creating...' : 'Create Invoice'}
                                 </Button>
                              )}
-                             <Button variant="outline" size="icon" disabled>
+                             <Button variant="outline" size="icon" onClick={() => setIsEditDialogOpen(true)}>
                                 <Pencil className="h-4 w-4" />
                                 <span className="sr-only">Edit Sales Order</span>
                             </Button>
@@ -224,6 +227,12 @@ export function SalesOrderDetailView({ salesOrder, customer, products, estimatio
                     </div>
                 </CardContent>
             </Card>
+            <EditSalesOrderDialog 
+                isOpen={isEditDialogOpen}
+                setIsOpen={setIsEditDialogOpen}
+                salesOrder={salesOrder}
+                products={products}
+            />
             {estimation && (
                 <CreateTasksFromEstimationDialog
                     isOpen={isCreateTasksDialogOpen}
