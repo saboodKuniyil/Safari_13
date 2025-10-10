@@ -1407,6 +1407,22 @@
         "status": "active",
         "companyName": "Lacasafitout",
         "trnNumber": "123456789012345"
+      },
+      {
+        "id": "CUS-003",
+        "name": "Sanudheen",
+        "email": "",
+        "phone": "0504787976",
+        "address": "Muwailah\r\nNear lulu",
+        "status": "active",
+        "companyName": "Misbaahii",
+        "customerType": "business",
+        "salutation": "Mr.",
+        "firstName": "Sainudeen",
+        "lastName": "D",
+        "displayName": "Sanudheen",
+        "workPhone": "0504787976",
+        "mobilePhone": "0504787976"
       }
     ]
   },

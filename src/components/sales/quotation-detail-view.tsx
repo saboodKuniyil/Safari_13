@@ -21,6 +21,9 @@ import Image from 'next/image';
 import { createSalesOrderFromQuotation } from '@/app/sales/sales-orders/actions';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { getCustomers } from '@/lib/db';
+import type { Customer } from '@/lib/db';
 
 interface QuotationDetailViewProps {
     quotation: Quotation;
@@ -66,10 +69,23 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
     const [isCreatingSO, setIsCreatingSO] = React.useState(false);
     const [isChangingStatus, setIsChangingStatus] = React.useState(false);
     const [customerName, setCustomerName] = React.useState(quotation.customer);
-    
+    const [customerId, setCustomerId] = React.useState(quotation.customerId);
+    const [customers, setCustomers] = React.useState<Customer[]>([]);
+
     const { toast } = useToast();
     const router = useRouter();
     const formRef = React.useRef<HTMLFormElement>(null);
+    
+    React.useEffect(() => {
+        getCustomers().then(setCustomers);
+    }, []);
+    
+    React.useEffect(() => {
+        const cust = customers.find(c => c.id === customerId);
+        if(cust) {
+            setCustomerName(cust.displayName || cust.name);
+        }
+    }, [customerId, customers]);
 
     const subtotal = items.reduce((acc, item) => acc + item.total, 0);
     const taxPercentage = appSettings?.quotationSettings?.taxPercentage ?? 0;
@@ -124,7 +140,7 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
         if (printWindow) {
             const printContent = ReactDOMServer.renderToString(
                 <QuotationPrintLayout
-                    quotation={{ ...quotation, items, totalCost: subtotal, customer: customerName }} // Pass subtotal as it was before tax
+                    quotation={{ ...quotation, items, totalCost: subtotal, customer: customerName, customerId: customerId }} // Pass subtotal as it was before tax
                     companyProfile={companyProfile}
                     currency={currency}
                     appSettings={appSettings}
@@ -144,6 +160,7 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
     const handleCancelClick = () => {
         setItems(originalItems);
         setCustomerName(quotation.customer);
+        setCustomerId(quotation.customerId);
         setIsEditing(false);
     };
     
@@ -182,6 +199,7 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
             <input type="hidden" name="id" value={quotation.id} />
             <input type="hidden" name="items" value={JSON.stringify(items)} />
              <input type="hidden" name="customer" value={customerName} />
+             <input type="hidden" name="customerId" value={customerId} />
             <Card className="p-4 md:p-6">
                 <CardHeader className="p-0">
                     <div className="flex flex-col md:flex-row items-start justify-between gap-4">
@@ -244,7 +262,18 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
                             <h3 className="font-semibold mb-2">Billed To:</h3>
                             <div className="text-muted-foreground">
                                 {isEditing ? (
-                                    <Input value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="font-bold text-foreground p-0 border-0 h-auto shadow-none focus-visible:ring-0" />
+                                    <Select value={customerId} onValueChange={setCustomerId}>
+                                        <SelectTrigger>
+                                            <SelectValue placeholder="Select a customer" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {customers.map((c) => (
+                                                <SelectItem key={c.id} value={c.id}>
+                                                    {c.displayName || c.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
                                 ) : (
                                     <p className="font-bold text-foreground">{customerName}</p>
                                 )}
