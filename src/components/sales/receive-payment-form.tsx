@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -76,6 +77,7 @@ export function ReceivePaymentForm({ customers, invoices, accounts, vendors, emp
         getNextPaymentId().then(setNextId);
     }, []);
     
+    // Pre-fill form from URL query parameters
     React.useEffect(() => {
         const customerId = searchParams.get('customerId');
         if (customerId) {
@@ -87,7 +89,14 @@ export function ReceivePaymentForm({ customers, invoices, accounts, vendors, emp
         if (selectedCustomerId) {
             const customer = customers.find(c => c.id === selectedCustomerId);
             const customerName = customer?.displayName || customer?.name;
-            const customerInvoices = invoices.filter(inv => inv.customer === customerName && (inv.status === 'sent' || inv.status === 'overdue' || inv.status === 'partially-paid'));
+            // The logic for finding customer invoices needs to be more robust.
+            // It should not rely on the customer name from the invoice record,
+            // but rather map invoices to customers via a consistent ID.
+            // For now, we assume invoice.customer holds a name that can be matched.
+            const customerInvoices = invoices.filter(inv => {
+                const invCustomer = customers.find(c => c.displayName === inv.customer || c.name === inv.customer);
+                return invCustomer?.id === selectedCustomerId && (inv.status === 'sent' || inv.status === 'overdue' || inv.status === 'partially-paid');
+            });
             
             const invoicesWithBalance = customerInvoices.map(invoice => {
                 const paymentsForInvoice = allPayments
@@ -193,7 +202,7 @@ export function ReceivePaymentForm({ customers, invoices, accounts, vendors, emp
                            <Label htmlFor="customerId-select">Customer*</Label>
                            <Select value={selectedCustomerId || ''} onValueChange={setSelectedCustomerId}>
                                <SelectTrigger id="customerId-select"><SelectValue placeholder="Select a customer" /></SelectTrigger>
-                               <SelectContent>{customers.map((c) => (<SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>))}</SelectContent>
+                               <SelectContent>{customers.map((c) => (<SelectItem key={c.id} value={c.id}>{c.displayName || c.name}</SelectItem>))}</SelectContent>
                            </Select>
                         </div>
                         <div className="space-y-1">
@@ -247,7 +256,7 @@ export function ReceivePaymentForm({ customers, invoices, accounts, vendors, emp
                         <div className="w-96 space-y-2">
                              <div className="flex justify-between items-center"><Label htmlFor="payment-amount">Payment Amount</Label><Input id="payment-amount" type="number" step="0.01" value={paymentAmount} onChange={e => setPaymentAmount(Number(e.target.value))} className="w-32 text-right font-semibold" /></div>
                              <div className="flex justify-between text-sm"><span className="text-muted-foreground">Amount to Apply</span><span>{formatCurrency(amountToApply)}</span></div>
-                             <div className="flex justify-between font-bold text-base border-t pt-2"><span className={cn(amountDifference !== 0 && 'text-destructive')}>Amount to Credit</span><span className={cn(amountDifference !== 0 && 'text-destructive')}>{formatCurrency(amountDifference)}</span></div>
+                             <div className="flex justify-between font-bold text-base border-t pt-2"><span className={cn(amountDifference !== 0 && 'text-destructive')}>Overpayment / Underpayment</span><span className={cn(amountDifference !== 0 && 'text-destructive')}>{formatCurrency(amountDifference)}</span></div>
                         </div>
                     </div>
                  </CardContent>
@@ -261,5 +270,3 @@ export function ReceivePaymentForm({ customers, invoices, accounts, vendors, emp
         </form>
     );
 }
-
-    
