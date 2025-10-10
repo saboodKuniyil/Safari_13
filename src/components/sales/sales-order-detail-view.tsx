@@ -128,7 +128,10 @@ export function SalesOrderDetailView({ salesOrder, customer, products }: SalesOr
                         <TableBody>
                             {salesOrder.items.map((item, index) => (
                                 <TableRow key={index}>
-                                    <TableCell className="font-medium">{item.title}</TableCell>
+                                    <TableCell className="font-medium">
+                                        <div>{item.title}</div>
+                                        {item.description && <p className="text-xs text-muted-foreground mt-1">{item.description}</p>}
+                                    </TableCell>
                                     <TableCell className="text-right">{item.quantity}</TableCell>
                                     <TableCell className="text-right">{formatCurrency(item.rate)}</TableCell>
                                     <TableCell className="text-right font-semibold">{formatCurrency(item.quantity * item.rate)}</TableCell>
