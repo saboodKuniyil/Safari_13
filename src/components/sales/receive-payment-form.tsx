@@ -87,12 +87,6 @@ export function ReceivePaymentForm({ customers, invoices, accounts, vendors, emp
 
     React.useEffect(() => {
         if (selectedCustomerId) {
-            const customer = customers.find(c => c.id === selectedCustomerId);
-            const customerName = customer?.displayName || customer?.name;
-            // The logic for finding customer invoices needs to be more robust.
-            // It should not rely on the customer name from the invoice record,
-            // but rather map invoices to customers via a consistent ID.
-            // For now, we assume invoice.customer holds a name that can be matched.
             const customerInvoices = invoices.filter(inv => {
                 const invCustomer = customers.find(c => c.displayName === inv.customer || c.name === inv.customer);
                 return invCustomer?.id === selectedCustomerId && (inv.status === 'sent' || inv.status === 'overdue' || inv.status === 'partially-paid');
@@ -195,7 +189,7 @@ export function ReceivePaymentForm({ customers, invoices, accounts, vendors, emp
                     <input type="hidden" name="depositAccountId" value={depositAccountId} />
                     <input type="hidden" name="invoices" value={JSON.stringify(appliedInvoices)} />
                     <input type="hidden" name="amount" value={String(paymentAmount)} />
-                    <input type="hidden" name="notes" value="" /> 
+                    <input type="hidden" name="notes" value="" />
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                         <div className="space-y-1">
