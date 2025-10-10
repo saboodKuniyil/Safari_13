@@ -98,12 +98,11 @@ const createQuotationFromEstSchema = z.object({
 });
 
 export async function createQuotationFromEstimation(
-  prevState: { message: string; quotationId?: string; errors?: any },
-  formData: FormData
+  estimationId: string
 ): Promise<{ message: string; quotationId?: string; errors?: any }> {
   
   const validatedFields = createQuotationFromEstSchema.safeParse({
-    estimationId: formData.get('estimationId'),
+    estimationId,
   });
 
   if (!validatedFields.success) {
@@ -113,7 +112,6 @@ export async function createQuotationFromEstimation(
     };
   }
 
-  const { estimationId } = validatedFields.data;
   const estimation = await getEstimationById(estimationId);
 
   if (!estimation) {
@@ -123,23 +121,27 @@ export async function createQuotationFromEstimation(
   const newId = await getNextQuotationId();
 
   try {
-    const newQuotationItems: QuotationItem[] = estimation.tasks.flatMap(task => 
-        task.items.map((item: EstimationItem) => ({
-            id: item.id,
-            title: item.name,
-            description: [item.size, item.color, item.model, item.notes].filter(Boolean).join(' | '),
-            quantity: item.quantity,
-            rate: item.cost,
-            imageUrl: item.imageUrl,
-            total: item.quantity * item.cost,
-        }))
-    );
+    const newQuotationItems: QuotationItem[] = estimation.tasks.map(task => {
+        const itemsTotal = task.items.reduce((acc, item) => acc + item.cost * item.quantity, 0);
+        const taskSubTotal = itemsTotal * (task.quantity || 1);
+        const taskTotal = taskSubTotal + (task.marginAmount || 0);
+
+        return {
+            id: task.id,
+            title: task.title,
+            description: task.description || '',
+            quantity: task.quantity,
+            rate: taskTotal / task.quantity, // Unit rate for the task
+            imageUrl: '',
+            total: taskTotal
+        }
+    });
     
     const totalCost = newQuotationItems.reduce((acc, item) => acc + item.total, 0);
 
-    const newQuotation = {
+    const newQuotation: Quotation = {
         id: newId,
-        title: estimation.title,
+        title: estimation.estimationName || estimation.title,
         estimationId: estimation.id,
         items: newQuotationItems,
         totalCost: totalCost,

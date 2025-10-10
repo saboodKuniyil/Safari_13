@@ -3,7 +3,7 @@
 'use server';
 
 import { z } from 'zod';
-import { getProjects, createProject as createDbProject, updateProject as updateDbProject, deleteTask as deleteDbTask, getTaskBlueprints, getTasks, createTask as createDbTask, deleteProject as deleteDbProject } from '@/lib/db';
+import { getProjects, createProject as createDbProject, updateProject as updateDbProject, deleteTask as deleteDbTask, getTaskBlueprints, getTasks, createTask as createDbTask, deleteProject as deleteDbProject, getEstimationById } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { Project, Task } from '@/lib/db';
@@ -330,4 +330,46 @@ export async function updateProjectDates(
   }
 }
 
+export async function createTasksFromEstimation(projectId: string, estimationId: string, selectedTaskIds: string[]): Promise<{ message: string, success: boolean }> {
+  try {
+    const estimation = await getEstimationById(estimationId);
+    if (!estimation) {
+      return { message: 'Estimation not found.', success: false };
+    }
+
+    const blueprintInfo = await getBlueprintInfo(projectId);
+    const initialStatus = blueprintInfo?.firstStatus || 'todo';
+    const initialCompletion = await getCompletionPercentageForStatus(projectId, initialStatus);
+
+    const tasksToCreate = estimation.tasks.filter(task => selectedTaskIds.includes(task.id));
+
+    if (tasksToCreate.length === 0) {
+      return { message: 'No tasks were selected to import.', success: false };
+    }
+
+    for (const estTask of tasksToCreate) {
+      const nextTaskId = await getNextTaskId();
+      const newTask: Task = {
+        id: nextTaskId,
+        title: estTask.title,
+        description: `Created from estimation ${estimationId}.`,
+        label: 'feature',
+        status: initialStatus,
+        priority: 'medium',
+        assignee: 'Unassigned',
+        projectId,
+        budget: estTask.items.reduce((sum, item) => sum + (item.cost * item.quantity), 0),
+        budgetItems: estTask.items,
+        completionPercentage: initialCompletion ?? 0,
+      };
+      await createDbTask(newTask);
+    }
+    
+    revalidatePath(`/project-management/projects/${projectId}`);
+    return { message: `${tasksToCreate.length} task(s) created successfully from estimation.`, success: true };
+  } catch (error) {
+    console.error("Error creating tasks from estimation:", error);
+    return { message: 'Failed to create tasks from estimation.', success: false };
+  }
+}
     

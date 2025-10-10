@@ -26,7 +26,7 @@ import { FileSignature } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import type { Estimation, EstimationTask } from '@/lib/db';
-import { createTasksFromEstimation } from '@/app/project-management/tasks/actions';
+import { createTasksFromEstimation } from '@/app/project-management/projects/actions';
 import { Checkbox } from '../ui/checkbox';
 import { Card, CardContent } from '../ui/card';
 

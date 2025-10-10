@@ -7,12 +7,15 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import type { Product, Estimation, EstimationItem, Customer, EstimationTask } from "@/lib/db";
 import { Button } from "../ui/button"
-import { Pencil, Trash2, FileText } from "lucide-react"
+import { Pencil, Trash2, FileSignature } from "lucide-react"
 import { useModules } from '@/context/modules-context';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { DeleteEstimationDialog } from './delete-estimation-dialog';
 import Link from 'next/link';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
+import { createQuotationFromEstimation } from '@/app/sales/quotations/actions';
+import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
 
 interface EstimationDetailViewProps {
     estimation: Estimation;
@@ -23,6 +26,9 @@ interface EstimationDetailViewProps {
 export function EstimationDetailView({ estimation, products, customers }: EstimationDetailViewProps) {
     const { currency } = useModules();
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
+    const [isCreatingQuote, setIsCreatingQuote] = React.useState(false);
+    const { toast } = useToast();
+    const router = useRouter();
     
     const formatCurrency = React.useCallback((amount: number) => {
         if (!currency) {
@@ -31,6 +37,25 @@ export function EstimationDetailView({ estimation, products, customers }: Estima
         return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
     }, [currency]);
     
+    const handleCreateQuotation = async () => {
+        setIsCreatingQuote(true);
+        const result = await createQuotationFromEstimation(estimation.id);
+        if (result.quotationId) {
+            toast({
+                title: 'Success',
+                description: result.message,
+            });
+            router.push(`/sales/quotations/${result.quotationId}`);
+        } else {
+             toast({
+                variant: 'destructive',
+                title: 'Error',
+                description: result.message || 'Failed to create quotation.',
+            });
+        }
+        setIsCreatingQuote(false);
+    };
+
     return (
         <div className="space-y-6">
              <Card>
@@ -41,6 +66,10 @@ export function EstimationDetailView({ estimation, products, customers }: Estima
                             <CardDescription>{estimation.id}</CardDescription>
                         </div>
                         <div className="flex items-center gap-2">
+                             <Button type="button" onClick={handleCreateQuotation} disabled={isCreatingQuote}>
+                                <FileSignature className="mr-2 h-4 w-4" />
+                                {isCreatingQuote ? 'Creating...' : 'Create Quotation'}
+                             </Button>
                              <Button variant="outline" size="icon" asChild>
                                 <Link href={`/sales/estimations/edit/${estimation.id}`}>
                                     <Pencil className="h-4 w-4" />
