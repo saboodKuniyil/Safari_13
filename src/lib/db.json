@@ -1682,47 +1682,20 @@
         "title": "this is quotation made from co",
         "items": [
           {
-            "id": "task-1758458627251",
-            "title": "Item 001",
-            "description": "this is sone",
-            "quantity": 2,
-            "rate": 47950,
-            "total": 95900,
-            "type": "product"
-          },
-          {
-            "id": "task-1758472943474",
-            "title": "item 002",
-            "description": "this is tow  lllslsls",
-            "quantity": "5",
-            "rate": 9000,
-            "total": 45000,
-            "type": "product"
-          },
-          {
-            "id": "task-1760097924688",
-            "title": "item 003",
-            "description": "mather",
+            "id": "FG_APPL_7003",
+            "name": "Stainless Steel Refrigerator",
+            "title": "Stainless Steel Refrigerator",
             "quantity": 1,
-            "rate": 4550,
-            "total": 4550,
-            "type": "product"
-          },
-          {
-            "id": "task-1760097929057",
-            "title": "item 004",
-            "description": "ttt",
-            "quantity": 1,
-            "rate": 18000,
-            "total": 18000,
+            "rate": 2500,
+            "total": 2500,
             "type": "product"
           }
         ],
-        "totalAmount": 163450,
+        "totalAmount": 2500,
         "status": "sent",
         "customer": "Sanudheen",
-        "invoiceDate": "2025-10-10",
-        "dueDate": "2025-11-09"
+        "invoiceDate": "2025-10-09T20:00:00.000Z",
+        "dueDate": "2025-11-08T20:00:00.000Z"
       }
     ]
   },
@@ -2003,7 +1976,7 @@
         "name": "Accounts Receivable",
         "type": "Current Assets",
         "description": "Money owed by customers",
-        "balance": 1315371
+        "balance": 1154421
       },
       {
         "id": "CU-ASS-1003",
@@ -2073,7 +2046,7 @@
         "name": "Sales Revenue",
         "type": "Income",
         "description": "Revenue from sales of goods",
-        "balance": 1378883
+        "balance": 1217933
       },
       {
         "id": "INC-4002",
@@ -2741,6 +2714,38 @@
           {
             "accountId": "INC-4001",
             "credit": 163450
+          }
+        ],
+        "type": "sales"
+      },
+      {
+        "id": "JRN-1037",
+        "date": "2025-10-10",
+        "notes": "REVERSAL of: Invoice #INV-1013 for Sanudheen (customerId: CUS-003)",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1002",
+            "credit": 163450
+          },
+          {
+            "accountId": "INC-4001",
+            "debit": 163450
+          }
+        ],
+        "type": "sales"
+      },
+      {
+        "id": "JRN-1038",
+        "date": "2025-10-09T20:00:00.000Z",
+        "notes": "Invoice #INV-1013 for Sanudheen (customerId: CUS-003)",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1002",
+            "debit": 2500
+          },
+          {
+            "accountId": "INC-4001",
+            "credit": 2500
           }
         ],
         "type": "sales"

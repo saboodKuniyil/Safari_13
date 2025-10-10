@@ -17,7 +17,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { CalendarIcon, Trash2, Plus } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import type { Invoice, InvoiceItem, Product } from '@/lib/db';
+import { Textarea } from '../ui/textarea';
+import type { Vendor, Product, BillItem, Bill, Invoice, InvoiceItem } from '@/lib/db';
 import { useModules } from '@/context/modules-context';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
@@ -134,7 +135,7 @@ export function EditInvoiceDialog({ invoice, products, isOpen, setIsOpen }: Edit
   };
   
   const handleRemoveItem = (itemId: string) => {
-    setItems(prevItems => prevItems.filter(item => item.id !== itemId));
+    setItems(items.filter(item => item.id !== itemId));
   };
 
 
@@ -170,7 +171,10 @@ export function EditInvoiceDialog({ invoice, products, isOpen, setIsOpen }: Edit
                             <TableBody>
                                 {items.map((item, index) => (
                                     <TableRow key={item.id}>
-                                        <TableCell>{item.name}</TableCell>
+                                        <TableCell>
+                                            <p className="font-medium">{item.title || item.name}</p>
+                                            <p className="text-xs text-muted-foreground">{item.description}</p>
+                                        </TableCell>
                                         <TableCell><Input type="number" value={item.quantity} onChange={e => handleItemChange(index, 'quantity', Number(e.target.value))} className="text-right"/></TableCell>
                                         <TableCell><Input type="number" step="0.01" value={item.rate} onChange={e => handleItemChange(index, 'rate', Number(e.target.value))} className="text-right"/></TableCell>
                                         <TableCell className="text-right font-medium">{formatCurrency(item.quantity * item.rate)}</TableCell>
