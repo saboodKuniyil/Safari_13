@@ -1411,18 +1411,22 @@
       {
         "id": "CUS-003",
         "name": "Sanudheen",
-        "email": "",
+        "email": "sab.amillc@gmail.com",
         "phone": "0504787976",
-        "address": "Muwailah\r\nNear lulu",
         "status": "active",
         "companyName": "Misbaahii",
+        "trnNumber": "",
         "customerType": "business",
         "salutation": "Mr.",
         "firstName": "Sainudeen",
         "lastName": "D",
         "displayName": "Sanudheen",
         "workPhone": "0504787976",
-        "mobilePhone": "0504787976"
+        "mobilePhone": "0504787976",
+        "taxTreatment": "",
+        "placeOfSupply": "",
+        "paymentTerms": "",
+        "openingBalance": 0
       }
     ]
   },

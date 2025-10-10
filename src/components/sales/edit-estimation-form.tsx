@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -6,7 +7,7 @@ import { useActionState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Plus, Trash2, CalendarIcon, ChevronsUpDown, GripVertical, Check, X } from 'lucide-react';
+import { Plus, Trash2, CalendarIcon, ChevronsUpDown, GripVertical, Check, X, Search, Settings } from 'lucide-react';
 import { updateEstimation } from '@/app/sales/estimations/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useModules } from '@/context/modules-context';
@@ -180,27 +181,29 @@ function TaskItem({
 
     return (
         <AccordionItem value={task.id}>
-            <AccordionTrigger>
-                <div className="flex items-center gap-2 flex-1">
-                    <ChevronsUpDown className="h-4 w-4" />
-                    <Input value={task.title} onChange={(e) => updateTask(task.id, { title: e.target.value })} className="font-semibold text-lg border-none shadow-none focus-visible:ring-0 p-0 h-auto" />
-                     <div className="flex items-center gap-1 text-sm font-normal w-24">
-                        <Label htmlFor={`task-qty-${task.id}`} className="sr-only">Qty</Label>
-                        <Input
-                            id={`task-qty-${task.id}`}
-                            type="number"
-                            value={task.quantity}
-                            onChange={(e) => updateTask(task.id, { quantity: Number(e.target.value) })}
-                            className="h-7 w-full text-center"
-                            onClick={(e) => e.stopPropagation()}
-                        />
+            <div className="flex items-center">
+                <AccordionTrigger className="flex-1">
+                    <div className="flex items-center gap-2 flex-1">
+                        <ChevronsUpDown className="h-4 w-4" />
+                        <Input value={task.title} onChange={(e) => updateTask(task.id, { title: e.target.value })} className="font-semibold text-lg border-none shadow-none focus-visible:ring-0 p-0 h-auto" onClick={(e) => e.stopPropagation()} />
+                         <div className="flex items-center gap-1 text-sm font-normal w-24">
+                            <Label htmlFor={`task-qty-${task.id}`} className="sr-only">Qty</Label>
+                            <Input
+                                id={`task-qty-${task.id}`}
+                                type="number"
+                                value={task.quantity}
+                                onChange={(e) => updateTask(task.id, { quantity: Number(e.target.value) })}
+                                className="h-7 w-full text-center"
+                                onClick={(e) => e.stopPropagation()}
+                            />
+                        </div>
                     </div>
-                </div>
-                 <div className="flex items-center gap-2">
-                    <span className="font-semibold text-lg mr-4">{formatCurrency(taskTotal)}</span>
-                    <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); removeTask(task.id); }}><Trash2 className="h-4 w-4 text-destructive" /></Button>
-                </div>
-            </AccordionTrigger>
+                     <div className="flex items-center gap-2">
+                        <span className="font-semibold text-lg mr-4">{formatCurrency(taskTotal)}</span>
+                    </div>
+                </AccordionTrigger>
+                <Button variant="ghost" size="icon" onClick={() => removeTask(task.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+            </div>
             <AccordionContent className="pl-8 pr-2">
                 <div className="space-y-2 mb-4">
                     <Label htmlFor={`task-desc-${task.id}`}>Task Description</Label>
@@ -310,6 +313,7 @@ export function EditEstimationForm({ estimation, customers }: EditEstimationForm
     const [totalCost, setTotalCost] = React.useState(estimation.totalCost || 0);
     const [estimationDate, setEstimationDate] = React.useState<Date | undefined>(new Date(estimation.estimationDate));
     const [expiryDate, setExpiryDate] = React.useState<Date | undefined>(estimation.expiryDate ? new Date(estimation.expiryDate) : undefined);
+    const [selectedCustomerId, setSelectedCustomerId] = React.useState(estimation.customerId);
     
     const { toast } = useToast();
     const formRef = React.useRef<HTMLFormElement>(null);
@@ -359,6 +363,17 @@ export function EditEstimationForm({ estimation, customers }: EditEstimationForm
         setSubTotal(newSubTotal);
         setTotalCost(newSubTotal + roundOff);
     }, [tasks, roundOff]);
+    
+    React.useEffect(() => {
+        setTasks(estimation.tasks);
+        setSelectedCustomerId(estimation.customerId);
+        setEstimationDate(new Date(estimation.estimationDate));
+        setExpiryDate(estimation.expiryDate ? new Date(estimation.expiryDate) : undefined);
+        setSubTotal(estimation.subTotal);
+        setRoundOff(estimation.roundOff || 0);
+        setTotalCost(estimation.totalCost);
+    }, [estimation]);
+
 
     const handleUpdateTask = (taskId: string, updatedTask: Partial<EstimationTask>) => {
         setTasks(currentTasks => currentTasks.map(task => 
@@ -399,8 +414,10 @@ export function EditEstimationForm({ estimation, customers }: EditEstimationForm
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                             <div className="lg:col-span-2">
                                 <Label htmlFor="customerId">Customer Name*</Label>
-                                <Select name="customerId" defaultValue={estimation.customerId}>
-                                    <SelectTrigger><SelectValue placeholder="Select a customer" /></SelectTrigger>
+                                <Select name="customerId" value={selectedCustomerId} onValueChange={setSelectedCustomerId}>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Select or add a customer" />
+                                    </SelectTrigger>
                                     <SelectContent>
                                         {customers.map((customer) => (
                                             <SelectItem key={customer.id} value={customer.id}>
@@ -409,6 +426,7 @@ export function EditEstimationForm({ estimation, customers }: EditEstimationForm
                                         ))}
                                     </SelectContent>
                                 </Select>
+                                {state.errors?.customerId && <p className="text-red-500 text-xs">{state.errors.customerId[0]}</p>}
                             </div>
                         </div>
 
@@ -485,7 +503,7 @@ export function EditEstimationForm({ estimation, customers }: EditEstimationForm
             </div>
              <CardFooter className="justify-start gap-2 pt-6">
                 <Button type="submit">Save Changes</Button>
-                <Button variant="ghost" asChild><Link href="/sales/estimations">Cancel</Link></Button>
+                <Button variant="ghost" asChild><Link href={`/sales/estimations/${estimation.id}`}>Cancel</Link></Button>
             </CardFooter>
         </form>
     )
