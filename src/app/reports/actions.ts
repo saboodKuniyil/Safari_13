@@ -100,7 +100,7 @@ async function calculateAccountBalancesForPeriod(from: string, to: string) {
             const credit = entry.credit || 0;
             const account = accounts.find(a => a.id === entry.accountId);
             if (account) {
-                if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold'].includes(account.type)) {
+                if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Bank', 'Cash'].includes(account.type)) {
                     periodBalances[account.id] += debit - credit;
                 } else {
                     periodBalances[account.id] += credit - debit;
@@ -161,9 +161,10 @@ async function calculateBalancesAsOf(asOf: string) {
             const credit = entry.credit || 0;
             const account = accounts.find(a => a.id === entry.accountId);
             if (account) {
-                 if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold'].includes(account.type)) {
+                // Asset, Expense, and COGS accounts have a normal debit balance
+                 if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Bank', 'Cash'].includes(account.type)) {
                     balances[account.id] += debit - credit;
-                } else {
+                } else { // Liability, Equity, and Income accounts have a normal credit balance
                     balances[account.id] += credit - debit;
                 }
             }
@@ -188,7 +189,11 @@ export async function getBalanceSheetData({ asOf }: { asOf: string }): Promise<B
         const balance = balances[acc.id] || 0;
         
         switch (acc.type) {
-            case 'Current Assets': data.assets.current.push({ accountId: acc.id, accountName: acc.name, balance }); break;
+            case 'Current Assets': 
+            case 'Bank':
+            case 'Cash':
+                data.assets.current.push({ accountId: acc.id, accountName: acc.name, balance }); 
+                break;
             case 'Fixed Assets': data.assets.fixed.push({ accountId: acc.id, accountName: acc.name, balance }); break;
             case 'Current Liability': data.liabilities.current.push({ accountId: acc.id, accountName: acc.name, balance }); break;
             case 'Long term liabilities': data.liabilities.longTerm.push({ accountId: acc.id, accountName: acc.name, balance }); break;
@@ -218,10 +223,20 @@ export async function getTrialBalanceData({ asOf }: { asOf: string }): Promise<T
         let debit = 0;
         let credit = 0;
 
-        if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold'].includes(acc.type)) {
-            debit = balance;
+        if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Bank', 'Cash'].includes(acc.type)) {
+            // For debit-normal accounts, a positive balance is a debit balance
+            if (balance >= 0) {
+              debit = balance;
+            } else {
+              credit = -balance;
+            }
         } else {
-            credit = balance;
+            // For credit-normal accounts, a positive balance is a credit balance
+            if (balance >= 0) {
+              credit = balance;
+            } else {
+              debit = -balance;
+            }
         }
 
         if (debit !== 0 || credit !== 0) {
@@ -248,7 +263,7 @@ export async function getAccountLedgerData({ accountId, from, to }: { accountId:
     const startDate = startOfDay(parseISO(from));
     const endDate = endOfDay(parseISO(to));
     
-    const isDebitNormal = ['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold'].includes(targetAccount.type);
+    const isDebitNormal = ['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Bank', 'Cash'].includes(targetAccount.type);
 
     // 1. Calculate Opening Balance
     let openingBalance = 0;
@@ -355,10 +370,14 @@ async function getEntityLedgerData(
     for (const journal of periodJournals) {
         // Find the net effect on the relevant A/R or A/P account in this journal
         let netChange = 0;
+        let debitEntry = 0;
+        let creditEntry = 0;
         for (const entry of journal.entries) {
             if (entry.accountId === relevantAccountId) {
                 const debit = entry.debit || 0;
                 const credit = entry.credit || 0;
+                debitEntry += debit;
+                creditEntry += credit;
                 netChange += isDebitNormal ? (debit - credit) : (credit - debit);
             }
         }
@@ -369,8 +388,8 @@ async function getEntityLedgerData(
             entries.push({
                 date: journal.date,
                 narration: journal.notes,
-                debit: netChange > 0 && isDebitNormal ? netChange : undefined,
-                credit: netChange < 0 && isDebitNormal ? -netChange : (netChange > 0 && !isDebitNormal ? netChange : undefined),
+                debit: debitEntry || undefined,
+                credit: creditEntry || undefined,
                 balance: currentBalance,
             });
         }
