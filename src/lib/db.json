@@ -1203,7 +1203,7 @@
       },
       {
         "id": "QUO-1005",
-        "title": "this is estimation",
+        "title": "this is quotation made from co",
         "estimationId": "EST-1001",
         "items": [
           {
@@ -1246,11 +1246,13 @@
             "quantity": 1,
             "rate": 18000,
             "imageUrl": "",
-            "total": 18000
+            "total": 18000,
+            "marginPercent": 0,
+            "marginAmount": 0
           }
         ],
         "totalCost": 259350,
-        "status": "sent",
+        "status": "converted",
         "customer": "Sanudheen",
         "createdDate": "2025-10-10"
       }
@@ -1299,6 +1301,62 @@
           }
         ],
         "totalCost": 200300,
+        "status": "open",
+        "customer": "Sanudheen",
+        "createdDate": "2025-10-10",
+        "orderDate": "2025-10-10"
+      },
+      {
+        "id": "SO-1002",
+        "quotationId": "QUO-1005",
+        "title": "this is quotation made from co",
+        "items": [
+          {
+            "id": "task-1758458627251",
+            "title": "Item 001",
+            "description": "this is sone",
+            "quantity": 4,
+            "rate": 47950,
+            "imageUrl": "",
+            "total": 191800,
+            "marginPercent": 11.64,
+            "marginAmount": "5000"
+          },
+          {
+            "id": "task-1758472943474",
+            "title": "item 002",
+            "description": "this is tow  lllslsls",
+            "quantity": "5",
+            "rate": 9000,
+            "imageUrl": "",
+            "total": 45000,
+            "marginPercent": "20",
+            "marginAmount": 1500
+          },
+          {
+            "id": "task-1760097924688",
+            "title": "item 003",
+            "description": "mather",
+            "quantity": 1,
+            "rate": 4550,
+            "imageUrl": "",
+            "total": 4550,
+            "marginPercent": "30",
+            "marginAmount": 1050
+          },
+          {
+            "id": "task-1760097929057",
+            "title": "item 004",
+            "description": "ttt",
+            "quantity": 1,
+            "rate": 18000,
+            "imageUrl": "",
+            "total": 18000,
+            "marginPercent": 0,
+            "marginAmount": 0
+          }
+        ],
+        "totalCost": 259350,
         "status": "open",
         "customer": "Sanudheen",
         "createdDate": "2025-10-10",
@@ -1516,6 +1574,7 @@
         "name": "Sanudheen",
         "email": "sab.amillc@gmail.com",
         "phone": "0504787976",
+        "address": "Muwailah\r\nNear lulu",
         "status": "active",
         "companyName": "Misbaahii",
         "trnNumber": "",
@@ -1525,11 +1584,7 @@
         "lastName": "D",
         "displayName": "Sanudheen",
         "workPhone": "0504787976",
-        "mobilePhone": "0504787976",
-        "taxTreatment": "",
-        "placeOfSupply": "",
-        "paymentTerms": "",
-        "openingBalance": 0
+        "mobilePhone": "0504787976"
       }
     ]
   },
