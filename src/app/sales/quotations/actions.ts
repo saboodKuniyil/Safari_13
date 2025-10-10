@@ -73,7 +73,7 @@ export async function createQuotationFromScratch(
         const allCustomers = await getCustomers();
         const selectedCustomer = allCustomers.find(c => c.id === customer);
         
-        const newQuotation = {
+        const newQuotation: Quotation = {
             id,
             title: projectName || 'Untitled Quotation',
             estimationId: 'N/A', // No estimation linked
@@ -242,13 +242,13 @@ export async function updateQuotationStatus(
   }
 }
 
-export async function deleteQuotation(quotationId: string): Promise<{ message: string }> {
+export async function deleteQuotationAction(quotationId: string): Promise<{ message: string }> {
     try {
         await deleteDbQuotation(quotationId);
         revalidatePath('/sales/quotations');
-        return { message: 'Quotation deleted successfully.' };
     } catch (error) {
         console.error('Database Error:', error);
         return { message: 'Failed to delete quotation.' };
     }
+    redirect('/sales/quotations');
 }
