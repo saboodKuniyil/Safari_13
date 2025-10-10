@@ -3,7 +3,7 @@
 'use server';
 
 import { z } from 'zod';
-import { getQuotations, createQuotation as createDbQuotation, getEstimationById, updateQuotation as updateDbQuotation, getCustomers, deleteQuotationAction as deleteDbQuotation } from '@/lib/db';
+import { getQuotations, createQuotation as createDbQuotation, getEstimationById, updateQuotation as updateDbQuotation, getCustomers, deleteQuotation as deleteDbQuotation } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { QuotationItem, EstimationItem, Quotation, EstimationTask } from '@/lib/db';
@@ -70,6 +70,9 @@ export async function createQuotationFromScratch(
     const { id, projectName, customer, items, totalCost, createdDate } = validatedFields.data;
 
     try {
+        const allCustomers = await getCustomers();
+        const selectedCustomer = allCustomers.find(c => c.id === customer);
+        
         const newQuotation = {
             id,
             title: projectName || 'Untitled Quotation',
@@ -77,7 +80,7 @@ export async function createQuotationFromScratch(
             items: items.map(({ ...item }: any) => item),
             totalCost,
             status: 'draft' as const,
-            customer: customer,
+            customer: selectedCustomer?.displayName || selectedCustomer?.name || 'N/A',
             createdDate,
         };
 

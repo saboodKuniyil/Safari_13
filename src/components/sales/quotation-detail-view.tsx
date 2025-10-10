@@ -1,10 +1,11 @@
 
-'use client'
+
+'use client';
 
 import * as React from 'react';
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import type { Quotation, QuotationItem } from "./quotations-list";
+import type { Quotation, QuotationItem } from "@/lib/db";
 import { Button } from "../ui/button"
 import { Pencil, Save, Trash2, Plus, Printer, X, ShoppingBag, Send, CheckCircle2, XCircle, FileSignature, Redo } from "lucide-react"
 import { useModules } from '@/context/modules-context';
@@ -12,7 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { Input } from '../ui/input';
 import { Textarea } from '../ui/textarea';
 import { useActionState } from 'react';
-import { updateQuotationAction, updateQuotationStatus, deleteQuotationAction } from '@/app/sales/quotations/actions';
+import { updateQuotationAction, updateQuotationStatus } from '@/app/sales/quotations/actions';
 import { useToast } from '@/hooks/use-toast';
 import { QuotationPrintLayout } from './quotation-print-layout';
 import ReactDOMServer from 'react-dom/server';
@@ -39,7 +40,7 @@ const statusColors: Record<Quotation['status'], string> = {
 const initialState = { message: '', errors: {} };
 
 // This function adapts the old data structure (with tasks) to the new one (with items)
-const adaptQuotationData = (quotation: Quotation): Omit<QuotationItem, 'margin'>[] => {
+const adaptQuotationData = (quotation: Quotation): QuotationItem[] => {
     if (quotation.items) {
         // Ensure total is calculated correctly if it's missing
         return quotation.items.map(item => ({...item, total: item.quantity * item.rate}));
@@ -63,8 +64,8 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
     const [updateState, updateDispatch] = useActionState(updateQuotationAction, initialState);
     const { currency, companyProfile, appSettings } = useModules();
     const [isEditing, setIsEditing] = React.useState(false);
-    const [originalItems, setOriginalItems] = React.useState<Omit<QuotationItem, 'margin'>[]>([]);
-    const [items, setItems] = React.useState<Omit<QuotationItem, 'margin'>[]>(adaptQuotationData(quotation));
+    const [originalItems, setOriginalItems] = React.useState<QuotationItem[]>([]);
+    const [items, setItems] = React.useState<QuotationItem[]>(adaptQuotationData(quotation));
     const [isCreatingSO, setIsCreatingSO] = React.useState(false);
     const [isChangingStatus, setIsChangingStatus] = React.useState(false);
     const [customerName, setCustomerName] = React.useState(quotation.customer);
@@ -109,22 +110,54 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
         }
     }, [updateState, toast]);
 
-    const handleItemChange = (itemId: string, field: keyof Omit<QuotationItem, 'margin'>, value: string | number) => {
+    const handleItemChange = (itemId: string, field: keyof QuotationItem, value: string | number) => {
         setItems(prevItems =>
             prevItems.map(item => {
                 if (item.id === itemId) {
-                    const updatedValue = typeof value === 'string' && (field === 'quantity' || field === 'rate') ? parseFloat(value) || 0 : value;
+                    const updatedValue = typeof value === 'string' && (field === 'quantity' || field === 'rate' || field === 'marginPercent' || field === 'marginAmount') ? parseFloat(value) || 0 : value;
                     const updatedItem = { ...item, [field]: updatedValue };
-                    const itemTotal = updatedItem.quantity * updatedItem.rate;
-                    return { ...updatedItem, total: itemTotal };
+
+                    const cost = item.rate - (item.marginAmount || 0);
+
+                    if (field === 'marginPercent') {
+                        const newMarginAmount = cost * (updatedItem.marginPercent! / 100);
+                        updatedItem.marginAmount = parseFloat(newMarginAmount.toFixed(2));
+                    } else if (field === 'marginAmount') {
+                         if (cost > 0) {
+                            const newMarginPercent = (updatedItem.marginAmount! / cost) * 100;
+                            updatedItem.marginPercent = parseFloat(newMarginPercent.toFixed(2));
+                        } else {
+                            updatedItem.marginPercent = 0;
+                        }
+                    }
+                    
+                    updatedItem.rate = cost + (updatedItem.marginAmount || 0);
+                    updatedItem.total = updatedItem.quantity * updatedItem.rate;
+                    
+                    return updatedItem;
+                }
+                return item;
+            })
+        );
+    };
+    
+    const handleRateChange = (itemId: string, value: string) => {
+        setItems(prevItems =>
+            prevItems.map(item => {
+                if (item.id === itemId) {
+                    const newRate = parseFloat(value) || 0;
+                    const cost = newRate - (item.marginAmount || 0); // This logic might need refinement based on desired behavior
+                    const newTotal = item.quantity * newRate;
+                    return { ...item, rate: newRate, total: newTotal };
                 }
                 return item;
             })
         );
     };
 
+
     const handleAddItem = () => {
-        const newItem: Omit<QuotationItem, 'margin'> = {
+        const newItem: QuotationItem = {
             id: `manual-${Date.now()}`,
             title: 'New Item',
             description: '',
@@ -132,6 +165,8 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
             rate: 0,
             total: 0,
             imageUrl: '',
+            marginAmount: 0,
+            marginPercent: 0,
         };
         setItems(prevItems => [...prevItems, newItem]);
     };
@@ -319,6 +354,8 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
                                     <TableHead className="w-2/5 p-3">Item</TableHead>
                                     <TableHead className="w-[100px] text-right p-3">Qty</TableHead>
                                     <TableHead className="w-[120px] text-right p-3">Rate</TableHead>
+                                    <TableHead className="w-[120px] text-right p-3">Margin %</TableHead>
+                                    <TableHead className="w-[120px] text-right p-3">Margin Amt</TableHead>
                                     <TableHead className="w-[120px] text-right p-3">Amount</TableHead>
                                     {isEditing && <TableHead className="w-[50px] p-3"></TableHead>}
                                 </TableRow>
@@ -373,15 +410,41 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
                                                     type="number"
                                                     step="0.01"
                                                     value={item.rate}
-                                                    onChange={(e) => handleItemChange(item.id, 'rate', e.target.value)}
+                                                    onChange={(e) => handleRateChange(item.id, e.target.value)}
                                                     className="text-right h-8"
                                                 />
                                             ) : (
                                                 <span>{currency?.symbol} {(item.rate).toFixed(2)}</span>
                                             )}
                                         </TableCell>
+                                         <TableCell className="p-2 align-top text-right">
+                                            {isEditing ? (
+                                                <Input
+                                                    type="number"
+                                                    step="0.01"
+                                                    value={item.marginPercent}
+                                                    onChange={(e) => handleItemChange(item.id, 'marginPercent', e.target.value)}
+                                                    className="text-right h-8"
+                                                />
+                                            ) : (
+                                                <span>{item.marginPercent || 0}%</span>
+                                            )}
+                                        </TableCell>
+                                         <TableCell className="p-2 align-top text-right">
+                                            {isEditing ? (
+                                                <Input
+                                                    type="number"
+                                                    step="0.01"
+                                                    value={item.marginAmount}
+                                                    onChange={(e) => handleItemChange(item.id, 'marginAmount', e.target.value)}
+                                                    className="text-right h-8"
+                                                />
+                                            ) : (
+                                                <span>{formatCurrency(item.marginAmount || 0)}</span>
+                                            )}
+                                        </TableCell>
                                         <TableCell className="p-2 align-top text-right font-medium">
-                                            {currency?.symbol} { (item.quantity * item.rate).toFixed(2) }
+                                            {currency?.symbol} { (item.total).toFixed(2) }
                                         </TableCell>
                                         {isEditing && (
                                             <TableCell className="p-2 align-top text-right">

@@ -1212,7 +1212,7 @@ export async function updateQuotation(updatedQuotation: Quotation): Promise<void
     }
 }
 
-export async function deleteQuotationAction(quotationId: string): Promise<void> {
+export async function deleteQuotation(quotationId: string): Promise<void> {
     const db = await readDb();
     db.sales.quotations = db.sales.quotations.filter(q => q.id !== quotationId);
     await writeDb(db);
