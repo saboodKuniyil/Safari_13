@@ -399,13 +399,13 @@ export function EditEstimationForm({ estimation, customers }: EditEstimationForm
 
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                             <div className="lg:col-span-2">
-                                <Label htmlFor="customer">Customer Name*</Label>
-                                <Select name="customer" defaultValue={estimation.customerId}>
+                                <Label htmlFor="customerId">Customer Name*</Label>
+                                <Select name="customerId" defaultValue={estimation.customerId}>
                                     <SelectTrigger><SelectValue placeholder="Select a customer" /></SelectTrigger>
                                     <SelectContent>
                                         {customers.map((customer) => (
                                             <SelectItem key={customer.id} value={customer.id}>
-                                                {customer.name}
+                                                {customer.displayName || customer.name}
                                             </SelectItem>
                                         ))}
                                     </SelectContent>
@@ -447,7 +447,7 @@ export function EditEstimationForm({ estimation, customers }: EditEstimationForm
                         </div>
                     </CardContent>
                 </Card>
-                
+
                 <Card>
                     <CardHeader><CardTitle>Estimation Breakdown</CardTitle></CardHeader>
                      <CardContent>

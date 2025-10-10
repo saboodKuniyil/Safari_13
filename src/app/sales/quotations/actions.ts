@@ -3,7 +3,7 @@
 'use server';
 
 import { z } from 'zod';
-import { getQuotations, createQuotation as createDbQuotation, getEstimationById, updateQuotation } from '@/lib/db';
+import { getQuotations, createQuotation as createDbQuotation, getEstimationById, updateQuotation, getCustomers } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { QuotationItem, EstimationItem, Quotation } from '@/lib/db';
@@ -38,7 +38,7 @@ const quotationItemSchema = z.object({
 const createQuotationFromScratchSchema = z.object({
   id: z.string(),
   projectName: z.string().optional(),
-  customer: z.string().min(1, 'Customer is required'),
+  customerId: z.string().min(1, 'Customer is required'),
   items: z.string()
     .min(1, 'At least one item is required')
     .transform(val => JSON.parse(val))
@@ -54,7 +54,7 @@ export async function createQuotationFromScratch(
     const validatedFields = createQuotationFromScratchSchema.safeParse({
         id: formData.get('id'),
         projectName: formData.get('projectName'),
-        customer: formData.get('customer'),
+        customerId: formData.get('customer'),
         items: formData.get('items'),
         totalCost: formData.get('totalCost'),
         createdDate: new Date().toISOString().split('T')[0],
@@ -65,17 +65,20 @@ export async function createQuotationFromScratch(
         return { message: 'Failed to create quotation.', errors };
     }
 
-    const { id, projectName, customer, items, totalCost, createdDate } = validatedFields.data;
+    const { id, projectName, customerId, items, totalCost, createdDate } = validatedFields.data;
 
     try {
+        const customers = await getCustomers();
+        const customer = customers.find(c => c.id === customerId);
+
         const newQuotation = {
             id,
             title: projectName || 'Untitled Quotation',
             estimationId: 'N/A', // No estimation linked
-            items: items.map(({ margin, ...item }) => item), // Remove margin before saving
+            items: items.map(({ margin, ...item }: any) => item), // Remove margin before saving
             totalCost,
             status: 'draft' as const,
-            customer: customer || 'N/A',
+            customer: customer?.displayName || customer?.name || 'N/A',
             createdDate,
         };
 
@@ -163,12 +166,14 @@ export async function createQuotationFromEstimation(
 
 const updateQuotationSchema = z.object({
     id: z.string(),
+    customer: z.string(),
     items: z.string().transform(val => JSON.parse(val)).pipe(z.array(z.any())),
 });
 
 export async function updateQuotationAction(prevState: any, formData: FormData): Promise<{ message: string, errors?: any }> {
     const validatedFields = updateQuotationSchema.safeParse({
         id: formData.get('id'),
+        customer: formData.get('customer'),
         items: formData.get('items'),
     });
 
@@ -179,7 +184,7 @@ export async function updateQuotationAction(prevState: any, formData: FormData):
         };
     }
     
-    const { id, items } = validatedFields.data;
+    const { id, items, customer } = validatedFields.data;
 
     try {
         const quotations = await getQuotations();
@@ -193,6 +198,7 @@ export async function updateQuotationAction(prevState: any, formData: FormData):
 
         const updatedQuotation: Quotation = {
             ...existingQuotation,
+            customer: customer,
             items: items.map(({ margin, ...item }: any) => item), // Ensure margin is stripped out
             totalCost,
         };

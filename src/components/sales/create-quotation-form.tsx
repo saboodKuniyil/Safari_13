@@ -7,7 +7,7 @@ import { useActionState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Plus, Trash2, CalendarIcon, Search, Info, Settings, ChevronsUpDown, GripVertical, Check, X } from 'lucide-react';
+import { Plus, Trash2, CalendarIcon, Search, Settings } from 'lucide-react';
 import { createQuotationFromScratch, getNextQuotationId } from '@/app/sales/quotations/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useModules } from '@/context/modules-context';
@@ -23,7 +23,6 @@ import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
-import { Checkbox } from '../ui/checkbox';
 import Image from 'next/image';
 
 const initialState = { message: '', errors: {}, quotationId: '' };
@@ -84,7 +83,8 @@ export function CreateQuotationForm({ customers, products, projects, estimations
         setItems(prevItems =>
             prevItems.map(item => {
                 if (item.id === itemId) {
-                    const updatedItem = { ...item, [field]: typeof value === 'string' && (field === 'quantity' || field === 'rate') ? parseFloat(value) || 0 : value };
+                    const updatedValue = typeof value === 'string' && (field === 'quantity' || field === 'rate') ? parseFloat(value) || 0 : value;
+                    const updatedItem = { ...item, [field]: updatedValue };
                     const itemTotal = updatedItem.quantity * updatedItem.rate;
                     return { ...updatedItem, total: itemTotal };
                 }
@@ -169,7 +169,7 @@ export function CreateQuotationForm({ customers, products, projects, estimations
                         <input type="hidden" name="createdDate" value={quoteDate ? format(quoteDate, 'yyyy-MM-dd') : ''} />
                         
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
-                            <div className="space-y-1 lg:col-span-2">
+                            <div className="lg:col-span-2">
                                 <Label htmlFor="customer">Customer Name*</Label>
                                 <div className="flex">
                                     <Select name="customer">
@@ -178,8 +178,8 @@ export function CreateQuotationForm({ customers, products, projects, estimations
                                         </SelectTrigger>
                                         <SelectContent>
                                             {customers.map((customer) => (
-                                                <SelectItem key={customer.id} value={customer.name}>
-                                                    {customer.name}
+                                                <SelectItem key={customer.id} value={customer.id}>
+                                                    {customer.displayName || customer.name}
                                                 </SelectItem>
                                             ))}
                                         </SelectContent>
@@ -218,43 +218,23 @@ export function CreateQuotationForm({ customers, products, projects, estimations
                                     </Button>
                                 </div>
                             </div>
-                            <div className="space-y-1">
-                                <Label htmlFor="reference">Reference#</Label>
-                                <Input id="reference" name="reference" />
-                            </div>
                              <div className="space-y-1">
                                 <Label>Quote Date*</Label>
                                 <Popover>
-                                    <PopoverTrigger asChild>
-                                        <Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !quoteDate && 'text-muted-foreground')}>
-                                            <CalendarIcon className="mr-2 h-4 w-4" />
-                                            {quoteDate ? format(quoteDate, 'dd MMM yyyy') : <span>Pick a date</span>}
-                                        </Button>
-                                    </PopoverTrigger>
+                                    <PopoverTrigger asChild><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !quoteDate && 'text-muted-foreground')}><CalendarIcon className="mr-2 h-4 w-4" />{quoteDate ? format(quoteDate, 'dd MMM yyyy') : <span>Pick a date</span>}</Button></PopoverTrigger>
                                     <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={quoteDate} onSelect={setQuoteDate} initialFocus /></PopoverContent>
                                 </Popover>
                             </div>
                             <div className="space-y-1">
                                 <Label>Expiry Date</Label>
                                 <Popover>
-                                    <PopoverTrigger asChild>
-                                        <Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !expiryDate && 'text-muted-foreground')}>
-                                            <CalendarIcon className="mr-2 h-4 w-4" />
-                                            {expiryDate ? format(expiryDate, 'dd MMM yyyy') : <span>dd MMM yyyy</span>}
-                                        </Button>
-                                    </PopoverTrigger>
+                                    <PopoverTrigger asChild><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !expiryDate && 'text-muted-foreground')}><CalendarIcon className="mr-2 h-4 w-4" />{expiryDate ? format(expiryDate, 'dd MMM yyyy') : <span>dd MMM yyyy</span>}</Button></PopoverTrigger>
                                     <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={expiryDate} onSelect={setExpiryDate} initialFocus /></PopoverContent>
                                 </Popover>
                             </div>
-                            <div className="space-y-1">
+                             <div className="space-y-1">
                                 <Label>Salesperson</Label>
-                                <Select name="salesperson">
-                                    <SelectTrigger><SelectValue placeholder="Select or Add Salesperson" /></SelectTrigger>
-                                    <SelectContent>
-                                        {/* TODO: Populate with actual salespersons */}
-                                        <SelectItem value="john_doe">John Doe</SelectItem>
-                                    </SelectContent>
-                                </Select>
+                                <Select name="salesperson"><SelectTrigger><SelectValue placeholder="Select Salesperson" /></SelectTrigger><SelectContent><SelectItem value="john_doe">John Doe</SelectItem></SelectContent></Select>
                             </div>
                              <div className="space-y-1">
                                 <Label>Project Name</Label>
@@ -271,7 +251,7 @@ export function CreateQuotationForm({ customers, products, projects, estimations
                             </div>
                          </div>
                         <div className="space-y-1">
-                            <Label className="flex items-center" htmlFor="projectName">Subject <Info className="ml-1 h-3 w-3 text-muted-foreground" /></Label>
+                            <Label htmlFor="projectName">Subject</Label>
                             <Textarea id="subject" name="subject" placeholder="Let your customer know what this Quote is for" />
                         </div>
                     </CardContent>
@@ -286,7 +266,6 @@ export function CreateQuotationForm({ customers, products, projects, estimations
                             <Table>
                                 <TableHeader>
                                     <TableRow>
-                                        <TableHead className="w-8"></TableHead>
                                         <TableHead className="w-2/5">ITEM DETAILS</TableHead>
                                         <TableHead className="w-[100px] text-right">QUANTITY</TableHead>
                                         <TableHead className="w-[120px] text-right">RATE</TableHead>
@@ -297,7 +276,6 @@ export function CreateQuotationForm({ customers, products, projects, estimations
                                 <TableBody>
                                     {items.map(item => (
                                         <TableRow key={item.id}>
-                                            <TableCell className="p-1 text-center"><GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" /></TableCell>
                                             <TableCell className="p-2 align-top space-y-1">
                                                 <Select onValueChange={(productId) => handleProductSelect(item.id, productId)}>
                                                     <SelectTrigger className="h-8">
@@ -363,27 +341,13 @@ export function CreateQuotationForm({ customers, products, projects, estimations
                 </Card>
 
                 <div className="grid grid-cols-2 gap-4">
-                     <Card>
-                        <CardHeader>
-                            <CardTitle>Customer Notes</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                             <Textarea placeholder="Looking forward for your business." rows={5} />
-                        </CardContent>
-                    </Card>
-                     <Card>
-                        <CardHeader>
-                            <CardTitle>Terms & Conditions</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                             <Textarea defaultValue={termsAndConditions} rows={5} />
-                        </CardContent>
-                    </Card>
+                     <Card><CardHeader><CardTitle>Customer Notes</CardTitle></CardHeader><CardContent><Textarea name="customerNotes" placeholder="Looking forward for your business." rows={5} /></CardContent></Card>
+                     <Card><CardHeader><CardTitle>Terms & Conditions</CardTitle></CardHeader><CardContent><Textarea name="termsAndConditions" defaultValue={termsAndConditions} rows={5} /></CardContent></Card>
                 </div>
             </div>
              <CardFooter className="justify-start gap-2 pt-6">
-                <Button type="submit">Save as Draft</Button>
-                <Button variant="secondary">Save and Send</Button>
+                <Button type="submit">Save and Send</Button>
+                <Button variant="secondary" type="submit">Save as Draft</Button>
                 <Button variant="ghost" asChild><Link href="/sales/quotations">Cancel</Link></Button>
             </CardFooter>
         </form>

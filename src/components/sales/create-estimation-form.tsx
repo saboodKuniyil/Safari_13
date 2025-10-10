@@ -407,13 +407,13 @@ export function CreateEstimationForm({ customers, estimations }: CreateEstimatio
 
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                             <div className="lg:col-span-2">
-                                <Label htmlFor="customer">Customer Name*</Label>
-                                <Select name="customer">
+                                <Label htmlFor="customerId">Customer Name*</Label>
+                                <Select name="customerId">
                                     <SelectTrigger><SelectValue placeholder="Select a customer" /></SelectTrigger>
                                     <SelectContent>
                                         {customers.map((customer) => (
                                             <SelectItem key={customer.id} value={customer.id}>
-                                                {customer.name}
+                                                {customer.displayName || customer.name}
                                             </SelectItem>
                                         ))}
                                     </SelectContent>

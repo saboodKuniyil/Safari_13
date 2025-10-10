@@ -445,6 +445,36 @@
           }
         ],
         "completionPercentage": 7
+      },
+      {
+        "id": "TS_72016",
+        "title": "Bench marker",
+        "description": "Created from estimation EST-1001.",
+        "label": "feature",
+        "status": "approved",
+        "priority": "medium",
+        "assignee": "Unassigned",
+        "projectId": "PR_9003",
+        "budget": 18000,
+        "budgetItems": [
+          {
+            "id": "RM_WOOD_7001-1760097959122",
+            "name": "Plywood Sheet 4x8",
+            "quantity": 10,
+            "cost": 50,
+            "type": "product",
+            "description": "Standard 3/4 inch plywood sheet for construction."
+          },
+          {
+            "id": "FG_APPL_7003-1760097970954",
+            "name": "Stainless Steel Refrigerator",
+            "quantity": 7,
+            "cost": 2500,
+            "type": "product",
+            "description": "25 cu. ft. French door refrigerator."
+          }
+        ],
+        "completionPercentage": 7
       }
     ],
     "issues": [
@@ -1119,6 +1149,53 @@
           }
         ],
         "totalCost": 179300,
+        "status": "draft",
+        "customer": "N/A",
+        "createdDate": "2025-10-10"
+      },
+      {
+        "id": "QUO-1004",
+        "title": "this is estimation",
+        "estimationId": "EST-1001",
+        "items": [
+          {
+            "id": "task-1758458627251",
+            "title": "thiii iiihiihihi",
+            "description": "this is sone",
+            "quantity": 4,
+            "rate": 42950,
+            "imageUrl": "",
+            "total": 171800
+          },
+          {
+            "id": "task-1758472943474",
+            "title": "duprt fst",
+            "description": "this is tow  lllslsls",
+            "quantity": 1,
+            "rate": 7500,
+            "imageUrl": "",
+            "total": 7500
+          },
+          {
+            "id": "task-1760097924688",
+            "title": "Jokkerr",
+            "description": "mather",
+            "quantity": 1,
+            "rate": 3000,
+            "imageUrl": "",
+            "total": 3000
+          },
+          {
+            "id": "task-1760097929057",
+            "title": "Bench marker",
+            "description": "ttt",
+            "quantity": 1,
+            "rate": 18000,
+            "imageUrl": "",
+            "total": 18000
+          }
+        ],
+        "totalCost": 200300,
         "status": "draft",
         "customer": "N/A",
         "createdDate": "2025-10-10"

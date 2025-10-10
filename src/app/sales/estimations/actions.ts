@@ -3,7 +3,7 @@
 'use server';
 
 import { z } from 'zod';
-import { getEstimations, createEstimation as createDbEstimation, updateEstimation as updateDbEstimation, deleteEstimation as deleteDbEstimation } from '@/lib/db';
+import { getEstimations, createEstimation as createDbEstimation, updateEstimation as updateDbEstimation, deleteEstimation as deleteDbEstimation, getCustomers } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { EstimationItem, EstimationTask } from '@/lib/db';
@@ -79,10 +79,14 @@ export async function createEstimation(
   prevState: EstimationFormState,
   formData: FormData
 ): Promise<EstimationFormState> {
+  const allCustomers = await getCustomers();
+  const customerId = formData.get('customerId') as string;
+  const customer = allCustomers.find(c => c.id === customerId);
     
   const validatedFields = estimationSchema.safeParse({
     id: formData.get('id'),
-    customerId: formData.get('customer'),
+    customerId: customerId,
+    customerName: customer?.displayName || customer?.name,
     estimationDate: formData.get('estimationDate'),
     tasks: formData.get('tasks'),
     totalCost: formData.get('totalCost'),
@@ -106,7 +110,7 @@ export async function createEstimation(
   try {
     const dataToSave = {
       ...validatedFields.data,
-      title: validatedFields.data.estimationName || `Estimation for ${validatedFields.data.customerId}`,
+      title: validatedFields.data.estimationName || `Estimation for ${validatedFields.data.customerName}`,
     };
 
     await createDbEstimation(dataToSave);
@@ -122,9 +126,14 @@ export async function updateEstimation(
   prevState: EstimationFormState,
   formData: FormData
 ): Promise<EstimationFormState> {
+  const allCustomers = await getCustomers();
+  const customerId = formData.get('customerId') as string;
+  const customer = allCustomers.find(c => c.id === customerId);
+
   const validatedFields = estimationSchema.safeParse({
     id: formData.get('id'),
-    customerId: formData.get('customer'),
+    customerId: customerId,
+    customerName: customer?.displayName || customer?.name,
     estimationDate: formData.get('estimationDate'),
     tasks: formData.get('tasks'),
     totalCost: formData.get('totalCost'),
@@ -148,7 +157,7 @@ export async function updateEstimation(
   try {
      const dataToSave = {
       ...validatedFields.data,
-      title: validatedFields.data.estimationName || `Estimation for ${validatedFields.data.customerId}`,
+      title: validatedFields.data.estimationName || `Estimation for ${validatedFields.data.customerName}`,
     };
     await updateDbEstimation(dataToSave);
 
@@ -171,3 +180,4 @@ export async function deleteEstimationAction(estimationId: string): Promise<{ me
     revalidatePath('/sales/estimations');
     redirect('/sales/estimations');
 }
+

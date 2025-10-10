@@ -65,6 +65,7 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
     const [items, setItems] = React.useState<Omit<QuotationItem, 'margin'>[]>(adaptQuotationData(quotation));
     const [isCreatingSO, setIsCreatingSO] = React.useState(false);
     const [isChangingStatus, setIsChangingStatus] = React.useState(false);
+    const [customerName, setCustomerName] = React.useState(quotation.customer);
     
     const { toast } = useToast();
     const router = useRouter();
@@ -123,7 +124,7 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
         if (printWindow) {
             const printContent = ReactDOMServer.renderToString(
                 <QuotationPrintLayout
-                    quotation={{ ...quotation, items, totalCost: subtotal }} // Pass subtotal as it was before tax
+                    quotation={{ ...quotation, items, totalCost: subtotal, customer: customerName }} // Pass subtotal as it was before tax
                     companyProfile={companyProfile}
                     currency={currency}
                     appSettings={appSettings}
@@ -142,6 +143,7 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
 
     const handleCancelClick = () => {
         setItems(originalItems);
+        setCustomerName(quotation.customer);
         setIsEditing(false);
     };
     
@@ -179,6 +181,7 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
         <form ref={formRef} action={updateDispatch}>
             <input type="hidden" name="id" value={quotation.id} />
             <input type="hidden" name="items" value={JSON.stringify(items)} />
+             <input type="hidden" name="customer" value={customerName} />
             <Card className="p-4 md:p-6">
                 <CardHeader className="p-0">
                     <div className="flex flex-col md:flex-row items-start justify-between gap-4">
@@ -240,7 +243,11 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
                         <div>
                             <h3 className="font-semibold mb-2">Billed To:</h3>
                             <div className="text-muted-foreground">
-                                <p className="font-bold text-foreground">{quotation.customer}</p>
+                                {isEditing ? (
+                                    <Input value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="font-bold text-foreground p-0 border-0 h-auto shadow-none focus-visible:ring-0" />
+                                ) : (
+                                    <p className="font-bold text-foreground">{customerName}</p>
+                                )}
                                 <p>123 Customer Lane</p>
                                 <p>City, State, 12345</p>
                             </div>
