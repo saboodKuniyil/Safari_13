@@ -1210,6 +1210,12 @@ export async function updateQuotation(updatedQuotation: Quotation): Promise<void
     }
 }
 
+export async function deleteQuotation(quotationId: string): Promise<void> {
+    const db = await readDb();
+    db.sales.quotations = db.sales.quotations.filter(q => q.id !== quotationId);
+    await writeDb(db);
+}
+
 export async function getSalesOrders(): Promise<SalesOrder[]> {
     const db = await readDb();
     return db.sales.salesOrders;

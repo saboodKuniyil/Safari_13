@@ -3,10 +3,10 @@
 'use server';
 
 import { z } from 'zod';
-import { getQuotations, createQuotation as createDbQuotation, getEstimationById, updateQuotation, getCustomers } from '@/lib/db';
+import { getQuotations, createQuotation as createDbQuotation, getEstimationById, updateQuotation as updateDbQuotation, getCustomers, deleteQuotation } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import type { QuotationItem, EstimationItem, Quotation } from '@/lib/db';
+import type { QuotationItem, EstimationItem, Quotation, EstimationTask } from '@/lib/db';
 
 export async function getNextQuotationId(): Promise<string> {
     const quotations = await getQuotations();
@@ -38,7 +38,7 @@ const quotationItemSchema = z.object({
 const createQuotationFromScratchSchema = z.object({
   id: z.string(),
   projectName: z.string().optional(),
-  customerId: z.string().min(1, 'Customer is required'),
+  customer: z.string().min(1, 'Customer is required'),
   items: z.string()
     .min(1, 'At least one item is required')
     .transform(val => JSON.parse(val))
@@ -54,7 +54,7 @@ export async function createQuotationFromScratch(
     const validatedFields = createQuotationFromScratchSchema.safeParse({
         id: formData.get('id'),
         projectName: formData.get('projectName'),
-        customerId: formData.get('customer'),
+        customer: formData.get('customer'),
         items: formData.get('items'),
         totalCost: formData.get('totalCost'),
         createdDate: new Date().toISOString().split('T')[0],
@@ -65,20 +65,17 @@ export async function createQuotationFromScratch(
         return { message: 'Failed to create quotation.', errors };
     }
 
-    const { id, projectName, customerId, items, totalCost, createdDate } = validatedFields.data;
+    const { id, projectName, customer, items, totalCost, createdDate } = validatedFields.data;
 
     try {
-        const customers = await getCustomers();
-        const customer = customers.find(c => c.id === customerId);
-
         const newQuotation = {
             id,
             title: projectName || 'Untitled Quotation',
             estimationId: 'N/A', // No estimation linked
-            items: items.map(({ margin, ...item }: any) => item), // Remove margin before saving
+            items: items.map(({ ...item }: any) => item),
             totalCost,
             status: 'draft' as const,
-            customer: customer?.displayName || customer?.name || 'N/A',
+            customer: customer,
             createdDate,
         };
 
@@ -134,7 +131,7 @@ export async function createQuotationFromEstimation(
             title: task.title,
             description: task.description || '',
             quantity: task.quantity,
-            rate: taskTotal / task.quantity, // Unit rate for the task
+            rate: task.quantity > 0 ? taskTotal / task.quantity : 0, // Unit rate for the task
             imageUrl: '',
             total: taskTotal
         }
@@ -203,7 +200,7 @@ export async function updateQuotationAction(prevState: any, formData: FormData):
             totalCost,
         };
 
-        await updateQuotation(updatedQuotation);
+        await updateDbQuotation(updatedQuotation);
 
         revalidatePath(`/sales/quotations/${id}`);
         revalidatePath('/sales/quotations');
@@ -221,13 +218,15 @@ export async function updateQuotationStatus(
   status: Quotation['status']
 ): Promise<{ message: string; errors?: any }> {
   try {
-    const quotation = await getQuotationById(quotationId);
+    const quotations = await getQuotations();
+    const quotation = quotations.find(q => q.id === quotationId);
+    
     if (!quotation) {
       return { message: 'Quotation not found.' };
     }
 
     const updatedQuotation: Quotation = { ...quotation, status };
-    await updateQuotation(updatedQuotation);
+    await updateDbQuotation(updatedQuotation);
 
     revalidatePath(`/sales/quotations/${quotationId}`);
     revalidatePath('/sales/quotations');
@@ -236,4 +235,15 @@ export async function updateQuotationStatus(
     console.error('Database Error:', error);
     return { message: 'Failed to update quotation status.' };
   }
+}
+
+export async function deleteQuotationAction(quotationId: string): Promise<{ message: string }> {
+    try {
+        await deleteQuotation(quotationId);
+        revalidatePath('/sales/quotations');
+        return { message: 'Quotation deleted successfully.' };
+    } catch (error) {
+        console.error('Database Error:', error);
+        return { message: 'Failed to delete quotation.' };
+    }
 }
