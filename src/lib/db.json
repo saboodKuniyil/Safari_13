@@ -978,171 +978,8 @@
       }
     ],
     "salesOrders": [],
-    "payments": [
-      {
-        "id": "PMT-1002",
-        "customerId": "CS_4001",
-        "paymentDate": "2025-10-04",
-        "paymentMethod": "Bank",
-        "depositAccountId": "CU-ASS-1001",
-        "amount": 92473,
-        "invoices": [
-          {
-            "invoiceId": "INV-1009",
-            "amount": 92473
-          }
-        ],
-        "notes": ""
-      },
-      {
-        "id": "PMT-1003",
-        "customerId": "CUS-002",
-        "paymentDate": "2025-10-04",
-        "paymentMethod": "Bank",
-        "depositAccountId": "CU-ASS-1001",
-        "amount": 35000,
-        "invoices": [
-          {
-            "invoiceId": "INV-1005",
-            "amount": 35000,
-            "discount": 2500
-          }
-        ],
-        "notes": ""
-      },
-      {
-        "id": "PMT-1004",
-        "customerId": "CUS-002",
-        "paymentDate": "2025-10-04",
-        "paymentMethod": "Cash",
-        "depositAccountId": "CU-ASS-1001",
-        "amount": 40000,
-        "invoices": [
-          {
-            "invoiceId": "INV-1006",
-            "amount": 40000,
-            "discount": 30000
-          }
-        ],
-        "notes": ""
-      },
-      {
-        "id": "PMT-1005",
-        "customerId": "CUS-002",
-        "paymentDate": "2025-10-10",
-        "paymentMethod": "Cash",
-        "depositAccountId": "CU-ASS-1001",
-        "amount": 615000,
-        "invoices": [
-          {
-            "invoiceId": "INV-1006",
-            "amount": 555000,
-            "discount": 0
-          },
-          {
-            "invoiceId": "INV-1007",
-            "amount": 37500,
-            "discount": 0
-          },
-          {
-            "invoiceId": "INV-1010",
-            "amount": 22500,
-            "discount": 0
-          }
-        ],
-        "notes": ""
-      },
-      {
-        "id": "PMT-1006",
-        "customerId": "CUS-001",
-        "paymentDate": "2025-10-10",
-        "paymentMethod": "Cash",
-        "depositAccountId": "CU-ASS-1001",
-        "amount": 6811,
-        "invoices": [
-          {
-            "invoiceId": "INV-1003",
-            "amount": 6811,
-            "discount": 0
-          }
-        ],
-        "notes": ""
-      }
-    ],
+    "payments": [],
     "invoices": [
-      {
-        "id": "INV-1001",
-        "title": "Sudheer",
-        "customer": "John Smith",
-        "items": [
-          {
-            "id": "SRV_LABR_7006",
-            "name": "Plumbing Services",
-            "quantity": 1,
-            "rate": 120,
-            "type": "product"
-          },
-          {
-            "id": "FG_APPL_7003",
-            "name": "Stainless Steel Refrigerator",
-            "quantity": 1,
-            "rate": 2500,
-            "type": "product"
-          },
-          {
-            "id": "FG_FURN_7004",
-            "name": "Modern Sectional Sofa",
-            "quantity": 11,
-            "rate": 1999,
-            "type": "product"
-          },
-          {
-            "id": "FG_FURN_7004",
-            "name": "Modern Sectional Sofa",
-            "quantity": 1,
-            "rate": 1999,
-            "type": "product"
-          }
-        ],
-        "totalAmount": 26608,
-        "invoiceDate": "2025-09-18T20:00:00.000Z",
-        "dueDate": "2025-10-18T20:00:00.000Z",
-        "status": "paid",
-        "salesOrderId": "N/A"
-      },
-      {
-        "id": "INV-1002",
-        "title": "thrraa",
-        "customer": "Innovate Inc.",
-        "items": [
-          {
-            "id": "FG_FURN_7004",
-            "name": "Modern Sectional Sofa",
-            "quantity": 9,
-            "rate": 1999,
-            "type": "product"
-          },
-          {
-            "id": "FG_FURN_7004",
-            "name": "Modern Sectional Sofa",
-            "quantity": 1,
-            "rate": 1999,
-            "type": "product"
-          },
-          {
-            "id": "SRV_LABR_7006",
-            "name": "Plumbing Services",
-            "quantity": 1,
-            "rate": 120,
-            "type": "product"
-          }
-        ],
-        "totalAmount": 20110,
-        "invoiceDate": "2025-09-18T20:00:00.000Z",
-        "dueDate": "2025-10-18T20:00:00.000Z",
-        "status": "paid",
-        "salesOrderId": "N/A"
-      },
       {
         "id": "INV-1003",
         "title": "tt",
@@ -1180,33 +1017,7 @@
         "totalAmount": 6811,
         "invoiceDate": "2025-09-21T20:00:00.000Z",
         "dueDate": "2025-10-21T20:00:00.000Z",
-        "status": "paid",
-        "salesOrderId": "N/A"
-      },
-      {
-        "id": "INV-1004",
-        "title": "uoiou",
-        "customer": "sabood Kuniyil",
-        "items": [
-          {
-            "id": "FG_FURN_7004",
-            "name": "Modern Sectional Sofa",
-            "quantity": 9,
-            "rate": 1999,
-            "type": "product"
-          },
-          {
-            "id": "SRV_LABR_7006",
-            "name": "Plumbing Services",
-            "quantity": 11,
-            "rate": 120,
-            "type": "product"
-          }
-        ],
-        "totalAmount": 19311,
-        "invoiceDate": "2025-09-22",
-        "dueDate": "2025-10-22",
-        "status": "paid",
+        "status": "sent",
         "salesOrderId": "N/A"
       },
       {
@@ -1225,7 +1036,7 @@
         "totalAmount": 37500,
         "invoiceDate": "2025-07-10",
         "dueDate": "2025-10-27",
-        "status": "paid",
+        "status": "sent",
         "salesOrderId": "N/A"
       },
       {
@@ -1244,7 +1055,7 @@
         "totalAmount": 625000,
         "invoiceDate": "2025-09-27",
         "dueDate": "2025-10-27",
-        "status": "paid",
+        "status": "sent",
         "salesOrderId": "N/A"
       },
       {
@@ -1263,7 +1074,7 @@
         "totalAmount": 37500,
         "invoiceDate": "2025-08-13",
         "dueDate": "2025-10-27",
-        "status": "paid",
+        "status": "sent",
         "salesOrderId": "N/A"
       },
       {
@@ -1315,7 +1126,7 @@
         "totalAmount": 92473,
         "invoiceDate": "2025-10-02",
         "dueDate": "2025-11-01",
-        "status": "paid",
+        "status": "sent",
         "salesOrderId": "N/A"
       },
       {
@@ -1334,7 +1145,7 @@
         "totalAmount": 22500,
         "invoiceDate": "2025-10-04",
         "dueDate": "2025-11-03",
-        "status": "paid",
+        "status": "sent",
         "salesOrderId": "N/A"
       }
     ]
@@ -1592,14 +1403,14 @@
         "name": "Cash Sabood",
         "type": "Cash",
         "description": "Cash in hand and at bank",
-        "balance": 1263906
+        "balance": 474622
       },
       {
         "id": "CU-ASS-1002",
         "name": "Accounts Receivable",
         "type": "Current Assets",
         "description": "Money owed by customers",
-        "balance": 14337
+        "balance": 836121
       },
       {
         "id": "CU-ASS-1003",
@@ -1742,7 +1553,7 @@
         "name": "Sales Discount",
         "type": "Income",
         "description": "Discounts given to customers, a contra-revenue account.",
-        "balance": -32500
+        "balance": 0
       },
       {
         "id": "COGS-5003",
@@ -2201,6 +2012,94 @@
           {
             "accountId": "CU-ASS-1002",
             "debit": 43988
+          }
+        ],
+        "type": "sales_receipt"
+      },
+      {
+        "id": "JRN-1029",
+        "date": "2025-10-04",
+        "notes": "REVERSAL of: Payment #PMT-1002 from customer sabood Kuniyil (customerId: CS_4001)",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1001",
+            "credit": 92473
+          },
+          {
+            "accountId": "CU-ASS-1002",
+            "debit": 92473
+          }
+        ],
+        "type": "sales_receipt"
+      },
+      {
+        "id": "JRN-1030",
+        "date": "2025-10-04",
+        "notes": "REVERSAL of: Payment #PMT-1003 from customer Jane Doe (customerId: CUS-002)",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1001",
+            "credit": 35000
+          },
+          {
+            "accountId": "CU-ASS-1002",
+            "debit": 37500
+          },
+          {
+            "accountId": "INC-4003",
+            "credit": 2500
+          }
+        ],
+        "type": "sales_receipt"
+      },
+      {
+        "id": "JRN-1031",
+        "date": "2025-10-10",
+        "notes": "REVERSAL of: Payment #PMT-1005 from customer Jane Doe (customerId: CUS-002)",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1001",
+            "credit": 615000
+          },
+          {
+            "accountId": "CU-ASS-1002",
+            "debit": 615000
+          }
+        ],
+        "type": "sales_receipt"
+      },
+      {
+        "id": "JRN-1032",
+        "date": "2025-10-04",
+        "notes": "REVERSAL of: Payment #PMT-1004 from customer Jane Doe (customerId: CUS-002)",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1001",
+            "credit": 40000
+          },
+          {
+            "accountId": "CU-ASS-1002",
+            "debit": 70000
+          },
+          {
+            "accountId": "INC-4003",
+            "credit": 30000
+          }
+        ],
+        "type": "sales_receipt"
+      },
+      {
+        "id": "JRN-1033",
+        "date": "2025-10-10",
+        "notes": "REVERSAL of: Payment #PMT-1006 from customer John Smith (customerId: CUS-001)",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1001",
+            "credit": 6811
+          },
+          {
+            "accountId": "CU-ASS-1002",
+            "debit": 6811
           }
         ],
         "type": "sales_receipt"

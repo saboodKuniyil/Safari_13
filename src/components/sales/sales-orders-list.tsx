@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -66,6 +67,9 @@ export function SalesOrdersList({ data, quotations }: SalesOrdersListProps) {
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});
 
   const { currency } = useModules();
+
+  const totalSalesOrdersValue = React.useMemo(() => data.reduce((acc, so) => acc + so.totalCost, 0), [data]);
+
 
   const formatCurrency = React.useCallback((amount: number) => {
     if (!currency) {
@@ -193,8 +197,16 @@ export function SalesOrdersList({ data, quotations }: SalesOrdersListProps) {
     <>
     <Card>
       <CardHeader className="p-2">
-        <CardTitle>All Sales Orders</CardTitle>
-        <CardDescription>A list of all confirmed sales orders.</CardDescription>
+         <div className="flex justify-between items-start">
+            <div>
+                <CardTitle>All Sales Orders</CardTitle>
+                <CardDescription>A list of all confirmed sales orders.</CardDescription>
+            </div>
+            <div className="text-right">
+                <p className="text-sm text-muted-foreground">Total Value</p>
+                <p className="text-2xl font-bold">{formatCurrency(totalSalesOrdersValue)}</p>
+            </div>
+        </div>
       </CardHeader>
       <CardContent className="p-2 pt-0">
         <div className="w-full">

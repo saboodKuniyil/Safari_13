@@ -55,7 +55,7 @@ export type QuotationItem = {
     title: string;
     description?: string;
     quantity: number;
-    rate: number;
+    rate: number; 
     total: number;
     imageUrl?: string;
 };
@@ -92,6 +92,9 @@ export function QuotationsList({ data, estimations, products }: QuotationsListPr
   const [rowSelection, setRowSelection] = React.useState({});
 
   const { currency } = useModules();
+  
+  const totalQuotationsValue = React.useMemo(() => data.reduce((acc, q) => acc + q.totalCost, 0), [data]);
+
 
   const formatCurrency = React.useCallback((amount: number) => {
     if (!currency) {
@@ -212,8 +215,16 @@ export function QuotationsList({ data, estimations, products }: QuotationsListPr
     <>
     <Card>
       <CardHeader className="p-2">
-        <CardTitle>All Quotations</CardTitle>
-        <CardDescription>A list of all sales quotations.</CardDescription>
+        <div className="flex justify-between items-start">
+            <div>
+                 <CardTitle>All Quotations</CardTitle>
+                <CardDescription>A list of all sales quotations.</CardDescription>
+            </div>
+             <div className="text-right">
+                <p className="text-sm text-muted-foreground">Total Value</p>
+                <p className="text-2xl font-bold">{formatCurrency(totalQuotationsValue)}</p>
+            </div>
+        </div>
       </CardHeader>
       <CardContent className="p-2 pt-0">
         <div className="w-full">

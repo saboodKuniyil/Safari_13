@@ -20,7 +20,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Card, CardContent } from '../ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import { useModules } from '@/context/modules-context';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
@@ -53,6 +53,8 @@ export function InvoicesList({ data, salesOrders, products }: InvoicesListProps)
   const [selectedInvoice, setSelectedInvoice] = React.useState<Invoice | null>(null);
 
   const { currency } = useModules();
+
+  const totalInvoicesValue = React.useMemo(() => data.reduce((acc, inv) => acc + inv.totalAmount, 0), [data]);
 
   const handleEdit = (invoice: Invoice) => {
     setSelectedInvoice(invoice);
@@ -163,6 +165,18 @@ export function InvoicesList({ data, salesOrders, products }: InvoicesListProps)
   return (
     <>
     <Card>
+       <CardHeader>
+        <div className="flex justify-between items-start">
+            <div>
+                <CardTitle>Invoices</CardTitle>
+                <CardDescription>A list of all invoices issued to customers.</CardDescription>
+            </div>
+             <div className="text-right">
+                <p className="text-sm text-muted-foreground">Total Invoiced Amount</p>
+                <p className="text-2xl font-bold">{formatCurrency(totalInvoicesValue)}</p>
+            </div>
+        </div>
+      </CardHeader>
       <CardContent className="pt-6">
         <div className="w-full">
           <div className="flex items-center justify-between py-2">
