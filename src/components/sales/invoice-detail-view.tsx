@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -126,7 +125,10 @@ export function InvoiceDetailView({ invoice, customer, products }: InvoiceDetail
                         <TableBody>
                             {invoice.items.map((item, index) => (
                                 <TableRow key={index}>
-                                    <TableCell className="font-medium">{item.name}</TableCell>
+                                    <TableCell className="font-medium">
+                                        <div>{item.title || item.name}</div>
+                                        {item.description && <p className="text-xs text-muted-foreground mt-1">{item.description}</p>}
+                                    </TableCell>
                                     <TableCell className="text-right">{item.quantity}</TableCell>
                                     <TableCell className="text-right">{formatCurrency(item.rate)}</TableCell>
                                     <TableCell className="text-right font-semibold">{formatCurrency(item.quantity * item.rate)}</TableCell>
