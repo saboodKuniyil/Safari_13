@@ -42,7 +42,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
-import type { Product } from '../purchase/products-list';
+import type { Product, Project } from '../purchase/products-list';
 import { useModules } from '@/context/modules-context';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
@@ -50,22 +50,25 @@ import { DeleteEstimationDialog } from './delete-estimation-dialog';
 import type { EstimationItem, Customer, Estimation } from '@/lib/db';
 import { PlusCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { CreateTasksFromEstimationDialog } from './create-tasks-from-estimation-dialog';
 
 
 interface EstimationsListProps {
   data: Estimation[];
   products: Product[];
   customers: Customer[];
+  projects: Project[];
 }
 
 
-export function EstimationsList({ data, products, customers }: EstimationsListProps) {
+export function EstimationsList({ data, products, customers, projects }: EstimationsListProps) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});
   const [rowSelection, setRowSelection] = React.useState({});
 
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
+  const [isCreateTasksDialogOpen, setIsCreateTasksDialogOpen] = React.useState(false);
   const [selectedEstimation, setSelectedEstimation] = React.useState<Estimation | null>(null);
   const router = useRouter();
 
@@ -75,6 +78,11 @@ export function EstimationsList({ data, products, customers }: EstimationsListPr
     setSelectedEstimation(estimation);
     setIsDeleteDialogOpen(true);
   };
+  
+  const handleCreateTasks = (estimation: Estimation) => {
+    setSelectedEstimation(estimation);
+    setIsCreateTasksDialogOpen(true);
+  }
 
 
   const formatCurrency = React.useCallback((amount: number) => {
@@ -179,6 +187,7 @@ export function EstimationsList({ data, products, customers }: EstimationsListPr
                 <Link href={`/sales/estimations/${estimation.id}`}>View Estimation</Link>
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => router.push(`/sales/estimations/edit/${estimation.id}`)}>Edit Estimation</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => handleCreateTasks(estimation)}>Create Tasks</DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem className="text-red-600" onClick={() => handleDelete(estimation)}>
                 Delete Estimation
@@ -308,6 +317,14 @@ export function EstimationsList({ data, products, customers }: EstimationsListPr
             isOpen={isDeleteDialogOpen}
             setIsOpen={setIsDeleteDialogOpen}
             estimation={selectedEstimation}
+        />
+    )}
+    {selectedEstimation && (
+        <CreateTasksFromEstimationDialog
+            isOpen={isCreateTasksDialogOpen}
+            setIsOpen={setIsCreateTasksDialogOpen}
+            estimation={selectedEstimation}
+            projects={projects}
         />
     )}
     </>

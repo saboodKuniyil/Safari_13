@@ -851,7 +851,7 @@
           },
           {
             "id": "task-1758472943474",
-            "title": "New Scope #2",
+            "title": "duprt fst",
             "description": "this is tow  lllslsls",
             "quantity": 1,
             "items": [
@@ -866,11 +866,70 @@
             ],
             "marginPercent": 0,
             "marginAmount": 0
+          },
+          {
+            "id": "task-1760097924688",
+            "title": "Jokkerr",
+            "description": "mather",
+            "quantity": 1,
+            "items": [
+              {
+                "id": "misc-Fasteners-1760098034169",
+                "name": "Consumables: Fasteners",
+                "quantity": 1,
+                "cost": 350,
+                "type": "expense"
+              },
+              {
+                "id": "RM_ELEC_7002-1760098043914",
+                "name": "12/2 Romex Wire (250ft)",
+                "quantity": 1,
+                "cost": 150,
+                "type": "product",
+                "description": "Standard electrical wiring for residential applications."
+              },
+              {
+                "id": "FG_APPL_7003-1760098043914",
+                "name": "Stainless Steel Refrigerator",
+                "quantity": 1,
+                "cost": 2500,
+                "type": "product",
+                "description": "25 cu. ft. French door refrigerator."
+              }
+            ],
+            "marginPercent": 0,
+            "marginAmount": 0
+          },
+          {
+            "id": "task-1760097929057",
+            "title": "Bench marker",
+            "description": "ttt",
+            "quantity": 1,
+            "items": [
+              {
+                "id": "RM_WOOD_7001-1760097959122",
+                "name": "Plywood Sheet 4x8",
+                "quantity": 10,
+                "cost": 50,
+                "type": "product",
+                "description": "Standard 3/4 inch plywood sheet for construction."
+              },
+              {
+                "id": "FG_APPL_7003-1760097970954",
+                "name": "Stainless Steel Refrigerator",
+                "quantity": 7,
+                "cost": 2500,
+                "type": "product",
+                "description": "25 cu. ft. French door refrigerator."
+              }
+            ],
+            "marginPercent": 0,
+            "marginAmount": 0
           }
         ],
-        "subTotal": 179300,
+        "subTotal": 200300,
         "roundOff": 0,
-        "totalCost": 179300,
+        "totalCost": 200300,
         "customerNotes": "",
         "termsAndConditions": "1. Payment to be made within 30 days of the invoice date.\\n2. This quotation is valid for 15 days.",
         "title": "this is estimation"
