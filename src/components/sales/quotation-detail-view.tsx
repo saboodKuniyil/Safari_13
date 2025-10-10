@@ -13,7 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { Input } from '../ui/input';
 import { Textarea } from '../ui/textarea';
 import { useActionState } from 'react';
-import { updateQuotationAction, updateQuotationStatus, deleteQuotationAction } from '@/app/sales/quotations/actions';
+import { updateQuotationAction, updateQuotationStatus } from '@/app/sales/quotations/actions';
 import { useToast } from '@/hooks/use-toast';
 import { QuotationPrintLayout } from './quotation-print-layout';
 import ReactDOMServer from 'react-dom/server';
@@ -44,7 +44,12 @@ const initialState = { message: '', errors: {} };
 const adaptQuotationData = (quotation: Quotation): QuotationItem[] => {
     if (quotation.items) {
         // Ensure total is calculated correctly if it's missing
-        return quotation.items.map(item => ({...item, total: item.quantity * item.rate}));
+        return quotation.items.map(item => ({
+            ...item,
+            marginPercent: item.marginPercent || 0,
+            marginAmount: item.marginAmount || 0,
+            total: item.quantity * item.rate
+        }));
     }
     // @ts-ignore - Handle old data structure for backward compatibility
     if (quotation.tasks) {
@@ -55,7 +60,9 @@ const adaptQuotationData = (quotation: Quotation): QuotationItem[] => {
             description: task.description || '',
             quantity: 1,
             rate: task.totalCost,
-            total: task.totalCost
+            total: task.totalCost,
+            marginAmount: 0,
+            marginPercent: 0,
         }));
     }
     return [];
@@ -124,7 +131,6 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
                     if (field === 'marginPercent') {
                         const newMarginAmount = cost * (Number(updatedItem.marginPercent) / 100);
                         updatedItem.marginAmount = parseFloat(newMarginAmount.toFixed(2));
-                        updatedItem.rate = parseFloat((cost + newMarginAmount).toFixed(2));
                     } else if (field === 'marginAmount') {
                          if (cost > 0) {
                             const newMarginPercent = (Number(updatedItem.marginAmount) / cost) * 100;
@@ -132,10 +138,10 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
                         } else {
                             updatedItem.marginPercent = 0;
                         }
-                        updatedItem.rate = parseFloat((cost + Number(updatedItem.marginAmount)).toFixed(2));
                     }
                     
-                    updatedItem.total = updatedItem.quantity * updatedItem.rate;
+                    updatedItem.rate = parseFloat((cost + (updatedItem.marginAmount || 0)).toFixed(2));
+                    updatedItem.total = parseFloat((updatedItem.quantity * updatedItem.rate).toFixed(2));
                     
                     return updatedItem;
                 }
@@ -144,6 +150,32 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
         );
     };
 
+    const handleProductSelect = (itemId: string, productId: string) => {
+        const product = products.find(p => p.id === productId);
+        if (product) {
+            setItems(prevItems =>
+                prevItems.map(item => {
+                    if (item.id === itemId) {
+                        const rate = product.salesPrice;
+                        const total = item.quantity * rate;
+                        return {
+                            ...item,
+                            id: product.id,
+                            title: product.name,
+                            description: product.description || '',
+                            rate,
+                            imageUrl: product.imageUrl || '',
+                            total,
+                            marginAmount: 0,
+                            marginPercent: 0,
+                        };
+                    }
+                    return item;
+                })
+            );
+        }
+    }
+    
     const handleAddItem = () => {
         const newItem: QuotationItem = {
             id: `manual-${Date.now()}`,
