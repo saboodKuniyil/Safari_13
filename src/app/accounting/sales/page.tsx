@@ -1,10 +1,10 @@
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { getQuotations, getEstimations, getProducts, getCustomers, getSalesOrders, getPayments, getInvoices } from '@/lib/db';
+import { getQuotations, getEstimations, getProducts, getCustomers, getSalesOrders, getPayments, getInvoices, getProjects } from '@/lib/db';
 import type { Quotation } from "@/components/sales/quotations-list";
 import type { Estimation } from "@/components/sales/estimations-list";
 import type { Product } from "@/components/purchase/products-list";
-import type { Customer, SalesOrder, Payment, Invoice } from "@/lib/db";
+import type { Customer, SalesOrder, Payment, Invoice, Project } from "@/lib/db";
 import { CustomersList } from '@/components/customers/customers-list';
 import { EstimationsList } from "@/components/sales/estimations-list";
 import { QuotationsList } from "@/components/sales/quotations-list";
@@ -17,7 +17,7 @@ import { formatCurrency } from '@/lib/utils';
 import { SalesDashboard } from "@/components/sales/sales-dashboard";
 
 async function fetchData() {
-  const [quotations, estimations, products, customers, salesOrders, payments, invoices] = await Promise.all([
+  const [quotations, estimations, products, customers, salesOrders, payments, invoices, projects] = await Promise.all([
     getQuotations(),
     getEstimations(),
     getProducts(),
@@ -25,13 +25,14 @@ async function fetchData() {
     getSalesOrders(),
     getPayments(),
     getInvoices(),
+    getProjects(),
   ]);
-  return { quotations, estimations, products, customers, salesOrders, payments, invoices };
+  return { quotations, estimations, products, customers, salesOrders, payments, invoices, projects };
 }
 
 
 export default async function AccountingSalesPage() {
-  const { quotations, estimations, products, customers, salesOrders, payments, invoices } = await fetchData();
+  const { quotations, estimations, products, customers, salesOrders, payments, invoices, projects } = await fetchData();
 
   return (
     <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
@@ -76,7 +77,7 @@ export default async function AccountingSalesPage() {
             <CustomersList data={customers} invoices={invoices} payments={payments} />
           </TabsContent>
           <TabsContent value="estimations">
-            <EstimationsList data={estimations} products={products} customers={customers} />
+            <EstimationsList data={estimations} products={products} customers={customers} projects={projects} />
           </TabsContent>
           <TabsContent value="quotations">
             <QuotationsList data={quotations} estimations={estimations} products={products} />
