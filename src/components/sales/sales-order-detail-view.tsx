@@ -18,6 +18,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { cn } from '@/lib/utils';
+import Link from 'next/link';
 
 const statusColors: Record<SalesOrder['status'], string> = {
   open: 'bg-blue-500/20 text-blue-700 dark:text-blue-300',
