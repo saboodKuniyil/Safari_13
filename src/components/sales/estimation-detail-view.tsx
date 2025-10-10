@@ -84,7 +84,7 @@ export function EstimationDetailView({ estimation, products, customers }: Estima
                     </div>
                 </CardHeader>
                  <CardContent className="space-y-4 p-4 pt-0">
-                    <Accordion type="multiple" defaultValue={estimation.tasks.map(t => t.id)}>
+                    <Accordion type="multiple">
                         {estimation.tasks.map(task => (
                             <AccordionItem value={task.id} key={task.id}>
                                 <AccordionTrigger className="text-lg font-semibold">

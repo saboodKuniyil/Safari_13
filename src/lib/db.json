@@ -386,6 +386,65 @@
         "startDate": "2025-09-28",
         "endDate": "2025-09-28",
         "completionPercentage": 0
+      },
+      {
+        "id": "TS_72014",
+        "title": "duprt fst",
+        "description": "Created from estimation EST-1001.",
+        "label": "feature",
+        "status": "approved",
+        "priority": "medium",
+        "assignee": "Unassigned",
+        "projectId": "PR_9003",
+        "budget": 7500,
+        "budgetItems": [
+          {
+            "id": "FG_APPL_7003-1758472954974",
+            "name": "Stainless Steel Refrigerator",
+            "quantity": 3,
+            "cost": 2500,
+            "type": "product",
+            "description": "25 cu. ft. French door refrigerator."
+          }
+        ],
+        "completionPercentage": 7
+      },
+      {
+        "id": "TS_72015",
+        "title": "Jokkerr",
+        "description": "Created from estimation EST-1001.",
+        "label": "feature",
+        "status": "approved",
+        "priority": "medium",
+        "assignee": "Unassigned",
+        "projectId": "PR_9003",
+        "budget": 3000,
+        "budgetItems": [
+          {
+            "id": "misc-Fasteners-1760098034169",
+            "name": "Consumables: Fasteners",
+            "quantity": 1,
+            "cost": 350,
+            "type": "expense"
+          },
+          {
+            "id": "RM_ELEC_7002-1760098043914",
+            "name": "12/2 Romex Wire (250ft)",
+            "quantity": 1,
+            "cost": 150,
+            "type": "product",
+            "description": "Standard electrical wiring for residential applications."
+          },
+          {
+            "id": "FG_APPL_7003-1760098043914",
+            "name": "Stainless Steel Refrigerator",
+            "quantity": 1,
+            "cost": 2500,
+            "type": "product",
+            "description": "25 cu. ft. French door refrigerator."
+          }
+        ],
+        "completionPercentage": 7
       }
     ],
     "issues": [
