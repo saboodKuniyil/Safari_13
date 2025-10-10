@@ -1,5 +1,4 @@
 
-
 'use client'
 
 import * as React from 'react';
@@ -13,7 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { Input } from '../ui/input';
 import { Textarea } from '../ui/textarea';
 import { useActionState } from 'react';
-import { updateQuotationAction, updateQuotationStatus } from '@/app/sales/quotations/actions';
+import { updateQuotationAction, updateQuotationStatus, deleteQuotationAction } from '@/app/sales/quotations/actions';
 import { useToast } from '@/hooks/use-toast';
 import { QuotationPrintLayout } from './quotation-print-layout';
 import ReactDOMServer from 'react-dom/server';
@@ -124,54 +123,6 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
         );
     };
 
-    const handleProductSelect = (itemId: string, productId: string) => {
-        const product = products.find(p => p.id === productId);
-        if (product) {
-            setItems(prevItems =>
-                prevItems.map(item => {
-                    if (item.id === itemId) {
-                        const rate = product.salesPrice;
-                        const total = item.quantity * rate;
-                        return {
-                            ...item,
-                            title: product.name,
-                            description: product.description || '',
-                            rate,
-                            imageUrl: product.imageUrl || '',
-                            total,
-                        };
-                    }
-                    return item;
-                })
-            );
-        }
-    }
-    
-    const handleEstimationSelect = (estimationId: string) => {
-        const estimation = estimations.find(e => e.id === estimationId);
-        if (estimation) {
-            const customer = customers.find(c => c.id === estimation.customerId);
-            if (customer) {
-                setSelectedCustomerId(customer.id);
-            }
-            const newItems: Omit<QuotationItem, 'margin'>[] = estimation.tasks.flatMap((task: EstimationTask) => {
-                const taskTotal = (task.items.reduce((acc, item) => acc + item.cost * item.quantity, 0) * task.quantity) + (task.marginAmount || 0);
-                return {
-                    id: task.id,
-                    title: task.title,
-                    description: task.description || '',
-                    quantity: task.quantity,
-                    rate: task.quantity > 0 ? taskTotal / task.quantity : 0,
-                    imageUrl: '',
-                    total: taskTotal
-                }
-            });
-            setItems(newItems);
-        } else {
-            setItems([ { id: `item-${Date.now()}`, title: '', description: '', quantity: 1, rate: 0, total: 0, imageUrl: '' } ]);
-        }
-    };
-
     const handleAddItem = () => {
         const newItem: Omit<QuotationItem, 'margin'> = {
             id: `manual-${Date.now()}`,
@@ -192,9 +143,6 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
     };
     
     const termsAndConditions = appSettings?.quotationSettings?.termsAndConditions || "1. Payment in 50% advance 40% in progress and 10% in delivery\n2. Variation should be calculated and charged accordingly\n3. Delivery of goods as per approved schedule by both party\n4. All Material included in quotation are as per approval of customer";
-    const products: any[] = [];
-    const estimations: any[] = [];
-    const setSelectedCustomerId = (id: string) => {};
     
     const formatCurrency = React.useCallback((amount: number) => {
         if (!currency) {
@@ -321,7 +269,7 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
                                 <Button type="button" size="sm" variant="outline" onClick={() => handleChangeStatus('draft')} disabled={isChangingStatus}><Redo className="mr-2 h-4 w-4" />Re-draft</Button>
                          )}
                          {quotation.status === 'approved' && (
-                                <Button type="button" size="sm" variant="default" onClick={handleCreateSalesOrder} disabled={isCreatingSO}>
+                                <Button type="button" size="sm" variant="default" className="bg-blue-600 hover:bg-blue-700" onClick={handleCreateSalesOrder} disabled={isCreatingSO}>
                                     <ShoppingBag className="mr-2 h-4 w-4" />
                                     {isCreatingSO ? 'Creating...' : 'Create Sales Order'}
                                 </Button>
@@ -449,7 +397,7 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
                     </div>
                     <div className="flex justify-between mt-4">
                          {isEditing ? (
-                            <Button type="button" variant="outline" onClick={handleAddNewItem}>
+                            <Button type="button" variant="outline" onClick={handleAddItem}>
                                 <Plus className="h-4 w-4 mr-2"/>
                                 Add Item
                             </Button>
