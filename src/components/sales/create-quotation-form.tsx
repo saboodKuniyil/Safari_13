@@ -45,6 +45,7 @@ export function CreateQuotationForm({ customers, products, projects, estimations
     const [totalCost, setTotalCost] = React.useState(0);
     const [quoteDate, setQuoteDate] = React.useState<Date | undefined>(new Date());
     const [expiryDate, setExpiryDate] = React.useState<Date | undefined>();
+    const [selectedCustomerId, setSelectedCustomerId] = React.useState('');
     
     const { toast } = useToast();
     const formRef = React.useRef<HTMLFormElement>(null);
@@ -119,17 +120,22 @@ export function CreateQuotationForm({ customers, products, projects, estimations
     const handleEstimationSelect = (estimationId: string) => {
         const estimation = estimations.find(e => e.id === estimationId);
         if (estimation) {
-            const newItems: Omit<QuotationItem, 'margin'>[] = estimation.tasks.flatMap((task: EstimationTask) => 
-                task.items.map((estItem: EstimationItem) => ({
-                    id: estItem.id,
-                    title: estItem.name,
-                    description: estItem.description || '',
-                    quantity: estItem.quantity,
-                    rate: estItem.cost,
-                    imageUrl: estItem.imageUrl,
-                    total: estItem.quantity * estItem.cost
-                }))
-            );
+            const customer = customers.find(c => c.id === estimation.customerId);
+            if (customer) {
+                setSelectedCustomerId(customer.id);
+            }
+            const newItems: Omit<QuotationItem, 'margin'>[] = estimation.tasks.flatMap((task: EstimationTask) => {
+                const taskTotal = (task.items.reduce((acc, item) => acc + item.cost * item.quantity, 0) * task.quantity) + (task.marginAmount || 0);
+                return {
+                    id: task.id,
+                    title: task.title,
+                    description: task.description || '',
+                    quantity: task.quantity,
+                    rate: task.quantity > 0 ? taskTotal / task.quantity : 0,
+                    imageUrl: '',
+                    total: taskTotal
+                }
+            });
             setItems(newItems);
         } else {
             setItems([ { id: `item-${Date.now()}`, title: '', description: '', quantity: 1, rate: 0, total: 0, imageUrl: '' } ]);
@@ -172,7 +178,7 @@ export function CreateQuotationForm({ customers, products, projects, estimations
                             <div className="lg:col-span-2">
                                 <Label htmlFor="customer">Customer Name*</Label>
                                 <div className="flex">
-                                    <Select name="customer">
+                                    <Select name="customer" value={selectedCustomerId} onValueChange={setSelectedCustomerId}>
                                         <SelectTrigger>
                                             <SelectValue placeholder="Select or add a customer" />
                                         </SelectTrigger>
