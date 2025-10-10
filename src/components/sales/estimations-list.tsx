@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -51,6 +50,7 @@ import type { EstimationItem, Customer, Estimation } from '@/lib/db';
 import { PlusCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { CreateTasksFromEstimationDialog } from './create-tasks-from-estimation-dialog';
+import { Badge } from '../ui/badge';
 
 
 interface EstimationsListProps {
@@ -184,7 +184,7 @@ export function EstimationsList({ data, products, customers, projects }: Estimat
           <DropdownMenuContent align="end">
             <DropdownMenuLabel>Actions</DropdownMenuLabel>
             <DropdownMenuItem asChild>
-              <Link href={`/sales/estimations/${estimation.id}`}>View Estimation</Link>
+                <Link href={`/sales/estimations/${estimation.id}`}>View Estimation</Link>
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => router.push(`/sales/estimations/edit/${estimation.id}`)}
