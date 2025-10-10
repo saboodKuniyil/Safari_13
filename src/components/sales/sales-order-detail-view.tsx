@@ -94,7 +94,7 @@ export function SalesOrderDetailView({ salesOrder, customer, products, estimatio
             date ? format(date, 'yyyy-MM-dd') : null
         );
         if (result.message.includes('success')) {
-            toast({ title: 'Success', description: 'Completion date updated.' });
+            toast({ variant: 'success', title: 'Success', description: 'Completion date updated.' });
         } else {
             toast({ variant: 'destructive', title: 'Error', description: result.message });
         }
@@ -104,7 +104,7 @@ export function SalesOrderDetailView({ salesOrder, customer, products, estimatio
         setStatus(newStatus);
         const result = await updateSalesOrderStatus(salesOrder.id, newStatus);
         if (result.message.includes('success')) {
-            toast({ title: 'Success', description: `Status updated to ${newStatus}.` });
+            toast({ variant: 'success', title: 'Success', description: `Status updated to ${newStatus}.` });
         } else {
             toast({ variant: 'destructive', title: 'Error', description: result.message });
         }
