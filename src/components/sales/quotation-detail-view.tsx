@@ -69,7 +69,7 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
     const [isCreatingSO, setIsCreatingSO] = React.useState(false);
     const [isChangingStatus, setIsChangingStatus] = React.useState(false);
     const [customerName, setCustomerName] = React.useState(quotation.customer);
-    const [customerId, setCustomerId] = React.useState(quotation.customerId);
+    const [customerId, setCustomerId] = React.useState('');
     const [customers, setCustomers] = React.useState<Customer[]>([]);
 
     const { toast } = useToast();
@@ -77,8 +77,14 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
     const formRef = React.useRef<HTMLFormElement>(null);
     
     React.useEffect(() => {
-        getCustomers().then(setCustomers);
-    }, []);
+        getCustomers().then(customers => {
+            setCustomers(customers);
+            const currentCustomer = customers.find(c => c.name === quotation.customer || c.displayName === quotation.customer);
+            if (currentCustomer) {
+                setCustomerId(currentCustomer.id);
+            }
+        });
+    }, [quotation.customer]);
     
     React.useEffect(() => {
         const cust = customers.find(c => c.id === customerId);
@@ -118,7 +124,55 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
         );
     };
 
-    const handleAddNewItem = () => {
+    const handleProductSelect = (itemId: string, productId: string) => {
+        const product = products.find(p => p.id === productId);
+        if (product) {
+            setItems(prevItems =>
+                prevItems.map(item => {
+                    if (item.id === itemId) {
+                        const rate = product.salesPrice;
+                        const total = item.quantity * rate;
+                        return {
+                            ...item,
+                            title: product.name,
+                            description: product.description || '',
+                            rate,
+                            imageUrl: product.imageUrl || '',
+                            total,
+                        };
+                    }
+                    return item;
+                })
+            );
+        }
+    }
+    
+    const handleEstimationSelect = (estimationId: string) => {
+        const estimation = estimations.find(e => e.id === estimationId);
+        if (estimation) {
+            const customer = customers.find(c => c.id === estimation.customerId);
+            if (customer) {
+                setSelectedCustomerId(customer.id);
+            }
+            const newItems: Omit<QuotationItem, 'margin'>[] = estimation.tasks.flatMap((task: EstimationTask) => {
+                const taskTotal = (task.items.reduce((acc, item) => acc + item.cost * item.quantity, 0) * task.quantity) + (task.marginAmount || 0);
+                return {
+                    id: task.id,
+                    title: task.title,
+                    description: task.description || '',
+                    quantity: task.quantity,
+                    rate: task.quantity > 0 ? taskTotal / task.quantity : 0,
+                    imageUrl: '',
+                    total: taskTotal
+                }
+            });
+            setItems(newItems);
+        } else {
+            setItems([ { id: `item-${Date.now()}`, title: '', description: '', quantity: 1, rate: 0, total: 0, imageUrl: '' } ]);
+        }
+    };
+
+    const handleAddItem = () => {
         const newItem: Omit<QuotationItem, 'margin'> = {
             id: `manual-${Date.now()}`,
             title: 'New Item',
@@ -130,10 +184,24 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
         };
         setItems(prevItems => [...prevItems, newItem]);
     };
-
+    
     const handleRemoveItem = (itemId: string) => {
-        setItems(prevItems => prevItems.filter(item => item.id !== itemId));
+        if (items.length > 1) {
+            setItems(items.filter(item => item.id !== itemId));
+        }
     };
+    
+    const termsAndConditions = appSettings?.quotationSettings?.termsAndConditions || "1. Payment in 50% advance 40% in progress and 10% in delivery\n2. Variation should be calculated and charged accordingly\n3. Delivery of goods as per approved schedule by both party\n4. All Material included in quotation are as per approval of customer";
+    const products: any[] = [];
+    const estimations: any[] = [];
+    const setSelectedCustomerId = (id: string) => {};
+    
+    const formatCurrency = React.useCallback((amount: number) => {
+        if (!currency) {
+            return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+        }
+        return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
+    }, [currency]);
 
     const handlePrint = () => {
         const printWindow = window.open('', '_blank', 'height=800,width=800');
@@ -160,7 +228,10 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
     const handleCancelClick = () => {
         setItems(originalItems);
         setCustomerName(quotation.customer);
-        setCustomerId(quotation.customerId);
+        const currentCustomer = customers.find(c => c.name === quotation.customer || c.displayName === quotation.customer);
+        if (currentCustomer) {
+            setCustomerId(currentCustomer.id);
+        }
         setIsEditing(false);
     };
     
@@ -250,7 +321,7 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
                                 <Button type="button" size="sm" variant="outline" onClick={() => handleChangeStatus('draft')} disabled={isChangingStatus}><Redo className="mr-2 h-4 w-4" />Re-draft</Button>
                          )}
                          {quotation.status === 'approved' && (
-                                <Button type="button" size="sm" onClick={handleCreateSalesOrder} disabled={isCreatingSO}>
+                                <Button type="button" size="sm" variant="default" onClick={handleCreateSalesOrder} disabled={isCreatingSO}>
                                     <ShoppingBag className="mr-2 h-4 w-4" />
                                     {isCreatingSO ? 'Creating...' : 'Create Sales Order'}
                                 </Button>
