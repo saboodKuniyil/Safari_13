@@ -70,7 +70,7 @@ export function SalesDashboard({ invoices, payments, customers }: SalesDashboard
                             <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold">{stat.value}</div>
+                            <div className="text-xl font-bold">{stat.value}</div>
                         </CardContent>
                     </Card>
                 ))}
