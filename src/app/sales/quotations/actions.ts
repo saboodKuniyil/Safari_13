@@ -3,7 +3,7 @@
 'use server';
 
 import { z } from 'zod';
-import { getQuotations, createQuotation as createDbQuotation, getEstimationById, updateQuotation as updateDbQuotation, getCustomers, deleteQuotation } from '@/lib/db';
+import { getQuotations, createQuotation as createDbQuotation, getEstimationById, updateQuotation as updateDbQuotation, getCustomers, deleteQuotationAction as deleteDbQuotation } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { QuotationItem, EstimationItem, Quotation, EstimationTask } from '@/lib/db';
@@ -33,6 +33,8 @@ const quotationItemSchema = z.object({
   rate: z.coerce.number().min(0, "Cost must be a positive number"),
   total: z.coerce.number(),
   imageUrl: z.string().optional(),
+  marginPercent: z.coerce.number().optional(),
+  marginAmount: z.coerce.number().optional(),
 });
 
 const createQuotationFromScratchSchema = z.object({
@@ -196,7 +198,7 @@ export async function updateQuotationAction(prevState: any, formData: FormData):
         const updatedQuotation: Quotation = {
             ...existingQuotation,
             customer: customer,
-            items: items.map(({ margin, ...item }: any) => item), // Ensure margin is stripped out
+            items: items.map(({ ...item }: any) => item),
             totalCost,
         };
 
@@ -237,9 +239,9 @@ export async function updateQuotationStatus(
   }
 }
 
-export async function deleteQuotationAction(quotationId: string): Promise<{ message: string }> {
+export async function deleteQuotation(quotationId: string): Promise<{ message: string }> {
     try {
-        await deleteQuotation(quotationId);
+        await deleteDbQuotation(quotationId);
         revalidatePath('/sales/quotations');
         return { message: 'Quotation deleted successfully.' };
     } catch (error) {

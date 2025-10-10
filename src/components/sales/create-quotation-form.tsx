@@ -7,7 +7,7 @@ import { useActionState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Plus, Trash2, CalendarIcon, Search, Settings, X } from 'lucide-react';
+import { Plus, Trash2, CalendarIcon, ChevronsUpDown, GripVertical, Check, X, Search, Settings } from 'lucide-react';
 import { createQuotationFromScratch, getNextQuotationId } from '@/app/sales/quotations/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useModules } from '@/context/modules-context';
@@ -264,9 +264,7 @@ export function CreateQuotationForm({ customers, products, projects, estimations
                 </Card>
 
                 <Card>
-                    <CardHeader>
-                        <CardTitle>Item Table</CardTitle>
-                    </CardHeader>
+                    <CardHeader><CardTitle>Item Table</CardTitle></CardHeader>
                      <CardContent>
                         <div className="rounded-md border">
                             <Table>
