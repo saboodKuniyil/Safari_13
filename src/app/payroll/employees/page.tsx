@@ -1,27 +1,22 @@
 
 
 import { EmployeesList } from "@/components/payroll/employees-list";
-import { getEmployees, getPositions, getWorkHoursPreferences } from "@/lib/db";
-import type { Employee, Position, WorkHoursSettings } from "@/lib/db";
+import { getEmployees, getPositions, getWorkHoursPreferences, getDepartments } from "@/lib/db";
+import type { Employee, Position, WorkHoursSettings, Department } from "@/lib/db";
 
-async function fetchEmployees(): Promise<Employee[]> {
-    return getEmployees();
+async function fetchData() {
+    const [employees, positions, workSchedules, departments] = await Promise.all([
+        getEmployees(),
+        getPositions(),
+        getWorkHoursPreferences(),
+        getDepartments(),
+    ]);
+    return { employees, positions, workSchedules, departments };
 }
 
-async function fetchPositions(): Promise<Position[]> {
-    return getPositions();
-}
-
-async function fetchWorkSchedules(): Promise<WorkHoursSettings[]> {
-    return getWorkHoursPreferences();
-}
 
 export default async function EmployeesPage() {
-    const [employees, positions, workSchedules] = await Promise.all([
-        fetchEmployees(),
-        fetchPositions(),
-        fetchWorkSchedules()
-    ]);
+    const { employees, positions, workSchedules } = await fetchData();
 
   return (
     <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">

@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -24,32 +23,27 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { CalendarIcon, PlusCircle, Mail, Phone, Home } from 'lucide-react';
+import { CalendarIcon, PlusCircle, Mail, Phone } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { createEmployee, getNextEmployeeId } from '@/app/payroll/employees/actions';
-import type { Position, WorkHoursSettings, Department } from '@/lib/db';
+import { createEmployee } from '@/app/payroll/employees/actions';
+import type { Department } from '@/lib/db';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
-import { ScrollArea } from '../ui/scroll-area';
-import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
-import { Textarea } from '../ui/textarea';
 import { getDepartments } from '@/lib/db';
 
 const initialState = { message: '', errors: [] };
 
 interface AddEmployeeDialogProps {
-  positions: Position[];
-  workSchedules: WorkHoursSettings[];
+  departments: Department[];
 }
 
-export function AddEmployeeDialog({ positions, workSchedules }: AddEmployeeDialogProps) {
+export function AddEmployeeDialog({ departments }: AddEmployeeDialogProps) {
   const [state, dispatch] = useActionState(createEmployee, initialState);
   const [isOpen, setIsOpen] = React.useState(false);
   const [hireDate, setHireDate] = React.useState<Date>();
   const [dateOfBirth, setDateOfBirth] = React.useState<Date>();
-  const [departments, setDepartments] = React.useState<Department[]>([]);
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
 
@@ -67,12 +61,6 @@ export function AddEmployeeDialog({ positions, workSchedules }: AddEmployeeDialo
       }
     }
   }, [state, toast]);
-
-  React.useEffect(() => {
-    if (isOpen) {
-        getDepartments().then(setDepartments);
-    }
-  }, [isOpen]);
   
   const findError = (field: string) => state.errors?.find(e => e.path.includes(field))?.message;
 
@@ -125,7 +113,10 @@ export function AddEmployeeDialog({ positions, workSchedules }: AddEmployeeDialo
             </div>
             <div className="space-y-1">
               <Label htmlFor="phone">Mobile number</Label>
-              <Input id="phone" name="phone" type="tel"/>
+              <div className="relative">
+                <Phone className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input id="phone" name="phone" type="tel" className="pl-9" />
+              </div>
               {findError('phone') && <p className="text-red-500 text-xs">{findError('phone')}</p>}
             </div>
             <div className="space-y-1">

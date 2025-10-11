@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -41,12 +40,13 @@ import {
   DropdownMenuCheckboxItem,
 } from '@/components/ui/dropdown-menu';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
-import type { Employee, Position, WorkHoursSettings } from '@/lib/db';
+import type { Employee, Position, WorkHoursSettings, Department } from '@/lib/db';
 import { AddEmployeeDialog } from './add-employee-dialog';
 import { EditEmployeeDialog } from './edit-employee-dialog';
 import { DeleteEmployeeDialog } from './delete-employee-dialog';
 import { Badge } from '../ui/badge';
 import { useModules } from '@/context/modules-context';
+import { getDepartments } from '@/lib/db';
 
 interface EmployeesListProps {
   data: Employee[];
@@ -67,8 +67,13 @@ export function EmployeesList({ data, positions, workSchedules }: EmployeesListP
   const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
   const [selectedEmployee, setSelectedEmployee] = React.useState<Employee | null>(null);
+  const [departments, setDepartments] = React.useState<Department[]>([]);
 
   const { currency } = useModules();
+  
+  React.useEffect(() => {
+    getDepartments().then(setDepartments);
+  }, []);
 
   const formatCurrency = React.useCallback((amount: number) => {
     if (!currency) {
@@ -274,7 +279,7 @@ export function EmployeesList({ data, positions, workSchedules }: EmployeesListP
                         className="max-w-sm"
                       />
                   <div className="flex items-center gap-2">
-                    <AddEmployeeDialog positions={positions} workSchedules={workSchedules} />
+                    <AddEmployeeDialog departments={departments} />
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="outline" className="ml-auto">
@@ -352,6 +357,7 @@ export function EmployeesList({ data, positions, workSchedules }: EmployeesListP
             employee={selectedEmployee} 
             positions={positions} 
             workSchedules={workSchedules} 
+            departments={departments}
           />
           <DeleteEmployeeDialog isOpen={isDeleteDialogOpen} setIsOpen={setIsDeleteDialogOpen} employee={selectedEmployee} />
         </>
