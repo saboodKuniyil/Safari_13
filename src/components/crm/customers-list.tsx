@@ -146,7 +146,7 @@ export function CustomersList({ data, invoices, payments }: { data: Customer[]; 
         </Button>
       ),
       cell: ({ row }) => (
-        <Link href={`/accounting/reports/customer-ledger?customerId=${row.original.id}`}>
+        <Link href={`/crm/customers/${row.original.id}`}>
             <div className="font-medium hover:underline text-primary">{row.getValue('displayName')}</div>
         </Link>
       ),
@@ -155,7 +155,7 @@ export function CustomersList({ data, invoices, payments }: { data: Customer[]; 
       accessorKey: 'companyName',
       header: 'Company Name',
        cell: ({ row }) => (
-        <Link href={`/accounting/reports/customer-ledger?customerId=${row.original.id}`}>
+        <Link href={`/crm/customers/${row.original.id}`}>
             <div className="hover:underline">{row.getValue('companyName')}</div>
         </Link>
       ),
@@ -220,7 +220,11 @@ export function CustomersList({ data, invoices, payments }: { data: Customer[]; 
           <CaretSortIcon className="ml-2 h-4 w-4" />
         </Button>
       ),
-      cell: ({ row }) => <div className="text-right font-mono font-semibold">{formatCurrency(row.original.balance)}</div>,
+      cell: ({ row }) => (
+        <Link href={`/accounting/reports/customer-ledger?customerId=${row.original.id}`}>
+            <div className="text-right font-mono font-semibold hover:underline">{formatCurrency(row.original.balance)}</div>
+        </Link>
+      ),
     },
     {
       accessorKey: 'status',

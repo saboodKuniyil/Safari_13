@@ -1786,6 +1786,25 @@
         "displayName": "Sanudheen",
         "workPhone": "0504787976",
         "mobilePhone": "0504787976"
+      },
+      {
+        "id": "CUS-004",
+        "email": "",
+        "status": "active",
+        "companyName": "Thareeq  machinary",
+        "customerType": "business",
+        "salutation": "",
+        "firstName": "Sabood",
+        "lastName": "",
+        "displayName": "Thareeq  machinary",
+        "workPhone": "0504787976",
+        "mobilePhone": "",
+        "taxTreatment": "vat_not_registered",
+        "placeOfSupply": "dubai",
+        "paymentTerms": "",
+        "openingBalance": 0,
+        "name": "Thareeq  machinary",
+        "phone": "0504787976"
       }
     ]
   },
