@@ -32,6 +32,8 @@ export function CreateCustomerForm() {
   const formRef = React.useRef<HTMLFormElement>(null);
   const [customerType, setCustomerType] = React.useState('business');
   const [firstName, setFirstName] = React.useState('');
+  const [lastName, setLastName] = React.useState('');
+  const [companyName, setCompanyName] = React.useState('');
   const [displayName, setDisplayName] = React.useState('');
   const [taxTreatment, setTaxTreatment] = React.useState('vat_not_registered');
   const router = useRouter();
@@ -53,15 +55,14 @@ export function CreateCustomerForm() {
     getNextCustomerId().then(setNextId);
   }, []);
   
-  const handleFirstNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newFirstName = e.target.value;
-    const oldFirstName = firstName;
-    setFirstName(newFirstName);
-
-    if (displayName === oldFirstName || displayName === '') {
-      setDisplayName(newFirstName);
+  React.useEffect(() => {
+    if (customerType === 'business') {
+      setDisplayName(companyName);
+    } else {
+      const name = [firstName, lastName].filter(Boolean).join(' ');
+      setDisplayName(name);
     }
-  };
+  }, [firstName, lastName, companyName, customerType]);
 
 
   return (
@@ -92,8 +93,9 @@ export function CreateCustomerForm() {
                 {customerType === 'business' ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                          <div className="space-y-2">
-                            <Label htmlFor="companyName">Company Name</Label>
-                            <Input id="companyName" name="companyName" />
+                            <Label htmlFor="companyName">Company Name*</Label>
+                            <Input id="companyName" name="companyName" value={companyName} onChange={e => setCompanyName(e.target.value)} />
+                             {state.errors?.companyName && <p className="text-red-500 text-xs">{state.errors.companyName[0]}</p>}
                         </div>
                         <div className="space-y-2">
                             <Label>Primary Contact <Info className="inline-block ml-1 h-3 w-3 text-muted-foreground" /></Label>
@@ -108,15 +110,16 @@ export function CreateCustomerForm() {
                                         <SelectItem value="Dr.">Dr.</SelectItem>
                                     </SelectContent>
                                 </Select>
-                                <Input name="firstName" placeholder="First Name" value={firstName} onChange={handleFirstNameChange} />
-                                <Input name="lastName" placeholder="Last Name" />
+                                <Input name="firstName" placeholder="First Name" value={firstName} onChange={e => setFirstName(e.target.value)} />
+                                <Input name="lastName" placeholder="Last Name" value={lastName} onChange={e => setLastName(e.target.value)} />
                             </div>
+                             {state.errors?.firstName && <p className="text-red-500 text-xs">{state.errors.firstName[0]}</p>}
                         </div>
                     </div>
                 ) : (
                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-2">
-                            <Label>Primary Contact <Info className="inline-block ml-1 h-3 w-3 text-muted-foreground" /></Label>
+                            <Label>Primary Contact* <Info className="inline-block ml-1 h-3 w-3 text-muted-foreground" /></Label>
                             <div className="flex gap-2">
                                 <Select name="salutation">
                                     <SelectTrigger className="w-1/3"><SelectValue placeholder="Salutation" /></SelectTrigger>
@@ -128,13 +131,15 @@ export function CreateCustomerForm() {
                                         <SelectItem value="Dr.">Dr.</SelectItem>
                                     </SelectContent>
                                 </Select>
-                                <Input name="firstName" placeholder="First Name" value={firstName} onChange={handleFirstNameChange} />
-                                <Input name="lastName" placeholder="Last Name" />
+                                <Input name="firstName" placeholder="First Name" value={firstName} onChange={e => setFirstName(e.target.value)} />
+                                <Input name="lastName" placeholder="Last Name" value={lastName} onChange={e => setLastName(e.target.value)} />
                             </div>
+                             {state.errors?.firstName && <p className="text-red-500 text-xs">{state.errors.firstName[0]}</p>}
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="companyName">Company Name</Label>
-                            <Input id="companyName" name="companyName" />
+                            <Input id="companyName" name="companyName" value={companyName} onChange={e => setCompanyName(e.target.value)} />
+                             {state.errors?.companyName && <p className="text-red-500 text-xs">{state.errors.companyName[0]}</p>}
                         </div>
                     </div>
                 )}

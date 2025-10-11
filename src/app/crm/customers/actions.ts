@@ -25,6 +25,22 @@ const customerSchema = z.object({
   placeOfSupply: z.string().optional(),
   paymentTerms: z.string().optional(),
   openingBalance: z.coerce.number().optional(),
+}).refine(data => {
+    if (data.customerType === 'business' && !data.companyName) {
+        return false;
+    }
+    return true;
+}, {
+    message: 'Company Name is required for business customers.',
+    path: ['companyName'],
+}).refine(data => {
+    if (data.customerType === 'individual' && !data.firstName) {
+        return false;
+    }
+    return true;
+}, {
+    message: 'First Name is required for individual customers.',
+    path: ['firstName'],
 });
 
 export type CustomerFormState = {
@@ -33,6 +49,8 @@ export type CustomerFormState = {
     id?: string[];
     displayName?: string[];
     email?: string[];
+    companyName?: string[];
+    firstName?: string[];
     [key: string]: string[] | undefined;
   };
 };

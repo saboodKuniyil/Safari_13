@@ -7,7 +7,6 @@ import { revalidatePath } from 'next/cache';
 
 const vendorSchema = z.object({
   id: z.string(),
-  name: z.string().min(1, 'Name is required'), 
   email: z.string().email('Invalid email address').optional().or(z.literal('')),
   phone: z.string().optional(),
   address: z.string().optional(),
@@ -26,6 +25,22 @@ const vendorSchema = z.object({
   placeOfSupply: z.string().optional(),
   paymentTerms: z.string().optional(),
   openingBalance: z.coerce.number().optional(),
+}).refine(data => {
+    if (data.vendorType === 'business' && !data.companyName) {
+        return false;
+    }
+    return true;
+}, {
+    message: 'Company Name is required for business vendors.',
+    path: ['companyName'],
+}).refine(data => {
+    if (data.vendorType === 'individual' && !data.firstName) {
+        return false;
+    }
+    return true;
+}, {
+    message: 'First Name is required for individual vendors.',
+    path: ['firstName'],
 });
 
 export type VendorFormState = {
@@ -41,6 +56,7 @@ export type VendorFormState = {
     salesPerson?: string[];
     trnNumber?: string[];
     displayName?: string[];
+    firstName?: string[];
   };
 };
 

@@ -6,7 +6,6 @@ import { useActionState } from 'react';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -26,7 +25,6 @@ import { updateVendorAction } from '@/app/purchase/vendors/actions';
 import { useToast } from '@/hooks/use-toast';
 import type { Vendor } from '@/lib/db';
 import { Textarea } from '../ui/textarea';
-import { ScrollArea } from '../ui/scroll-area';
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { Info, Mail, Phone, Building } from 'lucide-react';
@@ -43,6 +41,10 @@ export function EditVendorDialog({ isOpen, setIsOpen, vendor }: EditVendorDialog
   const [state, dispatch] = useActionState(updateVendorAction, initialState);
   const { toast } = useToast();
   const [vendorType, setVendorType] = React.useState(vendor.vendorType || 'business');
+  const [firstName, setFirstName] = React.useState(vendor.firstName || '');
+  const [lastName, setLastName] = React.useState(vendor.lastName || '');
+  const [companyName, setCompanyName] = React.useState(vendor.companyName || '');
+  const [displayName, setDisplayName] = React.useState(vendor.displayName || '');
   const [taxTreatment, setTaxTreatment] = React.useState(vendor.taxTreatment || 'vat_not_registered');
   
   React.useEffect(() => {
@@ -58,8 +60,21 @@ export function EditVendorDialog({ isOpen, setIsOpen, vendor }: EditVendorDialog
 
   React.useEffect(() => {
     setVendorType(vendor.vendorType || 'business');
+    setFirstName(vendor.firstName || '');
+    setLastName(vendor.lastName || '');
+    setCompanyName(vendor.companyName || '');
+    setDisplayName(vendor.displayName || '');
     setTaxTreatment(vendor.taxTreatment || 'vat_not_registered');
   }, [vendor]);
+
+  React.useEffect(() => {
+    if (vendorType === 'business') {
+      setDisplayName(companyName);
+    } else {
+      const name = [firstName, lastName].filter(Boolean).join(' ');
+      setDisplayName(name);
+    }
+  }, [firstName, lastName, companyName, vendorType]);
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -88,8 +103,9 @@ export function EditVendorDialog({ isOpen, setIsOpen, vendor }: EditVendorDialog
             {vendorType === 'business' ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                        <Label htmlFor="companyName">Company Name</Label>
-                        <Input id="companyName" name="companyName" defaultValue={vendor.companyName} />
+                        <Label htmlFor="companyName">Company Name*</Label>
+                        <Input id="companyName" name="companyName" value={companyName} onChange={e => setCompanyName(e.target.value)} />
+                        {state.errors?.companyName && <p className="text-red-500 text-xs">{state.errors.companyName[0]}</p>}
                     </div>
                      <div className="space-y-2">
                         <Label>Primary Contact <Info className="inline-block ml-1 h-3 w-3 text-muted-foreground" /></Label>
@@ -104,15 +120,15 @@ export function EditVendorDialog({ isOpen, setIsOpen, vendor }: EditVendorDialog
                                 <SelectItem value="Dr.">Dr.</SelectItem>
                             </SelectContent>
                         </Select>
-                        <Input name="firstName" placeholder="First Name" defaultValue={vendor.firstName} />
-                        <Input name="lastName" placeholder="Last Name" defaultValue={vendor.lastName} />
+                        <Input name="firstName" placeholder="First Name" value={firstName} onChange={e => setFirstName(e.target.value)} />
+                        <Input name="lastName" placeholder="Last Name" value={lastName} onChange={e => setLastName(e.target.value)} />
                         </div>
                     </div>
                 </div>
             ) : (
                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                      <div className="space-y-2">
-                        <Label>Primary Contact <Info className="inline-block ml-1 h-3 w-3 text-muted-foreground" /></Label>
+                        <Label>Primary Contact* <Info className="inline-block ml-1 h-3 w-3 text-muted-foreground" /></Label>
                         <div className="flex gap-2">
                         <Select name="salutation" defaultValue={vendor.salutation}>
                             <SelectTrigger className="w-1/3"><SelectValue placeholder="Salutation" /></SelectTrigger>
@@ -124,13 +140,14 @@ export function EditVendorDialog({ isOpen, setIsOpen, vendor }: EditVendorDialog
                                 <SelectItem value="Dr.">Dr.</SelectItem>
                             </SelectContent>
                         </Select>
-                        <Input name="firstName" placeholder="First Name" defaultValue={vendor.firstName} />
-                        <Input name="lastName" placeholder="Last Name" defaultValue={vendor.lastName} />
+                        <Input name="firstName" placeholder="First Name" value={firstName} onChange={e => setFirstName(e.target.value)} />
+                        <Input name="lastName" placeholder="Last Name" value={lastName} onChange={e => setLastName(e.target.value)} />
                         </div>
+                        {state.errors?.firstName && <p className="text-red-500 text-xs">{state.errors.firstName[0]}</p>}
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="companyName">Company Name</Label>
-                        <Input id="companyName" name="companyName" defaultValue={vendor.companyName} />
+                        <Input id="companyName" name="companyName" value={companyName} onChange={e => setCompanyName(e.target.value)} />
                     </div>
                 </div>
             )}
@@ -139,7 +156,8 @@ export function EditVendorDialog({ isOpen, setIsOpen, vendor }: EditVendorDialog
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                  <div className="space-y-2">
                     <Label htmlFor="displayName">Display Name*</Label>
-                    <Input id="displayName" name="displayName" defaultValue={vendor.displayName}/>
+                    <Input id="displayName" name="displayName" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
+                     {state.errors?.displayName && <p className="text-red-500 text-xs">{state.errors.displayName[0]}</p>}
                 </div>
                  <div className="space-y-2">
                     <Label className="flex items-center">Email Address <Info className="ml-1 h-3 w-3 text-muted-foreground" /></Label>
