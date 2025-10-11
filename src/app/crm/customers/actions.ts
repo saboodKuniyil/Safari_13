@@ -8,11 +8,7 @@ import { redirect } from 'next/navigation';
 
 const customerSchema = z.object({
   id: z.string(),
-  // name is deprecated in favor of displayName but kept for compatibility
-  name: z.string().min(1, 'Name is required'), 
   email: z.string().email('Invalid email address').optional().or(z.literal('')),
-  phone: z.string().optional(),
-  address: z.string().optional(),
   status: z.enum(['active', 'inactive']),
   companyName: z.string().optional(),
   salesPerson: z.string().optional(),
@@ -24,6 +20,7 @@ const customerSchema = z.object({
   displayName: z.string().min(1, 'Display Name is required'),
   workPhone: z.string().optional(),
   mobilePhone: z.string().optional(),
+  address: z.string().optional(),
   taxTreatment: z.string().optional(),
   placeOfSupply: z.string().optional(),
   paymentTerms: z.string().optional(),
@@ -64,12 +61,7 @@ export async function createCustomerAction(
   formData: FormData
 ): Promise<CustomerFormState> {
   const data = Object.fromEntries(formData.entries());
-  const validatedFields = customerSchema.safeParse({
-    ...data,
-    name: data.displayName, // Keep name field populated for now
-    phone: data.workPhone || data.mobilePhone,
-  });
-
+  const validatedFields = customerSchema.safeParse(data);
 
   if (!validatedFields.success) {
     return {
@@ -89,7 +81,14 @@ export async function createCustomerAction(
         }
      }
 
-    await createCustomer(validatedFields.data);
+    // The 'name' and 'phone' fields are deprecated and will be populated from other fields for compatibility
+    const dataToSave = {
+        ...validatedFields.data,
+        name: validatedFields.data.displayName,
+        phone: validatedFields.data.workPhone || validatedFields.data.mobilePhone || '',
+    };
+
+    await createCustomer(dataToSave);
 
   } catch (error) {
     console.error('Database Error:', error);
@@ -109,11 +108,7 @@ export async function updateCustomerAction(
     formData: FormData
 ): Promise<CustomerFormState> {
     const data = Object.fromEntries(formData.entries());
-    const validatedFields = customerSchema.safeParse({
-        ...data,
-        name: data.displayName, // Keep name field populated for now
-        phone: data.workPhone || data.mobilePhone,
-    });
+    const validatedFields = customerSchema.safeParse(data);
 
     if (!validatedFields.success) {
         return {
@@ -135,8 +130,15 @@ export async function updateCustomerAction(
                 return { message: 'Failed to update customer. Email already exists.' };
             }
         }
+        
+        // The 'name' and 'phone' fields are deprecated and will be populated from other fields for compatibility
+        const dataToSave = {
+            ...validatedFields.data,
+            name: validatedFields.data.displayName,
+            phone: validatedFields.data.workPhone || validatedFields.data.mobilePhone || '',
+        };
 
-        await updateDbCustomer(validatedFields.data);
+        await updateDbCustomer(dataToSave);
         revalidatePath('/crm/customers');
         return { message: 'Customer updated successfully.' };
     } catch (error) {
