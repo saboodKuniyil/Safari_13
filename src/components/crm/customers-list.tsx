@@ -88,7 +88,7 @@ export function CustomersList({ data, invoices, payments }: { data: Customer[]; 
         return data.map(customer => ({...customer, totalBilled: 0, totalPaid: 0, balance: 0}));
     }
     return data.map(customer => {
-        const customerInvoices = invoices.filter(inv => inv.customer === customer.name);
+        const customerInvoices = invoices.filter(inv => inv.customer === customer.displayName);
         const customerPayments = payments.filter(p => p.customerId === customer.id);
         const totalBilled = customerInvoices.reduce((acc, inv) => acc + inv.totalAmount, 0);
         const totalPaid = customerPayments.reduce((acc, p) => acc + p.amount, 0);
@@ -154,11 +154,6 @@ export function CustomersList({ data, invoices, payments }: { data: Customer[]; 
     {
       accessorKey: 'companyName',
       header: 'Company Name',
-       cell: ({ row }) => (
-        <Link href={`/crm/customers/${row.original.id}`}>
-            <div className="hover:underline">{row.getValue('companyName')}</div>
-        </Link>
-      ),
     },
     {
       accessorKey: 'salesPerson',

@@ -244,7 +244,7 @@ export type Customer = {
     salutation?: string;
     firstName?: string;
     lastName?: string;
-    displayName?: string;
+    displayName: string;
     workPhone?: string;
     mobilePhone?: string;
     taxTreatment?: string;
@@ -1135,6 +1135,11 @@ export async function deletePosition(positionId: string): Promise<void> {
 export async function getCustomers(): Promise<Customer[]> {
     const db = await readDb();
     return db.crm.customers;
+}
+
+export async function getCustomerById(id: string): Promise<Customer | undefined> {
+    const db = await readDb();
+    return db.crm.customers.find(c => c.id === id);
 }
 
 export async function createCustomer(newCustomer: Customer): Promise<void> {
