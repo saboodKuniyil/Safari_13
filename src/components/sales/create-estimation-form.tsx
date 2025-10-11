@@ -314,7 +314,7 @@ export function CreateEstimationForm({ customers, estimations, employees, positi
     const [state, dispatch] = useActionState(createEstimation, initialState);
     const [nextId, setNextId] = React.useState('');
     
-    const [tasks, setTasks] = React.useState<EstimationTask[]>([{id: `task-${Date.now()}`, title: 'Main Scope', description: '', items: [], quantity: 1, marginAmount: 0, marginPercent: 0}]);
+    const [tasks, setTasks] = React.useState<EstimationTask[]>([{id: `task-${Date.now()}`, title: 'Task_001', description: '', items: [], quantity: 1, marginAmount: 0, marginPercent: 0}]);
     
     const [subTotal, setSubTotal] = React.useState(0);
     const [roundOff, setRoundOff] = React.useState(0);
@@ -389,9 +389,10 @@ export function CreateEstimationForm({ customers, estimations, employees, positi
     };
 
     const handleAddTask = () => {
+        const nextTaskNumber = tasks.length + 1;
         setTasks(currentTasks => [
             ...currentTasks,
-            { id: `task-${Date.now()}`, title: `New Scope #${currentTasks.length + 1}`, description: '', items: [], quantity: 1, marginAmount: 0, marginPercent: 0 }
+            { id: `task-${Date.now()}`, title: `Task_${String(nextTaskNumber).padStart(3, '0')}`, description: '', items: [], quantity: 1, marginAmount: 0, marginPercent: 0 }
         ]);
     };
 
