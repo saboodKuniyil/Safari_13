@@ -10,6 +10,10 @@ const employeeSchema = z.object({
   id: z.string(),
   name: z.string().min(1, 'Name is required'),
   phone: z.string().min(1, 'Phone number is required'),
+  email: z.string().email('Invalid email address').optional(),
+  gender: z.enum(['male', 'female', 'other']),
+  dateOfBirth: z.string().optional(),
+  address: z.string().optional(),
   positionId: z.string().min(1, 'Position is required'),
   hireDate: z.string().refine((val) => !isNaN(Date.parse(val)), { message: "Invalid date" }),
   workScheduleId: z.string().min(1, 'Work schedule is required'),
@@ -20,17 +24,7 @@ const employeeSchema = z.object({
 
 export type EmployeeFormState = {
   message: string;
-  errors?: {
-    id?: string[];
-    name?: string[];
-    phone?: string[];
-    positionId?: string[];
-    hireDate?: string[];
-    workScheduleId?: string[];
-    baseSalary?: string[];
-    allowances?: string[];
-    otherDeductions?: string[];
-  };
+  errors?: z.ZodIssue[];
 };
 
 export async function getNextEmployeeId(): Promise<string> {
@@ -50,26 +44,21 @@ export async function createEmployee(
   prevState: EmployeeFormState,
   formData: FormData
 ): Promise<EmployeeFormState> {
-  const validatedFields = employeeSchema.safeParse({
-    id: formData.get('id'),
-    name: formData.get('name'),
-    phone: formData.get('phone'),
-    positionId: formData.get('positionId'),
-    hireDate: formData.get('hireDate'),
-    workScheduleId: formData.get('workScheduleId'),
-    baseSalary: formData.get('baseSalary'),
-    allowances: formData.get('allowances'),
-    otherDeductions: formData.get('otherDeductions'),
-  });
+  const validatedFields = employeeSchema.safeParse(Object.fromEntries(formData));
 
   if (!validatedFields.success) {
     return {
       message: 'Failed to create employee.',
-      errors: validatedFields.error.flatten().fieldErrors,
+      errors: validatedFields.error.issues,
     };
   }
 
   try {
+    const existingEmployees = await getEmployees();
+    if(validatedFields.data.email && existingEmployees.some(e => e.email === validatedFields.data.email)) {
+        return { message: 'An employee with this email already exists.' };
+    }
+    
     await createDbEmployee(validatedFields.data);
 
     revalidatePath('/payroll/employees');
@@ -84,22 +73,12 @@ export async function updateEmployee(
     prevState: EmployeeFormState,
     formData: FormData
 ): Promise<EmployeeFormState> {
-    const validatedFields = employeeSchema.safeParse({
-        id: formData.get('id'),
-        name: formData.get('name'),
-        phone: formData.get('phone'),
-        positionId: formData.get('positionId'),
-        hireDate: formData.get('hireDate'),
-        workScheduleId: formData.get('workScheduleId'),
-        baseSalary: formData.get('baseSalary'),
-        allowances: formData.get('allowances'),
-        otherDeductions: formData.get('otherDeductions'),
-    });
+    const validatedFields = employeeSchema.safeParse(Object.fromEntries(formData));
 
     if (!validatedFields.success) {
         return {
             message: 'Failed to update employee.',
-            errors: validatedFields.error.flatten().fieldErrors,
+            errors: validatedFields.error.issues,
         };
     }
 

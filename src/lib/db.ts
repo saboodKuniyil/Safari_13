@@ -64,6 +64,10 @@ export type Employee = {
   name: string;
   positionId: string;
   phone: string;
+  email?: string;
+  gender: 'male' | 'female' | 'other';
+  dateOfBirth?: string;
+  address?: string;
   hireDate: string;
   workScheduleId: string;
   baseSalary: number;
@@ -1512,3 +1516,4 @@ export async function restoreDbFromJsonContent(content: string): Promise<{ succe
     
 
     
+
