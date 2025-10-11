@@ -1877,6 +1877,13 @@
         "department": "Manufacturing",
         "section": "Labour",
         "baseSalary": 0
+      },
+      {
+        "id": "POS-004",
+        "title": "Senior salesman",
+        "department": "Sales",
+        "section": "Administration",
+        "baseSalary": 3000
       }
     ]
   },
