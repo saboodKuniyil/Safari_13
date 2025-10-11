@@ -42,15 +42,15 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { AddCustomerDialog } from './add-customer-dialog';
-import { EditCustomerDialog } from './edit-customer-dialog';
-import { DeleteCustomerDialog } from './delete-customer-dialog';
+import { EditCustomerDialog } from '../crm/edit-customer-dialog';
+import { DeleteCustomerDialog } from '../crm/delete-customer-dialog';
 import type { Customer, Invoice, Payment } from '@/lib/db';
 import { exportCustomersToCsv } from '@/app/customers/actions';
 import { useToast } from '@/hooks/use-toast';
 import { ImportCustomersDialog } from './import-customers-dialog';
 import { useModules } from '@/context/modules-context';
 import Link from 'next/link';
+import { PlusCircle } from 'lucide-react';
 
 const statusColors: Record<Customer['status'], string> = {
   active: 'bg-green-500/20 text-green-700 dark:text-green-300',
@@ -69,6 +69,7 @@ export function CustomersList({ data, invoices, payments }: { data: Customer[]; 
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({
     trnNumber: false,
     address: false,
+    salesPerson: false,
     totalBilled: false,
     totalPaid: false,
   });
@@ -78,8 +79,6 @@ export function CustomersList({ data, invoices, payments }: { data: Customer[]; 
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
   const [isImportDialogOpen, setIsImportDialogOpen] = React.useState(false);
   const [selectedCustomer, setSelectedCustomer] = React.useState<Customer | null>(null);
-
-  const { toast } = useToast();
   const { currency } = useModules();
 
   const formatCurrency = React.useCallback((amount: number) => {
@@ -91,10 +90,10 @@ export function CustomersList({ data, invoices, payments }: { data: Customer[]; 
 
   const customerData = React.useMemo(() => {
     if (!invoices || !payments) {
-      return data.map(customer => ({...customer, totalBilled: 0, totalPaid: 0, balance: 0}));
+        return data.map(customer => ({...customer, totalBilled: 0, totalPaid: 0, balance: 0}));
     }
     return data.map(customer => {
-        const customerInvoices = invoices.filter(inv => inv.customer === customer.name);
+        const customerInvoices = invoices.filter(inv => inv.customer === customer.displayName);
         const customerPayments = payments.filter(p => p.customerId === customer.id);
         const totalBilled = customerInvoices.reduce((acc, inv) => acc + inv.totalAmount, 0);
         const totalPaid = customerPayments.reduce((acc, p) => acc + p.amount, 0);
@@ -159,25 +158,29 @@ export function CustomersList({ data, invoices, payments }: { data: Customer[]; 
       enableHiding: false,
     },
     {
-      accessorKey: 'name',
+      accessorKey: 'displayName',
       header: ({ column }) => (
         <Button
           variant="ghost"
           onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
         >
-          Contact Name
+          Name
           <CaretSortIcon className="ml-2 h-4 w-4" />
         </Button>
       ),
       cell: ({ row }) => (
-         <Link href={`/accounting/reports/customer-ledger?customerId=${row.original.id}`}>
-            <div className="font-medium hover:underline text-primary">{row.getValue('name')}</div>
+        <Link href={`/crm/customers/${row.original.id}`}>
+            <div className="font-medium hover:underline text-primary">{row.getValue('displayName')}</div>
         </Link>
       ),
     },
     {
       accessorKey: 'companyName',
-      header: 'Company Name'
+      header: 'Company Name',
+    },
+    {
+      accessorKey: 'salesPerson',
+      header: 'Sales Person'
     },
     {
       accessorKey: 'trnNumber',
@@ -195,7 +198,7 @@ export function CustomersList({ data, invoices, payments }: { data: Customer[]; 
       accessorKey: 'address',
       header: 'Address',
     },
-    {
+     {
       accessorKey: 'totalBilled',
       header: ({ column }) => (
         <Button
@@ -235,7 +238,11 @@ export function CustomersList({ data, invoices, payments }: { data: Customer[]; 
           <CaretSortIcon className="ml-2 h-4 w-4" />
         </Button>
       ),
-      cell: ({ row }) => <div className="text-right font-mono font-semibold">{formatCurrency(row.original.balance)}</div>,
+      cell: ({ row }) => (
+        <Link href={`/accounting/reports/customer-ledger?customerId=${row.original.id}`}>
+            <div className="text-right font-mono font-semibold hover:underline">{formatCurrency(row.original.balance)}</div>
+        </Link>
+      ),
     },
     {
       accessorKey: 'status',
@@ -291,14 +298,12 @@ export function CustomersList({ data, invoices, payments }: { data: Customer[]; 
       rowSelection,
     },
   });
-
+  
   React.useEffect(() => {
-    const hasFinancials = !!invoices && !!payments;
-    table.getColumn('balance')?.toggleVisibility(hasFinancials);
-    table.getColumn('totalBilled')?.toggleVisibility(hasFinancials);
-    table.getColumn('totalPaid')?.toggleVisibility(hasFinancials);
+    table.getColumn('balance')?.toggleVisibility(!!invoices && !!payments);
+    table.getColumn('totalBilled')?.toggleVisibility(!!invoices && !!payments);
+    table.getColumn('totalPaid')?.toggleVisibility(!!invoices && !!payments);
   }, [table, invoices, payments]);
-
 
   return (
     <>
@@ -311,13 +316,12 @@ export function CustomersList({ data, invoices, payments }: { data: Customer[]; 
             className="max-w-sm"
           />
           <div className="flex items-center gap-2">
-             <Button variant="outline" onClick={() => setIsImportDialogOpen(true)}>
-              <Upload className="mr-2 h-4 w-4" /> Import
+            <Button asChild>
+              <Link href="/crm/customers/new">
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Add Customer
+              </Link>
             </Button>
-            <Button variant="outline" onClick={handleExport}>
-              <Download className="mr-2 h-4 w-4" /> Export
-            </Button>
-            <AddCustomerDialog />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" className="ml-auto">

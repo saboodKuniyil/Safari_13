@@ -171,3 +171,4 @@ export async function deleteCustomerAction(customerId: string): Promise<{ messag
 
     redirect('/crm/customers');
 }
+
