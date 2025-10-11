@@ -15,6 +15,7 @@ const employeeSchema = z.object({
   dateOfBirth: z.string().optional(),
   address: z.string().optional(),
   positionId: z.string().min(1, 'Position is required'),
+  department: z.string().min(1, 'Department is required'),
   hireDate: z.string().refine((val) => !isNaN(Date.parse(val)), { message: "Invalid date" }),
   workScheduleId: z.string().min(1, 'Work schedule is required'),
   baseSalary: z.coerce.number().min(0, 'Base salary must be non-negative'),
@@ -44,7 +45,17 @@ export async function createEmployee(
   prevState: EmployeeFormState,
   formData: FormData
 ): Promise<EmployeeFormState> {
-  const validatedFields = employeeSchema.safeParse(Object.fromEntries(formData));
+  // A default is needed for fields not in the simplified form
+  const data = {
+    ...Object.fromEntries(formData),
+    gender: 'other',
+    address: '',
+    workScheduleId: 'whp-default',
+    baseSalary: 0,
+    allowances: 0,
+    otherDeductions: 0,
+  }
+  const validatedFields = employeeSchema.safeParse(data);
 
   if (!validatedFields.success) {
     return {
@@ -59,7 +70,19 @@ export async function createEmployee(
         return { message: 'An employee with this email already exists.' };
     }
     
-    await createDbEmployee(validatedFields.data);
+    // Find the first position in the selected department to assign by default
+    const { getPositions } = await import('@/lib/db');
+    const positions = await getPositions();
+    const positionInDepartment = positions.find(p => p.department === validatedFields.data.department);
+    
+    if (!positionInDepartment) {
+        return { message: `No positions found for the "${validatedFields.data.department}" department. Please create a position first.` };
+    }
+
+    await createDbEmployee({
+        ...validatedFields.data,
+        positionId: positionInDepartment.id, // Assign default position
+    });
 
     revalidatePath('/payroll/employees');
     return { message: 'Employee created successfully.' };
