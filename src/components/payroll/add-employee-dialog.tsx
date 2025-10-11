@@ -76,9 +76,6 @@ export function AddEmployeeDialog({ departments, positions, workSchedules }: Add
         toast({ title: 'Success', description: state.message });
         setIsOpen(false);
         resetForm();
-      } else {
-        // Handle other non-error, non-success messages if any
-        toast({ title: 'Info', description: state.message });
       }
     }
   }, [state, toast, resetForm]);
@@ -101,7 +98,7 @@ export function AddEmployeeDialog({ departments, positions, workSchedules }: Add
       </DialogTrigger>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>New Employee</DialogTitle>
+          <DialogTitle>Employee</DialogTitle>
           <DialogDescription>Fill in the details to create a new employee record.</DialogDescription>
         </DialogHeader>
         <form ref={formRef} action={dispatch}>
