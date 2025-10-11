@@ -11,7 +11,7 @@ import { Plus, Trash2, CalendarIcon, ChevronsUpDown, GripVertical, Check, X, Sea
 import { createEstimation, getNextEstimationId } from '@/app/sales/estimations/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useModules } from '@/context/modules-context';
-import type { Product, Customer, EstimationItem, ProductCategory, EstimationTask, Estimation } from '@/lib/db';
+import type { Product, Customer, EstimationItem, ProductCategory, EstimationTask, Estimation, Employee, Position } from '@/lib/db';
 import { getProducts as fetchProducts, getProductCategories } from '@/lib/db';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../ui/card';
@@ -34,6 +34,8 @@ const initialState = { message: '', errors: {}, estimationId: '' };
 interface CreateEstimationFormProps {
     customers: Customer[];
     estimations: Estimation[];
+    employees: Employee[];
+    positions: Position[];
 }
 
 function TaskItem({
@@ -308,7 +310,7 @@ function TaskItem({
 }
 
 
-export function CreateEstimationForm({ customers, estimations }: CreateEstimationFormProps) {
+export function CreateEstimationForm({ customers, estimations, employees, positions }: CreateEstimationFormProps) {
     const [state, dispatch] = useActionState(createEstimation, initialState);
     const [nextId, setNextId] = React.useState('');
     
@@ -329,6 +331,12 @@ export function CreateEstimationForm({ customers, estimations }: CreateEstimatio
     const [allProducts, setAllProducts] = React.useState<Product[]>([]);
     const [productCategories, setProductCategories] = React.useState<ProductCategory[]>([]);
     const [isLoading, setIsLoading] = React.useState(true);
+
+    const salesEmployees = React.useMemo(() => {
+        const salesDepartment = "Sales";
+        const salesPositions = positions.filter(p => p.department === salesDepartment).map(p => p.id);
+        return employees.filter(e => salesPositions.includes(e.positionId));
+    }, [employees, positions]);
 
     const formatCurrency = React.useCallback((amount: number) => {
         if (!currency) {
@@ -454,7 +462,14 @@ export function CreateEstimationForm({ customers, estimations }: CreateEstimatio
                             </div>
                              <div className="space-y-1">
                                 <Label>Salesperson</Label>
-                                <Select name="salesperson"><SelectTrigger><SelectValue placeholder="Select Salesperson" /></SelectTrigger><SelectContent><SelectItem value="john_doe">John Doe</SelectItem></SelectContent></Select>
+                                <Select name="salesperson">
+                                    <SelectTrigger><SelectValue placeholder="Select Salesperson" /></SelectTrigger>
+                                    <SelectContent>
+                                        {salesEmployees.map(emp => (
+                                            <SelectItem key={emp.id} value={emp.name}>{emp.name}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
                             </div>
                          </div>
                         <div className="space-y-1">
