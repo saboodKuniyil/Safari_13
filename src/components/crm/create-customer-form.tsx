@@ -31,6 +31,8 @@ export function CreateCustomerForm() {
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
   const [customerType, setCustomerType] = React.useState('business');
+  const [firstName, setFirstName] = React.useState('');
+  const [displayName, setDisplayName] = React.useState('');
   const router = useRouter();
 
 
@@ -49,6 +51,11 @@ export function CreateCustomerForm() {
   React.useEffect(() => {
     getNextCustomerId().then(setNextId);
   }, []);
+  
+  React.useEffect(() => {
+    setDisplayName(firstName);
+  }, [firstName]);
+
 
   return (
     <form ref={formRef} action={dispatch}>
@@ -89,7 +96,7 @@ export function CreateCustomerForm() {
                             <SelectItem value="Dr.">Dr.</SelectItem>
                         </SelectContent>
                     </Select>
-                    <Input name="firstName" placeholder="First Name" />
+                    <Input name="firstName" placeholder="First Name" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
                     <Input name="lastName" placeholder="Last Name" />
                     </div>
                 </div>
@@ -102,7 +109,7 @@ export function CreateCustomerForm() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                         <Label htmlFor="displayName">Customer Display Name*</Label>
-                        <Input id="displayName" name="displayName" />
+                        <Input id="displayName" name="displayName" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
                         {state.errors?.displayName && <p className="text-red-500 text-xs">{state.errors.displayName[0]}</p>}
                     </div>
                     <div className="space-y-2">

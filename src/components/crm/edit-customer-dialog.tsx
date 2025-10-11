@@ -42,6 +42,8 @@ export function EditCustomerDialog({ isOpen, setIsOpen, customer }: EditCustomer
   const [state, dispatch] = useActionState(updateCustomerAction, initialState);
   const { toast } = useToast();
   const [customerType, setCustomerType] = React.useState(customer.customerType || 'business');
+  const [firstName, setFirstName] = React.useState(customer.firstName || '');
+  const [displayName, setDisplayName] = React.useState(customer.displayName || '');
   
   React.useEffect(() => {
     if (state.message) {
@@ -56,7 +58,16 @@ export function EditCustomerDialog({ isOpen, setIsOpen, customer }: EditCustomer
 
   React.useEffect(() => {
     setCustomerType(customer.customerType || 'business');
+    setFirstName(customer.firstName || '');
+    setDisplayName(customer.displayName || '');
   }, [customer]);
+
+  React.useEffect(() => {
+    // Only auto-update if display name was likely derived from first name
+    if (displayName === '' || displayName === customer.firstName) {
+        setDisplayName(firstName);
+    }
+  }, [firstName, customer.firstName, displayName]);
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -96,7 +107,7 @@ export function EditCustomerDialog({ isOpen, setIsOpen, customer }: EditCustomer
                         <SelectItem value="Dr.">Dr.</SelectItem>
                     </SelectContent>
                   </Select>
-                  <Input name="firstName" placeholder="First Name" defaultValue={customer.firstName}/>
+                  <Input name="firstName" placeholder="First Name" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
                   <Input name="lastName" placeholder="Last Name" defaultValue={customer.lastName} />
                 </div>
               </div>
@@ -109,7 +120,7 @@ export function EditCustomerDialog({ isOpen, setIsOpen, customer }: EditCustomer
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                  <div className="space-y-2">
                     <Label htmlFor="displayName">Customer Display Name*</Label>
-                    <Input id="displayName" name="displayName" defaultValue={customer.displayName} />
+                    <Input id="displayName" name="displayName" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
                     {state.errors?.displayName && <p className="text-red-500 text-xs">{state.errors.displayName[0]}</p>}
                 </div>
                  <div className="space-y-2">

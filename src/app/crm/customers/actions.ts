@@ -31,15 +31,9 @@ export type CustomerFormState = {
   message: string;
   errors?: {
     id?: string[];
-    name?: string[];
-    email?: string[];
-    phone?: string[];
-    address?: string[];
-    status?: string[];
-    companyName?: string[];
-    salesPerson?: string[];
-    trnNumber?: string[];
     displayName?: string[];
+    email?: string[];
+    [key: string]: string[] | undefined;
   };
 };
 
