@@ -16,14 +16,14 @@ async function fetchData() {
 
 
 export default async function EmployeesPage() {
-    const { employees, positions, workSchedules } = await fetchData();
+    const { employees, positions, workSchedules, departments } = await fetchData();
 
   return (
     <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
       <div className="flex items-center justify-between space-y-2">
         <h1 className="text-3xl font-bold tracking-tight font-headline">Employees</h1>
       </div>
-      <EmployeesList data={employees} positions={positions} workSchedules={workSchedules} />
+      <EmployeesList data={employees} positions={positions} workSchedules={workSchedules} departments={departments} />
     </main>
   );
 }

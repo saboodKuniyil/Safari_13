@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -52,9 +53,10 @@ interface EmployeesListProps {
   data: Employee[];
   positions: Position[];
   workSchedules: WorkHoursSettings[];
+  departments: Department[];
 }
 
-export function EmployeesList({ data, positions, workSchedules }: EmployeesListProps) {
+export function EmployeesList({ data, positions, workSchedules, departments }: EmployeesListProps) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({
@@ -67,13 +69,9 @@ export function EmployeesList({ data, positions, workSchedules }: EmployeesListP
   const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
   const [selectedEmployee, setSelectedEmployee] = React.useState<Employee | null>(null);
-  const [departments, setDepartments] = React.useState<Department[]>([]);
 
   const { currency } = useModules();
   
-  React.useEffect(() => {
-    getDepartments().then(setDepartments);
-  }, []);
 
   const formatCurrency = React.useCallback((amount: number) => {
     if (!currency) {
@@ -279,7 +277,7 @@ export function EmployeesList({ data, positions, workSchedules }: EmployeesListP
                         className="max-w-sm"
                       />
                   <div className="flex items-center gap-2">
-                    <AddEmployeeDialog departments={departments} />
+                    <AddEmployeeDialog departments={departments} positions={positions} workSchedules={workSchedules} />
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="outline" className="ml-auto">

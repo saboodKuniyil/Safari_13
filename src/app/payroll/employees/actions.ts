@@ -10,7 +10,7 @@ const employeeSchema = z.object({
   id: z.string(),
   name: z.string().min(1, 'Name is required'),
   phone: z.string().min(1, 'Phone number is required'),
-  email: z.string().email('Invalid email address').optional(),
+  email: z.string().email('Invalid email address').optional().or(z.literal('')),
   gender: z.enum(['male', 'female', 'other']),
   dateOfBirth: z.string().optional(),
   address: z.string().optional(),
@@ -45,17 +45,7 @@ export async function createEmployee(
   prevState: EmployeeFormState,
   formData: FormData
 ): Promise<EmployeeFormState> {
-  // A default is needed for fields not in the simplified form
-  const data = {
-    ...Object.fromEntries(formData),
-    gender: 'other',
-    address: '',
-    workScheduleId: 'whp-default',
-    baseSalary: 0,
-    allowances: 0,
-    otherDeductions: 0,
-  }
-  const validatedFields = employeeSchema.safeParse(data);
+  const validatedFields = employeeSchema.safeParse(Object.fromEntries(formData));
 
   if (!validatedFields.success) {
     return {
@@ -66,22 +56,12 @@ export async function createEmployee(
 
   try {
     const existingEmployees = await getEmployees();
-    if(validatedFields.data.email && existingEmployees.some(e => e.email === validatedFields.data.email)) {
+    if(validatedFields.data.email && validatedFields.data.email.length > 0 && existingEmployees.some(e => e.email === validatedFields.data.email)) {
         return { message: 'An employee with this email already exists.' };
     }
     
-    // Find the first position in the selected department to assign by default
-    const { getPositions } = await import('@/lib/db');
-    const positions = await getPositions();
-    const positionInDepartment = positions.find(p => p.department === validatedFields.data.department);
-    
-    if (!positionInDepartment) {
-        return { message: `No positions found for the "${validatedFields.data.department}" department. Please create a position first.` };
-    }
-
     await createDbEmployee({
         ...validatedFields.data,
-        positionId: positionInDepartment.id, // Assign default position
     });
 
     revalidatePath('/payroll/employees');
@@ -125,3 +105,4 @@ export async function deleteEmployeeAction(employeeId: string): Promise<{ messag
         return { message: 'Failed to delete employee.' };
     }
 }
+
