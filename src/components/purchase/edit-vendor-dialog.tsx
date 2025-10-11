@@ -85,29 +85,56 @@ export function EditVendorDialog({ isOpen, setIsOpen, vendor }: EditVendorDialog
                 </RadioGroup>
               </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Primary Contact <Info className="inline-block ml-1 h-3 w-3 text-muted-foreground" /></Label>
-                <div className="flex gap-2">
-                  <Select name="salutation" defaultValue={vendor.salutation}>
-                    <SelectTrigger className="w-1/3"><SelectValue placeholder="Salutation" /></SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="Mr.">Mr.</SelectItem>
-                        <SelectItem value="Mrs.">Mrs.</SelectItem>
-                        <SelectItem value="Ms.">Ms.</SelectItem>
-                        <SelectItem value="Miss">Miss</SelectItem>
-                        <SelectItem value="Dr.">Dr.</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <Input name="firstName" placeholder="First Name" defaultValue={vendor.firstName} />
-                  <Input name="lastName" placeholder="Last Name" defaultValue={vendor.lastName} />
+            {vendorType === 'business' ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="companyName">Company Name</Label>
+                        <Input id="companyName" name="companyName" defaultValue={vendor.companyName} />
+                    </div>
+                     <div className="space-y-2">
+                        <Label>Primary Contact <Info className="inline-block ml-1 h-3 w-3 text-muted-foreground" /></Label>
+                        <div className="flex gap-2">
+                        <Select name="salutation" defaultValue={vendor.salutation}>
+                            <SelectTrigger className="w-1/3"><SelectValue placeholder="Salutation" /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="Mr.">Mr.</SelectItem>
+                                <SelectItem value="Mrs.">Mrs.</SelectItem>
+                                <SelectItem value="Ms.">Ms.</SelectItem>
+                                <SelectItem value="Miss">Miss</SelectItem>
+                                <SelectItem value="Dr.">Dr.</SelectItem>
+                            </SelectContent>
+                        </Select>
+                        <Input name="firstName" placeholder="First Name" defaultValue={vendor.firstName} />
+                        <Input name="lastName" placeholder="Last Name" defaultValue={vendor.lastName} />
+                        </div>
+                    </div>
                 </div>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="companyName">Company Name</Label>
-                <Input id="companyName" name="companyName" defaultValue={vendor.companyName} />
-              </div>
-            </div>
+            ) : (
+                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                     <div className="space-y-2">
+                        <Label>Primary Contact <Info className="inline-block ml-1 h-3 w-3 text-muted-foreground" /></Label>
+                        <div className="flex gap-2">
+                        <Select name="salutation" defaultValue={vendor.salutation}>
+                            <SelectTrigger className="w-1/3"><SelectValue placeholder="Salutation" /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="Mr.">Mr.</SelectItem>
+                                <SelectItem value="Mrs.">Mrs.</SelectItem>
+                                <SelectItem value="Ms.">Ms.</SelectItem>
+                                <SelectItem value="Miss">Miss</SelectItem>
+                                <SelectItem value="Dr.">Dr.</SelectItem>
+                            </SelectContent>
+                        </Select>
+                        <Input name="firstName" placeholder="First Name" defaultValue={vendor.firstName} />
+                        <Input name="lastName" placeholder="Last Name" defaultValue={vendor.lastName} />
+                        </div>
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="companyName">Company Name</Label>
+                        <Input id="companyName" name="companyName" defaultValue={vendor.companyName} />
+                    </div>
+                </div>
+            )}
+
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                  <div className="space-y-2">
