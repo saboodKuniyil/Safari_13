@@ -62,12 +62,18 @@ export function EditCustomerDialog({ isOpen, setIsOpen, customer }: EditCustomer
     setDisplayName(customer.displayName || '');
   }, [customer]);
 
-  React.useEffect(() => {
-    // Only auto-update if display name was likely derived from first name
-    if (displayName === '' || displayName === customer.firstName) {
-        setDisplayName(firstName);
+  const handleFirstNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const newFirstName = e.target.value;
+    const oldFirstName = firstName;
+    setFirstName(newFirstName);
+    
+    // Only auto-update if display name was same as old first name, or if it was empty.
+    // This allows user to set a custom display name and not have it overwritten.
+    if (displayName === oldFirstName || displayName === '') {
+        setDisplayName(newFirstName);
     }
-  }, [firstName, customer.firstName, displayName]);
+  };
+
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -107,7 +113,7 @@ export function EditCustomerDialog({ isOpen, setIsOpen, customer }: EditCustomer
                         <SelectItem value="Dr.">Dr.</SelectItem>
                     </SelectContent>
                   </Select>
-                  <Input name="firstName" placeholder="First Name" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+                  <Input name="firstName" placeholder="First Name" value={firstName} onChange={handleFirstNameChange} />
                   <Input name="lastName" placeholder="Last Name" defaultValue={customer.lastName} />
                 </div>
               </div>

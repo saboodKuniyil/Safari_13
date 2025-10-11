@@ -52,9 +52,16 @@ export function CreateCustomerForm() {
     getNextCustomerId().then(setNextId);
   }, []);
   
-  React.useEffect(() => {
-    setDisplayName(firstName);
-  }, [firstName]);
+  const handleFirstNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const newFirstName = e.target.value;
+    setFirstName(newFirstName);
+    // If display name was same as old first name, update it.
+    // This allows user to override and then have it not re-override.
+    // The check for displayName === '' is for the initial case.
+    if (displayName === '' || displayName === firstName) {
+      setDisplayName(newFirstName);
+    }
+  };
 
 
   return (
@@ -96,7 +103,7 @@ export function CreateCustomerForm() {
                             <SelectItem value="Dr.">Dr.</SelectItem>
                         </SelectContent>
                     </Select>
-                    <Input name="firstName" placeholder="First Name" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+                    <Input name="firstName" placeholder="First Name" value={firstName} onChange={handleFirstNameChange} />
                     <Input name="lastName" placeholder="Last Name" />
                     </div>
                 </div>
