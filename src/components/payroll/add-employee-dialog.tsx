@@ -60,20 +60,28 @@ export function AddEmployeeDialog({ departments, positions, workSchedules }: Add
     return positions.filter(p => p.department === selectedDepartment);
   }, [selectedDepartment, positions]);
 
+  const resetForm = React.useCallback(() => {
+    formRef.current?.reset();
+    setHireDate(undefined);
+    setDateOfBirth(undefined);
+    setSelectedDepartment(undefined);
+  }, []);
+
   React.useEffect(() => {
     if (state.message) {
       if (state.errors && state.errors.length > 0) {
         const errorMessages = state.errors.map(e => `${e.path.join('.')} - ${e.message}`).join('\n');
         toast({ variant: 'destructive', title: 'Error', description: errorMessages || state.message });
-      } else {
+      } else if (state.employee) {
         toast({ title: 'Success', description: state.message });
         setIsOpen(false);
-        formRef.current?.reset();
-        setHireDate(undefined);
-        setDateOfBirth(undefined);
+        resetForm();
+      } else {
+        // Handle other non-error, non-success messages if any
+        toast({ title: 'Info', description: state.message });
       }
     }
-  }, [state, toast]);
+  }, [state, toast, resetForm]);
   
   React.useEffect(() => {
     if(isOpen) {

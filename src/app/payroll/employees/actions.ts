@@ -5,6 +5,7 @@
 import { z } from 'zod';
 import { getEmployees, createEmployee as createDbEmployee, updateEmployee as updateDbEmployee, deleteEmployee as deleteDbEmployee } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
+import type { Employee } from '@/lib/db';
 
 const employeeSchema = z.object({
   id: z.string(),
@@ -26,6 +27,7 @@ const employeeSchema = z.object({
 export type EmployeeFormState = {
   message: string;
   errors?: z.ZodIssue[];
+  employee?: Employee;
 };
 
 export async function getNextEmployeeId(): Promise<string> {
@@ -60,12 +62,11 @@ export async function createEmployee(
         return { message: 'An employee with this email already exists.' };
     }
     
-    await createDbEmployee({
-        ...validatedFields.data,
-    });
+    const newEmployee = { ...validatedFields.data };
+    await createDbEmployee(newEmployee);
 
     revalidatePath('/payroll/employees');
-    return { message: 'Employee created successfully.' };
+    return { message: 'Employee created successfully.', employee: newEmployee };
   } catch (error) {
     console.error('Database Error:', error);
     return { message: 'Failed to create employee.' };
@@ -86,9 +87,10 @@ export async function updateEmployee(
     }
 
     try {
-        await updateDbEmployee(validatedFields.data);
+        const updatedEmployee = { ...validatedFields.data };
+        await updateDbEmployee(updatedEmployee);
         revalidatePath('/payroll/employees');
-        return { message: 'Employee updated successfully.' };
+        return { message: 'Employee updated successfully.', employee: updatedEmployee };
     } catch (error) {
         console.error('Database Error:', error);
         return { message: 'Failed to update employee.' };
@@ -105,5 +107,6 @@ export async function deleteEmployeeAction(employeeId: string): Promise<{ messag
         return { message: 'Failed to delete employee.' };
     }
 }
+
 
 

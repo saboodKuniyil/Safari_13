@@ -70,9 +70,11 @@ export function EditEmployeeDialog({ isOpen, setIsOpen, employee, positions, wor
       if (state.errors && state.errors.length > 0) {
         const errorMessages = state.errors.map(e => `${e.path.join('.')} - ${e.message}`).join('\n');
         toast({ variant: 'destructive', title: 'Error', description: errorMessages || state.message });
-      } else {
+      } else if (state.employee) {
         toast({ title: 'Success', description: state.message });
         setIsOpen(false);
+      } else {
+         toast({ title: 'Info', description: state.message });
       }
     }
   }, [state, toast, setIsOpen]);
