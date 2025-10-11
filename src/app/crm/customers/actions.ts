@@ -75,7 +75,6 @@ export async function createCustomerAction(
         }
      }
 
-    // The 'name' and 'phone' fields are deprecated and will be populated from other fields for compatibility
     const dataToSave = {
         ...validatedFields.data,
         name: validatedFields.data.displayName,
@@ -90,10 +89,6 @@ export async function createCustomerAction(
   }
 
   revalidatePath('/crm/customers');
-  // Since we are now on a dedicated page, we redirect on success.
-  // The toast message will be shown on the list page after redirect.
-  // We can't actually call redirect() here as it throws an error that can't be caught by the form state.
-  // Instead, the client component will handle the redirection.
   return { message: 'Customer created successfully.' };
 }
 
@@ -125,7 +120,6 @@ export async function updateCustomerAction(
             }
         }
         
-        // The 'name' and 'phone' fields are deprecated and will be populated from other fields for compatibility
         const dataToSave = {
             ...validatedFields.data,
             name: validatedFields.data.displayName,

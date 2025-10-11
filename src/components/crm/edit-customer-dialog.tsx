@@ -44,6 +44,7 @@ export function EditCustomerDialog({ isOpen, setIsOpen, customer }: EditCustomer
   const [customerType, setCustomerType] = React.useState(customer.customerType || 'business');
   const [firstName, setFirstName] = React.useState(customer.firstName || '');
   const [displayName, setDisplayName] = React.useState(customer.displayName || '');
+  const [taxTreatment, setTaxTreatment] = React.useState(customer.taxTreatment || 'vat_not_registered');
   
   React.useEffect(() => {
     if (state.message) {
@@ -60,6 +61,7 @@ export function EditCustomerDialog({ isOpen, setIsOpen, customer }: EditCustomer
     setCustomerType(customer.customerType || 'business');
     setFirstName(customer.firstName || '');
     setDisplayName(customer.displayName || '');
+    setTaxTreatment(customer.taxTreatment || 'vat_not_registered');
   }, [customer]);
 
   const handleFirstNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -67,8 +69,6 @@ export function EditCustomerDialog({ isOpen, setIsOpen, customer }: EditCustomer
     const oldFirstName = firstName;
     setFirstName(newFirstName);
     
-    // Only auto-update if display name was same as old first name, or if it was empty.
-    // This allows user to set a custom display name and not have it overwritten.
     if (displayName === oldFirstName || displayName === '') {
         setDisplayName(newFirstName);
     }
@@ -152,10 +152,6 @@ export function EditCustomerDialog({ isOpen, setIsOpen, customer }: EditCustomer
                          </div>
                     </div>
                 </div>
-                 <div className="space-y-2">
-                    <Label htmlFor="trnNumber">TRN Number</Label>
-                    <Input id="trnNumber" name="trnNumber" defaultValue={customer.trnNumber} />
-                </div>
             </div>
 
             <Tabs defaultValue="other_details" className="w-full mt-4">
@@ -168,14 +164,23 @@ export function EditCustomerDialog({ isOpen, setIsOpen, customer }: EditCustomer
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                          <div className="space-y-2">
                             <Label>Tax Treatment</Label>
-                            <Select name="taxTreatment" defaultValue={customer.taxTreatment}>
-                                <SelectTrigger><SelectValue placeholder="Select Tax Treatment" /></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="vat_registered">VAT Registered</SelectItem>
-                                    <SelectItem value="vat_not_registered">Not VAT Registered</SelectItem>
-                                </SelectContent>
-                            </Select>
+                            <RadioGroup name="taxTreatment" value={taxTreatment} onValueChange={setTaxTreatment} className="flex gap-4 pt-2">
+                                <div className="flex items-center space-x-2">
+                                    <RadioGroupItem value="vat_registered" id="vat_registered-edit"/>
+                                    <Label htmlFor="vat_registered-edit" className="font-normal">VAT Registered</Label>
+                                </div>
+                                <div className="flex items-center space-x-2">
+                                    <RadioGroupItem value="vat_not_registered" id="vat_not_registered-edit"/>
+                                    <Label htmlFor="vat_not_registered-edit" className="font-normal">Not VAT Registered</Label>
+                                </div>
+                            </RadioGroup>
                         </div>
+                        {taxTreatment === 'vat_registered' && (
+                            <div className="space-y-2">
+                                <Label htmlFor="trnNumber">TRN Number</Label>
+                                <Input id="trnNumber" name="trnNumber" defaultValue={customer.trnNumber} />
+                            </div>
+                        )}
                         <div className="space-y-2">
                             <Label>Place of Supply</Label>
                             <Select name="placeOfSupply" defaultValue={customer.placeOfSupply}>

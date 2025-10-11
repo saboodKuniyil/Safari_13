@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Info, Mail, Phone, Building, ArrowLeft } from 'lucide-react';
+import { Info, Mail, Phone, Building } from 'lucide-react';
 import { createCustomerAction, getNextCustomerId } from '@/app/crm/customers/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '../ui/textarea';
@@ -33,6 +33,7 @@ export function CreateCustomerForm() {
   const [customerType, setCustomerType] = React.useState('business');
   const [firstName, setFirstName] = React.useState('');
   const [displayName, setDisplayName] = React.useState('');
+  const [taxTreatment, setTaxTreatment] = React.useState('vat_not_registered');
   const router = useRouter();
 
 
@@ -54,11 +55,10 @@ export function CreateCustomerForm() {
   
   const handleFirstNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newFirstName = e.target.value;
+    const oldFirstName = firstName;
     setFirstName(newFirstName);
-    // If display name was same as old first name, update it.
-    // This allows user to override and then have it not re-override.
-    // The check for displayName === '' is for the initial case.
-    if (displayName === '' || displayName === firstName) {
+
+    if (displayName === oldFirstName || displayName === '') {
       setDisplayName(newFirstName);
     }
   };
@@ -154,14 +154,23 @@ export function CreateCustomerForm() {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="space-y-2">
                                 <Label>Tax Treatment</Label>
-                                <Select name="taxTreatment">
-                                    <SelectTrigger><SelectValue placeholder="Select Tax Treatment" /></SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="vat_registered">VAT Registered</SelectItem>
-                                        <SelectItem value="vat_not_registered">Not VAT Registered</SelectItem>
-                                    </SelectContent>
-                                </Select>
+                                <RadioGroup name="taxTreatment" value={taxTreatment} onValueChange={setTaxTreatment} className="flex gap-4 pt-2">
+                                    <div className="flex items-center space-x-2">
+                                        <RadioGroupItem value="vat_registered" id="vat_registered"/>
+                                        <Label htmlFor="vat_registered" className="font-normal">VAT Registered</Label>
+                                    </div>
+                                    <div className="flex items-center space-x-2">
+                                        <RadioGroupItem value="vat_not_registered" id="vat_not_registered"/>
+                                        <Label htmlFor="vat_not_registered" className="font-normal">Not VAT Registered</Label>
+                                    </div>
+                                </RadioGroup>
                             </div>
+                            {taxTreatment === 'vat_registered' && (
+                                <div className="space-y-2">
+                                    <Label htmlFor="trnNumber">TRN Number</Label>
+                                    <Input id="trnNumber" name="trnNumber" />
+                                </div>
+                            )}
                             <div className="space-y-2">
                                 <Label>Place of Supply</Label>
                                 <Select name="placeOfSupply">

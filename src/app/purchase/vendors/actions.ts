@@ -7,7 +7,6 @@ import { revalidatePath } from 'next/cache';
 
 const vendorSchema = z.object({
   id: z.string(),
-  // name is deprecated in favor of displayName but kept for compatibility
   name: z.string().min(1, 'Name is required'), 
   email: z.string().email('Invalid email address').optional().or(z.literal('')),
   phone: z.string().optional(),

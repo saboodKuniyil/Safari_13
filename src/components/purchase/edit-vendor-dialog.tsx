@@ -43,6 +43,7 @@ export function EditVendorDialog({ isOpen, setIsOpen, vendor }: EditVendorDialog
   const [state, dispatch] = useActionState(updateVendorAction, initialState);
   const { toast } = useToast();
   const [vendorType, setVendorType] = React.useState(vendor.vendorType || 'business');
+  const [taxTreatment, setTaxTreatment] = React.useState(vendor.taxTreatment || 'vat_not_registered');
   
   React.useEffect(() => {
     if (state.message) {
@@ -57,6 +58,7 @@ export function EditVendorDialog({ isOpen, setIsOpen, vendor }: EditVendorDialog
 
   React.useEffect(() => {
     setVendorType(vendor.vendorType || 'business');
+    setTaxTreatment(vendor.taxTreatment || 'vat_not_registered');
   }, [vendor]);
 
   return (
@@ -144,18 +146,27 @@ export function EditVendorDialog({ isOpen, setIsOpen, vendor }: EditVendorDialog
                 </TabsList>
                 <TabsContent value="other_details" className="pt-4">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                         <div className="space-y-2">
-                            <Label className="text-red-500">Tax Treatment*</Label>
-                            <Select name="taxTreatment" defaultValue={vendor.taxTreatment}>
-                                <SelectTrigger><SelectValue placeholder="Select Tax Treatment" /></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="vat_registered">VAT Registered</SelectItem>
-                                    <SelectItem value="vat_not_registered">Not VAT Registered</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div>
                         <div className="space-y-2">
-                            <Label className="text-red-500">Place of Supply*</Label>
+                            <Label>Tax Treatment</Label>
+                            <RadioGroup name="taxTreatment" value={taxTreatment} onValueChange={setTaxTreatment} className="flex gap-4 pt-2">
+                                <div className="flex items-center space-x-2">
+                                    <RadioGroupItem value="vat_registered" id="vat_registered-vendor-edit"/>
+                                    <Label htmlFor="vat_registered-vendor-edit" className="font-normal">VAT Registered</Label>
+                                </div>
+                                <div className="flex items-center space-x-2">
+                                    <RadioGroupItem value="vat_not_registered" id="vat_not_registered-vendor-edit"/>
+                                    <Label htmlFor="vat_not_registered-vendor-edit" className="font-normal">Not VAT Registered</Label>
+                                </div>
+                            </RadioGroup>
+                        </div>
+                        {taxTreatment === 'vat_registered' && (
+                            <div className="space-y-2">
+                                <Label htmlFor="trnNumber">TRN Number</Label>
+                                <Input id="trnNumber" name="trnNumber" defaultValue={vendor.trnNumber} />
+                            </div>
+                        )}
+                        <div className="space-y-2">
+                            <Label>Place of Supply</Label>
                             <Select name="placeOfSupply" defaultValue={vendor.placeOfSupply}>
                                 <SelectTrigger><SelectValue placeholder="Select a region" /></SelectTrigger>
                                 <SelectContent>
@@ -180,10 +191,6 @@ export function EditVendorDialog({ isOpen, setIsOpen, vendor }: EditVendorDialog
                          <div className="space-y-2">
                              <Label>Opening Balance</Label>
                              <Input name="openingBalance" type="number" step="0.01" defaultValue={vendor.openingBalance} />
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="trnNumber">TRN Number</Label>
-                            <Input id="trnNumber" name="trnNumber" defaultValue={vendor.trnNumber} />
                         </div>
                     </div>
                 </TabsContent>
