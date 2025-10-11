@@ -163,6 +163,14 @@ export function DashboardSidebarItems() {
               <CollapsibleContent>
                 <SidebarMenuSub>
                   <SidebarMenuItem>
+                    <SidebarMenuSubButton asChild isActive={pathname === '/crm/dashboard'}>
+                      <Link href="/crm/dashboard">
+                        <LayoutDashboard />
+                        Dashboard
+                      </Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
                     <SidebarMenuSubButton asChild isActive={pathname === '/crm/calendar'}>
                       <Link href="/crm/calendar">
                         <Calendar />
@@ -171,7 +179,7 @@ export function DashboardSidebarItems() {
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
                   <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/crm/customers'}>
+                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/crm/customers')}>
                       <Link href="/crm/customers">
                         <UsersIcon />
                         Customers
@@ -404,6 +412,138 @@ export function DashboardSidebarItems() {
          </SidebarMenuItem>
       )}
 
+       <SidebarMenuItem>
+            <Collapsible defaultOpen={isSettingsOpen}>
+                <CollapsibleTrigger asChild>
+                    <SidebarMenuButton className="w-full justify-between">
+                        <div className="flex items-center gap-2">
+                            <Settings />
+                            Settings
+                        </div>
+                        <ChevronDown className={`h-4 w-4 transition-transform data-[state=open]:rotate-180`} />
+                    </SidebarMenuButton>
+                </CollapsibleTrigger>
+                <CollapsibleContent>
+                    <SidebarMenuSub>
+                         <SidebarMenuItem>
+                            <SidebarMenuSubButton asChild isActive={pathname === '/modules'}>
+                            <Link href="/modules">
+                                <Box />
+                                Modules
+                            </Link>
+                            </SidebarMenuSubButton>
+                        </SidebarMenuItem>
+                        <SidebarMenuItem>
+                            <SidebarMenuSubButton asChild isActive={pathname.startsWith('/settings/profile')}>
+                                <Link href="/settings/profile">
+                                    <Building />
+                                    Profile
+                                </Link>
+                            </SidebarMenuSubButton>
+                        </SidebarMenuItem>
+                        {isUserManagementEnabled && (
+                          <SidebarMenuItem>
+                             <Collapsible defaultOpen={isUserManagementOpen}>
+                                <CollapsibleTrigger asChild>
+                                    <SidebarMenuSubButton className="w-full justify-between">
+                                        <div className="flex items-center gap-2">
+                                            <UsersIcon />
+                                            User Management
+                                        </div>
+                                        <ChevronDown className={`h-4 w-4 transition-transform data-[state=open]:rotate-180`} />
+                                    </SidebarMenuSubButton>
+                                </CollapsibleTrigger>
+                                <CollapsibleContent>
+                                    <SidebarMenuSub>
+                                        <SidebarMenuItem>
+                                            <SidebarMenuSubButton asChild isActive={pathname.startsWith('/settings/user-management') && !pathname.includes('/roles')}>
+                                                <Link href="/settings/user-management"><UsersIcon />Users</Link>
+                                            </SidebarMenuSubButton>
+                                        </SidebarMenuItem>
+                                        <SidebarMenuItem>
+                                            <SidebarMenuSubButton asChild isActive={pathname.startsWith('/settings/user-management/roles')}>
+                                                <Link href="/settings/user-management/roles"><ShieldCheck />Roles & Permissions</Link>
+                                            </SidebarMenuSubButton>
+                                        </SidebarMenuItem>
+                                    </SidebarMenuSub>
+                                </CollapsibleContent>
+                            </Collapsible>
+                          </SidebarMenuItem>
+                        )}
+                         <SidebarMenuItem>
+                            <SidebarMenuSubButton asChild isActive={pathname.startsWith('/settings/backup')}>
+                                <Link href="/settings/backup">
+                                    <Database />
+                                    Backup & Restore
+                                </Link>
+                            </SidebarMenuSubButton>
+                        </SidebarMenuItem>
+                        <SidebarMenuItem>
+                            <Collapsible defaultOpen={isPreferencesOpen}>
+                                <CollapsibleTrigger asChild>
+                                    <SidebarMenuSubButton className="w-full justify-between">
+                                        <div className="flex items-center gap-2">
+                                            <ChevronsRight />
+                                            Preferences
+                                        </div>
+                                        <ChevronDown className={`h-4 w-4 transition-transform data-[state=open]:rotate-180`} />
+                                    </SidebarMenuSubButton>
+                                </CollapsibleTrigger>
+                                <CollapsibleContent>
+                                    <SidebarMenuSub>
+                                        <SidebarMenuItem>
+                                            <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/dashboard'}>
+                                                <Link href="/settings/preferences/dashboard"><LayoutDashboard />Dashboard</Link>
+                                            </SidebarMenuSubButton>
+                                        </SidebarMenuItem>
+                                        <SidebarMenuItem>
+                                            <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/currency'}>
+                                                <Link href="/settings/preferences/currency"><CircleDollarSign />Currency</Link>
+                                            </SidebarMenuSubButton>
+                                        </SidebarMenuItem>
+                                         <SidebarMenuItem>
+                                            <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/department'}>
+                                                <Link href="/settings/preferences/department"><Building2 />Department</Link>
+                                            </SidebarMenuSubButton>
+                                        </SidebarMenuItem>
+                                        <SidebarMenuItem>
+                                            <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/product'}>
+                                                <Link href="/settings/preferences/product"><Blocks />Product</Link>
+                                            </SidebarMenuSubButton>
+                                        </SidebarMenuItem>
+                                        <SidebarMenuItem>
+                                            <SidebarMenuSubButton asChild isActive={pathname.startsWith('/settings/preferences/project-management')}>
+                                                <Link href="/settings/preferences/project-management"><Briefcase />Project Management</Link>
+                                            </SidebarMenuSubButton>
+                                        </SidebarMenuItem>
+                                         <SidebarMenuItem>
+                                            <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/accounting'}>
+                                                <Link href="/settings/preferences/accounting"><Scale />Accounting</Link>
+                                            </SidebarMenuSubButton>
+                                        </SidebarMenuItem>
+                                        <SidebarMenuItem>
+                                            <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/units'}>
+                                                <Link href="/settings/preferences/units"><Ruler />Units</Link>
+                                            </SidebarMenuSubButton>
+                                        </SidebarMenuItem>
+                                        <SidebarMenuItem>
+                                            <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/quotation'}>
+                                                <Link href="/settings/preferences/quotation"><ClipboardList />Quotation</Link>
+                                            </SidebarMenuSubButton>
+                                        </SidebarMenuItem>
+                                        <SidebarMenuItem>
+                                            <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/work-hours'}>
+                                                <Link href="/settings/preferences/work-hours"><Timer />Work & Leave</Link>
+                                            </SidebarMenuSubButton>
+                                        </SidebarMenuItem>
+                                    </SidebarMenuSub>
+                                </CollapsibleContent>
+                            </Collapsible>
+                        </SidebarMenuItem>
+                    </SidebarMenuSub>
+                </CollapsibleContent>
+            </Collapsible>
+       </SidebarMenuItem>
     </SidebarMenu>
   );
 }
