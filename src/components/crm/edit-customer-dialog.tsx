@@ -129,31 +129,31 @@ export function EditCustomerDialog({ isOpen, setIsOpen, customer }: EditCustomer
                 </div>
             ) : (
                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
+                     <div className="space-y-2">
                         <Label>Primary Contact* <Info className="inline-block ml-1 h-3 w-3 text-muted-foreground" /></Label>
                         <div className="flex gap-2">
-                            <Select name="salutation" defaultValue={customer.salutation}>
-                                <SelectTrigger className="w-1/3"><SelectValue placeholder="Salutation" /></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="Mr.">Mr.</SelectItem>
-                                    <SelectItem value="Mrs.">Mrs.</SelectItem>
-                                    <SelectItem value="Ms.">Ms.</SelectItem>
-                                    <SelectItem value="Miss">Miss</SelectItem>
-                                    <SelectItem value="Dr.">Dr.</SelectItem>
-                                </SelectContent>
-                            </Select>
-                            <Input name="firstName" placeholder="First Name" value={firstName} onChange={e => setFirstName(e.target.value)} />
-                            <Input name="lastName" placeholder="Last Name" value={lastName} onChange={e => setLastName(e.target.value)} />
+                        <Select name="salutation" defaultValue={customer.salutation}>
+                            <SelectTrigger className="w-1/3"><SelectValue placeholder="Salutation" /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="Mr.">Mr.</SelectItem>
+                                <SelectItem value="Mrs.">Mrs.</SelectItem>
+                                <SelectItem value="Ms.">Ms.</SelectItem>
+                                <SelectItem value="Miss">Miss</SelectItem>
+                                <SelectItem value="Dr.">Dr.</SelectItem>
+                            </SelectContent>
+                        </Select>
+                        <Input name="firstName" placeholder="First Name" value={firstName} onChange={e => setFirstName(e.target.value)} />
+                        <Input name="lastName" placeholder="Last Name" value={lastName} onChange={e => setLastName(e.target.value)} />
                         </div>
                         {state.errors?.firstName && <p className="text-red-500 text-xs">{state.errors.firstName[0]}</p>}
                     </div>
-                     <div className="space-y-2">
+                    <div className="space-y-2">
                         <Label htmlFor="companyName">Company Name</Label>
                         <Input id="companyName" name="companyName" value={companyName} onChange={e => setCompanyName(e.target.value)} />
-                         {state.errors?.companyName && <p className="text-red-500 text-xs">{state.errors.companyName[0]}</p>}
                     </div>
                 </div>
             )}
+
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                  <div className="space-y-2">
