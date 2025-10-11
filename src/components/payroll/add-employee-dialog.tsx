@@ -72,7 +72,6 @@ export function AddEmployeeDialog({ departments, positions, workSchedules }: Add
     if (state.employee) {
       toast({ title: 'Success', description: state.message });
       setIsOpen(false);
-      resetForm();
     } else if (state.errors && state.errors.length > 0) {
       const errorMessages = state.errors.map(e => `${e.path.join('.')} - ${e.message}`).join('\n');
       toast({ variant: 'destructive', title: 'Error', description: errorMessages || state.message });
@@ -80,13 +79,16 @@ export function AddEmployeeDialog({ departments, positions, workSchedules }: Add
       // Catch other non-success, non-error messages
       toast({ variant: 'destructive', title: 'Error', description: state.message });
     }
-  }, [state, toast, resetForm]);
-  
+  }, [state, toast]);
+
   React.useEffect(() => {
-    if(isOpen) {
-        getNextEmployeeId().then(setNextId);
+    if (isOpen) {
+      getNextEmployeeId().then(setNextId);
+    } else {
+      // Reset the form only when the dialog is closed.
+      resetForm();
     }
-  }, [isOpen]);
+  }, [isOpen, resetForm]);
 
   const findError = (field: string) => state.errors?.find(e => e.path.includes(field))?.message;
 
