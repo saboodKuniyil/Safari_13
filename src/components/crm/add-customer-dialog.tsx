@@ -38,6 +38,12 @@ export function AddCustomerDialog() {
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
   const [customerType, setCustomerType] = React.useState('business');
+  const [firstName, setFirstName] = React.useState('');
+  const [lastName, setLastName] = React.useState('');
+  const [companyName, setCompanyName] = React.useState('');
+  const [displayName, setDisplayName] = React.useState('');
+  const [taxTreatment, setTaxTreatment] = React.useState('vat_not_registered');
+  const [hasManuallyEditedDisplayName, setHasManuallyEditedDisplayName] = React.useState(false);
 
 
   React.useEffect(() => {
@@ -57,6 +63,21 @@ export function AddCustomerDialog() {
       getNextCustomerId().then(setNextId);
     }
   }, [isOpen]);
+
+  React.useEffect(() => {
+    if (hasManuallyEditedDisplayName) return;
+    if (customerType === 'business') {
+        setDisplayName(companyName);
+    } else {
+        const name = [firstName, lastName].filter(Boolean).join(' ');
+        setDisplayName(name);
+    }
+  }, [firstName, lastName, companyName, customerType, hasManuallyEditedDisplayName]);
+
+  const handleDisplayNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setDisplayName(e.target.value);
+    setHasManuallyEditedDisplayName(true);
+  };
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -89,34 +110,62 @@ export function AddCustomerDialog() {
                 </RadioGroup>
               </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Primary Contact <Info className="inline-block ml-1 h-3 w-3 text-muted-foreground" /></Label>
-                <div className="flex gap-2">
-                  <Select name="salutation">
-                    <SelectTrigger className="w-1/3"><SelectValue placeholder="Salutation" /></SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="Mr.">Mr.</SelectItem>
-                        <SelectItem value="Mrs.">Mrs.</SelectItem>
-                        <SelectItem value="Ms.">Ms.</SelectItem>
-                        <SelectItem value="Miss">Miss</SelectItem>
-                        <SelectItem value="Dr.">Dr.</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <Input name="firstName" placeholder="First Name" />
-                  <Input name="lastName" placeholder="Last Name" />
+            {customerType === 'business' ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="companyName">Company Name*</Label>
+                        <Input id="companyName" name="companyName" value={companyName} onChange={e => setCompanyName(e.target.value)} />
+                        {state.errors?.companyName && <p className="text-red-500 text-xs">{state.errors.companyName[0]}</p>}
+                    </div>
+                    <div className="space-y-2">
+                        <Label>Primary Contact <Info className="inline-block ml-1 h-3 w-3 text-muted-foreground" /></Label>
+                        <div className="flex gap-2">
+                            <Select name="salutation">
+                                <SelectTrigger className="w-1/3"><SelectValue placeholder="Salutation" /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="Mr.">Mr.</SelectItem>
+                                    <SelectItem value="Mrs.">Mrs.</SelectItem>
+                                    <SelectItem value="Ms.">Ms.</SelectItem>
+                                    <SelectItem value="Miss">Miss</SelectItem>
+                                    <SelectItem value="Dr.">Dr.</SelectItem>
+                                </SelectContent>
+                            </Select>
+                            <Input name="firstName" placeholder="First Name" value={firstName} onChange={e => setFirstName(e.target.value)} />
+                            <Input name="lastName" placeholder="Last Name" value={lastName} onChange={e => setLastName(e.target.value)} />
+                        </div>
+                    </div>
                 </div>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="companyName">Company Name</Label>
-                <Input id="companyName" name="companyName" />
-              </div>
-            </div>
+            ) : (
+                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                        <Label>Primary Contact* <Info className="inline-block ml-1 h-3 w-3 text-muted-foreground" /></Label>
+                        <div className="flex gap-2">
+                        <Select name="salutation">
+                            <SelectTrigger className="w-1/3"><SelectValue placeholder="Salutation" /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="Mr.">Mr.</SelectItem>
+                                <SelectItem value="Mrs.">Mrs.</SelectItem>
+                                <SelectItem value="Ms.">Ms.</SelectItem>
+                                <SelectItem value="Miss">Miss</SelectItem>
+                                <SelectItem value="Dr.">Dr.</SelectItem>
+                            </SelectContent>
+                        </Select>
+                        <Input name="firstName" placeholder="First Name" value={firstName} onChange={e => setFirstName(e.target.value)} />
+                        <Input name="lastName" placeholder="Last Name" value={lastName} onChange={e => setLastName(e.target.value)} />
+                        </div>
+                        {state.errors?.firstName && <p className="text-red-500 text-xs">{state.errors.firstName[0]}</p>}
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="companyName">Company Name</Label>
+                        <Input id="companyName" name="companyName" value={companyName} onChange={e => setCompanyName(e.target.value)} />
+                    </div>
+                </div>
+            )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                  <div className="space-y-2">
-                    <Label htmlFor="displayName">Display Name*</Label>
-                    <Input id="displayName" name="displayName" />
+                    <Label htmlFor="displayName">Customer Display Name*</Label>
+                    <Input id="displayName" name="displayName" value={displayName} onChange={handleDisplayNameChange} />
                      {state.errors?.displayName && <p className="text-red-500 text-xs">{state.errors.displayName[0]}</p>}
                 </div>
                  <div className="space-y-2">
@@ -154,14 +203,24 @@ export function AddCustomerDialog() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                          <div className="space-y-2">
                             <Label>Tax Treatment</Label>
-                            <Select name="taxTreatment">
-                                <SelectTrigger><SelectValue placeholder="Select Tax Treatment" /></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="vat_registered">VAT Registered</SelectItem>
-                                    <SelectItem value="vat_not_registered">Not VAT Registered</SelectItem>
-                                </SelectContent>
-                            </Select>
+                            <RadioGroup name="taxTreatment" value={taxTreatment} onValueChange={setTaxTreatment} className="flex gap-4 pt-2">
+                                <div className="flex items-center space-x-2">
+                                    <RadioGroupItem value="vat_registered" id="vat_registered-add"/>
+                                    <Label htmlFor="vat_registered-add" className="font-normal">VAT Registered</Label>
+                                </div>
+                                <div className="flex items-center space-x-2">
+                                    <RadioGroupItem value="vat_not_registered" id="vat_not_registered-add"/>
+                                    <Label htmlFor="vat_not_registered-add" className="font-normal">Not VAT Registered</Label>
+                                </div>
+                            </RadioGroup>
                         </div>
+                        {taxTreatment === 'vat_registered' && (
+                            <div className="space-y-2">
+                                <Label htmlFor="trnNumber">TRN Number*</Label>
+                                <Input id="trnNumber" name="trnNumber" />
+                                {state.errors?.trnNumber && <p className="text-red-500 text-xs">{state.errors.trnNumber[0]}</p>}
+                            </div>
+                        )}
                         <div className="space-y-2">
                             <Label>Place of Supply</Label>
                             <Select name="placeOfSupply">

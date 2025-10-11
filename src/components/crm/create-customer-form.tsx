@@ -57,10 +57,14 @@ export function CreateCustomerForm() {
   
   React.useEffect(() => {
     if (customerType === 'business') {
-      setDisplayName(companyName);
+        if (companyName) {
+            setDisplayName(companyName);
+        }
     } else {
-      const name = [firstName, lastName].filter(Boolean).join(' ');
-      setDisplayName(name);
+        const name = [firstName, lastName].filter(Boolean).join(' ');
+        if (name) {
+            setDisplayName(name);
+        }
     }
   }, [firstName, lastName, companyName, customerType]);
 
@@ -199,8 +203,9 @@ export function CreateCustomerForm() {
                             </div>
                             {taxTreatment === 'vat_registered' && (
                                 <div className="space-y-2">
-                                    <Label htmlFor="trnNumber">TRN Number</Label>
+                                    <Label htmlFor="trnNumber">TRN Number*</Label>
                                     <Input id="trnNumber" name="trnNumber" />
+                                    {state.errors?.trnNumber && <p className="text-red-500 text-xs">{state.errors.trnNumber[0]}</p>}
                                 </div>
                             )}
                             <div className="space-y-2">

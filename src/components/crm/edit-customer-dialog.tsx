@@ -47,6 +47,7 @@ export function EditCustomerDialog({ isOpen, setIsOpen, customer }: EditCustomer
   const [companyName, setCompanyName] = React.useState(customer.companyName || '');
   const [displayName, setDisplayName] = React.useState(customer.displayName || '');
   const [taxTreatment, setTaxTreatment] = React.useState(customer.taxTreatment || 'vat_not_registered');
+  const [hasManuallyEditedDisplayName, setHasManuallyEditedDisplayName] = React.useState(false);
   
   React.useEffect(() => {
     if (state.message) {
@@ -66,16 +67,23 @@ export function EditCustomerDialog({ isOpen, setIsOpen, customer }: EditCustomer
     setCompanyName(customer.companyName || '');
     setDisplayName(customer.displayName || '');
     setTaxTreatment(customer.taxTreatment || 'vat_not_registered');
-  }, [customer]);
+    setHasManuallyEditedDisplayName(false); 
+  }, [customer, isOpen]);
 
   React.useEffect(() => {
+    if (hasManuallyEditedDisplayName) return;
     if (customerType === 'business') {
-      setDisplayName(companyName);
+        setDisplayName(companyName);
     } else {
-      const name = [firstName, lastName].filter(Boolean).join(' ');
-      setDisplayName(name);
+        const name = [firstName, lastName].filter(Boolean).join(' ');
+        setDisplayName(name);
     }
-  }, [firstName, lastName, companyName, customerType]);
+  }, [firstName, lastName, companyName, customerType, hasManuallyEditedDisplayName]);
+
+  const handleDisplayNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setDisplayName(e.target.value);
+    setHasManuallyEditedDisplayName(true);
+  };
 
 
   return (
@@ -109,21 +117,21 @@ export function EditCustomerDialog({ isOpen, setIsOpen, customer }: EditCustomer
                         <Input id="companyName" name="companyName" value={companyName} onChange={e => setCompanyName(e.target.value)} />
                         {state.errors?.companyName && <p className="text-red-500 text-xs">{state.errors.companyName[0]}</p>}
                     </div>
-                    <div className="space-y-2">
+                     <div className="space-y-2">
                         <Label>Primary Contact <Info className="inline-block ml-1 h-3 w-3 text-muted-foreground" /></Label>
                         <div className="flex gap-2">
-                            <Select name="salutation" defaultValue={customer.salutation}>
-                                <SelectTrigger className="w-1/3"><SelectValue placeholder="Salutation" /></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="Mr.">Mr.</SelectItem>
-                                    <SelectItem value="Mrs.">Mrs.</SelectItem>
-                                    <SelectItem value="Ms.">Ms.</SelectItem>
-                                    <SelectItem value="Miss">Miss</SelectItem>
-                                    <SelectItem value="Dr.">Dr.</SelectItem>
-                                </SelectContent>
-                            </Select>
-                            <Input name="firstName" placeholder="First Name" value={firstName} onChange={e => setFirstName(e.target.value)} />
-                            <Input name="lastName" placeholder="Last Name" value={lastName} onChange={e => setLastName(e.target.value)} />
+                        <Select name="salutation" defaultValue={customer.salutation}>
+                            <SelectTrigger className="w-1/3"><SelectValue placeholder="Salutation" /></SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="Mr.">Mr.</SelectItem>
+                                <SelectItem value="Mrs.">Mrs.</SelectItem>
+                                <SelectItem value="Ms.">Ms.</SelectItem>
+                                <SelectItem value="Miss">Miss</SelectItem>
+                                <SelectItem value="Dr.">Dr.</SelectItem>
+                            </SelectContent>
+                        </Select>
+                        <Input name="firstName" placeholder="First Name" value={firstName} onChange={e => setFirstName(e.target.value)} />
+                        <Input name="lastName" placeholder="Last Name" value={lastName} onChange={e => setLastName(e.target.value)} />
                         </div>
                     </div>
                 </div>
@@ -158,7 +166,7 @@ export function EditCustomerDialog({ isOpen, setIsOpen, customer }: EditCustomer
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                  <div className="space-y-2">
                     <Label htmlFor="displayName">Customer Display Name*</Label>
-                    <Input id="displayName" name="displayName" value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
+                    <Input id="displayName" name="displayName" value={displayName} onChange={handleDisplayNameChange} />
                     {state.errors?.displayName && <p className="text-red-500 text-xs">{state.errors.displayName[0]}</p>}
                 </div>
                  <div className="space-y-2">
@@ -209,8 +217,9 @@ export function EditCustomerDialog({ isOpen, setIsOpen, customer }: EditCustomer
                         </div>
                         {taxTreatment === 'vat_registered' && (
                             <div className="space-y-2">
-                                <Label htmlFor="trnNumber">TRN Number</Label>
+                                <Label htmlFor="trnNumber">TRN Number*</Label>
                                 <Input id="trnNumber" name="trnNumber" defaultValue={customer.trnNumber} />
+                                {state.errors?.trnNumber && <p className="text-red-500 text-xs">{state.errors.trnNumber[0]}</p>}
                             </div>
                         )}
                         <div className="space-y-2">
