@@ -10,18 +10,18 @@ import type { Employee } from '@/lib/db';
 const employeeSchema = z.object({
   id: z.string(),
   name: z.string().min(1, 'Name is required'),
-  phone: z.string().min(1, 'Phone number is required'),
+  phone: z.string().optional(),
   email: z.string().email('Invalid email address').optional().or(z.literal('')),
-  gender: z.enum(['male', 'female', 'other']),
+  gender: z.enum(['male', 'female', 'other']).optional(),
   dateOfBirth: z.string().optional(),
   address: z.string().optional(),
   positionId: z.string().min(1, 'Position is required'),
-  department: z.string().min(1, 'Department is required'),
-  hireDate: z.string().refine((val) => !isNaN(Date.parse(val)), { message: "Invalid date" }),
-  workScheduleId: z.string().min(1, 'Work schedule is required'),
-  baseSalary: z.coerce.number().min(0, 'Base salary must be non-negative'),
-  allowances: z.coerce.number().min(0, 'Allowances must be non-negative'),
-  otherDeductions: z.coerce.number().min(0, 'Other deductions must be non-negative'),
+  department: z.string().optional(),
+  hireDate: z.string().optional(),
+  workScheduleId: z.string().optional(),
+  baseSalary: z.coerce.number().optional(),
+  allowances: z.coerce.number().optional(),
+  otherDeductions: z.coerce.number().optional(),
 });
 
 export type EmployeeFormState = {
@@ -62,7 +62,17 @@ export async function createEmployee(
         return { message: 'An employee with this email already exists.' };
     }
     
-    const newEmployee = { ...validatedFields.data };
+    const newEmployee = {
+      ...validatedFields.data,
+      phone: validatedFields.data.phone ?? '',
+      gender: validatedFields.data.gender ?? 'other',
+      department: validatedFields.data.department ?? '',
+      hireDate: validatedFields.data.hireDate ?? new Date().toISOString(),
+      workScheduleId: validatedFields.data.workScheduleId ?? '',
+      baseSalary: validatedFields.data.baseSalary ?? 0,
+      allowances: validatedFields.data.allowances ?? 0,
+      otherDeductions: validatedFields.data.otherDeductions ?? 0,
+    };
     await createDbEmployee(newEmployee);
 
     revalidatePath('/payroll/employees');
@@ -87,7 +97,17 @@ export async function updateEmployee(
     }
 
     try {
-        const updatedEmployee = { ...validatedFields.data };
+        const updatedEmployee = { 
+            ...validatedFields.data,
+            phone: validatedFields.data.phone ?? '',
+            gender: validatedFields.data.gender ?? 'other',
+            department: validatedFields.data.department ?? '',
+            hireDate: validatedFields.data.hireDate ?? new Date().toISOString(),
+            workScheduleId: validatedFields.data.workScheduleId ?? '',
+            baseSalary: validatedFields.data.baseSalary ?? 0,
+            allowances: validatedFields.data.allowances ?? 0,
+            otherDeductions: validatedFields.data.otherDeductions ?? 0,
+        };
         await updateDbEmployee(updatedEmployee);
         revalidatePath('/payroll/employees');
         return { message: 'Employee updated successfully.', employee: updatedEmployee };
@@ -107,6 +127,7 @@ export async function deleteEmployeeAction(employeeId: string): Promise<{ messag
         return { message: 'Failed to delete employee.' };
     }
 }
+
 
 
 

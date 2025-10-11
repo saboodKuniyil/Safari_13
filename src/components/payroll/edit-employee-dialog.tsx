@@ -122,7 +122,7 @@ export function EditEmployeeDialog({ isOpen, setIsOpen, employee, positions, wor
 
                <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
-                    <Label htmlFor="phone">Mobile number*</Label>
+                    <Label htmlFor="phone">Mobile number</Label>
                     <div className="relative">
                         <Phone className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                         <Input id="phone" name="phone" type="tel" defaultValue={employee.phone} className="pl-9" />
@@ -130,7 +130,7 @@ export function EditEmployeeDialog({ isOpen, setIsOpen, employee, positions, wor
                     {findError('phone') && <p className="text-red-500 text-xs">{findError('phone')}</p>}
                 </div>
                 <div className="space-y-1">
-                    <Label>Gender*</Label>
+                    <Label>Gender</Label>
                     <Select name="gender" defaultValue={employee.gender}>
                         <SelectTrigger><SelectValue placeholder="Select gender" /></SelectTrigger>
                         <SelectContent>
@@ -148,7 +148,7 @@ export function EditEmployeeDialog({ isOpen, setIsOpen, employee, positions, wor
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                      <div className="space-y-1">
-                        <Label>Date of joining*</Label>
+                        <Label>Date of joining</Label>
                         <Popover><PopoverTrigger asChild><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !hireDate && 'text-muted-foreground')}><CalendarIcon className="mr-2 h-4 w-4" />{hireDate ? format(hireDate, 'PPP') : <span>Pick a date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={hireDate} onSelect={setHireDate} initialFocus /></PopoverContent></Popover>
                         {findError('hireDate') && <p className="text-red-500 text-xs">{findError('hireDate')}</p>}
                     </div>
@@ -160,7 +160,7 @@ export function EditEmployeeDialog({ isOpen, setIsOpen, employee, positions, wor
 
                 <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-1">
-                        <Label htmlFor="department">Department*</Label>
+                        <Label htmlFor="department">Department</Label>
                         <Select name="department" defaultValue={selectedDepartment} onValueChange={setSelectedDepartment}>
                             <SelectTrigger><SelectValue placeholder="Select department" /></SelectTrigger>
                             <SelectContent>{departments.map(dep => (<SelectItem key={dep.name} value={dep.name}>{dep.name}</SelectItem>))}</SelectContent>
@@ -178,7 +178,7 @@ export function EditEmployeeDialog({ isOpen, setIsOpen, employee, positions, wor
                 </div>
 
                 <div className="space-y-1">
-                    <Label htmlFor="workScheduleId">Work Schedule*</Label>
+                    <Label htmlFor="workScheduleId">Work Schedule</Label>
                     <Select name="workScheduleId" defaultValue={employee.workScheduleId}>
                         <SelectTrigger><SelectValue placeholder="Select schedule" /></SelectTrigger>
                         <SelectContent>{workSchedules.map(ws => (<SelectItem key={ws.id} value={ws.id}>{ws.name}</SelectItem>))}</SelectContent>
@@ -188,16 +188,16 @@ export function EditEmployeeDialog({ isOpen, setIsOpen, employee, positions, wor
                 
                  <div className="grid grid-cols-3 gap-4">
                     <div className="space-y-1">
-                        <Label htmlFor="baseSalary">Base Salary*</Label>
+                        <Label htmlFor="baseSalary">Base Salary</Label>
                         <Input id="baseSalary" name="baseSalary" type="number" step="0.01" defaultValue={employee.baseSalary} />
                         {findError('baseSalary') && <p className="text-red-500 text-xs">{findError('baseSalary')}</p>}
                     </div>
                     <div className="space-y-1">
-                        <Label htmlFor="allowances">Allowances*</Label>
+                        <Label htmlFor="allowances">Allowances</Label>
                         <Input id="allowances" name="allowances" type="number" step="0.01" defaultValue={employee.allowances} />
                     </div>
                     <div className="space-y-1">
-                        <Label htmlFor="otherDeductions">Deductions*</Label>
+                        <Label htmlFor="otherDeductions">Deductions</Label>
                         <Input id="otherDeductions" name="otherDeductions" type="number" step="0.01" defaultValue={employee.otherDeductions} />
                     </div>
                 </div>
