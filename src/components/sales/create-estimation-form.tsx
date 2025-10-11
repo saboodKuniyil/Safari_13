@@ -59,7 +59,6 @@ function TaskItem({
     const [expenseCost, setExpenseCost] = React.useState<number | ''>('');
     const [miscCategory, setMiscCategory] = React.useState('');
     const [miscCost, setMiscCost] = React.useState<number | ''>('');
-    const [selectedBulkItems, setSelectedBulkItems] = React.useState<Product[]>([]);
 
     const materialProducts = React.useMemo(() => allProducts.filter(p => p.type === 'Raw Material' || p.type === 'Finished Good'), [allProducts]);
     const serviceProducts = React.useMemo(() => allProducts.filter(p => p.type === 'Service'), [allProducts]);
@@ -135,53 +134,9 @@ function TaskItem({
         handleItemsChange(newItems);
     };
     
-    const handleAddBulkItems = () => {
-        const newItems: EstimationItem[] = selectedBulkItems.map(product => {
-             const cost = product.type === 'Finished Good' ? product.salesPrice : product.purchasePrice;
-             return {
-                id: `${product.id}-${Date.now()}`,
-                name: product.name,
-                quantity: 1, 
-                cost: cost,
-                type: product.type === 'Service' ? 'labor' : 'product',
-                description: product.description || '',
-            };
-        });
-        handleItemsChange([...task.items, ...newItems]);
-        setSelectedBulkItems([]);
-    };
-    
-    const bulkAddColumns: ColumnDef<Product>[] = React.useMemo(() => [
-        {
-          id: 'select',
-          header: ({ table }) => ( <Checkbox checked={table.getIsAllPageRowsSelected()} onCheckedChange={(value) => { table.toggleAllPageRowsSelected(!!value); setSelectedBulkItems(value ? materialProducts : []); }} aria-label="Select all" /> ),
-          cell: ({ row }) => ( <Checkbox checked={row.getIsSelected()} onCheckedChange={(value) => { row.toggleSelected(!!value); setSelectedBulkItems(prev => value ? [...prev, row.original] : prev.filter(p => p.id !== row.original.id)); }} aria-label="Select row" /> ),
-        },
-        { accessorKey: 'name', header: 'Product Name' },
-        { accessorKey: 'purchasePrice', header: 'Price', cell: ({row}) => formatCurrency(row.original.purchasePrice) },
-    ], [materialProducts, formatCurrency]);
     
     const itemsSubtotal = task.items.reduce((acc, item) => acc + item.cost * item.quantity, 0);
-    const taskSubtotal = itemsSubtotal * (task.quantity || 1);
-
-    const handleMarginPercentChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const percent = parseFloat(e.target.value) || 0;
-        const newMarginAmount = taskSubtotal * (percent / 100);
-        updateTask(task.id, { marginPercent: percent, marginAmount: newMarginAmount });
-    };
-
-    const handleMarginAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const amount = parseFloat(e.target.value) || 0;
-        let newMarginPercent = 0;
-        if (taskSubtotal > 0) {
-            newMarginPercent = (amount / taskSubtotal) * 100;
-        }
-        updateTask(task.id, { marginAmount: amount, marginPercent: newMarginPercent });
-    };
-
-    const taskTotal = taskSubtotal + (task.marginAmount || 0);
-
-    const isMarginApplied = (task.marginAmount ?? 0) > 0 || (task.marginPercent ?? 0) > 0;
+    const taskTotal = itemsSubtotal * (task.quantity || 1);
 
     return (
         <AccordionItem value={task.id}>
@@ -238,7 +193,7 @@ function TaskItem({
                                      </div>
                                       <div className="w-24">
                                          <Label className="text-xs font-normal">Rate</Label>
-                                        <Input type="number" value={item.cost} onChange={(e) => handleItemFieldChange(item.id, 'cost', Number(e.target.value))} className="h-8 text-right" disabled={isMarginApplied} />
+                                        <Input type="number" value={item.cost} onChange={(e) => handleItemFieldChange(item.id, 'cost', Number(e.target.value))} className="h-8 text-right" />
                                       </div>
                                     <div className="w-28 text-right">
                                         <Label className="text-xs font-normal">Total</Label>
@@ -252,12 +207,11 @@ function TaskItem({
                 </div>
 
                 <Tabs defaultValue="materials" className="w-full pt-4">
-                    <TabsList className="grid w-full grid-cols-5">
+                    <TabsList className="grid w-full grid-cols-4">
                         <TabsTrigger value="materials">Materials</TabsTrigger>
                         <TabsTrigger value="labor">Labor</TabsTrigger>
                         <TabsTrigger value="consumables">Consumables</TabsTrigger>
                         <TabsTrigger value="expenses">Other Expenses</TabsTrigger>
-                        <TabsTrigger value="bulk">Bulk Add</TabsTrigger>
                     </TabsList>
                     <TabsContent value="materials" className="pt-4">
                         <div className="flex items-end gap-2">
@@ -289,21 +243,7 @@ function TaskItem({
                             <Button type="button" onClick={handleAddOtherExpense} size="icon"><Plus className="h-4 w-4" /></Button>
                         </div>
                     </TabsContent>
-                    <TabsContent value="bulk" className="pt-4">
-                        <DataTable columns={bulkAddColumns} data={materialProducts} filterColumn="name" filterPlaceholder="Filter products..." addLabel='' />
-                        <Button type="button" onClick={handleAddBulkItems} disabled={selectedBulkItems.length === 0} className="mt-2"><Plus className="h-4 w-4 mr-2" />Add Selected ({selectedBulkItems.length})</Button>
-                    </TabsContent>
                 </Tabs>
-                <div className="grid grid-cols-2 gap-4 mt-4 border-t pt-4">
-                    <div className="space-y-2">
-                        <Label>Margin (%)</Label>
-                        <Input type="number" value={task.marginPercent || ''} onChange={handleMarginPercentChange} placeholder="e.g. 15" />
-                    </div>
-                     <div className="space-y-2">
-                        <Label>Margin Amount</Label>
-                        <Input type="number" value={task.marginAmount || ''} onChange={handleMarginAmountChange} placeholder="e.g. 200.00" />
-                    </div>
-                </div>
             </AccordionContent>
         </AccordionItem>
     )

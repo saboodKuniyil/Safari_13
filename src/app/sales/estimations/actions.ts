@@ -3,7 +3,7 @@
 'use server';
 
 import { z } from 'zod';
-import { getEstimations, createEstimation as createDbEstimation, updateEstimation as updateDbEstimation, deleteEstimation as deleteDbEstimation, getCustomers } from '@/lib/db';
+import { getEstimations, createEstimation as createDbEstimation, updateEstimation as updateDbEstimation, getCustomers } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { EstimationItem, EstimationTask } from '@/lib/db';
@@ -23,8 +23,6 @@ const estimationTaskSchema = z.object({
     description: z.string().optional(),
     quantity: z.coerce.number().min(1, 'Quantity must be at least 1'),
     items: z.array(estimationItemSchema),
-    marginPercent: z.coerce.number().optional(),
-    marginAmount: z.coerce.number().optional(),
 });
 
 
@@ -180,4 +178,5 @@ export async function deleteEstimationAction(estimationId: string): Promise<{ me
     revalidatePath('/sales/estimations');
     redirect('/sales/estimations');
 }
+
 
