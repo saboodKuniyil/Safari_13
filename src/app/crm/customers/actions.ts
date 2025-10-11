@@ -93,13 +93,11 @@ export async function createCustomerAction(
         }
      }
 
-    const dataToSave = {
+    await createCustomer({
         ...validatedFields.data,
         name: validatedFields.data.displayName,
         phone: validatedFields.data.workPhone || validatedFields.data.mobilePhone || '',
-    };
-
-    await createCustomer(dataToSave);
+    });
 
   } catch (error) {
     console.error('Database Error:', error);
@@ -138,14 +136,13 @@ export async function updateCustomerAction(
             }
         }
         
-        const dataToSave = {
+        await updateDbCustomer({
             ...validatedFields.data,
             name: validatedFields.data.displayName,
             phone: validatedFields.data.workPhone || validatedFields.data.mobilePhone || '',
-        };
-
-        await updateDbCustomer(dataToSave);
+        });
         revalidatePath('/crm/customers');
+        revalidatePath(`/crm/customers/${validatedFields.data.id}`);
         return { message: 'Customer updated successfully.' };
     } catch (error) {
         console.error('Database Error:', error);
@@ -157,9 +154,10 @@ export async function deleteCustomerAction(customerId: string): Promise<{ messag
     try {
         await deleteDbCustomer(customerId);
         revalidatePath('/crm/customers');
-        return { message: 'Customer deleted successfully.' };
     } catch (error: any) {
         console.error('Database Error:', error);
         return { message: 'Failed to delete customer.' };
     }
+
+    redirect('/crm/customers');
 }

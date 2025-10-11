@@ -7,9 +7,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { Customer, Invoice, Payment } from "@/lib/db"
 import { Button } from "../ui/button"
+import { Edit, Trash2, Building, Mail, Phone, MapPin, DollarSign } from "lucide-react"
 import { EditCustomerDialog } from "./edit-customer-dialog"
 import { DeleteCustomerDialog } from "./delete-customer-dialog"
-import { Building, Mail, Phone, MapPin, DollarSign } from "lucide-react"
 import { useModules } from '@/context/modules-context';
 import Link from 'next/link';
 import { format } from 'date-fns';
@@ -38,6 +38,16 @@ export function CustomerDetailView({ customer, invoices, payments }: CustomerDet
 
     return (
         <>
+            <div className="flex justify-end gap-2 mb-4">
+                <Button variant="outline" onClick={() => setIsEditDialogOpen(true)}>
+                    <Edit className="mr-2 h-4 w-4" />
+                    Edit Customer
+                </Button>
+                <Button variant="destructive" onClick={() => setIsDeleteDialogOpen(true)}>
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    Delete Customer
+                </Button>
+            </div>
             <div className="grid gap-4 md:grid-cols-3">
                 <div className="md:col-span-1 space-y-4">
                     <Card>
