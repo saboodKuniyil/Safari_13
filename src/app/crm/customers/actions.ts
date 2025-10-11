@@ -41,7 +41,16 @@ const customerSchema = z.object({
 }, {
     message: 'First Name is required for individual customers.',
     path: ['firstName'],
+}).refine(data => {
+    if (data.taxTreatment === 'vat_registered' && !data.trnNumber) {
+        return false;
+    }
+    return true;
+}, {
+    message: 'TRN Number is required for VAT registered customers.',
+    path: ['trnNumber'],
 });
+
 
 export type CustomerFormState = {
   message: string;
@@ -51,6 +60,7 @@ export type CustomerFormState = {
     email?: string[];
     companyName?: string[];
     firstName?: string[];
+    trnNumber?: string[];
     [key: string]: string[] | undefined;
   };
 };

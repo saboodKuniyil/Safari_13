@@ -41,7 +41,16 @@ const vendorSchema = z.object({
 }, {
     message: 'First Name is required for individual vendors.',
     path: ['firstName'],
+}).refine(data => {
+    if (data.taxTreatment === 'vat_registered' && !data.trnNumber) {
+        return false;
+    }
+    return true;
+}, {
+    message: 'TRN Number is required for VAT registered vendors.',
+    path: ['trnNumber'],
 });
+
 
 export type VendorFormState = {
   message: string;
