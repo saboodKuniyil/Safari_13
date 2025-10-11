@@ -1854,6 +1854,22 @@
         "baseSalary": 2600,
         "allowances": 300,
         "otherDeductions": 0
+      },
+      {
+        "id": "EMP-004",
+        "name": "fgfgdfg",
+        "phone": "",
+        "email": "admin@company.com",
+        "gender": "male",
+        "dateOfBirth": "",
+        "address": "",
+        "positionId": "POS-004",
+        "department": "Sales",
+        "hireDate": "",
+        "workScheduleId": "",
+        "baseSalary": 0,
+        "allowances": 0,
+        "otherDeductions": 0
       }
     ],
     "positions": [

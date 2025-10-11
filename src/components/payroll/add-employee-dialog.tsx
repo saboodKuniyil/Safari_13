@@ -37,7 +37,7 @@ import { ScrollArea } from '../ui/scroll-area';
 import { Textarea } from '../ui/textarea';
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 
-const initialState = { message: '', errors: [] };
+const initialState = { message: '', errors: [], employee: undefined };
 
 interface AddEmployeeDialogProps {
   departments: Department[];
@@ -68,15 +68,18 @@ export function AddEmployeeDialog({ departments, positions, workSchedules }: Add
   }, []);
 
   React.useEffect(() => {
-    if (state.message) {
-      if (state.errors && state.errors.length > 0) {
-        const errorMessages = state.errors.map(e => `${e.path.join('.')} - ${e.message}`).join('\n');
-        toast({ variant: 'destructive', title: 'Error', description: errorMessages || state.message });
-      } else if (state.employee) {
-        toast({ title: 'Success', description: state.message });
-        setIsOpen(false);
-        resetForm();
-      }
+    if (!state.message) return;
+
+    if (state.employee) {
+      toast({ title: 'Success', description: state.message });
+      setIsOpen(false);
+      resetForm();
+    } else if (state.errors && state.errors.length > 0) {
+      const errorMessages = state.errors.map(e => `${e.path.join('.')} - ${e.message}`).join('\n');
+      toast({ variant: 'destructive', title: 'Error', description: errorMessages || state.message });
+    } else if (state.message) {
+      // Catch other non-success, non-error messages
+      toast({ variant: 'destructive', title: 'Error', description: state.message });
     }
   }, [state, toast, resetForm]);
   
