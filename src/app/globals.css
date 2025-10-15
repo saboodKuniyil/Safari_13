@@ -20,7 +20,7 @@ h1, h2, h3, h4, h5, h6, .font-headline {
     --card-foreground: 240 5.1% 31.8%;
     --popover: 240 10% 100%;
     --popover-foreground: 240 5.1% 31.8%;
-    --primary: 242.4 97.8% 50%;
+    --primary: 200 85% 51%;
     --primary-foreground: 0 0% 100%;
     --secondary: 240 4.8% 95.9%;
     --secondary-foreground: 240 5.9% 10%;
@@ -34,7 +34,7 @@ h1, h2, h3, h4, h5, h6, .font-headline {
     --rose-foreground: 355.7 100% 97.3%;
     --border: 240 5.9% 90%;
     --input: 240 5.9% 90%;
-    --ring: 242.4 97.8% 50%;
+    --ring: 200 85% 51%;
     --chart-1: 221 83% 53%;
     --chart-2: 168 76% 42%;
     --chart-3: 38 92% 50%;
@@ -43,12 +43,12 @@ h1, h2, h3, h4, h5, h6, .font-headline {
     --radius: 0.5rem;
     --sidebar-background: 240 10% 100%;
     --sidebar-foreground: 240 5.1% 31.8%;
-    --sidebar-primary: 242.4 97.8% 50%;
+    --sidebar-primary: 200 85% 51%;
     --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-accent: 240 5.9% 90%;
     --sidebar-accent-foreground: 240 5.9% 10%;
     --sidebar-border: 240 5.9% 90%;
-    --sidebar-ring: 242.4 97.8% 50%;
+    --sidebar-ring: 200 85% 51%;
   }
   .dark {
     --background: 240 4.3% 11%;
@@ -57,7 +57,7 @@ h1, h2, h3, h4, h5, h6, .font-headline {
     --card-foreground: 0 0% 95%;
     --popover: 240 3.7% 15.9%;
     --popover-foreground: 0 0% 95%;
-    --primary: 242.4 97.8% 50%;
+    --primary: 200 85% 51%;
     --primary-foreground: 0 0% 100%;
     --secondary: 240 3.7% 15.9%;
     --secondary-foreground: 0 0% 98%;
@@ -71,7 +71,7 @@ h1, h2, h3, h4, h5, h6, .font-headline {
     --rose-foreground: 355.7 100% 97.3%;
     --border: 240 3.7% 25.9%;
     --input: 240 3.7% 25.9%;
-    --ring: 242.4 97.8% 50%;
+    --ring: 200 85% 51%;
     --chart-1: 217 91% 60%;
     --chart-2: 168 76% 42%;
     --chart-3: 38 92% 50%;
@@ -80,12 +80,12 @@ h1, h2, h3, h4, h5, h6, .font-headline {
     --radius: 0.5rem;
     --sidebar-background: 240 3.7% 15.9%;
     --sidebar-foreground: 0 0% 95%;
-    --sidebar-primary: 242.4 97.8% 50%;
+    --sidebar-primary: 200 85% 51%;
     --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-accent: 240 3.7% 25.9%;
     --sidebar-accent-foreground: 0 0% 98%;
     --sidebar-border: 240 3.7% 25.9%;
-    --sidebar-ring: 242.4 97.8% 50%;
+    --sidebar-ring: 200 85% 51%;
   }
 }
 
