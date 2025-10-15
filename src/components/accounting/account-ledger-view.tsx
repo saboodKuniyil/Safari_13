@@ -25,6 +25,7 @@ import { useModules } from '@/context/modules-context';
 import { Skeleton } from '../ui/skeleton';
 import ReactDOMServer from 'react-dom/server';
 import { AccountLedgerPrintLayout } from './reports/account-ledger-print-layout';
+import { useSearchParams } from 'next/navigation';
 
 
 interface AccountLedgerViewProps {
@@ -32,7 +33,10 @@ interface AccountLedgerViewProps {
 }
 
 export function AccountLedgerView({ accounts }: AccountLedgerViewProps) {
-  const [selectedAccountId, setSelectedAccountId] = React.useState<string | null>(null);
+  const searchParams = useSearchParams();
+  const accountIdFromUrl = searchParams.get('accountId');
+
+  const [selectedAccountId, setSelectedAccountId] = React.useState<string | null>(accountIdFromUrl);
   const [startDate, setStartDate] = React.useState<Date | undefined>(startOfMonth(new Date()));
   const [endDate, setEndDate] = React.useState<Date | undefined>(new Date());
   const [ledgerData, setLedgerData] = React.useState<LedgerEntry[]>([]);
@@ -70,6 +74,12 @@ export function AccountLedgerView({ accounts }: AccountLedgerViewProps) {
         setIsLoading(false);
     }
   }, [selectedAccountId, startDate, endDate]);
+
+  React.useEffect(() => {
+    if (accountIdFromUrl) {
+      handleFetchReport();
+    }
+  }, [accountIdFromUrl, handleFetchReport]);
   
   const handlePrint = () => {
     if (!selectedAccount || !ledgerData || !startDate) return;
@@ -100,7 +110,7 @@ export function AccountLedgerView({ accounts }: AccountLedgerViewProps) {
         <div className="flex flex-col md:flex-row gap-4 items-end p-4 border rounded-lg">
             <div className="flex-1 w-full space-y-2">
                 <Label htmlFor="account-select">Account</Label>
-                <Select onValueChange={setSelectedAccountId}>
+                <Select value={selectedAccountId || ''} onValueChange={setSelectedAccountId}>
                     <SelectTrigger id="account-select">
                         <SelectValue placeholder="Select an account" />
                     </SelectTrigger>
