@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -63,6 +64,8 @@ export function ProfitAndLossReport() {
         }
     };
 
+    const purchasesTotal = data?.costOfGoodsSold.reduce((sum, item) => sum + item.balance, 0) ?? 0;
+
     return (
         <Card>
             <CardHeader>
@@ -122,12 +125,10 @@ export function ProfitAndLossReport() {
                                 <span>Opening Stock</span>
                                 <span className="font-mono">{formatCurrency(data.openingStock)}</span>
                             </div>
-                            {data.costOfGoodsSold.map(item => (
-                                <div key={item.accountId} className="flex justify-between py-1 pl-4">
-                                    <span>{item.accountName}</span>
-                                    <span className="font-mono">{formatCurrency(item.balance)}</span>
-                                </div>
-                            ))}
+                            <div className="flex justify-between py-1 pl-4">
+                                <span>Purchases</span>
+                                <span className="font-mono">{formatCurrency(purchasesTotal)}</span>
+                            </div>
                              <div className="flex justify-between py-1">
                                 <span>Closing Stock</span>
                                 <span className="font-mono">({formatCurrency(data.closingStock)})</span>
