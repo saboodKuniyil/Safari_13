@@ -128,8 +128,21 @@ export function ProfitAndLossReport() {
                                 </div>
                             ))}
                              <div className="flex justify-between font-semibold border-t mt-1 pt-1">
-                                <span>Total COGS</span>
+                                <span>Total Cost of Goods Sold</span>
                                 <span>{formatCurrency(data.totalCostOfGoodsSold)}</span>
+                            </div>
+                        </div>
+                        <div>
+                            <h3 className="text-lg font-semibold mb-2 border-b pb-1">Direct Expenses</h3>
+                            {data.directExpenses.map(item => (
+                                <div key={item.accountId} className="flex justify-between py-1">
+                                    <Link href={`/accounting/reports/direct-expense-ledger?accountId=${item.accountId}`} className="text-primary hover:underline">{item.accountName}</Link>
+                                    <span className="font-mono">{formatCurrency(item.balance)}</span>
+                                </div>
+                            ))}
+                            <div className="flex justify-between font-semibold border-t mt-1 pt-1">
+                                <span>Total Direct Expenses</span>
+                                <span>{formatCurrency(data.totalDirectExpenses)}</span>
                             </div>
                         </div>
                          <div className="flex justify-between font-bold text-lg border-y-2 py-2 my-2">

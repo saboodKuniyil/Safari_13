@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -130,6 +131,11 @@ export function DashboardSidebarItems() {
                     <SidebarMenuItem>
                         <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports/account-ledger'}>
                             <Link href="/accounting/reports/account-ledger">Account Ledger</Link>
+                        </SidebarMenuSubButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                        <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports/direct-expense-ledger'}>
+                            <Link href="/accounting/reports/direct-expense-ledger">Direct Expense Ledger</Link>
                         </SidebarMenuSubButton>
                     </SidebarMenuItem>
                     <SidebarMenuItem>

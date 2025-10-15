@@ -18,6 +18,8 @@ export type ProfitAndLossData = {
     totalRevenue: number;
     costOfGoodsSold: ReportLineItem[];
     totalCostOfGoodsSold: number;
+    directExpenses: ReportLineItem[];
+    totalDirectExpenses: number;
     grossProfit: number;
     expenses: ReportLineItem[];
     totalExpenses: number;
@@ -118,6 +120,7 @@ export async function getProfitAndLossData({ from, to }: { from: string, to: str
     const data: ProfitAndLossData = {
         revenues: [], totalRevenue: 0,
         costOfGoodsSold: [], totalCostOfGoodsSold: 0,
+        directExpenses: [], totalDirectExpenses: 0,
         grossProfit: 0,
         expenses: [], totalExpenses: 0,
         netIncome: 0,
@@ -125,21 +128,27 @@ export async function getProfitAndLossData({ from, to }: { from: string, to: str
 
     accounts.forEach(acc => {
         const balance = periodBalances[acc.id] || 0;
-        if (balance === 0 && acc.type !== 'Cost of Goods Sold') return;
+        if (balance === 0) return;
 
         if (acc.type === 'Income' || acc.type === 'Indirect income') {
             data.revenues.push({ accountId: acc.id, accountName: acc.name, balance });
             data.totalRevenue += balance;
         } else if (acc.type === 'Cost of Goods Sold') {
-            data.costOfGoodsSold.push({ accountId: acc.id, accountName: acc.name, balance });
-            data.totalCostOfGoodsSold += balance;
+            // Separate different types of COGS
+            if (acc.name.toLowerCase().includes('labor') || acc.name.toLowerCase().includes('expense')) {
+                data.directExpenses.push({ accountId: acc.id, accountName: acc.name, balance });
+                data.totalDirectExpenses += balance;
+            } else {
+                data.costOfGoodsSold.push({ accountId: acc.id, accountName: acc.name, balance });
+                data.totalCostOfGoodsSold += balance;
+            }
         } else if (acc.type === 'Expense') {
             data.expenses.push({ accountId: acc.id, accountName: acc.name, balance });
             data.totalExpenses += balance;
         }
     });
 
-    data.grossProfit = data.totalRevenue - data.totalCostOfGoodsSold;
+    data.grossProfit = data.totalRevenue - (data.totalCostOfGoodsSold + data.totalDirectExpenses);
     data.netIncome = data.grossProfit - data.totalExpenses;
 
     return data;
@@ -202,12 +211,20 @@ export async function getBalanceSheetData({ asOf }: { asOf: string }): Promise<B
             case 'Bank':
             case 'Cash':
             case 'Inventory':
-                data.assets.current.push({ accountId: acc.id, accountName: acc.name, balance }); 
+                if (balance !== 0) data.assets.current.push({ accountId: acc.id, accountName: acc.name, balance }); 
                 break;
-            case 'Fixed Assets': data.assets.fixed.push({ accountId: acc.id, accountName: acc.name, balance }); break;
-            case 'Current Liability': data.liabilities.current.push({ accountId: acc.id, accountName: acc.name, balance }); break;
-            case 'Long term liabilities': data.liabilities.longTerm.push({ accountId: acc.id, accountName: acc.name, balance }); break;
-            case 'Equity': data.equity.items.push({ accountId: acc.id, accountName: acc.name, balance }); break;
+            case 'Fixed Assets': 
+                if (balance !== 0) data.assets.fixed.push({ accountId: acc.id, accountName: acc.name, balance }); 
+                break;
+            case 'Current Liability': 
+                if (balance !== 0) data.liabilities.current.push({ accountId: acc.id, accountName: acc.name, balance }); 
+                break;
+            case 'Long term liabilities': 
+                if (balance !== 0) data.liabilities.longTerm.push({ accountId: acc.id, accountName: acc.name, balance }); 
+                break;
+            case 'Equity': 
+                if (balance !== 0) data.equity.items.push({ accountId: acc.id, accountName: acc.name, balance }); 
+                break;
         }
     });
 
