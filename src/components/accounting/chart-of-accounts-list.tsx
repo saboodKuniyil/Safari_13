@@ -47,6 +47,7 @@ import { Badge } from '../ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { EditAccountDialog } from './edit-account-dialog';
 import { DeleteAccountDialog } from './delete-account-dialog';
+import Link from 'next/link';
 
 interface ChartOfAccountsListProps {
   data: Account[];
@@ -112,7 +113,11 @@ export function ChartOfAccountsList({ data }: ChartOfAccountsListProps) {
           <CaretSortIcon className="ml-2 h-4 w-4" />
         </Button>
       ),
-      cell: ({ row }) => <div className="font-medium">{row.getValue('name')}</div>,
+      cell: ({ row }) => (
+        <Link href={`/accounting/reports/account-ledger?accountId=${row.original.id}`} className="font-medium hover:underline text-primary">
+          {row.getValue('name')}
+        </Link>
+      ),
     },
     {
         accessorKey: 'type',

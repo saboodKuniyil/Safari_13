@@ -2321,16 +2321,16 @@
       },
       {
         "id": "COGS-5001",
-        "name": "Purchase",
+        "name": "Labour Charges",
         "type": "Cost of Goods Sold",
-        "description": "Direct cost of materials used in production",
-        "balance": 18500
+        "description": "Direct expenses connect to the production",
+        "balance": 0
       },
       {
         "id": "COGS-5002",
-        "name": "Direct Labor",
+        "name": "Purchase Account",
         "type": "Cost of Goods Sold",
-        "description": "Direct labor costs for production/service",
+        "description": "All Purchase",
         "balance": 269150
       },
       {
@@ -2390,7 +2390,7 @@
         "name": "Direct Expenses",
         "type": "Cost of Goods Sold",
         "description": "Direct expenses",
-        "balance": 0
+        "balance": 18500
       }
     ],
     "journals": [
@@ -3061,6 +3061,38 @@
           }
         ],
         "type": "purchase"
+      },
+      {
+        "id": "JRN-1042",
+        "date": "2025-07-16T20:00:00.000Z",
+        "notes": "REVERSAL for: Expense #EXP-1002: fgfg",
+        "entries": [
+          {
+            "accountId": "COGS-5001",
+            "credit": 18500
+          },
+          {
+            "accountId": "CU-ASS-1001",
+            "debit": 18500
+          }
+        ],
+        "type": "expense"
+      },
+      {
+        "id": "JRN-1043",
+        "date": "2025-07-16T20:00:00.000Z",
+        "notes": "Expense #EXP-1002: fgfg",
+        "entries": [
+          {
+            "accountId": "COGS-5004",
+            "debit": 18500
+          },
+          {
+            "accountId": "CU-ASS-1001",
+            "credit": 18500
+          }
+        ],
+        "type": "expense"
       }
     ],
     "expenses": [
