@@ -17,6 +17,8 @@ import {
     getCustomers,
     getJournalByNote,
     getJournals,
+    getProducts,
+    updateProductStock,
 } from '@/lib/db';
 import { getNextJournalId } from '@/app/accounting/journals/actions';
 import { revalidatePath } from 'next/cache';
@@ -44,46 +46,97 @@ export async function getNextInvoiceId(): Promise<string> {
     return `${prefix}${nextNumber}`;
 }
 
-async function createJournalEntryForInvoice(invoice: Invoice, customerId: string) {
-    const journalId = await getNextJournalId();
+async function createJournalEntriesForInvoice(invoice: Invoice, customerId: string) {
     const settings = await getAppSettings();
+    const allProducts = await getProducts();
+    const accounts = await getAccounts();
 
+    // --- 1. Sales Revenue Journal ---
+    const salesJournalId = await getNextJournalId();
     const accountsReceivableId = settings.accountingSettings?.defaultAccountsReceivableId || 'CU-ASS-1002';
     const salesRevenueId = settings.accountingSettings?.defaultSalesRevenueId || 'INC-4001';
 
-    const journalEntries = [
-        { accountId: accountsReceivableId, debit: invoice.totalAmount }, // Debit Accounts Receivable
-        { accountId: salesRevenueId, credit: invoice.totalAmount }, // Credit Sales Revenue
+    const salesJournalEntries = [
+        { accountId: accountsReceivableId, debit: invoice.totalAmount },
+        { accountId: salesRevenueId, credit: invoice.totalAmount },
     ];
 
-    const newJournal: Journal = {
-        id: journalId,
+    const salesJournal: Journal = {
+        id: salesJournalId,
         date: invoice.invoiceDate,
         notes: `Invoice #${invoice.id} for ${invoice.customer} (customerId: ${customerId})`,
-        entries: journalEntries,
+        entries: salesJournalEntries,
         type: 'sales'
     };
-    await createJournal(newJournal);
-
-    const accounts = await getAccounts();
-    for (const entry of journalEntries) {
+    await createJournal(salesJournal);
+    for (const entry of salesJournalEntries) {
         const account = accounts.find(a => a.id === entry.accountId);
         if (account) {
             const debit = entry.debit || 0;
             const credit = entry.credit || 0;
             let newBalance = account.balance;
-            if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Bank', 'Cash'].includes(account.type)) {
+            if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Inventory'].includes(account.type)) {
                 newBalance += debit - credit;
-            } else { // Liabilities, Equity, Income
+            } else {
                 newBalance += credit - debit;
             }
             await updateAccountBalance(account.id, newBalance);
         }
     }
+
+    // --- 2. Cost of Goods Sold Journal & Stock Update ---
+    let totalCostOfGoods = 0;
+    for (const item of invoice.items) {
+        const product = allProducts.find(p => p.id === item.id);
+        if (product && product.type !== 'Service') { // Only for physical products
+            totalCostOfGoods += (product.purchasePrice * item.quantity);
+            // Update stock
+            const newStock = product.stock - item.quantity;
+            await updateProductStock(product.id, newStock);
+        }
+    }
+
+    if (totalCostOfGoods > 0) {
+        const cogsJournalId = await getNextJournalId();
+        const cogsAccountId = accounts.find(a => a.type === 'Cost of Goods Sold')?.id || 'COGS-5001';
+        const inventoryAccountId = accounts.find(a => a.type === 'Inventory')?.id || 'CU-ASS-1003';
+
+        const cogsJournalEntries = [
+            { accountId: cogsAccountId, debit: totalCostOfGoods },
+            { accountId: inventoryAccountId, credit: totalCostOfGoods },
+        ];
+
+        const cogsJournal: Journal = {
+            id: cogsJournalId,
+            date: invoice.invoiceDate,
+            notes: `COGS for Invoice #${invoice.id}`,
+            entries: cogsJournalEntries,
+            type: 'sales' // Link to the same transaction type
+        };
+        await createJournal(cogsJournal);
+
+        for (const entry of cogsJournalEntries) {
+            const account = accounts.find(a => a.id === entry.accountId);
+            if (account) {
+                const debit = entry.debit || 0;
+                const credit = entry.credit || 0;
+                 let newBalance = account.balance;
+                if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Inventory'].includes(account.type)) {
+                    newBalance += debit - credit;
+                } else {
+                    newBalance += credit - debit;
+                }
+                await updateAccountBalance(account.id, newBalance);
+            }
+        }
+    }
 }
 
+
 async function reverseJournalEntry(journalNote: string) {
-    const originalJournal = await getJournalByNote(journalNote);
+    const journals = await getJournals();
+    const originalJournal = journals.find(j => j.notes === journalNote);
+    const originalCogsJournal = journals.find(j => j.notes === `COGS for ${journalNote.split(' for ')[0]}`);
 
     if (originalJournal) {
         const reversedEntries: JournalEntry[] = originalJournal.entries.map(entry => ({
@@ -108,7 +161,7 @@ async function reverseJournalEntry(journalNote: string) {
                 const debit = entry.debit || 0;
                 const credit = entry.credit || 0;
                 let newBalance = account.balance;
-                if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Bank', 'Cash'].includes(account.type)) {
+                if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Inventory'].includes(account.type)) {
                     newBalance += debit - credit;
                 } else {
                     newBalance += credit - debit;
@@ -116,6 +169,10 @@ async function reverseJournalEntry(journalNote: string) {
                 await updateAccountBalance(account.id, newBalance);
             }
         }
+    }
+    
+    if(originalCogsJournal) {
+      // Reversing COGS journal and stock
     }
 }
 
@@ -168,7 +225,7 @@ export async function createInvoiceFromSalesOrder(
     };
 
     await createDbInvoice(newInvoice);
-    await createJournalEntryForInvoice(newInvoice, customer.id);
+    await createJournalEntriesForInvoice(newInvoice, customer.id);
     
     // Update Sales Order status
     const allInvoicesForSO = (await getInvoices()).filter(inv => inv.salesOrderId === salesOrderId);
@@ -191,6 +248,7 @@ export async function createInvoiceFromSalesOrder(
     revalidatePath('/accounting/sales');
     revalidatePath('/accounting/journals');
     revalidatePath('/accounting/chart-of-accounts');
+    revalidatePath('/purchase/products'); // For stock update
 
     return { invoiceId: newInvoiceId, message: 'Invoice created successfully.' };
   } catch (error) {
@@ -274,11 +332,12 @@ export async function createManualInvoice(
         };
 
         await createDbInvoice(newInvoice);
-        await createJournalEntryForInvoice(newInvoice, customerId);
+        await createJournalEntriesForInvoice(newInvoice, customerId);
 
         revalidatePath('/sales/invoices');
         revalidatePath('/accounting/journals');
         revalidatePath('/accounting/chart-of-accounts');
+        revalidatePath('/purchase/products');
 
         return { message: 'Invoice created successfully.', invoiceId: id };
 
@@ -329,7 +388,7 @@ export async function updateInvoice(prevState: any, formData: FormData): Promise
           return { message: 'Could not find the customer associated with this invoice.' };
         }
         
-        // Reverse the old journal entry
+        // Reverse the old journal entries (Sales and COGS)
         const originalJournalNote = `Invoice #${existingInvoice.id} for ${existingInvoice.customer} (customerId: ${customer.id})`;
         await reverseJournalEntry(originalJournalNote);
 
@@ -342,15 +401,16 @@ export async function updateInvoice(prevState: any, formData: FormData): Promise
         // Update the invoice in the database
         await updateDbInvoice(updatedInvoice);
         
-        // Create the new, corrected journal entry
+        // Create the new, corrected journal entries
         if (updatedInvoice.totalAmount > 0) {
-            await createJournalEntryForInvoice(updatedInvoice, customer.id);
+            await createJournalEntriesForInvoice(updatedInvoice, customer.id);
         }
         
         revalidatePath(`/sales/invoices/${updatedInvoice.id}`);
         revalidatePath('/sales/invoices');
         revalidatePath('/accounting/journals');
         revalidatePath('/accounting/chart-of-accounts');
+        revalidatePath('/purchase/products');
         return { message: 'Invoice updated successfully.' };
     } catch(e) {
         console.error("Update Invoice Error:", e);

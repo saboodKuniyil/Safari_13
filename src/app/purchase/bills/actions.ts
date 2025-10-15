@@ -75,9 +75,8 @@ async function createJournalEntryForBill(bill: Bill) {
     const vendor = vendors.find(v => v.id === bill.vendorId);
     
     const accountsPayableId = settings.accountingSettings?.defaultAccountsPayableId || 'CU-LIA-2001';
-    // Use Purchase account as default debit for vendor bills
-    const debitAccountId = settings.accountingSettings?.defaultPurchaseAccountId || 'COGS-5001';
-
+    // When purchasing goods, we debit the Inventory asset account.
+    const debitAccountId = accounts.find(a => a.type === 'Inventory')?.id || 'CU-ASS-1003';
 
     const journalEntries = [
         { accountId: debitAccountId, debit: bill.totalAmount },
@@ -101,7 +100,7 @@ async function createJournalEntryForBill(bill: Bill) {
             const debit = entry.debit || 0;
             const credit = entry.credit || 0;
             let newBalance = account.balance;
-            if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold'].includes(account.type)) {
+            if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Inventory'].includes(account.type)) {
                 newBalance += debit - credit;
             } else { // Liabilities, Equity, Income
                 newBalance += credit - debit;
@@ -256,7 +255,7 @@ async function reverseJournalEntry(journalNote: string, billItems: BillItem[]) {
                 const debit = entry.debit || 0;
                 const credit = entry.credit || 0;
                 let newBalance = account.balance;
-                if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold'].includes(account.type)) {
+                if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Inventory'].includes(account.type)) {
                     newBalance += debit - credit;
                 } else {
                     newBalance += credit - debit;
@@ -357,5 +356,6 @@ export async function deleteBillAction(bill: Bill): Promise<{ message: string }>
         return { message: 'Failed to delete bill.' };
     }
 }
+
 
 
