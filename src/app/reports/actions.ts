@@ -100,7 +100,7 @@ async function calculateAccountBalancesForPeriod(from: string, to: string) {
             const credit = entry.credit || 0;
             const account = accounts.find(a => a.id === entry.accountId);
             if (account) {
-                if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Bank', 'Cash'].includes(account.type)) {
+                if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Bank', 'Cash', 'Inventory'].includes(account.type)) {
                     periodBalances[account.id] += debit - credit;
                 } else {
                     periodBalances[account.id] += credit - debit;
@@ -162,7 +162,7 @@ async function calculateBalancesAsOf(asOf: string) {
             const account = accounts.find(a => a.id === entry.accountId);
             if (account) {
                 // Asset, Expense, and COGS accounts have a normal debit balance
-                 if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Bank', 'Cash'].includes(account.type)) {
+                 if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Bank', 'Cash', 'Inventory'].includes(account.type)) {
                     balances[account.id] += debit - credit;
                 } else { // Liability, Equity, and Income accounts have a normal credit balance
                     balances[account.id] += credit - debit;
@@ -201,6 +201,7 @@ export async function getBalanceSheetData({ asOf }: { asOf: string }): Promise<B
             case 'Current Assets': 
             case 'Bank':
             case 'Cash':
+            case 'Inventory':
                 data.assets.current.push({ accountId: acc.id, accountName: acc.name, balance }); 
                 break;
             case 'Fixed Assets': data.assets.fixed.push({ accountId: acc.id, accountName: acc.name, balance }); break;
@@ -239,7 +240,7 @@ export async function getTrialBalanceData({ asOf }: { asOf: string }): Promise<T
         let debit = 0;
         let credit = 0;
 
-        if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Bank', 'Cash'].includes(acc.type)) {
+        if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Bank', 'Cash', 'Inventory'].includes(acc.type)) {
             // For debit-normal accounts, a positive balance is a debit balance
             if (balance >= 0) {
               debit = balance;
@@ -279,7 +280,7 @@ export async function getAccountLedgerData({ accountId, from, to }: { accountId:
     const startDate = startOfDay(parseISO(from));
     const endDate = endOfDay(parseISO(to));
     
-    const isDebitNormal = ['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Bank', 'Cash'].includes(targetAccount.type);
+    const isDebitNormal = ['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Bank', 'Cash', 'Inventory'].includes(targetAccount.type);
 
     // 1. Calculate Opening Balance
     let openingBalance = 0;

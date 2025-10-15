@@ -57,6 +57,7 @@ const accountTypes = [
     'Current Assets', 
     'Bank',
     'Cash',
+    'Inventory',
     'Long term liabilities', 
     'Current Liability', 
     'Equity', 

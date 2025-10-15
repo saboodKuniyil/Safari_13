@@ -57,6 +57,7 @@ export async function getNextAccountId(type: string): Promise<string> {
         case 'Current Assets':
         case 'Bank':
         case 'Cash':
+        case 'Inventory':
             prefix = 'CU-ASS';
             break;
         case 'Current Liability':
