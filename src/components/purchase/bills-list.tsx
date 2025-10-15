@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -33,7 +32,7 @@ import { Badge } from '../ui/badge';
 import type { Bill, Vendor, Product, PurchaseOrder, Account } from '@/lib/db';
 import { AddBillDialog } from './add-bill-dialog';
 import { DotsHorizontalIcon } from '@radix-ui/react-icons';
-import { PlusCircle } from 'lucide-react';
+import { PlusCircle, Receipt } from 'lucide-react';
 import Link from 'next/link';
 import {
   DropdownMenu,
@@ -47,6 +46,7 @@ import { cn } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/button';
 import { EditBillDialog } from './edit-bill-dialog';
 import { DeleteBillDialog } from './delete-bill-dialog';
+import { useRouter } from 'next/navigation';
 
 interface BillsListProps {
   data: Bill[];
@@ -71,6 +71,7 @@ export function BillsList({ data, vendors, products, purchaseOrders, accounts }:
   const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
   const [selectedBill, setSelectedBill] = React.useState<Bill | null>(null);
+  const router = useRouter();
   
   const { currency } = useModules();
 
@@ -128,7 +129,17 @@ export function BillsList({ data, vendors, products, purchaseOrders, accounts }:
     },
     {
       accessorKey: 'totalAmount',
-      header: 'Total Amount',
+      header: ({ column }) => (
+        <div className="text-right">
+          <Button
+            variant="ghost"
+            onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+          >
+            Total Amount
+            <CaretSortIcon className="ml-2 h-4 w-4" />
+          </Button>
+        </div>
+      ),
       cell: ({ row }) => <div className="text-right font-medium">{formatCurrency(row.original.totalAmount)}</div>
     },
     {
@@ -144,6 +155,12 @@ export function BillsList({ data, vendors, products, purchaseOrders, accounts }:
                     <DropdownMenuLabel>Actions</DropdownMenuLabel>
                     <DropdownMenuItem asChild><Link href={`/purchase/bills/${row.original.id}`}>View Bill</Link></DropdownMenuItem>
                     <DropdownMenuItem onClick={() => handleEdit(row.original)}>Edit Bill</DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href={`/purchase/payment/new?vendorId=${row.original.vendorId}&billId=${row.original.id}&amount=${row.original.totalAmount}`}>
+                        <Receipt className="mr-2 h-4 w-4" />
+                        Record Payment
+                      </Link>
+                    </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem className="text-red-600" onClick={() => handleDelete(row.original)}>Delete Bill</DropdownMenuItem>
                   </DropdownMenuContent>
@@ -214,9 +231,21 @@ export function BillsList({ data, vendors, products, purchaseOrders, accounts }:
                 <TableBody>
                   {table.getRowModel().rows?.length ? (
                     table.getRowModel().rows.map((row) => (
-                      <TableRow key={row.id}>
+                      <TableRow 
+                        key={row.id}
+                        className="cursor-pointer"
+                        onClick={() => router.push(`/purchase/bills/${row.original.id}`)}
+                      >
                         {row.getVisibleCells().map((cell) => (
-                          <TableCell key={cell.id}>
+                          <TableCell 
+                            key={cell.id}
+                            onClick={(e) => {
+                              // Prevent navigation when clicking on interactive elements
+                              if ((e.target as HTMLElement).closest('a, button, [role="menu"]')) {
+                                e.stopPropagation();
+                              }
+                            }}
+                          >
                             {flexRender(cell.column.columnDef.cell, cell.getContext())}
                           </TableCell>
                         ))}
