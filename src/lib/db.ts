@@ -1415,6 +1415,23 @@ export async function createExpense(newExpense: Expense): Promise<void> {
     await writeDb(db);
 }
 
+export async function updateExpense(updatedExpense: Expense): Promise<void> {
+    const db = await readDb();
+    const index = db.accounting.expenses.findIndex(e => e.id === updatedExpense.id);
+    if (index !== -1) {
+        db.accounting.expenses[index] = updatedExpense;
+        await writeDb(db);
+    } else {
+        throw new Error(`Expense with id ${updatedExpense.id} not found.`);
+    }
+}
+
+export async function deleteExpense(expenseId: string): Promise<void> {
+    const db = await readDb();
+    db.accounting.expenses = db.accounting.expenses.filter(e => e.id !== expenseId);
+    await writeDb(db);
+}
+
 export async function getFixedAssets(): Promise<FixedAsset[]> {
     const db = await readDb();
     return db.accounting.fixedAssets || [];
@@ -1518,4 +1535,5 @@ export async function restoreDbFromJsonContent(content: string): Promise<{ succe
     
 
     
+
 
