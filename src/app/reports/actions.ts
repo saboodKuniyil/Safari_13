@@ -3,7 +3,7 @@
 'use server';
 
 import { getAccounts, getJournals, getCustomers, getVendors, getProjects, getTasks, getDespatches, getExpenses, getIssues, getAppSettings } from '@/lib/db';
-import { parseISO, isWithinInterval, startOfDay, endOfDay, format } from 'date-fns';
+import { parseISO, isWithinInterval, startOfDay, endOfDay, format, subDays } from 'date-fns';
 
 // ... (other types)
 
@@ -22,6 +22,8 @@ export type ProfitAndLossData = {
     expenses: ReportLineItem[];
     totalExpenses: number;
     netIncome: number;
+    openingStock: number;
+    closingStock: number;
 };
 
 export type BalanceSheetData = {
@@ -114,6 +116,15 @@ async function calculateAccountBalancesForPeriod(from: string, to: string) {
 export async function getProfitAndLossData({ from, to }: { from: string, to: string }): Promise<ProfitAndLossData> {
     const accounts = await getAccounts();
     const periodBalances = await calculateAccountBalancesForPeriod(from, to);
+    
+    const startDate = startOfDay(parseISO(from));
+    const previousDay = subDays(startDate, 1);
+    const openingBalances = await calculateBalancesAsOf(format(previousDay, 'yyyy-MM-dd'));
+    const closingBalances = await calculateBalancesAsOf(to);
+    
+    const inventoryAccount = accounts.find(a => a.type === 'Inventory');
+    const openingStock = inventoryAccount ? (openingBalances[inventoryAccount.id] || 0) : 0;
+    const closingStock = inventoryAccount ? (closingBalances[inventoryAccount.id] || 0) : 0;
 
     const data: ProfitAndLossData = {
         revenues: [], totalRevenue: 0,
@@ -121,6 +132,8 @@ export async function getProfitAndLossData({ from, to }: { from: string, to: str
         grossProfit: 0,
         expenses: [], totalExpenses: 0,
         netIncome: 0,
+        openingStock: openingStock,
+        closingStock: closingStock,
     };
 
     accounts.forEach(acc => {
@@ -138,6 +151,9 @@ export async function getProfitAndLossData({ from, to }: { from: string, to: str
             data.totalExpenses += balance;
         }
     });
+
+    // Adjust COGS for Opening and Closing Stock
+    data.totalCostOfGoodsSold = (openingStock + data.totalCostOfGoodsSold) - closingStock;
 
     data.grossProfit = data.totalRevenue - data.totalCostOfGoodsSold;
     data.netIncome = data.grossProfit - data.totalExpenses;
