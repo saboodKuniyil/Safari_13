@@ -15,6 +15,7 @@ import { useModules } from '@/context/modules-context';
 import { Skeleton } from '@/components/ui/skeleton';
 import ReactDOMServer from 'react-dom/server';
 import { ProfitAndLossPrintLayout } from './profit-and-loss-print-layout';
+import Link from 'next/link';
 
 export function ProfitAndLossReport() {
     const [date, setDate] = React.useState<DateRange | undefined>({
@@ -64,8 +65,6 @@ export function ProfitAndLossReport() {
         }
     };
 
-    const purchasesTotal = data?.costOfGoodsSold.reduce((sum, item) => sum + item.balance, 0) ?? 0;
-
     return (
         <Card>
             <CardHeader>
@@ -110,7 +109,7 @@ export function ProfitAndLossReport() {
                             <h3 className="text-lg font-semibold mb-2 border-b pb-1">Revenue</h3>
                             {data.revenues.map(item => (
                                 <div key={item.accountId} className="flex justify-between py-1">
-                                    <span>{item.accountName}</span>
+                                    <Link href={`/accounting/reports/account-ledger?accountId=${item.accountId}`} className="text-primary hover:underline">{item.accountName}</Link>
                                     <span className="font-mono">{formatCurrency(item.balance)}</span>
                                 </div>
                             ))}
@@ -125,10 +124,12 @@ export function ProfitAndLossReport() {
                                 <span>Opening Stock</span>
                                 <span className="font-mono">{formatCurrency(data.openingStock)}</span>
                             </div>
-                            <div className="flex justify-between py-1 pl-4">
-                                <span>Purchases</span>
-                                <span className="font-mono">{formatCurrency(purchasesTotal)}</span>
-                            </div>
+                            {data.costOfGoodsSold.map(item => (
+                                <div key={item.accountId} className="flex justify-between py-1 pl-4">
+                                     <Link href={`/accounting/reports/account-ledger?accountId=${item.accountId}`} className="text-primary hover:underline">{item.accountName}</Link>
+                                    <span className="font-mono">{formatCurrency(item.balance)}</span>
+                                </div>
+                            ))}
                              <div className="flex justify-between py-1">
                                 <span>Closing Stock</span>
                                 <span className="font-mono">({formatCurrency(data.closingStock)})</span>
@@ -146,7 +147,7 @@ export function ProfitAndLossReport() {
                             <h3 className="text-lg font-semibold mb-2 border-b pb-1">Operating Expenses</h3>
                             {data.expenses.map(item => (
                                 <div key={item.accountId} className="flex justify-between py-1">
-                                    <span>{item.accountName}</span>
+                                     <Link href={`/accounting/reports/account-ledger?accountId=${item.accountId}`} className="text-primary hover:underline">{item.accountName}</Link>
                                     <span className="font-mono">{formatCurrency(item.balance)}</span>
                                 </div>
                             ))}
