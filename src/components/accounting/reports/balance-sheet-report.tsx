@@ -98,31 +98,6 @@ export function BalanceSheetReport() {
                      </div>
                 ) : data ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                        {/* Assets */}
-                        <div>
-                            <h3 className="text-lg font-semibold mb-2 border-b pb-1">Assets</h3>
-                            <div className="space-y-2">
-                                {data.assets.current.length > 0 && <h4 className="font-medium text-muted-foreground">Current Assets</h4>}
-                                {data.assets.current.map(item => (
-                                    <div key={item.accountId} className="flex justify-between text-sm ml-4">
-                                        <span>{item.accountName}</span>
-                                        <span className="font-mono">{formatCurrency(item.balance)}</span>
-                                    </div>
-                                ))}
-                                {data.assets.fixed.length > 0 && <h4 className="font-medium text-muted-foreground mt-2">Fixed Assets</h4>}
-                                {data.assets.fixed.map(item => (
-                                    <div key={item.accountId} className="flex justify-between text-sm ml-4">
-                                        <span>{item.accountName}</span>
-                                        <span className="font-mono">{formatCurrency(item.balance)}</span>
-                                    </div>
-                                ))}
-                            </div>
-                            <div className="flex justify-between font-bold text-lg border-t mt-4 pt-2">
-                                <span>Total Assets</span>
-                                <span>{formatCurrency(data.assets.total)}</span>
-                            </div>
-                        </div>
-
                         {/* Liabilities and Equity */}
                         <div>
                             <h3 className="text-lg font-semibold mb-2 border-b pb-1">Liabilities &amp; Equity</h3>
@@ -161,6 +136,30 @@ export function BalanceSheetReport() {
                             <div className="flex justify-between font-bold text-lg border-t mt-4 pt-2">
                                 <span>Total Liabilities &amp; Equity</span>
                                 <span>{formatCurrency(data.totalLiabilitiesAndEquity)}</span>
+                            </div>
+                        </div>
+                        {/* Assets */}
+                        <div>
+                            <h3 className="text-lg font-semibold mb-2 border-b pb-1">Assets</h3>
+                            <div className="space-y-2">
+                                {data.assets.current.length > 0 && <h4 className="font-medium text-muted-foreground">Current Assets</h4>}
+                                {data.assets.current.map(item => (
+                                    <div key={item.accountId} className="flex justify-between text-sm ml-4">
+                                        <span>{item.accountName}</span>
+                                        <span className="font-mono">{formatCurrency(item.balance)}</span>
+                                    </div>
+                                ))}
+                                {data.assets.fixed.length > 0 && <h4 className="font-medium text-muted-foreground mt-2">Fixed Assets</h4>}
+                                {data.assets.fixed.map(item => (
+                                    <div key={item.accountId} className="flex justify-between text-sm ml-4">
+                                        <span>{item.accountName}</span>
+                                        <span className="font-mono">{formatCurrency(item.balance)}</span>
+                                    </div>
+                                ))}
+                            </div>
+                            <div className="flex justify-between font-bold text-lg border-t mt-4 pt-2">
+                                <span>Total Assets</span>
+                                <span>{formatCurrency(data.assets.total)}</span>
                             </div>
                         </div>
                     </div>
