@@ -75,8 +75,8 @@ async function createJournalEntryForBill(bill: Bill) {
     const vendor = vendors.find(v => v.id === bill.vendorId);
     
     const accountsPayableId = settings.accountingSettings?.defaultAccountsPayableId || 'CU-LIA-2001';
-    // Use COGS account as default debit for vendor bills
-    const debitAccountId = settings.accountingSettings?.defaultLabourExpenseId || 'COGS-5002';
+    // Use Purchase account as default debit for vendor bills
+    const debitAccountId = settings.accountingSettings?.defaultPurchaseAccountId || 'COGS-5001';
 
 
     const journalEntries = [
@@ -357,3 +357,4 @@ export async function deleteBillAction(bill: Bill): Promise<{ message: string }>
         return { message: 'Failed to delete bill.' };
     }
 }
+

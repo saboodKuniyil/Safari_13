@@ -23,6 +23,7 @@ export function AccountingPreferences({ accounts }: AccountingPreferencesProps) 
   const [defaultAccountsPayableId, setDefaultAccountsPayableId] = React.useState(appSettings?.accountingSettings?.defaultAccountsPayableId);
   const [defaultAccountsReceivableId, setDefaultAccountsReceivableId] = React.useState(appSettings?.accountingSettings?.defaultAccountsReceivableId);
   const [defaultSalesRevenueId, setDefaultSalesRevenueId] = React.useState(appSettings?.accountingSettings?.defaultSalesRevenueId);
+  const [defaultPurchaseAccountId, setDefaultPurchaseAccountId] = React.useState(appSettings?.accountingSettings?.defaultPurchaseAccountId);
   const [defaultCashAccountId, setDefaultCashAccountId] = React.useState(appSettings?.accountingSettings?.defaultCashAccountId);
   const [defaultDepreciationExpenseId, setDefaultDepreciationExpenseId] = React.useState(appSettings?.accountingSettings?.defaultDepreciationExpenseId);
   const [defaultWagesPayableId, setDefaultWagesPayableId] = React.useState(appSettings?.accountingSettings?.defaultWagesPayableId);
@@ -49,6 +50,7 @@ export function AccountingPreferences({ accounts }: AccountingPreferencesProps) 
         defaultAccountsPayableId,
         defaultAccountsReceivableId,
         defaultSalesRevenueId,
+        defaultPurchaseAccountId,
         defaultCashAccountId,
         defaultDepreciationExpenseId,
         defaultWagesPayableId,
@@ -107,6 +109,17 @@ export function AccountingPreferences({ accounts }: AccountingPreferencesProps) 
                     <SelectTrigger><SelectValue placeholder="Select a liability account" /></SelectTrigger>
                     <SelectContent>
                         {liabilityAccounts.map(acc => (
+                            <SelectItem key={acc.id} value={acc.id}>{acc.name} ({acc.id})</SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            </div>
+            <div className="space-y-2">
+                <Label>Default Purchase Account</Label>
+                 <Select value={defaultPurchaseAccountId} onValueChange={setDefaultPurchaseAccountId}>
+                    <SelectTrigger><SelectValue placeholder="Select a purchase account" /></SelectTrigger>
+                    <SelectContent>
+                        {cogsAccounts.map(acc => (
                             <SelectItem key={acc.id} value={acc.id}>{acc.name} ({acc.id})</SelectItem>
                         ))}
                     </SelectContent>

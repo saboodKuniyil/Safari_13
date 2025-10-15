@@ -650,7 +650,7 @@
         "subcategory": "Living Room",
         "purchasePrice": 1200,
         "salesPrice": 1999,
-        "stock": 51,
+        "stock": 146,
         "unit": "pcs",
         "imageUrl": "https://picsum.photos/seed/sofa/800/800"
       },
@@ -939,6 +939,23 @@
           }
         ],
         "totalAmount": 5000,
+        "notes": "",
+        "status": "open"
+      },
+      {
+        "id": "BILL-1004",
+        "vendorId": "VND-004",
+        "billDate": "2025-10-15",
+        "dueDate": "2025-11-14",
+        "items": [
+          {
+            "productId": "FG_FURN_7004",
+            "name": "Modern Sectional Sofa",
+            "quantity": 95,
+            "unitPrice": 1200
+          }
+        ],
+        "totalAmount": 114000,
         "notes": "",
         "status": "open"
       }
@@ -2250,7 +2267,7 @@
         "name": "Accounts Payable",
         "type": "Current Liability",
         "description": "Money owed to suppliers",
-        "balance": 69350
+        "balance": 183350
       },
       {
         "id": "CU-LIA-2002",
@@ -2303,7 +2320,7 @@
       },
       {
         "id": "COGS-5001",
-        "name": "Cost of Materials",
+        "name": "Purchase",
         "type": "Cost of Goods Sold",
         "description": "Direct cost of materials used in production",
         "balance": 18500
@@ -2313,7 +2330,7 @@
         "name": "Direct Labor",
         "type": "Cost of Goods Sold",
         "description": "Direct labor costs for production/service",
-        "balance": 155150
+        "balance": 269150
       },
       {
         "id": "EXP-6001",
@@ -3020,6 +3037,22 @@
           }
         ],
         "type": "sales"
+      },
+      {
+        "id": "JRN-1041",
+        "date": "2025-10-15",
+        "notes": "Vendor Bill #BILL-1004 from Alpha Hardware (vendorId: VND-004)",
+        "entries": [
+          {
+            "accountId": "COGS-5002",
+            "debit": 114000
+          },
+          {
+            "accountId": "CU-LIA-2001",
+            "credit": 114000
+          }
+        ],
+        "type": "purchase"
       }
     ],
     "expenses": [

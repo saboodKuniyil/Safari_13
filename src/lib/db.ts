@@ -156,6 +156,7 @@ export type AccountingSettings = {
   defaultAccountsPayableId?: string;
   defaultAccountsReceivableId?: string;
   defaultSalesRevenueId?: string;
+  defaultPurchaseAccountId?: string;
   defaultCashAccountId?: string;
   defaultDepreciationExpenseId?: string;
   defaultWagesPayableId?: string;
@@ -545,6 +546,7 @@ const defaultDb: Database = {
                 defaultAccountsPayableId: 'CU-LIA-2001',
                 defaultAccountsReceivableId: 'CU-ASS-1002',
                 defaultSalesRevenueId: 'INC-4001',
+                defaultPurchaseAccountId: 'COGS-5001',
                 defaultCashAccountId: 'CU-ASS-1001',
                 defaultDepreciationExpenseId: 'EXP-6004',
                 defaultWagesPayableId: 'CU-LIA-2002',
