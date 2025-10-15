@@ -7,7 +7,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { CalendarIcon, Briefcase, CheckSquare, AlertTriangle, Printer } from 'lucide-react';
 import { DateRange } from 'react-day-picker';
-import { format, startOfMonth } from 'date-fns';
+import { format, startOfYear } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { getProjectSummaryData, type ProjectSummaryData } from '@/app/reports/actions';
 import { useModules } from '@/context/modules-context';
@@ -179,7 +179,7 @@ function IssueSummaryTable({ issues, tasks, projects, isLoading }: { issues: Iss
 
 export function ProjectSummaryReport() {
     const [date, setDate] = React.useState<DateRange | undefined>({
-        from: startOfMonth(new Date()),
+        from: startOfYear(new Date()),
         to: new Date(),
     });
     const [projectData, setProjectData] = React.useState<ProjectSummaryData | null>(null);

@@ -17,7 +17,7 @@ import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { CalendarIcon, Printer } from 'lucide-react';
-import { format, startOfMonth } from 'date-fns';
+import { format, startOfYear } from 'date-fns';
 import { cn } from '@/lib/utils';
 import type { Account } from '@/lib/db';
 import { getAccountLedgerData, type LedgerEntry } from '@/app/reports/actions';
@@ -37,7 +37,7 @@ export function AccountLedgerView({ accounts }: AccountLedgerViewProps) {
   const accountIdFromUrl = searchParams.get('accountId');
 
   const [selectedAccountId, setSelectedAccountId] = React.useState<string | null>(accountIdFromUrl);
-  const [startDate, setStartDate] = React.useState<Date | undefined>(startOfMonth(new Date()));
+  const [startDate, setStartDate] = React.useState<Date | undefined>(startOfYear(new Date()));
   const [endDate, setEndDate] = React.useState<Date | undefined>(new Date());
   const [ledgerData, setLedgerData] = React.useState<LedgerEntry[]>([]);
   const [openingBalance, setOpeningBalance] = React.useState(0);

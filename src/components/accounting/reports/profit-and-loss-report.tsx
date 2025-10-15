@@ -9,7 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { CalendarIcon, Printer } from 'lucide-react';
 import { DateRange } from 'react-day-picker';
-import { addDays, format, startOfMonth } from 'date-fns';
+import { addDays, format, startOfYear } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { getProfitAndLossData, type ProfitAndLossData } from '@/app/reports/actions';
 import { useModules } from '@/context/modules-context';
@@ -20,7 +20,7 @@ import Link from 'next/link';
 
 export function ProfitAndLossReport() {
     const [date, setDate] = React.useState<DateRange | undefined>({
-        from: startOfMonth(new Date()),
+        from: startOfYear(new Date()),
         to: new Date(),
     });
     const [data, setData] = React.useState<ProfitAndLossData | null>(null);

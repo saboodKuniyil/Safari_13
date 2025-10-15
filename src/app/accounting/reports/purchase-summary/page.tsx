@@ -7,14 +7,14 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { CalendarIcon, Printer } from 'lucide-react';
 import { DateRange } from 'react-day-picker';
-import { format, startOfMonth } from 'date-fns';
+import { format, startOfYear } from 'date-fns';
 import { cn } from '@/lib/utils';
 // Note: Actions and Print Layout for this report are not yet created.
 // This is a placeholder UI.
 
 export default function PurchaseSummaryPage() {
     const [date, setDate] = React.useState<DateRange | undefined>({
-        from: startOfMonth(new Date()),
+        from: startOfYear(new Date()),
         to: new Date(),
     });
     const [isLoading, setIsLoading] = React.useState(false);
