@@ -68,7 +68,7 @@ export function AddExpenseDialog({ tasks, projects, accounts, vendors, initialEx
   }, [accounts, expenseType]);
 
   const cashAccounts = React.useMemo(() =>
-    accounts.filter(a => a.type === 'Current Assets'),
+    accounts.filter(a => a.type === 'Cash' || a.type === 'Bank'),
     [accounts]
   );
 
