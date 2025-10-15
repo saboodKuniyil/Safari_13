@@ -497,6 +497,36 @@
           }
         ],
         "completionPercentage": 0
+      },
+      {
+        "id": "TS_72018",
+        "title": "sorting the material",
+        "description": "Created from estimation EST-1003.",
+        "label": "feature",
+        "status": "approved",
+        "priority": "medium",
+        "assignee": "Unassigned",
+        "projectId": "PR_9003",
+        "budget": 1425,
+        "budgetItems": [
+          {
+            "id": "RM_WOOD_7001-1760184688510",
+            "name": "Plywood Sheet 4x8",
+            "quantity": 9,
+            "cost": 50,
+            "type": "product",
+            "description": "Standard 3/4 inch plywood sheet for construction."
+          },
+          {
+            "id": "SRV_LABR_7006-1760184695185",
+            "name": "Plumbing Services",
+            "quantity": 13,
+            "cost": 75,
+            "type": "labor",
+            "description": "Licensed plumbing services."
+          }
+        ],
+        "completionPercentage": 7
       }
     ],
     "issues": [
@@ -1045,6 +1075,104 @@
         "customerNotes": "",
         "termsAndConditions": "1. Payment to be made within 30 days of the invoice date.\\n2. This quotation is valid for 15 days.",
         "title": "this is estimation"
+      },
+      {
+        "id": "EST-1002",
+        "customerId": "CUS-001",
+        "customerName": "Abraham Limited company",
+        "reference": "",
+        "estimationDate": "2025-10-11",
+        "expiryDate": "",
+        "salesperson": "",
+        "estimationName": "",
+        "tasks": [
+          {
+            "id": "task-1760184465273",
+            "title": "Bench making and delivery",
+            "description": "",
+            "quantity": 1,
+            "items": [
+              {
+                "id": "RM_WOOD_7001-1760184482431",
+                "name": "Plywood Sheet 4x8",
+                "quantity": 3,
+                "cost": 50,
+                "type": "product",
+                "description": "Standard 3/4 inch plywood sheet for construction."
+              },
+              {
+                "id": "SRV_LABR_7006-1760184496391",
+                "name": "Plumbing Services",
+                "quantity": 8,
+                "cost": 75,
+                "type": "labor",
+                "description": "Licensed plumbing services."
+              },
+              {
+                "id": "misc-Fasteners-1760184507137",
+                "name": "Consumables: Fasteners",
+                "quantity": 1,
+                "cost": 560,
+                "type": "expense"
+              },
+              {
+                "id": "expense-1760184519695",
+                "name": "permit fee",
+                "quantity": 1,
+                "cost": 450,
+                "type": "expense"
+              }
+            ]
+          }
+        ],
+        "subTotal": 1760,
+        "roundOff": 0,
+        "totalCost": 1760,
+        "customerNotes": "",
+        "termsAndConditions": "1. Payment to be made within 30 days of the invoice date.\\n2. This quotation is valid for 15 days.",
+        "title": "Estimation for Abraham Limited company"
+      },
+      {
+        "id": "EST-1003",
+        "customerId": "CS_4001",
+        "customerName": "Fakrudeen",
+        "reference": "",
+        "estimationDate": "2025-10-11",
+        "expiryDate": "",
+        "salesperson": "fgfgdfg",
+        "estimationName": "Bench making ",
+        "tasks": [
+          {
+            "id": "task-1760184646878",
+            "title": "sorting the material",
+            "description": "",
+            "quantity": 1,
+            "items": [
+              {
+                "id": "RM_WOOD_7001-1760184688510",
+                "name": "Plywood Sheet 4x8",
+                "quantity": 9,
+                "cost": 50,
+                "type": "product",
+                "description": "Standard 3/4 inch plywood sheet for construction."
+              },
+              {
+                "id": "SRV_LABR_7006-1760184695185",
+                "name": "Plumbing Services",
+                "quantity": 13,
+                "cost": 75,
+                "type": "labor",
+                "description": "Licensed plumbing services."
+              }
+            ]
+          }
+        ],
+        "subTotal": 1425,
+        "roundOff": 0,
+        "totalCost": 1425,
+        "customerNotes": "",
+        "termsAndConditions": "1. Payment to be made within 30 days of the invoice date.\\n2. This quotation is valid for 15 days.",
+        "title": "Bench making "
       }
     ],
     "quotations": [
@@ -1270,6 +1398,26 @@
         "status": "converted",
         "customer": "Sanudheen",
         "createdDate": "2025-10-10"
+      },
+      {
+        "id": "QUO-1006",
+        "title": "Bench making ",
+        "estimationId": "EST-1003",
+        "items": [
+          {
+            "id": "task-1760184646878",
+            "title": "sorting the material",
+            "description": "",
+            "quantity": 1,
+            "rate": 1425,
+            "imageUrl": "",
+            "total": 1425
+          }
+        ],
+        "totalCost": 1425,
+        "status": "draft",
+        "customer": "Fakrudeen",
+        "createdDate": "2025-10-11"
       }
     ],
     "salesOrders": [

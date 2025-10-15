@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -39,7 +40,7 @@ export function RevenueChart() {
                       borderColor: 'hsl(var(--border))',
                   }}
               />
-              <Bar dataKey="total" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="total" fill="hsl(var(--chart-2))" radius={[4, 4, 0, 0]} />
             </BarChart>
           ) : (
             <Skeleton className="w-full h-full" />
