@@ -178,13 +178,15 @@ export function CreateManualBillForm({ vendors, products, units }: CreateManualB
                         </div>
                         <div className="space-y-2">
                            <Label htmlFor="vendorId">Vendor</Label>
-                            <Select name="vendorId">
-                                <SelectTrigger><SelectValue placeholder="Select a vendor" /></SelectTrigger>
-                                <SelectContent>
-                                    {vendors.map(v => <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>)}
-                                    <AddVendorDialog />
-                                </SelectContent>
-                            </Select>
+                            <div className="flex gap-2">
+                                <Select name="vendorId">
+                                    <SelectTrigger><SelectValue placeholder="Select a vendor" /></SelectTrigger>
+                                    <SelectContent>
+                                        {vendors.map(v => <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                                <AddVendorDialog />
+                            </div>
                        </div>
                     </div>
                      <div className="grid grid-cols-2 gap-4">
@@ -224,16 +226,18 @@ export function CreateManualBillForm({ vendors, products, units }: CreateManualB
                             <TabsTrigger value="adhoc">Add Ad-hoc Item</TabsTrigger>
                         </TabsList>
                         <TabsContent value="product" className="pt-4">
-                            <div className="flex items-end gap-2">
+                             <div className="flex items-end gap-2">
                                 <div className="flex-1 space-y-1">
                                     <Label>Product</Label>
-                                     <Select onValueChange={setSelectedProduct}>
-                                        <SelectTrigger><SelectValue placeholder="Select a product" /></SelectTrigger>
-                                        <SelectContent>
-                                            {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({formatCurrency(p.purchasePrice)})</SelectItem>)}
-                                            <AddProductDialog />
-                                        </SelectContent>
-                                    </Select>
+                                    <div className="flex items-center gap-2">
+                                        <Select onValueChange={setSelectedProduct}>
+                                            <SelectTrigger><SelectValue placeholder="Select a product" /></SelectTrigger>
+                                            <SelectContent>
+                                                {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({formatCurrency(p.purchasePrice)})</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                        <AddProductDialog />
+                                    </div>
                                 </div>
                                 <div className="space-y-1">
                                     <Label>Quantity</Label>

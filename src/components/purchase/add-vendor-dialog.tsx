@@ -76,9 +76,8 @@ export function AddVendorDialog() {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" className="w-full justify-start">
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Create New Vendor
+        <Button variant="outline" size="icon">
+          <PlusCircle className="h-4 w-4" />
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-4xl">
