@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -22,6 +23,7 @@ import { format, addDays } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { AddVendorDialog } from './add-vendor-dialog';
 import { AddProductDialog } from '../products/add-product-dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 
 
 const initialState = { message: '', errors: [], billId: '' };
@@ -239,23 +241,23 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                                           <AddProductDialog />
                                       </div>
                                   </div>
-                                  <div className="space-y-1">
-                                      <Label>Quantity</Label>
-                                      <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-24" min="1" />
-                                  </div>
-                                  <div className="w-28 space-y-1">
-                                      <Label>Unit</Label>
-                                      <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length === 0}>
-                                          <SelectTrigger>
-                                              <SelectValue placeholder="Unit" />
-                                          </SelectTrigger>
-                                          <SelectContent>
-                                              {availableUnits.map(unit => (
-                                                  <SelectItem key={unit.name} value={unit.name}>{unit.name} ({unit.abbreviation})</SelectItem>
-                                              ))}
-                                          </SelectContent>
-                                      </Select>
-                                  </div>
+                                   <div className="space-y-1">
+                                        <Label>Quantity</Label>
+                                        <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-24" min="1" />
+                                    </div>
+                                    <div className="w-28 space-y-1">
+                                        <Label>Unit</Label>
+                                        <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length === 0}>
+                                            <SelectTrigger>
+                                                <SelectValue placeholder="Unit" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {availableUnits.map(unit => (
+                                                    <SelectItem key={unit.name} value={unit.name}>{unit.name} ({unit.abbreviation})</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
                                   <Button type="button" onClick={handleAddProduct}><Plus className="h-4 w-4 mr-2" />Add</Button>
                               </div>
                           </TabsContent>
