@@ -146,14 +146,10 @@ export function CreateManualBillForm({ vendors, products }: CreateManualBillForm
                            <Select name="vendorId">
                                <SelectTrigger><SelectValue placeholder="Select a vendor" /></SelectTrigger>
                                <SelectContent>
-                                   <SelectGroup>
-                                        <SelectLabel>Vendors</SelectLabel>
-                                        {vendors.map(v => <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>)}
-                                   </SelectGroup>
+                                    <SelectLabel>Vendors</SelectLabel>
+                                    {vendors.map(v => <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>)}
                                    <SelectSeparator />
-                                   <SelectGroup>
-                                        <AddVendorDialog />
-                                   </SelectGroup>
+                                   <AddVendorDialog />
                                </SelectContent>
                            </Select>
                        </div>
