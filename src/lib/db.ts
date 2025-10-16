@@ -513,7 +513,6 @@ type Database = {
     sales: SalesDb;
     crm: CrmDb;
     payroll: PayrollDb;
-    settings: SettingsDb;
     accounting: AccountingDb;
     store: StoreDb;
     attendance: AttendanceDb;
@@ -526,57 +525,57 @@ const defaultDb: Database = {
     sales: { estimations: [], quotations: [], salesOrders: [], payments: [], invoices: [] },
     crm: { customers: [] },
     payroll: { employees: [], positions: [] },
-    settings: {
-        appSettings: {
-            currency: 'USD',
-            dashboard: {
-                showFinancialStats: true, showRevenueChart: true, showSalesAnalysis: true,
-                showProjectManagementStats: true, showCrmStats: true, showPurchaseStats: true,
-            },
-            enabled_modules: {
-                project_management: true, purchase: true, crm: true, payroll: true,
-                user_management: true, sales: true, accounting: true, store: true, reports: true,
-            },
-            quotationSettings: {
-                termsAndConditions: "1. Payment to be made within 30 days of the invoice date.\\n2. This quotation is valid for 15 days.",
-                bankName: "Default Bank", accountNumber: "0000-0000-0000-0000",
-                iban: "AE000000000000000000000", taxPercentage: 5,
-            },
-            accountingSettings: {
-                defaultAccountsPayableId: 'CU-LIA-2001',
-                defaultAccountsReceivableId: 'CU-ASS-1002',
-                defaultSalesRevenueId: 'INC-4001',
-                defaultPurchaseAccountId: 'COGS-5001',
-                defaultCashAccountId: 'CU-ASS-1001',
-                defaultDepreciationExpenseId: 'EXP-6004',
-                defaultWagesPayableId: 'CU-LIA-2002',
-                defaultAdminSalaryExpenseId: 'EXP-6002',
-                defaultLabourExpenseId: 'COGS-5002',
-                defaultSalesDiscountId: 'INC-4003',
-                defaultPurchaseDiscountId: 'COGS-5003',
-            },
-            defaultWorkHoursPreferenceId: 'whp-default',
-        },
-        currencies: [],
-        companyProfile: { companyName: "", trnNumber: "", logoUrl: "", address: "", bankName: "", accountNumber: "", iban: "" },
-        users: [],
-        userRoles: [],
-        workHoursPreferences: [{
-            id: 'whp-default', name: 'Default Schedule', dailyWorkingHours: 8,
-            weeklyHolidays: ['saturday', 'sunday'], monthlyLeaveDates: [],
-            startTime: '09:00', endTime: '18:00', lunchHours: 1,
-        }],
-        departments: [{name: "Administration"}, {name: "Finance"}, {name: "Human Resources"}, {name: "IT"}, {name: "Labour"}, {name: "Management"}, {name: "Operations"}, {name: "Sales"}, {name: "Marketing"}],
-    },
     accounting: { accounts: [], journals: [], expenses: [], fixedAssets: [], depreciationEntries: [] },
     store: { despatches: [] },
     attendance: { attendance: [] },
 };
 
+const defaultSettings: SettingsDb = {
+    appSettings: {
+        currency: 'USD',
+        dashboard: {
+            showFinancialStats: true, showRevenueChart: true, showSalesAnalysis: true,
+            showProjectManagementStats: true, showCrmStats: true, showPurchaseStats: true,
+        },
+        enabled_modules: {
+            project_management: true, purchase: true, crm: true, payroll: true,
+            user_management: true, sales: true, accounting: true, store: true, reports: true,
+        },
+        quotationSettings: {
+            termsAndConditions: "1. Payment to be made within 30 days of the invoice date.\\n2. This quotation is valid for 15 days.",
+            bankName: "Default Bank", accountNumber: "0000-0000-0000-0000",
+            iban: "AE000000000000000000000", taxPercentage: 5,
+        },
+        accountingSettings: {
+            defaultAccountsPayableId: 'CU-LIA-2001',
+            defaultAccountsReceivableId: 'CU-ASS-1002',
+            defaultSalesRevenueId: 'INC-4001',
+            defaultPurchaseAccountId: 'COGS-5001',
+            defaultCashAccountId: 'CU-ASS-1001',
+            defaultDepreciationExpenseId: 'EXP-6004',
+            defaultWagesPayableId: 'CU-LIA-2002',
+            defaultAdminSalaryExpenseId: 'EXP-6002',
+            defaultLabourExpenseId: 'COGS-5002',
+            defaultSalesDiscountId: 'INC-4003',
+            defaultPurchaseDiscountId: 'COGS-5003',
+        },
+        defaultWorkHoursPreferenceId: 'whp-default',
+    },
+    currencies: [],
+    companyProfile: { companyName: "", trnNumber: "", logoUrl: "", address: "", bankName: "", accountNumber: "", iban: "" },
+    users: [],
+    userRoles: [],
+    workHoursPreferences: [{
+        id: 'whp-default', name: 'Default Schedule', dailyWorkingHours: 8,
+        weeklyHolidays: ['saturday', 'sunday'], monthlyLeaveDates: [],
+        startTime: '09:00', endTime: '18:00', lunchHours: 1,
+    }],
+    departments: [{name: "Administration"}, {name: "Finance"}, {name: "Human Resources"}, {name: "IT"}, {name: "Labour"}, {name: "Management"}, {name: "Operations"}, {name: "Sales"}, {name: "Marketing"}],
+};
 
-// Single Database File Path
 const dbDirectory = path.join(process.cwd(), 'src', 'lib');
 const dbPath = path.join(dbDirectory, 'db.json');
+const settingsPath = path.join(dbDirectory, 'settings.json');
 
 const isObject = (item: any): item is object => {
   return (item && typeof item === 'object' && !Array.isArray(item));
@@ -586,48 +585,40 @@ async function readDb(): Promise<Database> {
   try {
     const data = await fs.readFile(dbPath, 'utf-8');
     const diskData = JSON.parse(data);
-
-    // Deep merge function to handle nested objects and arrays
-    const mergeDeep = (target: any, source: any): any => {
-      const output = { ...target };
-      if (isObject(target) && isObject(source)) {
-        Object.keys(source).forEach(key => {
-          if (isObject(source[key])) {
-            if (!(key in target)) {
-              Object.assign(output, { [key]: source[key] });
-            } else {
-              output[key] = mergeDeep(target[key], source[key]);
-            }
-          } else if (Array.isArray(source[key])) {
-            // If source has an array, and it's not empty, use it. Otherwise, keep target.
-            // This favors the saved data in db.json over empty arrays in defaultDb.
-            if (source[key].length > 0 || Object.keys(source[key]).length > 0) {
-               Object.assign(output, { [key]: source[key] });
-            }
-          } else {
-            Object.assign(output, { [key]: source[key] });
-          }
-        });
-      }
-      return output;
-    };
-    
-    return mergeDeep(defaultDb, diskData);
+    return { ...defaultDb, ...diskData };
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-      // File doesn't exist, create it with default data
       await writeDb(defaultDb);
       return defaultDb;
     }
     console.error("Error reading database file, returning default DB:", error);
-    // In case of parsing errors or other issues, return the default structure
     return defaultDb;
+  }
+}
+
+async function readSettings(): Promise<SettingsDb> {
+  try {
+    const data = await fs.readFile(settingsPath, 'utf-8');
+    const diskData = JSON.parse(data);
+    return { ...defaultSettings, ...diskData };
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      await writeSettings(defaultSettings);
+      return defaultSettings;
+    }
+    console.error("Error reading settings file, returning default settings:", error);
+    return defaultSettings;
   }
 }
 
 async function writeDb(data: Database): Promise<void> {
     await fs.writeFile(dbPath, JSON.stringify(data, null, 2), 'utf-8');
 }
+
+async function writeSettings(data: SettingsDb): Promise<void> {
+    await fs.writeFile(settingsPath, JSON.stringify(data, null, 2), 'utf-8');
+}
+
 
 // Refactored Data Access Functions
 
@@ -737,31 +728,31 @@ export async function createIssue(newIssue: Issue): Promise<void> {
 }
 
 export async function getTaskBlueprints(): Promise<TaskBlueprint[]> {
-    const db = await readDb();
+    const db = await readSettings();
     return db.projectManagement.taskBlueprints;
 }
 
 export async function createTaskBlueprint(newBlueprint: TaskBlueprint): Promise<void> {
-    const db = await readDb();
-    db.projectManagement.taskBlueprints.push(newBlueprint);
-    await writeDb(db);
+    const settingsDb = await readSettings();
+    settingsDb.projectManagement.taskBlueprints.push(newBlueprint);
+    await writeSettings(settingsDb);
 }
 
 export async function updateTaskBlueprint(updatedBlueprint: TaskBlueprint): Promise<void> {
-    const db = await readDb();
-    const index = db.projectManagement.taskBlueprints.findIndex(bp => bp.id === updatedBlueprint.id);
+    const settingsDb = await readSettings();
+    const index = settingsDb.projectManagement.taskBlueprints.findIndex(bp => bp.id === updatedBlueprint.id);
     if (index !== -1) {
-        db.projectManagement.taskBlueprints[index] = updatedBlueprint;
-        await writeDb(db);
+        settingsDb.projectManagement.taskBlueprints[index] = updatedBlueprint;
+        await writeSettings(settingsDb);
     } else {
         throw new Error(`Blueprint with id ${updatedBlueprint.id} not found.`);
     }
 }
 
 export async function deleteTaskBlueprint(blueprintId: string): Promise<void> {
-    const db = await readDb();
-    db.projectManagement.taskBlueprints = db.projectManagement.taskBlueprints.filter(bp => bp.id !== blueprintId);
-    await writeDb(db);
+    const settingsDb = await readSettings();
+    settingsDb.projectManagement.taskBlueprints = settingsDb.projectManagement.taskBlueprints.filter(bp => bp.id !== blueprintId);
+    await writeSettings(settingsDb);
 }
 
 
@@ -851,59 +842,59 @@ export async function createPurchasePayment(newPayment: PurchasePayment): Promis
 
 
 export async function getUnits(): Promise<Unit[]> {
-    const db = await readDb();
+    const db = await readSettings();
     return db.purchase.units;
 }
 
 export async function createUnit(newUnit: Unit): Promise<void> {
-    const db = await readDb();
-    db.purchase.units.push(newUnit);
-    await writeDb(db);
+    const settingsDb = await readSettings();
+    settingsDb.purchase.units.push(newUnit);
+    await writeSettings(settingsDb);
 }
 
 export async function updateUnit(originalName: string, updatedUnit: Unit): Promise<void> {
-    const db = await readDb();
-    const index = db.purchase.units.findIndex(u => u.name === originalName);
+    const settingsDb = await readSettings();
+    const index = settingsDb.purchase.units.findIndex(u => u.name === originalName);
     if (index !== -1) {
-        db.purchase.units[index] = updatedUnit;
-        await writeDb(db);
+        settingsDb.purchase.units[index] = updatedUnit;
+        await writeSettings(settingsDb);
     } else {
         throw new Error(`Unit with name ${originalName} not found.`);
     }
 }
 
 export async function deleteUnit(unitName: string): Promise<void> {
-    const db = await readDb();
-    db.purchase.units = db.purchase.units.filter(u => u.name !== unitName);
-    await writeDb(db);
+    const settingsDb = await readSettings();
+    settingsDb.purchase.units = settingsDb.purchase.units.filter(u => u.name !== unitName);
+    await writeSettings(settingsDb);
 }
 
 export async function getProductCategories(): Promise<any[]> {
-    const db = await readDb();
+    const db = await readSettings();
     return db.purchase.productCategories;
 }
 
 export async function createProductCategory(newCategory: any): Promise<void> {
-    const db = await readDb();
-    db.purchase.productCategories.push(newCategory);
-    await writeDb(db);
+    const settingsDb = await readSettings();
+    settingsDb.purchase.productCategories.push(newCategory);
+    await writeSettings(settingsDb);
 }
 
 export async function updateProductCategory(originalName: string, updatedCategory: any): Promise<void> {
-    const db = await readDb();
-    const index = db.purchase.productCategories.findIndex((c: any) => c.name === originalName);
+    const settingsDb = await readSettings();
+    const index = settingsDb.purchase.productCategories.findIndex((c: any) => c.name === originalName);
     if (index !== -1) {
-        db.purchase.productCategories[index] = updatedCategory;
-        await writeDb(db);
+        settingsDb.purchase.productCategories[index] = updatedCategory;
+        await writeSettings(settingsDb);
     } else {
         throw new Error(`Category with name ${originalName} not found.`);
     }
 }
 
 export async function deleteProductCategory(categoryName: string): Promise<void> {
-    const db = await readDb();
-    db.purchase.productCategories = db.purchase.productCategories.filter((c: any) => c.name !== categoryName);
-    await writeDb(db);
+    const settingsDb = await readSettings();
+    settingsDb.purchase.productCategories = settingsDb.purchase.productCategories.filter((c: any) => c.name !== categoryName);
+    await writeSettings(settingsDb);
 }
 
 export async function getVendors(): Promise<Vendor[]> {
@@ -936,43 +927,43 @@ export async function deleteVendor(vendorId: string): Promise<void> {
 
 // Settings
 export async function getCurrencies(): Promise<Currency[]> {
-    const db = await readDb();
-    return db.settings.currencies;
+    const db = await readSettings();
+    return db.currencies;
 }
 
 export async function createCurrency(newCurrency: Currency): Promise<void> {
-    const db = await readDb();
-    db.settings.currencies.push(newCurrency);
-    await writeDb(db);
+    const settingsDb = await readSettings();
+    settingsDb.currencies.push(newCurrency);
+    await writeSettings(settingsDb);
 }
 
 export async function updateCurrency(originalCode: string, updatedCurrency: Currency): Promise<void> {
-    const db = await readDb();
-    const index = db.settings.currencies.findIndex(c => c.code === originalCode);
+    const settingsDb = await readSettings();
+    const index = settingsDb.currencies.findIndex(c => c.code === originalCode);
     if (index !== -1) {
-        db.settings.currencies[index] = updatedCurrency;
-        await writeDb(db);
+        settingsDb.currencies[index] = updatedCurrency;
+        await writeSettings(settingsDb);
     } else {
         throw new Error(`Currency with code ${originalCode} not found.`);
     }
 }
 
 export async function deleteCurrency(currencyCode: string): Promise<void> {
-    const db = await readDb();
-    db.settings.currencies = db.settings.currencies.filter(c => c.code !== currencyCode);
-    await writeDb(db);
+    const settingsDb = await readSettings();
+    settingsDb.currencies = settingsDb.currencies.filter(c => c.code !== currencyCode);
+    await writeSettings(settingsDb);
 }
 
 export async function getAppSettings(): Promise<AppSettings> {
-    const db = await readDb();
-    return db.settings.appSettings;
+    const db = await readSettings();
+    return db.appSettings;
 }
 
 export async function updateAppSettings(newSettings: Partial<AppSettings>): Promise<{ message: string; }> {
     try {
-        const db = await readDb();
-        db.settings.appSettings = { ...db.settings.appSettings, ...newSettings };
-        await writeDb(db);
+        const settingsDb = await readSettings();
+        settingsDb.appSettings = { ...settingsDb.appSettings, ...newSettings };
+        await writeSettings(settingsDb);
         return { message: 'Settings updated successfully.' };
     } catch (error) {
         console.error('Database error:', error);
@@ -981,103 +972,103 @@ export async function updateAppSettings(newSettings: Partial<AppSettings>): Prom
 }
 
 export async function getCompanyProfile(): Promise<CompanyProfile> {
-    const db = await readDb();
-    return db.settings.companyProfile;
+    const db = await readSettings();
+    return db.companyProfile;
 }
 
 export async function updateCompanyProfile(newProfileData: Partial<CompanyProfile>): Promise<void> {
-    const db = await readDb();
-    db.settings.companyProfile = { ...(db.settings.companyProfile || {}), ...newProfileData };
-    await writeDb(db);
+    const settingsDb = await readSettings();
+    settingsDb.companyProfile = { ...(settingsDb.companyProfile || {}), ...newProfileData };
+    await writeSettings(settingsDb);
 }
 
 export async function getUsers(): Promise<User[]> {
-    const db = await readDb();
-    return db.settings.users;
+    const db = await readSettings();
+    return db.users;
 }
 
 export async function createUser(newUser: User): Promise<void> {
-    const db = await readDb();
-    db.settings.users.push(newUser);
-    await writeDb(db);
+    const settingsDb = await readSettings();
+    settingsDb.users.push(newUser);
+    await writeSettings(settingsDb);
 }
 
 export async function updateUser(updatedUser: User): Promise<void> {
-    const db = await readDb();
-    const index = db.settings.users.findIndex(u => u.id === updatedUser.id);
+    const settingsDb = await readSettings();
+    const index = settingsDb.users.findIndex(u => u.id === updatedUser.id);
     if (index !== -1) {
-        db.settings.users[index] = updatedUser;
-        await writeDb(db);
+        settingsDb.users[index] = updatedUser;
+        await writeSettings(settingsDb);
     } else {
         throw new Error(`User with id ${updatedUser.id} not found.`);
     }
 }
 
 export async function deleteUser(userId: string): Promise<void> {
-    const db = await readDb();
-    db.settings.users = db.settings.users.filter(u => u.id !== userId);
-    await writeDb(db);
+    const settingsDb = await readSettings();
+    settingsDb.users = settingsDb.users.filter(u => u.id !== userId);
+    await writeSettings(settingsDb);
 }
 
 export async function getUserRoles(): Promise<UserRole[]> {
-    const db = await readDb();
-    return db.settings.userRoles;
+    const db = await readSettings();
+    return db.userRoles;
 }
 
 export async function updateUserRole(updatedRole: Omit<UserRole, 'id'> & { id: string }): Promise<void> {
-    const db = await readDb();
-    const index = db.settings.userRoles.findIndex(r => r.id === updatedRole.id);
+    const settingsDb = await readSettings();
+    const index = settingsDb.userRoles.findIndex(r => r.id === updatedRole.id);
     if (index !== -1) {
-        db.settings.userRoles[index] = { ...db.settings.userRoles[index], ...updatedRole };
-        await writeDb(db);
+        settingsDb.userRoles[index] = { ...settingsDb.userRoles[index], ...updatedRole };
+        await writeSettings(settingsDb);
     } else {
         throw new Error(`Role with id ${updatedRole.id} not found.`);
     }
 }
 
 export async function getWorkHoursPreferences(): Promise<WorkHoursSettings[]> {
-    const db = await readDb();
-    return db.settings.workHoursPreferences;
+    const db = await readSettings();
+    return db.workHoursPreferences;
 }
 
 export async function createWorkHoursPreference(newPreference: WorkHoursSettings): Promise<void> {
-    const db = await readDb();
-    db.settings.workHoursPreferences.push(newPreference);
-    await writeDb(db);
+    const settingsDb = await readSettings();
+    settingsDb.workHoursPreferences.push(newPreference);
+    await writeSettings(settingsDb);
 }
 
 export async function updateWorkHoursPreference(updatedPreference: WorkHoursSettings): Promise<void> {
-    const db = await readDb();
-    const index = db.settings.workHoursPreferences.findIndex(p => p.id === updatedPreference.id);
+    const settingsDb = await readSettings();
+    const index = settingsDb.workHoursPreferences.findIndex(p => p.id === updatedPreference.id);
     if (index !== -1) {
-        db.settings.workHoursPreferences[index] = updatedPreference;
-        await writeDb(db);
+        settingsDb.workHoursPreferences[index] = updatedPreference;
+        await writeSettings(settingsDb);
     } else {
         throw new Error(`Work hours preference with id ${updatedPreference.id} not found.`);
     }
 }
 
 export async function deleteWorkHoursPreference(id: string): Promise<void> {
-    const db = await readDb();
-    db.settings.workHoursPreferences = db.settings.workHoursPreferences.filter(p => p.id !== id);
-    await writeDb(db);
+    const settingsDb = await readSettings();
+    settingsDb.workHoursPreferences = settingsDb.workHoursPreferences.filter(p => p.id !== id);
+    await writeSettings(settingsDb);
 }
 
 export async function getDepartments(): Promise<Department[]> {
-    const db = await readDb();
-    return db.settings.departments;
+    const db = await readSettings();
+    return db.departments;
 }
 
 export async function createDepartment(newDepartment: Department): Promise<void> {
-    const db = await readDb();
-    db.settings.departments.push(newDepartment);
-    await writeDb(db);
+    const settingsDb = await readSettings();
+    settingsDb.departments.push(newDepartment);
+    await writeSettings(settingsDb);
 }
 
 export async function deleteDepartment(departmentName: string): Promise<void> {
-    const db = await readDb();
-    db.settings.departments = db.settings.departments.filter(d => d.name !== departmentName);
-    await writeDb(db);
+    const settingsDb = await readSettings();
+    settingsDb.departments = settingsDb.departments.filter(d => d.name !== departmentName);
+    await writeSettings(settingsDb);
 }
 
 // Payroll
@@ -1110,31 +1101,31 @@ export async function deleteEmployee(employeeId: string): Promise<void> {
 }
 
 export async function getPositions(): Promise<Position[]> {
-    const db = await readDb();
+    const db = await readSettings();
     return db.payroll.positions;
 }
 
 export async function createPosition(newPosition: Position): Promise<void> {
-    const db = await readDb();
-    db.payroll.positions.push(newPosition);
-    await writeDb(db);
+    const settingsDb = await readSettings();
+    settingsDb.payroll.positions.push(newPosition);
+    await writeSettings(settingsDb);
 }
 
 export async function updatePosition(updatedPosition: Position): Promise<void> {
-    const db = await readDb();
-    const index = db.payroll.positions.findIndex(p => p.id === updatedPosition.id);
+    const settingsDb = await readSettings();
+    const index = settingsDb.payroll.positions.findIndex(p => p.id === updatedPosition.id);
     if (index !== -1) {
-        db.payroll.positions[index] = updatedPosition;
-        await writeDb(db);
+        settingsDb.payroll.positions[index] = updatedPosition;
+        await writeSettings(settingsDb);
     } else {
         throw new Error(`Position with id ${updatedPosition.id} not found.`);
     }
 }
 
 export async function deletePosition(positionId: string): Promise<void> {
-    const db = await readDb();
-    db.payroll.positions = db.payroll.positions.filter(p => p.id !== positionId);
-    await writeDb(db);
+    const settingsDb = await readSettings();
+    settingsDb.payroll.positions = settingsDb.payroll.positions.filter(p => p.id !== positionId);
+    await writeSettings(settingsDb);
 }
 
 // CRM
@@ -1518,7 +1509,7 @@ export async function restoreDbFromJsonContent(content: string): Promise<{ succe
   try {
     const backupData = JSON.parse(content) as Database;
     // Perform a basic validation to ensure it's a valid backup structure
-    if (!backupData.settings || !backupData.projectManagement) {
+    if (!backupData.projectManagement) { // Check for a top-level key
         throw new Error('Invalid backup file structure. Missing core modules.');
     }
     await writeDb(backupData);
@@ -1535,5 +1526,6 @@ export async function restoreDbFromJsonContent(content: string): Promise<{ succe
     
 
     
+
 
 
