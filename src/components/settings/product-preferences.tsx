@@ -61,16 +61,18 @@ const productTypes: ProductCategory['productType'][] = [
 
 const formInitialState = { message: '', errors: {} };
 
-function CategoryDialog({ 
+export function CategoryDialog({ 
     isOpen, 
     setIsOpen, 
     categoryToEdit,
     productType,
+    onSuccess,
 } : {
     isOpen: boolean;
     setIsOpen: (open: boolean) => void;
     categoryToEdit?: ProductCategory | null;
     productType: ProductCategory['productType'];
+    onSuccess?: () => void;
 }) {
     const action = categoryToEdit ? updateProductCategory : createProductCategory;
     const [state, dispatch] = useActionState(action, formInitialState);
@@ -88,9 +90,10 @@ function CategoryDialog({
             } else {
                 toast({ title: 'Success', description: state.message });
                 setIsOpen(false);
+                onSuccess?.();
             }
         }
-    }, [state, toast, setIsOpen]);
+    }, [state, toast, setIsOpen, onSuccess]);
 
     React.useEffect(() => {
         if (isOpen) {

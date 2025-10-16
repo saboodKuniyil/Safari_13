@@ -39,6 +39,7 @@ import type { Product } from './products-list';
 import { Card } from '../ui/card';
 import { useModules } from '@/context/modules-context';
 import Image from 'next/image';
+import { CategoryDialog } from '../settings/product-preferences';
 
 const initialState = { message: '', errors: {} };
 
@@ -75,7 +76,7 @@ export function AddProductDialog() {
   const [state, dispatch] = useActionState(createProduct, initialState);
   const [isOpen, setIsOpen] = React.useState(false);
   const [nextId, setNextId] = React.useState('');
-  const [selectedTypeName, setSelectedTypeName] = React.useState('');
+  const [selectedTypeName, setSelectedTypeName] = React.useState<ProductCategory['productType'] | ''>('');
   const [selectedCategoryName, setSelectedCategoryName] = React.useState('');
   const [availableCategories, setAvailableCategories] = React.useState<ProductCategory[]>([]);
   const [subcategories, setSubcategories] = React.useState<Subcategory[]>([]);
@@ -85,6 +86,8 @@ export function AddProductDialog() {
   const [allProducts, setAllProducts] = React.useState<Product[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
   const { currency } = useModules();
+
+  const [isCategoryDialogOpen, setIsCategoryDialogOpen] = React.useState(false);
 
   // Image state
   const [imagePreview, setImagePreview] = React.useState<string | null>(null);
@@ -128,29 +131,30 @@ export function AddProductDialog() {
     }).format(amount);
   }, [currency]);
 
-  React.useEffect(() => {
-    async function fetchData() {
-        if (isOpen) {
-            setIsLoading(true);
-            try {
-                const [fetchedCategories, fetchedUnits, fetchedProducts] = await Promise.all([
-                    getProductCategories(),
-                    getUnits(),
-                    fetchProducts()
-                ]);
-                setCategories(fetchedCategories);
-                setUnits(fetchedUnits);
-                setAllProducts(fetchedProducts);
-            } catch (error) {
-                console.error("Failed to fetch product data", error);
-                toast({ variant: "destructive", title: "Error", description: "Could not load data for products."})
-            } finally {
-                setIsLoading(false);
-            }
-        }
+  const fetchData = React.useCallback(async () => {
+    setIsLoading(true);
+    try {
+        const [fetchedCategories, fetchedUnits, fetchedProducts] = await Promise.all([
+            getProductCategories(),
+            getUnits(),
+            fetchProducts()
+        ]);
+        setCategories(fetchedCategories);
+        setUnits(fetchedUnits);
+        setAllProducts(fetchedProducts);
+    } catch (error) {
+        console.error("Failed to fetch product data", error);
+        toast({ variant: "destructive", title: "Error", description: "Could not load data for products."})
+    } finally {
+        setIsLoading(false);
     }
-    fetchData();
-  }, [isOpen, toast]);
+  }, [toast]);
+
+  React.useEffect(() => {
+    if (isOpen) {
+        fetchData();
+    }
+  }, [isOpen, fetchData]);
 
   const resetFormState = React.useCallback(() => {
     formRef.current?.reset();
@@ -347,332 +351,345 @@ export function AddProductDialog() {
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>
-        <Button>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Add Product
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-2xl">
-          <DialogHeader>
-          <DialogTitle>Add New Product</DialogTitle>
-          <DialogDescription>
-              Fill in the details below to create a new product.
-          </DialogDescription>
-          </DialogHeader>
-          <form ref={formRef} action={dispatch}>
-            <input type="hidden" name="billOfMaterials" value={JSON.stringify(bom)} />
-            <input type="hidden" name="billOfServices" value={JSON.stringify(bos)} />
-            <input type="hidden" name="purchasePrice" value={purchasePrice} />
-            <input type="hidden" name="salesPrice" value={salesPrice} />
-            <input type="hidden" name="imageUrl" value={imageData || ''} />
+    <>
+      <Dialog open={isOpen} onOpenChange={setIsOpen}>
+        <DialogTrigger asChild>
+          <Button>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Add Product
+          </Button>
+        </DialogTrigger>
+        <DialogContent className="sm:max-w-2xl">
+            <DialogHeader>
+            <DialogTitle>Add New Product</DialogTitle>
+            <DialogDescription>
+                Fill in the details below to create a new product.
+            </DialogDescription>
+            </DialogHeader>
+            <form ref={formRef} action={dispatch}>
+              <input type="hidden" name="billOfMaterials" value={JSON.stringify(bom)} />
+              <input type="hidden" name="billOfServices" value={JSON.stringify(bos)} />
+              <input type="hidden" name="purchasePrice" value={purchasePrice} />
+              <input type="hidden" name="salesPrice" value={salesPrice} />
+              <input type="hidden" name="imageUrl" value={imageData || ''} />
 
-            <ScrollArea className="h-[70vh] pr-4">
-              {isLoading ? (
-                  <div className="space-y-4 py-4">
-                      <Skeleton className="h-10 w-full" />
-                      <Skeleton className="h-10 w-full" />
-                      <Skeleton className="h-10 w-full" />
-                      <Skeleton className="h-8 w-1/2" />
-                      <Skeleton className="h-10 w-full" />
-                      <Skeleton className="h-20 w-full" />
+              <ScrollArea className="h-[70vh] pr-4">
+                {isLoading ? (
+                    <div className="space-y-4 py-4">
+                        <Skeleton className="h-10 w-full" />
+                        <Skeleton className="h-10 w-full" />
+                        <Skeleton className="h-10 w-full" />
+                        <Skeleton className="h-8 w-1/2" />
+                        <Skeleton className="h-10 w-full" />
+                        <Skeleton className="h-20 w-full" />
+                        <div className="grid grid-cols-2 gap-4">
+                          <Skeleton className="h-10 w-full" />
+                          <Skeleton className="h-10 w-full" />
+                        </div>
+                    </div>
+                ) : (
+                  <div className="grid gap-4 py-4">
+                      <div className="space-y-2">
+                          <Label>Type</Label>
+                          <RadioGroup name="type" onValueChange={(value) => setSelectedTypeName(value as ProductCategory['productType'])} className="flex gap-2 flex-wrap">
+                          {productTypes.map((type) => (
+                              <Label key={type.name} htmlFor={`type-${type.abbreviation}`} className={cn("flex items-center space-x-2 rounded-md border p-2 cursor-pointer", selectedTypeName === type.name && "border-primary")}>
+                              <RadioGroupItem value={type.name} id={`type-${type.abbreviation}`} className="sr-only"/>
+                              <span>{type.name}</span>
+                              </Label>
+                          ))}
+                          </RadioGroup>
+                          {state.errors?.type && (
+                          <p className="text-red-500 text-xs">{state.errors.type[0]}</p>
+                          )}
+                      </div>
+                      
                       <div className="grid grid-cols-2 gap-4">
-                        <Skeleton className="h-10 w-full" />
-                        <Skeleton className="h-10 w-full" />
+                          <div className="space-y-2">
+                              <Label htmlFor="category">Category</Label>
+                              <Select name="category" onValueChange={setSelectedCategoryName} value={selectedCategoryName} disabled={!selectedTypeName}>
+                              <SelectTrigger>
+                                  <SelectValue placeholder={selectedTypeName ? "Select a category" : "Select a type first"} />
+                              </SelectTrigger>
+                              <SelectContent>
+                                  {availableCategories.map((category) => (
+                                  <SelectItem key={category.name} value={category.name}>
+                                      {category.name}
+                                  </SelectItem>
+                                  ))}
+                                   <Button variant="ghost" className="w-full justify-start mt-1" type="button" onClick={() => setIsCategoryDialogOpen(true)} disabled={!selectedTypeName}>
+                                      <PlusCircle className="mr-2 h-4 w-4" /> Create new category...
+                                  </Button>
+                              </SelectContent>
+                              </Select>
+                              {state.errors?.category && (
+                              <p className="text-red-500 text-xs">{state.errors.category[0]}</p>
+                              )}
+                          </div>
+                          
+                          <div className="space-y-2">
+                              <Label htmlFor="subcategory">Subcategory</Label>
+                              <Select name="subcategory" disabled={!selectedCategoryName}>
+                                  <SelectTrigger>
+                                      <SelectValue placeholder={selectedCategoryName ? "Select a subcategory" : "Select a category first"} />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                      {subcategories.map((subcategory) => (
+                                          <SelectItem key={subcategory.name} value={subcategory.name}>
+                                              {subcategory.name}
+                                          </SelectItem>
+                                      ))}
+                                  </SelectContent>
+                              </Select>
+                              {state.errors?.subcategory && (
+                                  <p className="text-red-500 text-xs">{state.errors.subcategory[0]}</p>
+                              )}
+                          </div>
+                      </div>
+
+                      <div className="space-y-2">
+                          <Label htmlFor="id">Product ID</Label>
+                          <Input id="id" name="id" value={nextId} readOnly className="font-mono bg-muted" />
+                      </div>
+                      <div className="grid grid-cols-[120px_1fr] gap-4 items-start">
+                        <div className="space-y-2">
+                          <Label>Image</Label>
+                          <div 
+                            className="aspect-square w-full border border-dashed rounded-lg flex items-center justify-center cursor-pointer relative overflow-hidden bg-muted"
+                            onClick={() => fileInputRef.current?.click()}
+                          >
+                            {imagePreview ? (
+                              <Image src={imagePreview} alt="Product preview" fill className="object-cover" data-ai-hint="product image" />
+                            ) : (
+                              <div className="text-center text-muted-foreground">
+                                <Upload className="mx-auto h-8 w-8" />
+                                <p className="text-xs mt-1">Click to upload</p>
+                              </div>
+                            )}
+                          </div>
+                           <Input 
+                              ref={fileInputRef}
+                              type="file" 
+                              className="hidden" 
+                              accept="image/*"
+                              onChange={handleImageChange}
+                            />
+                            {imageSize !== null && (
+                                <div className="text-xs text-muted-foreground text-center">
+                                    Size: {formatFileSize(imageSize)}
+                                </div>
+                            )}
+                            {state.errors?.imageUrl && (
+                              <p className="text-red-500 text-xs">{state.errors.imageUrl[0]}</p>
+                            )}
+                        </div>
+                        <div className="space-y-2">
+                          <div className="space-y-2">
+                              <Label htmlFor="name">Product Name</Label>
+                              <Input id="name" name="name" />
+                              {state.errors?.name && (
+                              <p className="text-red-500 text-xs">{state.errors.name[0]}</p>
+                              )}
+                          </div>
+                          <div className="space-y-2">
+                              <Label htmlFor="description">Description</Label>
+                              <Textarea id="description" name="description" rows={4} />
+                          </div>
+                        </div>
+                      </div>
+
+                      {selectedTypeName === 'Finished Good' && (
+                          <>
+                              <Card className="p-4 space-y-4">
+                                  <Label>Bill of Materials</Label>
+                                  <div className="flex gap-2">
+                                      <Select onValueChange={setSelectedBomProduct} value={selectedBomProduct}>
+                                          <SelectTrigger>
+                                              <SelectValue placeholder="Select a raw material" />
+                                          </SelectTrigger>
+                                          <SelectContent>
+                                              {rawMaterials.map(product => (
+                                                  <SelectItem key={product.id} value={product.id}>{product.name}</SelectItem>
+                                              ))}
+                                          </SelectContent>
+                                      </Select>
+                                      <Input type="number" value={selectedBomQuantity} onChange={e => setSelectedBomQuantity(Number(e.target.value))} className="w-24" min="1" />
+                                      <Button type="button" size="icon" onClick={handleAddBomItem}><Plus className="h-4 w-4" /></Button>
+                                  </div>
+                                  <div className="space-y-2">
+                                      {bom.length > 0 && (
+                                          <div className="grid grid-cols-[1fr_80px_80px_80px_40px] items-center gap-x-4 px-2 text-xs text-muted-foreground font-medium">
+                                              <span>Material</span>
+                                              <span className="text-right">Qty</span>
+                                              <span className="text-right">Rate</span>
+                                              <span className="text-right">Total</span>
+                                              <span></span>
+                                          </div>
+                                      )}
+                                      {bom.map(item => {
+                                          const product = rawMaterials.find(p => p.id === item.productId);
+                                          if (!product) return null;
+                                          const totalItemCost = product.purchasePrice * item.quantity;
+                                          return (
+                                              <div key={item.productId} className="grid grid-cols-[1fr_80px_80px_80px_40px] items-center gap-x-4 p-2 border rounded-md text-sm">
+                                                  <span className="truncate" title={product.name}>{product.name}</span>
+                                                  <span className="text-right">{item.quantity} {product?.unit}</span>
+                                                  <span className="text-right">{formatCurrency(product.purchasePrice)}</span>
+                                                  <span className="text-right font-semibold">{formatCurrency(totalItemCost)}</span>
+                                                  <Button type="button" variant="ghost" size="icon" className="h-6 w-6 justify-self-end" onClick={() => handleRemoveBomItem(item.productId)}>
+                                                      <Trash2 className="h-4 w-4 text-destructive" />
+                                                  </Button>
+                                              </div>
+                                          )
+                                      })}
+                                  </div>
+                                  {state.errors?.billOfMaterials && (
+                                      <p className="text-red-500 text-xs">{state.errors.billOfMaterials[0]}</p>
+                                  )}
+                              </Card>
+                              
+                              <Card className="p-4 space-y-4">
+                                  <Label>Bill of Services</Label>
+                                  <div className="flex gap-2">
+                                      <Select onValueChange={setSelectedBosProduct} value={selectedBosProduct}>
+                                          <SelectTrigger>
+                                              <SelectValue placeholder="Select a service" />
+                                          </SelectTrigger>
+                                          <SelectContent>
+                                              {services.map(service => (
+                                                  <SelectItem key={service.id} value={service.id}>{service.name}</SelectItem>
+                                              ))}
+                                          </SelectContent>
+                                      </Select>
+                                      <Input type="number" value={selectedBosQuantity} onChange={e => setSelectedBosQuantity(Number(e.target.value))} className="w-24" min="1" />
+                                      <Button type="button" size="icon" onClick={handleAddBosItem}><Plus className="h-4 w-4" /></Button>
+                                  </div>
+                                  <div className="space-y-2">
+                                      {bos.length > 0 && (
+                                          <div className="grid grid-cols-[1fr_80px_80px_80px_40px] items-center gap-x-4 px-2 text-xs text-muted-foreground font-medium">
+                                              <span>Service</span>
+                                              <span className="text-right">Qty</span>
+                                              <span className="text-right">Rate</span>
+                                              <span className="text-right">Total</span>
+                                              <span></span>
+                                          </div>
+                                      )}
+                                      {bos.map(item => {
+                                          const service = services.find(s => s.id === item.productId);
+                                          if (!service) return null;
+                                          const totalItemCost = service.purchasePrice * item.quantity;
+                                          return (
+                                              <div key={item.productId} className="grid grid-cols-[1fr_80px_80px_80px_40px] items-center gap-x-4 p-2 border rounded-md text-sm">
+                                                  <span className="truncate" title={service.name}>{service.name}</span>
+                                                  <span className="text-right">{item.quantity} {service?.unit}</span>
+                                                  <span className="text-right">{formatCurrency(service.purchasePrice)}</span>
+                                                  <span className="text-right font-semibold">{formatCurrency(totalItemCost)}</span>
+                                                  <Button type="button" variant="ghost" size="icon" className="h-6 w-6 justify-self-end" onClick={() => handleRemoveBosItem(item.productId)}>
+                                                      <Trash2 className="h-4 w-4 text-destructive" />
+                                                  </Button>
+                                              </div>
+                                          )
+                                      })}
+                                  </div>
+                                  {state.errors?.billOfServices && (
+                                      <p className="text-red-500 text-xs">{state.errors.billOfServices[0]}</p>
+                                  )}
+                              </Card>
+                          </>
+                      )}
+                      <div className="grid grid-cols-[1fr_1fr_1fr_1fr] gap-2 items-end">
+                          <div className="space-y-2">
+                              <Label htmlFor="purchasePrice">Purchase Price</Label>
+                              <Input
+                                  id="purchasePriceDisplay"
+                                  type="number"
+                                  step="0.01"
+                                  value={purchasePrice}
+                                  onChange={(e) => setPurchasePrice(parseFloat(e.target.value) || 0)}
+                                  readOnly={selectedTypeName === 'Finished Good'}
+                                  className={selectedTypeName === 'Finished Good' ? 'font-semibold bg-muted' : ''}
+                              />
+                              {state.errors?.purchasePrice && (
+                                  <p className="text-red-500 text-xs">{state.errors.purchasePrice[0]}</p>
+                              )}
+                          </div>
+                           <div className="space-y-2">
+                              <Label htmlFor="marginPercent">Margin %</Label>
+                              <Input
+                                  id="marginPercent"
+                                  type="number"
+                                  value={marginPercent}
+                                  onChange={handleMarginPercentChange}
+                              />
+                          </div>
+                          <div className="space-y-2">
+                              <Label htmlFor="marginAmount">Margin Amount</Label>
+                              <Input
+                                  id="marginAmount"
+                                  type="number"
+                                  value={marginAmount}
+                                  onChange={handleMarginAmountChange}
+                              />
+                          </div>
+                          <div className="space-y-2">
+                              <Label htmlFor="salesPrice">Sales Price</Label>
+                              <Input
+                                  id="salesPriceDisplay"
+                                  type="number"
+                                  step="0.01"
+                                  value={salesPrice}
+                                  onChange={handleSalesPriceChange}
+                              />
+                               {state.errors?.salesPrice && (
+                                  <p className="text-red-500 text-xs">{state.errors.salesPrice[0]}</p>
+                              )}
+                          </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                          <Label htmlFor="stock">Stock</Label>
+                          <Input id="stock" name="stock" type="number" step="1" />
+                          {state.errors?.stock && (
+                          <p className="text-red-500 text-xs">{state.errors.stock[0]}</p>
+                          )}
+                      </div>
+                      <div className="space-y-2">
+                          <Label htmlFor="unit">Unit</Label>
+                          <Select name="unit">
+                              <SelectTrigger>
+                                  <SelectValue placeholder="Select a unit" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                  {units.map((unit) => (
+                                      <SelectItem key={unit.name} value={unit.name}>
+                                          {unit.name} ({unit.abbreviation})
+                                      </SelectItem>
+                                  ))}
+                              </SelectContent>
+                          </Select>
+                          {state.errors?.unit && (
+                              <p className="text-red-500 text-xs">{state.errors.unit[0]}</p>
+                          )}
                       </div>
                   </div>
-              ) : (
-                <div className="grid gap-4 py-4">
-                    <div className="space-y-2">
-                        <Label>Type</Label>
-                        <RadioGroup name="type" onValueChange={setSelectedTypeName} className="flex gap-2 flex-wrap">
-                        {productTypes.map((type) => (
-                            <Label key={type.name} htmlFor={`type-${type.abbreviation}`} className={cn("flex items-center space-x-2 rounded-md border p-2 cursor-pointer", selectedTypeName === type.name && "border-primary")}>
-                            <RadioGroupItem value={type.name} id={`type-${type.abbreviation}`} className="sr-only"/>
-                            <span>{type.name}</span>
-                            </Label>
-                        ))}
-                        </RadioGroup>
-                        {state.errors?.type && (
-                        <p className="text-red-500 text-xs">{state.errors.type[0]}</p>
-                        )}
-                    </div>
-                    
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                            <Label htmlFor="category">Category</Label>
-                            <Select name="category" onValueChange={setSelectedCategoryName} value={selectedCategoryName} disabled={!selectedTypeName}>
-                            <SelectTrigger>
-                                <SelectValue placeholder={selectedTypeName ? "Select a category" : "Select a type first"} />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {availableCategories.map((category) => (
-                                <SelectItem key={category.name} value={category.name}>
-                                    {category.name}
-                                </SelectItem>
-                                ))}
-                            </SelectContent>
-                            </Select>
-                            {state.errors?.category && (
-                            <p className="text-red-500 text-xs">{state.errors.category[0]}</p>
-                            )}
-                        </div>
-                        
-                        <div className="space-y-2">
-                            <Label htmlFor="subcategory">Subcategory</Label>
-                            <Select name="subcategory" disabled={!selectedCategoryName}>
-                                <SelectTrigger>
-                                    <SelectValue placeholder={selectedCategoryName ? "Select a subcategory" : "Select a category first"} />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {subcategories.map((subcategory) => (
-                                        <SelectItem key={subcategory.name} value={subcategory.name}>
-                                            {subcategory.name}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                            {state.errors?.subcategory && (
-                                <p className="text-red-500 text-xs">{state.errors.subcategory[0]}</p>
-                            )}
-                        </div>
-                    </div>
-
-                    <div className="space-y-2">
-                        <Label htmlFor="id">Product ID</Label>
-                        <Input id="id" name="id" value={nextId} readOnly className="font-mono bg-muted" />
-                    </div>
-                    <div className="grid grid-cols-[120px_1fr] gap-4 items-start">
-                      <div className="space-y-2">
-                        <Label>Image</Label>
-                        <div 
-                          className="aspect-square w-full border border-dashed rounded-lg flex items-center justify-center cursor-pointer relative overflow-hidden bg-muted"
-                          onClick={() => fileInputRef.current?.click()}
-                        >
-                          {imagePreview ? (
-                            <Image src={imagePreview} alt="Product preview" fill className="object-cover" data-ai-hint="product image" />
-                          ) : (
-                            <div className="text-center text-muted-foreground">
-                              <Upload className="mx-auto h-8 w-8" />
-                              <p className="text-xs mt-1">Click to upload</p>
-                            </div>
-                          )}
-                        </div>
-                         <Input 
-                            ref={fileInputRef}
-                            type="file" 
-                            className="hidden" 
-                            accept="image/*"
-                            onChange={handleImageChange}
-                          />
-                          {imageSize !== null && (
-                              <div className="text-xs text-muted-foreground text-center">
-                                  Size: {formatFileSize(imageSize)}
-                              </div>
-                          )}
-                          {state.errors?.imageUrl && (
-                            <p className="text-red-500 text-xs">{state.errors.imageUrl[0]}</p>
-                          )}
-                      </div>
-                      <div className="space-y-2">
-                        <div className="space-y-2">
-                            <Label htmlFor="name">Product Name</Label>
-                            <Input id="name" name="name" />
-                            {state.errors?.name && (
-                            <p className="text-red-500 text-xs">{state.errors.name[0]}</p>
-                            )}
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="description">Description</Label>
-                            <Textarea id="description" name="description" rows={4} />
-                        </div>
-                      </div>
-                    </div>
-
-                    {selectedTypeName === 'Finished Good' && (
-                        <>
-                            <Card className="p-4 space-y-4">
-                                <Label>Bill of Materials</Label>
-                                <div className="flex gap-2">
-                                    <Select onValueChange={setSelectedBomProduct} value={selectedBomProduct}>
-                                        <SelectTrigger>
-                                            <SelectValue placeholder="Select a raw material" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {rawMaterials.map(product => (
-                                                <SelectItem key={product.id} value={product.id}>{product.name}</SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                    <Input type="number" value={selectedBomQuantity} onChange={e => setSelectedBomQuantity(Number(e.target.value))} className="w-24" min="1" />
-                                    <Button type="button" size="icon" onClick={handleAddBomItem}><Plus className="h-4 w-4" /></Button>
-                                </div>
-                                <div className="space-y-2">
-                                    {bom.length > 0 && (
-                                        <div className="grid grid-cols-[1fr_80px_80px_80px_40px] items-center gap-x-4 px-2 text-xs text-muted-foreground font-medium">
-                                            <span>Material</span>
-                                            <span className="text-right">Qty</span>
-                                            <span className="text-right">Rate</span>
-                                            <span className="text-right">Total</span>
-                                            <span></span>
-                                        </div>
-                                    )}
-                                    {bom.map(item => {
-                                        const product = rawMaterials.find(p => p.id === item.productId);
-                                        if (!product) return null;
-                                        const totalItemCost = product.purchasePrice * item.quantity;
-                                        return (
-                                            <div key={item.productId} className="grid grid-cols-[1fr_80px_80px_80px_40px] items-center gap-x-4 p-2 border rounded-md text-sm">
-                                                <span className="truncate" title={product.name}>{product.name}</span>
-                                                <span className="text-right">{item.quantity} {product?.unit}</span>
-                                                <span className="text-right">{formatCurrency(product.purchasePrice)}</span>
-                                                <span className="text-right font-semibold">{formatCurrency(totalItemCost)}</span>
-                                                <Button type="button" variant="ghost" size="icon" className="h-6 w-6 justify-self-end" onClick={() => handleRemoveBomItem(item.productId)}>
-                                                    <Trash2 className="h-4 w-4 text-destructive" />
-                                                </Button>
-                                            </div>
-                                        )
-                                    })}
-                                </div>
-                                {state.errors?.billOfMaterials && (
-                                    <p className="text-red-500 text-xs">{state.errors.billOfMaterials[0]}</p>
-                                )}
-                            </Card>
-                            
-                            <Card className="p-4 space-y-4">
-                                <Label>Bill of Services</Label>
-                                <div className="flex gap-2">
-                                    <Select onValueChange={setSelectedBosProduct} value={selectedBosProduct}>
-                                        <SelectTrigger>
-                                            <SelectValue placeholder="Select a service" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {services.map(service => (
-                                                <SelectItem key={service.id} value={service.id}>{service.name}</SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                    <Input type="number" value={selectedBosQuantity} onChange={e => setSelectedBosQuantity(Number(e.target.value))} className="w-24" min="1" />
-                                    <Button type="button" size="icon" onClick={handleAddBosItem}><Plus className="h-4 w-4" /></Button>
-                                </div>
-                                <div className="space-y-2">
-                                    {bos.length > 0 && (
-                                        <div className="grid grid-cols-[1fr_80px_80px_80px_40px] items-center gap-x-4 px-2 text-xs text-muted-foreground font-medium">
-                                            <span>Service</span>
-                                            <span className="text-right">Qty</span>
-                                            <span className="text-right">Rate</span>
-                                            <span className="text-right">Total</span>
-                                            <span></span>
-                                        </div>
-                                    )}
-                                    {bos.map(item => {
-                                        const service = services.find(s => s.id === item.productId);
-                                        if (!service) return null;
-                                        const totalItemCost = service.purchasePrice * item.quantity;
-                                        return (
-                                            <div key={item.productId} className="grid grid-cols-[1fr_80px_80px_80px_40px] items-center gap-x-4 p-2 border rounded-md text-sm">
-                                                <span className="truncate" title={service.name}>{service.name}</span>
-                                                <span className="text-right">{item.quantity} {service?.unit}</span>
-                                                <span className="text-right">{formatCurrency(service.purchasePrice)}</span>
-                                                <span className="text-right font-semibold">{formatCurrency(totalItemCost)}</span>
-                                                <Button type="button" variant="ghost" size="icon" className="h-6 w-6 justify-self-end" onClick={() => handleRemoveBosItem(item.productId)}>
-                                                    <Trash2 className="h-4 w-4 text-destructive" />
-                                                </Button>
-                                            </div>
-                                        )
-                                    })}
-                                </div>
-                                {state.errors?.billOfServices && (
-                                    <p className="text-red-500 text-xs">{state.errors.billOfServices[0]}</p>
-                                )}
-                            </Card>
-                        </>
-                    )}
-                    <div className="grid grid-cols-[1fr_1fr_1fr_1fr] gap-2 items-end">
-                        <div className="space-y-2">
-                            <Label htmlFor="purchasePrice">Purchase Price</Label>
-                            <Input
-                                id="purchasePriceDisplay"
-                                type="number"
-                                step="0.01"
-                                value={purchasePrice}
-                                onChange={(e) => setPurchasePrice(parseFloat(e.target.value) || 0)}
-                                readOnly={selectedTypeName === 'Finished Good'}
-                                className={selectedTypeName === 'Finished Good' ? 'font-semibold bg-muted' : ''}
-                            />
-                            {state.errors?.purchasePrice && (
-                                <p className="text-red-500 text-xs">{state.errors.purchasePrice[0]}</p>
-                            )}
-                        </div>
-                         <div className="space-y-2">
-                            <Label htmlFor="marginPercent">Margin %</Label>
-                            <Input
-                                id="marginPercent"
-                                type="number"
-                                value={marginPercent}
-                                onChange={handleMarginPercentChange}
-                            />
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="marginAmount">Margin Amount</Label>
-                            <Input
-                                id="marginAmount"
-                                type="number"
-                                value={marginAmount}
-                                onChange={handleMarginAmountChange}
-                            />
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="salesPrice">Sales Price</Label>
-                            <Input
-                                id="salesPriceDisplay"
-                                type="number"
-                                step="0.01"
-                                value={salesPrice}
-                                onChange={handleSalesPriceChange}
-                            />
-                             {state.errors?.salesPrice && (
-                                <p className="text-red-500 text-xs">{state.errors.salesPrice[0]}</p>
-                            )}
-                        </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                        <Label htmlFor="stock">Stock</Label>
-                        <Input id="stock" name="stock" type="number" step="1" />
-                        {state.errors?.stock && (
-                        <p className="text-red-500 text-xs">{state.errors.stock[0]}</p>
-                        )}
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="unit">Unit</Label>
-                        <Select name="unit">
-                            <SelectTrigger>
-                                <SelectValue placeholder="Select a unit" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {units.map((unit) => (
-                                    <SelectItem key={unit.name} value={unit.name}>
-                                        {unit.name} ({unit.abbreviation})
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                        {state.errors?.unit && (
-                            <p className="text-red-500 text-xs">{state.errors.unit[0]}</p>
-                        )}
-                    </div>
-                </div>
-                </div>
-              )}
-            </ScrollArea>
-            <DialogFooter>
-                <DialogClose asChild><Button variant="outline" onClick={resetFormState}>Cancel</Button></DialogClose>
-                <SubmitButton />
-            </DialogFooter>
-          </form>
-      </DialogContent>
-    </Dialog>
+                  </div>
+                )}
+              </ScrollArea>
+              <DialogFooter>
+                  <DialogClose asChild><Button variant="outline" onClick={resetFormState}>Cancel</Button></DialogClose>
+                  <SubmitButton />
+              </DialogFooter>
+            </form>
+        </DialogContent>
+      </Dialog>
+       {selectedTypeName && (
+        <CategoryDialog
+            isOpen={isCategoryDialogOpen}
+            setIsOpen={setIsCategoryDialogOpen}
+            productType={selectedTypeName}
+            onSuccess={fetchData} // Pass the refresh function
+        />
+      )}
+    </>
   );
 }
