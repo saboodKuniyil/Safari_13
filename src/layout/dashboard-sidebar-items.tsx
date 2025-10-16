@@ -512,11 +512,6 @@ export function DashboardSidebarItems() {
                                                 <Link href="/settings/preferences/department"><Building2 />Department</Link>
                                             </SidebarMenuSubButton>
                                         </SidebarMenuItem>
-                                        <SidebarMenuItem>
-                                            <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/product'}>
-                                                <Link href="/settings/preferences/product"><Blocks />Product</Link>
-                                            </SidebarMenuSubButton>
-                                        </SidebarMenuItem>
                                          <SidebarMenuItem>
                                             <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/purchase'}>
                                                 <Link href="/settings/preferences/purchase"><ShoppingCart />Purchase</Link>
@@ -553,7 +548,3 @@ export function DashboardSidebarItems() {
     </SidebarMenu>
   );
 }
-
-    
-
-    
