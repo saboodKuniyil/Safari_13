@@ -262,7 +262,7 @@
         "reports": true
       },
       "quotationSettings": {
-        "termsAndConditions": "1. Payment to be made within 30 days of the invoice date.\\n2. This quotation is valid for 15 days.",
+        "termsAndConditions": "1. Payment to be made within 30 days of the invoice date. 2. This quotation is valid for 15 days.",
         "bankName": "Global Biz Bank",
         "accountNumber": "1234-5678-9012-3456",
         "iban": "AE991230000000000000000",
@@ -576,3 +576,4 @@
     "attendance": []
   }
 }
+  
