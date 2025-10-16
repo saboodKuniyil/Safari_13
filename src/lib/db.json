@@ -64,38 +64,7 @@
     ]
   },
   "purchase": {
-    "products": [
-      {
-        "id": "RM_PNT_7001",
-        "name": "Pu paint",
-        "description": "pu",
-        "imageUrl": "",
-        "type": "Raw Material",
-        "category": "Paint",
-        "subcategory": "PU",
-        "purchasePrice": 2500,
-        "salesPrice": 2500,
-        "stock": 0,
-        "unit": "kIlograms",
-        "billOfMaterials": [],
-        "billOfServices": []
-      },
-      {
-        "id": "RM_WD_7001",
-        "name": "MDF 12mm fiwls",
-        "description": "",
-        "imageUrl": "",
-        "type": "Raw Material",
-        "category": "Paint",
-        "subcategory": "MDF",
-        "purchasePrice": 105,
-        "salesPrice": 105,
-        "stock": 0,
-        "unit": "kIlograms",
-        "billOfMaterials": [],
-        "billOfServices": []
-      }
-    ],
+    "products": [],
     "units": [
       {
         "name": "Pieces",

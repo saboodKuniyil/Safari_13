@@ -1,4 +1,5 @@
 
+
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getVendors, getProducts, getBills, getPurchaseOrders, getAccounts, getCustomers, getEmployees, getPurchasePayments } from '@/lib/db';
 import type { Vendor, Product, Bill, PurchaseOrder, Account, Customer, Employee, PurchasePayment } from '@/lib/db';
@@ -56,10 +57,6 @@ export default async function PurchaseDashboardPage({
               <Users className="mr-2 h-4 w-4" />
               Vendors
             </TabsTrigger>
-            <TabsTrigger value="products">
-              <Package className="mr-2 h-4 w-4" />
-              Products
-            </TabsTrigger>
             <TabsTrigger value="orders">
               <Truck className="mr-2 h-4 w-4" />
               Purchase Orders
@@ -87,9 +84,6 @@ export default async function PurchaseDashboardPage({
           <TabsContent value="vendors">
             <VendorsList data={vendors} bills={bills} />
           </TabsContent>
-          <TabsContent value="products">
-            <ProductsList data={products} />
-          </TabsContent>
            <TabsContent value="orders">
              <PurchaseOrdersList data={purchaseOrders} vendors={vendors} products={products} />
           </TabsContent>
@@ -109,3 +103,4 @@ export default async function PurchaseDashboardPage({
     </main>
   );
 }
+

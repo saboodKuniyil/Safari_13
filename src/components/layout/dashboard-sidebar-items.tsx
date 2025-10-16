@@ -132,6 +132,11 @@ export function DashboardSidebarItems() {
                             <Link href="/accounting/reports/account-ledger">Account Ledger</Link>
                         </SidebarMenuSubButton>
                     </SidebarMenuItem>
+                     <SidebarMenuItem>
+                        <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports/direct-expense-ledger'}>
+                            <Link href="/accounting/reports/direct-expense-ledger">Direct Expense Ledger</Link>
+                        </SidebarMenuSubButton>
+                    </SidebarMenuItem>
                     <SidebarMenuItem>
                         <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports/customer-ledger'}>
                             <Link href="/accounting/reports/customer-ledger">Customer Ledger</Link>
@@ -336,11 +341,6 @@ export function DashboardSidebarItems() {
                     <Link href="/purchase/dashboard"><Home />Dashboard</Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuItem>
-                <SidebarMenuItem>
-                  <SidebarMenuSubButton asChild isActive={pathname.startsWith('/purchase/products')}>
-                    <Link href="/purchase/products"><Package />Products</Link>
-                  </SidebarMenuSubButton>
-                </SidebarMenuItem>
                  <SidebarMenuItem>
                   <SidebarMenuSubButton asChild isActive={pathname === '/purchase/vendors'}>
                     <Link href="/purchase/vendors"><UsersIcon />Vendors</Link>
@@ -506,9 +506,9 @@ export function DashboardSidebarItems() {
                                                 <Link href="/settings/preferences/department"><Building2 />Department</Link>
                                             </SidebarMenuSubButton>
                                         </SidebarMenuItem>
-                                        <SidebarMenuItem>
-                                            <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/product'}>
-                                                <Link href="/settings/preferences/product"><Blocks />Product</Link>
+                                         <SidebarMenuItem>
+                                            <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/purchase'}>
+                                                <Link href="/settings/preferences/purchase"><ShoppingCart />Purchase</Link>
                                             </SidebarMenuSubButton>
                                         </SidebarMenuItem>
                                         <SidebarMenuItem>
@@ -519,11 +519,6 @@ export function DashboardSidebarItems() {
                                          <SidebarMenuItem>
                                             <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/accounting'}>
                                                 <Link href="/settings/preferences/accounting"><Scale />Accounting</Link>
-                                            </SidebarMenuSubButton>
-                                        </SidebarMenuItem>
-                                        <SidebarMenuItem>
-                                            <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/units'}>
-                                                <Link href="/settings/preferences/units"><Ruler />Units</Link>
                                             </SidebarMenuSubButton>
                                         </SidebarMenuItem>
                                         <SidebarMenuItem>
