@@ -421,6 +421,7 @@ export type BillItem = {
   name: string; // Keep name for display purposes even if product is deleted
   quantity: number;
   unitPrice: number;
+  unit: string;
 };
 
 export type Bill = {

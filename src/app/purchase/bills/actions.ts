@@ -27,6 +27,7 @@ const billItemSchema = z.object({
   name: z.string(),
   quantity: z.coerce.number().min(0.01, "Quantity must be positive"),
   unitPrice: z.coerce.number().min(0, "Unit price must be non-negative"),
+  unit: z.string(),
 });
 
 const billFromPoSchema = z.object({

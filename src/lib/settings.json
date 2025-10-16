@@ -114,6 +114,11 @@
         "isBaseUnit": false,
         "parentUnit": "kIlograms",
         "conversionFactor": 1000
+      },
+      {
+        "name": "Sheets",
+        "abbreviation": "Sht",
+        "isBaseUnit": true
       }
     ],
     "productCategories": [

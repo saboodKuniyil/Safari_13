@@ -53,6 +53,7 @@ export function CreateManualBillForm({ vendors, products }: CreateManualBillForm
     const [adhocName, setAdhocName] = React.useState('');
     const [adhocQuantity, setAdhocQuantity] = React.useState(1);
     const [adhocRate, setAdhocRate] = React.useState(0);
+    const [adhocUnit, setAdhocUnit] = React.useState('');
     
     const { toast } = useToast();
     const formRef = React.useRef<HTMLFormElement>(null);
@@ -101,6 +102,7 @@ export function CreateManualBillForm({ vendors, products }: CreateManualBillForm
             name: product.name,
             quantity: productQuantity,
             unitPrice: product.purchasePrice,
+            unit: product.unit,
         });
         setSelectedProduct('');
         setProductQuantity(1);
@@ -113,10 +115,12 @@ export function CreateManualBillForm({ vendors, products }: CreateManualBillForm
             name: adhocName,
             quantity: adhocQuantity,
             unitPrice: adhocRate,
+            unit: adhocUnit || 'unit',
         });
         setAdhocName('');
         setAdhocQuantity(1);
         setAdhocRate(0);
+        setAdhocUnit('');
     };
     
     const handleRemoveItem = (productId: string) => {
@@ -144,13 +148,13 @@ export function CreateManualBillForm({ vendors, products }: CreateManualBillForm
                         </div>
                         <div className="space-y-2">
                            <Label htmlFor="vendorId">Vendor</Label>
-                           <Select name="vendorId">
-                               <SelectTrigger><SelectValue placeholder="Select a vendor" /></SelectTrigger>
-                               <SelectContent>
-                                   {vendors.map(v => <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>)}
-                                   <AddVendorDialog />
-                               </SelectContent>
-                           </Select>
+                            <Select name="vendorId">
+                                <SelectTrigger><SelectValue placeholder="Select a vendor" /></SelectTrigger>
+                                <SelectContent>
+                                    {vendors.map(v => <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>)}
+                                    <AddVendorDialog />
+                                </SelectContent>
+                            </Select>
                        </div>
                     </div>
                      <div className="grid grid-cols-2 gap-4">
@@ -176,7 +180,7 @@ export function CreateManualBillForm({ vendors, products }: CreateManualBillForm
                                 <div key={item.productId} className="flex items-center justify-between p-2 bg-muted/50 rounded-md">
                                     <span>{item.name}</span>
                                     <div className="flex items-center gap-4">
-                                        <span>{item.quantity} x {formatCurrency(item.unitPrice)} = {formatCurrency(item.quantity * item.unitPrice)}</span>
+                                        <span>{item.quantity} {item.unit} x {formatCurrency(item.unitPrice)} = {formatCurrency(item.quantity * item.unitPrice)}</span>
                                         <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveItem(item.productId)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                                     </div>
                                 </div>
@@ -212,6 +216,7 @@ export function CreateManualBillForm({ vendors, products }: CreateManualBillForm
                             <div className="flex items-end gap-2">
                                 <div className="flex-1 space-y-1"><Label>Item Name</Label><Input value={adhocName} onChange={e => setAdhocName(e.target.value)} /></div>
                                 <div className="space-y-1"><Label>Quantity</Label><Input type="number" value={adhocQuantity} onChange={e => setAdhocQuantity(Number(e.target.value))} className="w-24" min="1" /></div>
+                                <div className="space-y-1"><Label>Unit</Label><Input value={adhocUnit} onChange={e => setAdhocUnit(e.target.value)} className="w-20" placeholder="e.g. pcs" /></div>
                                 <div className="space-y-1"><Label>Unit Price</Label><Input type="number" value={adhocRate} onChange={e => setAdhocRate(Number(e.target.value))} className="w-28" /></div>
                             </div>
                             <div className="flex justify-end">
@@ -219,7 +224,7 @@ export function CreateManualBillForm({ vendors, products }: CreateManualBillForm
                             </div>
                         </TabsContent>
                     </Tabs>
-                    {state.errors?.items && <p className="text-red-500 text-xs text-center pt-2">{state.errors[0]}</p>}
+                    {state.errors?.items && <p className="text-red-500 text-xs text-center pt-2">{state.errors.items[0]}</p>}
                     
                     <div className="space-y-2">
                         <Label>Notes</Label>
@@ -241,5 +246,3 @@ export function CreateManualBillForm({ vendors, products }: CreateManualBillForm
         </form>
     )
 }
-
-    
