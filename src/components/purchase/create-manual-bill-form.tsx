@@ -48,6 +48,7 @@ export function CreateManualBillForm({ vendors, products }: CreateManualBillForm
     // State for adding a product item
     const [selectedProduct, setSelectedProduct] = React.useState<string>('');
     const [productQuantity, setProductQuantity] = React.useState(1);
+    const [productUnit, setProductUnit] = React.useState('');
     
     // State for adding an ad-hoc item
     const [adhocName, setAdhocName] = React.useState('');
@@ -89,6 +90,15 @@ export function CreateManualBillForm({ vendors, products }: CreateManualBillForm
         setTotalAmount(newTotal);
     }, [items]);
 
+    React.useEffect(() => {
+        const product = products.find(p => p.id === selectedProduct);
+        if (product) {
+            setProductUnit(product.unit);
+        } else {
+            setProductUnit('');
+        }
+    }, [selectedProduct, products]);
+
     const handleAddItem = (item: BillItem) => {
         setItems(prev => [...prev, item]);
     };
@@ -102,10 +112,11 @@ export function CreateManualBillForm({ vendors, products }: CreateManualBillForm
             name: product.name,
             quantity: productQuantity,
             unitPrice: product.purchasePrice,
-            unit: product.unit,
+            unit: productUnit || product.unit,
         });
         setSelectedProduct('');
         setProductQuantity(1);
+        setProductUnit('');
     };
 
     const handleAddAdhocItem = () => {
@@ -208,6 +219,10 @@ export function CreateManualBillForm({ vendors, products }: CreateManualBillForm
                                 <div className="space-y-1">
                                     <Label>Quantity</Label>
                                     <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-24" min="1" />
+                                </div>
+                                <div className="space-y-1">
+                                    <Label>Unit</Label>
+                                    <Input value={productUnit} onChange={e => setProductUnit(e.target.value)} className="w-20" placeholder="e.g. pcs" />
                                 </div>
                                 <Button type="button" onClick={handleAddProduct}><Plus className="h-4 w-4 mr-2" />Add</Button>
                             </div>
