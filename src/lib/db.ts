@@ -786,6 +786,24 @@ export async function createProduct(newProduct: Product): Promise<void> {
     await writeDb(db);
 }
 
+export async function updateProduct(updatedProduct: Product): Promise<void> {
+    const db = await readDb();
+    const index = db.purchase.products.findIndex(p => p.id === updatedProduct.id);
+    if (index !== -1) {
+      db.purchase.products[index] = updatedProduct;
+      await writeDb(db);
+    } else {
+      throw new Error(`Product with id ${updatedProduct.id} not found.`);
+    }
+}
+
+export async function deleteProduct(productId: string): Promise<void> {
+    const db = await readDb();
+    db.purchase.products = db.purchase.products.filter(p => p.id !== productId);
+    await writeDb(db);
+}
+
+
 export async function updateProductStock(productId: string, newStock: number): Promise<void> {
     const db = await readDb();
     const index = db.purchase.products.findIndex(p => p.id === productId);

@@ -3,7 +3,7 @@
 'use server';
 
 import { z } from 'zod';
-import { getProducts, getProductCategories, createProduct as createDbProduct } from '@/lib/db';
+import { getProducts, createProduct as createDbProduct, updateProduct as updateDbProduct, deleteProduct as deleteDbProduct } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 
 const billOfMaterialItemSchema = z.object({
@@ -34,21 +34,7 @@ const productSchema = z.object({
 
 export type ProductFormState = {
   message: string;
-  errors?: {
-    id?: string[];
-    name?: string[];
-    description?: string[];
-    imageUrl?: string[];
-    type?: string[];
-    category?: string[];
-    subcategory?: string[];
-    purchasePrice?: string[];
-    salesPrice?: string[];
-    stock?: string[];
-    unit?: string[];
-    billOfMaterials?: string[];
-    billOfServices?: string[];
-  };
+  errors?: z.ZodIssue[];
 };
 
 export async function getNextProductId(typeAbbr: string, categoryAbbr: string): Promise<string> {
@@ -96,7 +82,7 @@ export async function createProduct(
   if (!validatedFields.success) {
     return {
       message: 'Failed to create product.',
-      errors: validatedFields.error.flatten().fieldErrors,
+      errors: validatedFields.error.issues,
     };
   }
 
@@ -114,7 +100,7 @@ export async function createProduct(
      
      if(validatedFields.data.type === 'Finished Good') {
         if((!validatedFields.data.billOfMaterials || validatedFields.data.billOfMaterials.length === 0) && (!validatedFields.data.billOfServices || validatedFields.data.billOfServices.length === 0)) {
-            return { message: 'Failed to create product.', errors: { billOfMaterials: ['A finished good must have at least one raw material or service.']}};
+            return { message: 'Failed to create product.', errors: [{ path: ['billOfMaterials'], message: 'A finished good must have at least one raw material or service.'}]};
         }
      }
 
@@ -130,4 +116,67 @@ export async function createProduct(
     console.error('Database Error:', error);
     return { message: 'Failed to create product.' };
   }
+}
+
+export async function updateProduct(
+  prevState: ProductFormState,
+  formData: FormData
+): Promise<ProductFormState> {
+  const validatedFields = productSchema.safeParse({
+    id: formData.get('id'),
+    name: formData.get('name'),
+    description: formData.get('description'),
+    imageUrl: formData.get('imageUrl'),
+    type: formData.get('type'),
+    category: formData.get('category'),
+    subcategory: formData.get('subcategory'),
+    purchasePrice: formData.get('purchasePrice'),
+    salesPrice: formData.get('salesPrice'),
+    stock: formData.get('stock'),
+    unit: formData.get('unit'),
+    billOfMaterials: JSON.parse(formData.get('billOfMaterials') as string || '[]'),
+    billOfServices: JSON.parse(formData.get('billOfServices') as string || '[]')
+  });
+
+  if (!validatedFields.success) {
+    return {
+      message: 'Failed to update product.',
+      errors: validatedFields.error.issues,
+    };
+  }
+
+  try {
+    const productToUpdate = validatedFields.data;
+    
+    if(productToUpdate.type === 'Finished Good') {
+       if((!productToUpdate.billOfMaterials || productToUpdate.billOfMaterials.length === 0) && (!productToUpdate.billOfServices || productToUpdate.billOfServices.length === 0)) {
+           return { message: 'Failed to update product.', errors: [{ path: ['billOfMaterials'], message: 'A finished good must have at least one raw material or service.'}]};
+       }
+    }
+    
+    await updateDbProduct(productToUpdate);
+
+    revalidatePath('/purchase/products');
+    revalidatePath('/sales/products');
+    revalidatePath('/store/products');
+    revalidatePath('/accounting/purchases');
+
+    return { message: 'Product updated successfully.' };
+  } catch (error) {
+    console.error('Database Error:', error);
+    return { message: 'Failed to update product.' };
+  }
+}
+
+export async function deleteProductAction(productId: string): Promise<{ message: string }> {
+    try {
+        await deleteDbProduct(productId);
+        revalidatePath('/purchase/products');
+        revalidatePath('/sales/products');
+        revalidatePath('/store/products');
+        revalidatePath('/accounting/purchases');
+        return { message: 'Product deleted successfully.' };
+    } catch (error: any) {
+        return { message: 'Failed to delete product.' };
+    }
 }

@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -38,6 +39,16 @@ import {
 } from "@/components/ui/tooltip"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { EditProductDialog } from './edit-product-dialog';
+import { DeleteProductDialog } from './delete-product-dialog';
 
 
 export type BillOfMaterialItem = {
@@ -86,7 +97,17 @@ const getStockColor = (stock: number) => {
 }
 
 
-function ProductCard({ product, formatCurrency }: { product: Product, formatCurrency: (amount: number) => string }) {
+function ProductCard({ 
+    product, 
+    formatCurrency, 
+    onEdit, 
+    onDelete 
+}: { 
+    product: Product, 
+    formatCurrency: (amount: number) => string,
+    onEdit: (product: Product) => void;
+    onDelete: (product: Product) => void;
+}) {
     return (
         <Card className="flex flex-col overflow-hidden transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
             <div className="relative aspect-square w-full">
@@ -115,7 +136,20 @@ function ProductCard({ product, formatCurrency }: { product: Product, formatCurr
                 </div>
             </div>
              <div className="p-2 bg-muted/50 border-t flex justify-end">
-                <Button variant="ghost" size="sm">Details</Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" className="h-8 w-8 p-0">
+                      <span className="sr-only">Open menu</span>
+                      <DotsHorizontalIcon className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                    <DropdownMenuItem onClick={() => onEdit(product)}>Edit Product</DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={() => onDelete(product)} className="text-red-600">Delete Product</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
             </div>
         </Card>
     )
@@ -127,7 +161,21 @@ export function ProductsList({ data }: ProductsListProps) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
 
+  const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
+  const [selectedProduct, setSelectedProduct] = React.useState<Product | null>(null);
+
   const { currency } = useModules();
+
+  const handleEdit = (product: Product) => {
+    setSelectedProduct(product);
+    setIsEditDialogOpen(true);
+  };
+
+  const handleDelete = (product: Product) => {
+    setSelectedProduct(product);
+    setIsDeleteDialogOpen(true);
+  };
 
   const formatCurrency = React.useCallback((amount: number) => {
     if (!currency) {
@@ -192,9 +240,22 @@ export function ProductsList({ data }: ProductsListProps) {
     },
     {
       id: 'actions',
-      cell: () => (
+      cell: ({ row }) => (
           <div className="text-right">
-              <Button variant="ghost" size="icon"><DotsHorizontalIcon className="h-4 w-4" /></Button>
+              <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" className="h-8 w-8 p-0">
+                      <span className="sr-only">Open menu</span>
+                      <DotsHorizontalIcon className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                    <DropdownMenuItem onClick={() => handleEdit(row.original)}>Edit Product</DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={() => handleDelete(row.original)} className="text-red-600">Delete Product</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
           </div>
       )
     }
@@ -216,6 +277,7 @@ export function ProductsList({ data }: ProductsListProps) {
   });
 
   return (
+    <>
     <div className="w-full">
         <Tabs defaultValue="grid">
             <div className="flex flex-wrap items-center justify-between gap-4 py-4">
@@ -255,7 +317,7 @@ export function ProductsList({ data }: ProductsListProps) {
             <TabsContent value="grid">
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
                 {filteredData.map(product => (
-                        <ProductCard key={product.id} product={product} formatCurrency={formatCurrency} />
+                        <ProductCard key={product.id} product={product} formatCurrency={formatCurrency} onEdit={handleEdit} onDelete={handleDelete} />
                 ))}
                 </div>
                 {filteredData.length === 0 && (
@@ -311,5 +373,20 @@ export function ProductsList({ data }: ProductsListProps) {
             </TabsContent>
         </Tabs>
     </div>
+     {selectedProduct && (
+        <>
+            <EditProductDialog
+                isOpen={isEditDialogOpen}
+                setIsOpen={setIsEditDialogOpen}
+                productToEdit={selectedProduct}
+            />
+            <DeleteProductDialog
+                isOpen={isDeleteDialogOpen}
+                setIsOpen={setIsDeleteDialogOpen}
+                productToDelete={selectedProduct}
+            />
+        </>
+    )}
+    </>
   );
 }
