@@ -100,39 +100,22 @@ export async function createProduct(
     };
   }
 
-  const { id, name, description, imageUrl, type, category, subcategory, salesPrice, stock, unit, billOfMaterials, billOfServices } = validatedFields.data;
-  let { purchasePrice } = validatedFields.data;
-
   try {
      const products = await getProducts();
-     const idExists = products.some(p => p.id === id);
+     const idExists = products.some(p => p.id === validatedFields.data.id);
 
      if (idExists) {
         return { message: 'Failed to create product. The Product ID already exists.' };
      }
 
      const newProduct: any = {
-        id,
-        name,
-        description,
-        imageUrl,
-        type,
-        category,
-        subcategory,
-        purchasePrice,
-        salesPrice,
-        stock,
-        unit
+        ...validatedFields.data
      };
      
-     if(type === 'Finished Good') {
-        if((!billOfMaterials || billOfMaterials.length === 0) && (!billOfServices || billOfServices.length === 0)) {
+     if(validatedFields.data.type === 'Finished Good') {
+        if((!validatedFields.data.billOfMaterials || validatedFields.data.billOfMaterials.length === 0) && (!validatedFields.data.billOfServices || validatedFields.data.billOfServices.length === 0)) {
             return { message: 'Failed to create product.', errors: { billOfMaterials: ['A finished good must have at least one raw material or service.']}};
         }
-        
-        newProduct.billOfMaterials = billOfMaterials;
-        newProduct.billOfServices = billOfServices;
-
      }
 
     await createDbProduct(newProduct);
@@ -140,6 +123,8 @@ export async function createProduct(
     revalidatePath('/purchase/products');
     revalidatePath('/sales/products');
     revalidatePath('/store/products');
+    revalidatePath('/accounting/purchases');
+
     return { message: 'Product created successfully.' };
   } catch (error) {
     console.error('Database Error:', error);
