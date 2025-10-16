@@ -1,4 +1,3 @@
-
 {
   "appSettings": {
     "currency": "USD",
@@ -154,6 +153,17 @@
           {
             "name": "Solid",
             "abbreviation": "SLD"
+          }
+        ]
+      },
+      {
+        "name": "Furniture",
+        "abbreviation": "FUR",
+        "productType": "Finished Good",
+        "subcategories": [
+          {
+            "name": "Bed",
+            "abbreviation": "BD"
           }
         ]
       }

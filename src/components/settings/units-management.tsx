@@ -35,6 +35,7 @@ import type { Unit } from '@/components/purchase/products-list';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { Checkbox } from '../ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { ColumnDef, flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-table';
 
 const addInitialState = { message: '', errors: {} };
 const editInitialState = { message: '', errors: {} };
@@ -171,6 +172,54 @@ export function UnitsManagement({ units }: UnitsManagementProps) {
       setUnitToAction(null);
     }
   };
+  
+    const columns: ColumnDef<Unit>[] = [
+    {
+      accessorKey: 'name',
+      header: 'Unit Name',
+      cell: ({ row }) => <div className="font-medium">{row.original.name}</div>
+    },
+    {
+      accessorKey: 'abbreviation',
+      header: 'Abbreviation',
+      cell: ({ row }) => <div>{row.original.abbreviation}</div>
+    },
+    {
+      accessorKey: 'isBaseUnit',
+      header: 'Type',
+      cell: ({ row }) => <div>{row.original.isBaseUnit ? 'Base Unit' : 'Child Unit'}</div>
+    },
+     {
+      id: 'relationship',
+      header: 'Relationship',
+      cell: ({ row }) => {
+          if (!row.original.isBaseUnit && row.original.parentUnit) {
+              return `1 ${row.original.parentUnit} = ${row.original.conversionFactor} ${row.original.abbreviation}`
+          }
+          return null;
+      },
+    },
+    {
+      id: 'actions',
+      header: 'Actions',
+      cell: ({ row }) => (
+        <div className="flex gap-2 justify-end">
+          <Button variant="ghost" size="icon" onClick={() => handleEdit(row.original)}>
+            <Edit className="h-4 w-4" />
+          </Button>
+          <Button variant="ghost" size="icon" onClick={() => handleDelete(row.original)}>
+            <Trash2 className="h-4 w-4 text-destructive" />
+          </Button>
+        </div>
+      ),
+    }
+  ];
+
+  const table = useReactTable({
+    data: units,
+    columns,
+    getCoreRowModel: getCoreRowModel(),
+  });
 
   return (
     <>
@@ -186,39 +235,30 @@ export function UnitsManagement({ units }: UnitsManagementProps) {
           <div className="rounded-md border">
             <Table>
                 <TableHeader>
-                    <TableRow>
-                        <TableHead>Unit Name</TableHead>
-                        <TableHead>Abbreviation</TableHead>
-                        <TableHead>Type</TableHead>
-                        <TableHead>Relationship</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
+                    {table.getHeaderGroups().map((headerGroup) => (
+                    <TableRow key={headerGroup.id}>
+                        {headerGroup.headers.map((header) => (
+                            <TableHead key={header.id} className="p-2">
+                            {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                            </TableHead>
+                        ))}
                     </TableRow>
+                    ))}
                 </TableHeader>
                 <TableBody>
-                    {units.length > 0 ? (
-                        units.map((unit) => (
-                            <TableRow key={unit.name}>
-                                <TableCell className="font-medium">{unit.name}</TableCell>
-                                <TableCell>{unit.abbreviation}</TableCell>
-                                 <TableCell>{unit.isBaseUnit ? 'Base Unit' : 'Child Unit'}</TableCell>
-                                 <TableCell>
-                                    {!unit.isBaseUnit && unit.parentUnit && (
-                                        `1 ${unit.parentUnit} = ${unit.conversionFactor} ${unit.abbreviation}`
-                                    )}
-                                 </TableCell>
-                                <TableCell className="text-right">
-                                     <Button variant="ghost" size="icon" onClick={() => handleEdit(unit)}>
-                                        <Edit className="h-4 w-4" />
-                                    </Button>
-                                     <Button variant="ghost" size="icon" onClick={() => handleDelete(unit)}>
-                                        <Trash2 className="h-4 w-4 text-destructive" />
-                                    </Button>
+                    {table.getRowModel().rows?.length ? (
+                        table.getRowModel().rows.map((row) => (
+                            <TableRow key={row.id}>
+                            {row.getVisibleCells().map((cell) => (
+                                <TableCell key={cell.id} className="p-2">
+                                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
                                 </TableCell>
+                            ))}
                             </TableRow>
                         ))
                     ) : (
                         <TableRow>
-                            <TableCell colSpan={5} className="h-24 text-center">
+                            <TableCell colSpan={columns.length} className="h-24 text-center">
                                 No units found.
                             </TableCell>
                         </TableRow>
@@ -244,10 +284,10 @@ export function UnitsManagement({ units }: UnitsManagementProps) {
             </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDelete} className="bg-destructive hover:bg-destructive/90">
-                Delete
-            </AlertDialogAction>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={confirmDelete} className="bg-destructive hover:bg-destructive/90">
+                    Delete
+                </AlertDialogAction>
             </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
