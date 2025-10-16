@@ -195,7 +195,7 @@ export function AddProductDialog() {
   }, [state, toast, resetFormState]);
 
   React.useEffect(() => {
-    if(selectedTypeName) {
+    if (selectedTypeName) {
       const filteredCategories = categories.filter(c => c.productType === selectedTypeName);
       setAvailableCategories(filteredCategories);
     } else {
@@ -677,3 +677,4 @@ export function AddProductDialog() {
     </Dialog>
   );
 }
+
