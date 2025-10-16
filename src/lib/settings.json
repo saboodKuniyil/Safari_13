@@ -1,6 +1,6 @@
 {
   "appSettings": {
-    "currency": "AED",
+    "currency": "USD",
     "dashboard": {
       "showFinancialStats": true,
       "showRevenueChart": true,
@@ -12,7 +12,7 @@
     "enabled_modules": {
       "project_management": true,
       "purchase": true,
-      "crm": false,
+      "crm": true,
       "payroll": true,
       "user_management": true,
       "sales": true,
@@ -21,10 +21,10 @@
       "reports": true
     },
     "quotationSettings": {
-      "termsAndConditions": "1. Payment to be made within 30 days of the invoice date. 2. This quotation is valid for 15 days.",
-      "bankName": "Global Biz Bank",
-      "accountNumber": "1234-5678-9012-3456",
-      "iban": "AE991230000000000000000",
+      "termsAndConditions": "1. Payment to be made within 30 days of the invoice date.\\n2. This quotation is valid for 15 days.",
+      "bankName": "Default Bank",
+      "accountNumber": "0000-0000-0000-0000",
+      "iban": "AE000000000000000000000",
       "taxPercentage": 5
     },
     "accountingSettings": {
@@ -42,76 +42,29 @@
     },
     "defaultWorkHoursPreferenceId": "whp-default"
   },
-  "currencies": [
-    {
-      "name": "United States Dollar",
-      "code": "USD",
-      "symbol": "$"
-    },
-    {
-      "name": "Euro",
-      "code": "EUR",
-      "symbol": "€"
-    },
-    {
-      "name": "Indian Rupee",
-      "code": "INR",
-      "symbol": "₹"
-    },
-    {
-      "name": "UAE Dirham",
-      "code": "AED",
-      "symbol": "AED"
-    }
-  ],
+  "currencies": [],
   "companyProfile": {
-    "companyName": "SAFARI",
-    "trnNumber": "1234567890123",
-    "logoUrl": "data:image/png;base64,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`,
-    "address": "123 Innovation Drive, Tech City, 12345",
-    "bankName": "Global Biz Bank",
-    "accountNumber": "1234-5678-9012-3456",
-    "iban": "AE991230000000000000000"
+    "companyName": "",
+    "trnNumber": "",
+    "logoUrl": "",
+    "address": "",
+    "bankName": "",
+    "accountNumber": "",
+    "iban": ""
   },
-  "users": [
-    {
-      "id": "USR-001",
-      "name": "sabood Kuniyil",
-      "email": "admin@company.com",
-      "role": "Admin",
-      "status": "active"
-    },
-    {
-      "id": "USR-002",
-      "name": "Bilaal bash",
-      "email": "sab.amillc@gmail.com",
-      "role": "Admin",
-      "status": "active"
-    }
-  ],
+  "users": [],
   "userRoles": [],
   "workHoursPreferences": [
     {
       "id": "whp-default",
-      "name": "Safari Schedule",
-      "dailyWorkingHours": 5,
+      "name": "Default Schedule",
+      "dailyWorkingHours": 8,
       "weeklyHolidays": [
+        "saturday",
         "sunday"
       ],
       "monthlyLeaveDates": [],
-      "startTime": "10:00",
-      "endTime": "16:00",
-      "lunchHours": 1
-    },
-    {
-      "id": "whp-1",
-      "name": "Safari Schedule 02",
-      "dailyWorkingHours": 9,
-      "weeklyHolidays": [
-        "sunday"
-      ],
-      "monthlyLeaveDates": [],
-      "startTime": "08:00",
+      "startTime": "09:00",
       "endTime": "18:00",
       "lunchHours": 1
     }
@@ -136,16 +89,35 @@
       "name": "Management"
     },
     {
-      "name": "Manufacturing"
-    },
-    {
-      "name": "Marketing"
-    },
-    {
       "name": "Operations"
     },
     {
       "name": "Sales"
+    },
+    {
+      "name": "Marketing"
     }
-  ]
+  ],
+  "projectManagement": {
+    "taskBlueprints": []
+  },
+  "purchase": {
+    "units": [],
+    "productCategories": [
+      {
+        "name": "Wood",
+        "abbreviation": "WD",
+        "productType": "Raw Material",
+        "subcategories": [
+          {
+            "name": "Solid",
+            "abbreviation": "SLD"
+          }
+        ]
+      }
+    ]
+  },
+  "payroll": {
+    "positions": []
+  }
 }

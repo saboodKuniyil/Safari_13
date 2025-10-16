@@ -533,11 +533,6 @@ export function DashboardSidebarItems() {
                                             </SidebarMenuSubButton>
                                         </SidebarMenuItem>
                                         <SidebarMenuItem>
-                                            <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/units'}>
-                                                <Link href="/settings/preferences/units"><Ruler />Units</Link>
-                                            </SidebarMenuSubButton>
-                                        </SidebarMenuItem>
-                                        <SidebarMenuItem>
                                             <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/quotation'}>
                                                 <Link href="/settings/preferences/quotation"><ClipboardList />Quotation</Link>
                                             </SidebarMenuSubButton>
@@ -558,5 +553,7 @@ export function DashboardSidebarItems() {
     </SidebarMenu>
   );
 }
+
+    
 
     
