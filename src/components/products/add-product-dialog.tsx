@@ -42,7 +42,7 @@ import Image from 'next/image';
 
 const initialState = { message: '', errors: {} };
 
-const productTypes = [
+const productTypes: { name: ProductCategory['productType']; abbreviation: string }[] = [
     { name: 'Raw Material', abbreviation: 'RM' },
     { name: 'Finished Good', abbreviation: 'FG' },
     { name: 'Miscellaneous Product', abbreviation: 'MISC' },
@@ -61,10 +61,6 @@ const formatFileSize = (bytes: number | null) => {
     const i = Math.floor(Math.log(bytes) / Math.log(k));
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
 }
-
-const MAX_IMAGE_WIDTH = 800;
-const MAX_IMAGE_HEIGHT = 800;
-const IMAGE_QUALITY = 0.7; // For JPEG compression
 
 type BillOfMaterialItem = {
     productId: string;
@@ -311,6 +307,10 @@ export function AddProductDialog() {
         img.onload = () => {
           const canvas = document.createElement('canvas');
           let { width, height } = img;
+
+          const MAX_IMAGE_WIDTH = 800;
+          const MAX_IMAGE_HEIGHT = 800;
+          const IMAGE_QUALITY = 0.7;
 
           if (width > height) {
             if (width > MAX_IMAGE_WIDTH) {

@@ -14,6 +14,13 @@ import type { Attendance } from './payroll';
 
 // All type definitions remain the same
 
+export const productTypes: { name: ProductCategory['productType']; abbreviation: string }[] = [
+    { name: 'Raw Material', abbreviation: 'RM' },
+    { name: 'Finished Good', abbreviation: 'FG' },
+    { name: 'Miscellaneous Product', abbreviation: 'MISC' },
+    { name: 'Service', abbreviation: 'SRV' },
+];
+
 export type BlueprintTransition = {
   id: string;
   name: string;
@@ -451,13 +458,10 @@ type ProjectManagementDb = {
     projects: Project[];
     tasks: Task[];
     issues: Issue[];
-    taskBlueprints: TaskBlueprint[];
 };
 
 type PurchaseDb = {
     products: Product[];
-    units: Unit[];
-    productCategories: any[];
     vendors: Vendor[];
     purchaseOrders: PurchaseOrder[];
     bills: Bill[];
@@ -478,17 +482,6 @@ type CrmDb = {
 
 type PayrollDb = {
     employees: Employee[];
-    positions: Position[];
-};
-
-type SettingsDb = {
-    appSettings: AppSettings;
-    currencies: Currency[];
-    companyProfile: CompanyProfile;
-    users: User[];
-    userRoles: UserRole[];
-    workHoursPreferences: WorkHoursSettings[];
-    departments: Department[];
 };
 
 type AccountingDb = {
@@ -520,14 +513,34 @@ type Database = {
 
 // Default Database State
 const defaultDb: Database = {
-    projectManagement: { projects: [], tasks: [], issues: [], taskBlueprints: [] },
-    purchase: { products: [], units: [], productCategories: [], vendors: [], purchaseOrders: [], bills: [], payments: [] },
+    projectManagement: { projects: [], tasks: [], issues: [] },
+    purchase: { products: [], vendors: [], purchaseOrders: [], bills: [], payments: [] },
     sales: { estimations: [], quotations: [], salesOrders: [], payments: [], invoices: [] },
     crm: { customers: [] },
-    payroll: { employees: [], positions: [] },
+    payroll: { employees: [] },
     accounting: { accounts: [], journals: [], expenses: [], fixedAssets: [], depreciationEntries: [] },
     store: { despatches: [] },
     attendance: { attendance: [] },
+};
+
+type SettingsDb = {
+    appSettings: AppSettings;
+    currencies: Currency[];
+    companyProfile: CompanyProfile;
+    users: User[];
+    userRoles: UserRole[];
+    workHoursPreferences: WorkHoursSettings[];
+    departments: Department[];
+    projectManagement: {
+        taskBlueprints: TaskBlueprint[];
+    };
+    purchase: {
+        units: Unit[];
+        productCategories: any[];
+    };
+    payroll: {
+        positions: Position[];
+    };
 };
 
 const defaultSettings: SettingsDb = {
@@ -571,6 +584,9 @@ const defaultSettings: SettingsDb = {
         startTime: '09:00', endTime: '18:00', lunchHours: 1,
     }],
     departments: [{name: "Administration"}, {name: "Finance"}, {name: "Human Resources"}, {name: "IT"}, {name: "Labour"}, {name: "Management"}, {name: "Operations"}, {name: "Sales"}, {name: "Marketing"}],
+    projectManagement: { taskBlueprints: [] },
+    purchase: { units: [], productCategories: [] },
+    payroll: { positions: [] },
 };
 
 const dbDirectory = path.join(process.cwd(), 'src', 'lib');
@@ -1522,10 +1538,3 @@ export async function restoreDbFromJsonContent(content: string): Promise<{ succe
     return { success: false, error: `Failed to restore database: ${error.message}` };
   }
 }
-
-    
-
-    
-
-
-
