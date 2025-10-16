@@ -28,8 +28,8 @@ const productSchema = z.object({
   salesPrice: z.coerce.number().min(0, 'Sales price must be a positive number'),
   stock: z.coerce.number().int().min(0, 'Stock must be a positive integer'),
   unit: z.string().min(1, 'Unit is required'),
-  billOfMaterials: z.string().transform(val => JSON.parse(val)).pipe(z.array(billOfMaterialItemSchema)).optional(),
-  billOfServices: z.string().transform(val => JSON.parse(val)).pipe(z.array(billOfServiceItemSchema)).optional(),
+  billOfMaterials: z.array(billOfMaterialItemSchema).optional(),
+  billOfServices: z.array(billOfServiceItemSchema).optional(),
 });
 
 export type ProductFormState = {
@@ -89,8 +89,8 @@ export async function createProduct(
     salesPrice: formData.get('salesPrice'),
     stock: formData.get('stock'),
     unit: formData.get('unit'),
-    billOfMaterials: formData.get('billOfMaterials'),
-    billOfServices: formData.get('billOfServices')
+    billOfMaterials: JSON.parse(formData.get('billOfMaterials') as string || '[]'),
+    billOfServices: JSON.parse(formData.get('billOfServices') as string || '[]')
   });
 
   if (!validatedFields.success) {

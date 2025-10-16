@@ -35,7 +35,7 @@ import { cn } from '@/lib/utils';
 import { ScrollArea } from '../ui/scroll-area';
 import { getProductCategories, getUnits, getProducts } from '@/lib/db';
 import { Skeleton } from '../ui/skeleton';
-import type { Product, BillOfMaterialItem, BillOfServiceItem } from './products-list';
+import type { Product } from './products-list';
 import { Card } from '../ui/card';
 import { useModules } from '@/context/modules-context';
 import Image from 'next/image';
@@ -65,6 +65,16 @@ const formatFileSize = (bytes: number | null) => {
 const MAX_IMAGE_WIDTH = 800;
 const MAX_IMAGE_HEIGHT = 800;
 const IMAGE_QUALITY = 0.7; // For JPEG compression
+
+type BillOfMaterialItem = {
+    productId: string;
+    quantity: number;
+};
+
+type BillOfServiceItem = {
+    productId: string;
+    quantity: number;
+};
 
 export function AddProductDialog() {
   const [state, dispatch] = useActionState(createProduct, initialState);
