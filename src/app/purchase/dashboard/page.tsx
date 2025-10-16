@@ -1,4 +1,5 @@
 
+
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getVendors, getProducts, getBills } from '@/lib/db';
 import type { Vendor, Product, Bill } from '@/lib/db';
@@ -7,8 +8,8 @@ import { ProductsList } from '@/components/products/products-list';
 import BillsPage from "@/app/purchase/bills/page";
 import PurchaseOrdersPage from "@/app/purchase/orders/page";
 import PaymentPage from "@/app/purchase/payment/page";
-import { Users, Package, Truck, FileText, Landmark, LayoutDashboard, Settings, BarChart } from "lucide-react";
-import PurchaseSettingsPage from "@/app/purchase/settings/page";
+import { Users, Package, Truck, FileText, Landmark, LayoutDashboard, Settings } from "lucide-react";
+import Link from 'next/link';
 import { Card, CardContent } from "@/components/ui/card";
 
 async function fetchData() {
@@ -54,9 +55,11 @@ export default async function PurchaseDashboardPage() {
               <Landmark className="mr-2 h-4 w-4" />
               Payment
             </TabsTrigger>
-            <TabsTrigger value="settings">
-              <Settings className="mr-2 h-4 w-4" />
-              Settings
+            <TabsTrigger value="settings" asChild>
+              <Link href="/settings/preferences/purchase">
+                <Settings className="mr-2 h-4 w-4" />
+                Settings
+              </Link>
             </TabsTrigger>
           </TabsList>
           <TabsContent value="dashboard">
@@ -80,9 +83,6 @@ export default async function PurchaseDashboardPage() {
           </TabsContent>
           <TabsContent value="payment">
              <PaymentPage />
-          </TabsContent>
-          <TabsContent value="settings">
-            <PurchaseSettingsPage />
           </TabsContent>
         </Tabs>
     </main>

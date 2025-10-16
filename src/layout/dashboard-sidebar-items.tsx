@@ -133,7 +133,7 @@ export function DashboardSidebarItems() {
                             <Link href="/accounting/reports/account-ledger">Account Ledger</Link>
                         </SidebarMenuSubButton>
                     </SidebarMenuItem>
-                    <SidebarMenuItem>
+                     <SidebarMenuItem>
                         <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports/direct-expense-ledger'}>
                             <Link href="/accounting/reports/direct-expense-ledger">Direct Expense Ledger</Link>
                         </SidebarMenuSubButton>
@@ -517,6 +517,11 @@ export function DashboardSidebarItems() {
                                                 <Link href="/settings/preferences/product"><Blocks />Product</Link>
                                             </SidebarMenuSubButton>
                                         </SidebarMenuItem>
+                                         <SidebarMenuItem>
+                                            <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/purchase'}>
+                                                <Link href="/settings/preferences/purchase"><ShoppingCart />Purchase</Link>
+                                            </SidebarMenuSubButton>
+                                        </SidebarMenuItem>
                                         <SidebarMenuItem>
                                             <SidebarMenuSubButton asChild isActive={pathname.startsWith('/settings/preferences/project-management')}>
                                                 <Link href="/settings/preferences/project-management"><Briefcase />Project Management</Link>
@@ -553,3 +558,5 @@ export function DashboardSidebarItems() {
     </SidebarMenu>
   );
 }
+
+    
