@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -21,7 +20,6 @@ import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
 import { format, addDays } from 'date-fns';
 import { cn } from '@/lib/utils';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '../ui/tabs';
 import { AddVendorDialog } from './add-vendor-dialog';
 import { AddProductDialog } from '../products/add-product-dialog';
 
@@ -122,7 +120,6 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
         let finalUnitPrice = product.purchasePrice;
         const selectedUnitInfo = units.find(u => u.name === productUnit);
 
-        // Adjust price if a child unit is selected
         if (selectedUnitInfo && !selectedUnitInfo.isBaseUnit && selectedUnitInfo.conversionFactor) {
             finalUnitPrice = product.purchasePrice / selectedUnitInfo.conversionFactor;
         }
@@ -186,7 +183,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                                         {vendors.map(v => <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>)}
                                     </SelectContent>
                                 </Select>
-                                <AddVendorDialog onVendorCreated={onVendorCreated} trigger={<Button variant="outline" size="icon"><Plus className="h-4 w-4" /></Button>} />
+                                <AddVendorDialog onVendorCreated={onVendorCreated} trigger={<Button type="button" variant="outline" size="icon"><Plus className="h-4 w-4" /></Button>} />
                            </div>
                        </div>
                     </div>
@@ -221,57 +218,61 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                             {items.length === 0 && <p className="text-sm text-center text-muted-foreground p-4">No items added yet.</p>}
                         </div>
                     </div>
-                    <Tabs defaultValue="product" className="rounded-md border p-4">
-                        <TabsList className="grid w-full grid-cols-2">
-                            <TabsTrigger value="product">Add Product</TabsTrigger>
-                            <TabsTrigger value="adhoc">Add Ad-hoc Item</TabsTrigger>
-                        </TabsList>
-                        <TabsContent value="product" className="pt-4">
-                             <div className="flex items-end gap-2">
-                                <div className="flex-1 space-y-1">
-                                    <Label>Product</Label>
-                                    <div className="flex items-center gap-2">
-                                        <Select onValueChange={setSelectedProduct}>
-                                            <SelectTrigger><SelectValue placeholder="Select a product" /></SelectTrigger>
-                                            <SelectContent>
-                                                {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({formatCurrency(p.purchasePrice)})</SelectItem>)}
-                                            </SelectContent>
-                                        </Select>
-                                        <AddProductDialog />
-                                    </div>
-                                </div>
-                                <div className="space-y-1">
-                                    <Label>Quantity</Label>
-                                    <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-24" min="1" />
-                                </div>
-                                <div className="w-28 space-y-1">
-                                    <Label>Unit</Label>
-                                     <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length === 0}>
-                                        <SelectTrigger>
-                                            <SelectValue placeholder="Unit" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {availableUnits.map(unit => (
-                                                <SelectItem key={unit.name} value={unit.name}>{unit.name} ({unit.abbreviation})</SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                                <Button type="button" onClick={handleAddProduct}><Plus className="h-4 w-4 mr-2" />Add</Button>
-                            </div>
-                        </TabsContent>
-                        <TabsContent value="adhoc" className="pt-4 space-y-2">
-                            <div className="flex items-end gap-2">
-                                <div className="flex-1 space-y-1"><Label>Item Name</Label><Input value={adhocName} onChange={e => setAdhocName(e.target.value)} /></div>
-                                <div className="space-y-1"><Label>Quantity</Label><Input type="number" value={adhocQuantity} onChange={e => setAdhocQuantity(Number(e.target.value))} className="w-24" min="1" /></div>
-                                <div className="space-y-1"><Label>Unit</Label><Input value={adhocUnit} onChange={e => setAdhocUnit(e.target.value)} className="w-20" placeholder="e.g. pcs" /></div>
-                                <div className="space-y-1"><Label>Unit Price</Label><Input type="number" value={adhocRate} onChange={e => setAdhocRate(Number(e.target.value))} className="w-28" /></div>
-                            </div>
-                            <div className="flex justify-end">
-                                <Button type="button" onClick={handleAddAdhocItem}><Plus className="h-4 w-4 mr-2" />Add</Button>
-                            </div>
-                        </TabsContent>
-                    </Tabs>
+                    
+                    <Card className="p-4">
+                      <Tabs defaultValue="product" className="w-full">
+                          <TabsList className="grid w-full grid-cols-2">
+                              <TabsTrigger value="product">Add Product</TabsTrigger>
+                              <TabsTrigger value="adhoc">Add Ad-hoc Item</TabsTrigger>
+                          </TabsList>
+                          <TabsContent value="product" className="pt-4">
+                              <div className="flex items-end gap-2">
+                                  <div className="flex-1 space-y-1">
+                                      <Label>Product</Label>
+                                      <div className="flex items-center gap-2">
+                                          <Select onValueChange={setSelectedProduct}>
+                                              <SelectTrigger><SelectValue placeholder="Select a product" /></SelectTrigger>
+                                              <SelectContent>
+                                                  {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({formatCurrency(p.purchasePrice)})</SelectItem>)}
+                                              </SelectContent>
+                                          </Select>
+                                          <AddProductDialog />
+                                      </div>
+                                  </div>
+                                  <div className="space-y-1">
+                                      <Label>Quantity</Label>
+                                      <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-24" min="1" />
+                                  </div>
+                                  <div className="w-28 space-y-1">
+                                      <Label>Unit</Label>
+                                      <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length === 0}>
+                                          <SelectTrigger>
+                                              <SelectValue placeholder="Unit" />
+                                          </SelectTrigger>
+                                          <SelectContent>
+                                              {availableUnits.map(unit => (
+                                                  <SelectItem key={unit.name} value={unit.name}>{unit.name} ({unit.abbreviation})</SelectItem>
+                                              ))}
+                                          </SelectContent>
+                                      </Select>
+                                  </div>
+                                  <Button type="button" onClick={handleAddProduct}><Plus className="h-4 w-4 mr-2" />Add</Button>
+                              </div>
+                          </TabsContent>
+                          <TabsContent value="adhoc" className="pt-4 space-y-2">
+                              <div className="flex items-end gap-2">
+                                  <div className="flex-1 space-y-1"><Label>Item Name</Label><Input value={adhocName} onChange={e => setAdhocName(e.target.value)} /></div>
+                                  <div className="space-y-1"><Label>Quantity</Label><Input type="number" value={adhocQuantity} onChange={e => setAdhocQuantity(Number(e.target.value))} className="w-24" min="1" /></div>
+                                  <div className="space-y-1"><Label>Unit</Label><Input value={adhocUnit} onChange={e => setAdhocUnit(e.target.value)} className="w-20" placeholder="e.g. pcs" /></div>
+                                  <div className="space-y-1"><Label>Unit Price</Label><Input type="number" value={adhocRate} onChange={e => setAdhocRate(Number(e.target.value))} className="w-28" /></div>
+                              </div>
+                              <div className="flex justify-end">
+                                  <Button type="button" onClick={handleAddAdhocItem}><Plus className="h-4 w-4 mr-2" />Add</Button>
+                              </div>
+                          </TabsContent>
+                      </Tabs>
+                    </Card>
+                    
                     {state.errors?.items && <p className="text-red-500 text-xs text-center pt-2">{state.errors.items[0]}</p>}
                     
                     <div className="space-y-2">
