@@ -11,7 +11,7 @@ import { createManualBill, getNextBillId } from '@/app/purchase/bills/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useModules } from '@/context/modules-context';
 import type { BillItem, Product, Vendor } from '@/lib/db';
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from '../ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../ui/card';
 import { Textarea } from '../ui/textarea';
 import Link from 'next/link';
@@ -146,9 +146,7 @@ export function CreateManualBillForm({ vendors, products }: CreateManualBillForm
                            <Select name="vendorId">
                                <SelectTrigger><SelectValue placeholder="Select a vendor" /></SelectTrigger>
                                <SelectContent>
-                                    <SelectLabel>Vendors</SelectLabel>
-                                    {vendors.map(v => <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>)}
-                                   <SelectSeparator />
+                                   {vendors.map(v => <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>)}
                                    <AddVendorDialog />
                                </SelectContent>
                            </Select>
