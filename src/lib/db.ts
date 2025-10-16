@@ -886,7 +886,7 @@ export async function deleteUnit(unitName: string): Promise<void> {
     await writeSettings(settingsDb);
 }
 
-export async function getProductCategories(): Promise<any[]> {
+export async function getProductCategories(): Promise<ProductCategory[]> {
     const settingsDb = await readSettings();
     return settingsDb.purchase.productCategories;
 }
