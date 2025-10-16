@@ -4,6 +4,8 @@ import { UnitsManagement } from "@/components/settings/units-management";
 import { getProductCategories, getUnits } from '@/lib/db';
 import type { ProductCategory } from "@/components/settings/product-preferences";
 import type { Unit } from "@/components/purchase/products-list";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card } from "@/components/ui/card";
 
 async function fetchData() {
   const [categories, units] = await Promise.all([
@@ -21,10 +23,23 @@ export default async function PurchaseSettingsPage() {
         <div className="flex items-center justify-between space-y-2">
             <h1 className="text-3xl font-bold tracking-tight font-headline">Purchase Preferences</h1>
         </div>
-        <div className="space-y-6">
-            <ProductPreferences categories={categories} />
-            <UnitsManagement units={units} />
-        </div>
+        <Tabs defaultValue="product" className="space-y-4">
+          <TabsList>
+            <TabsTrigger value="product">Product Preferences</TabsTrigger>
+            <TabsTrigger value="units">Units</TabsTrigger>
+          </TabsList>
+          <TabsContent value="product">
+            <Card>
+              <ProductPreferences categories={categories} />
+            </Card>
+          </TabsContent>
+          <TabsContent value="units">
+            <Card>
+              <UnitsManagement units={units} />
+            </Card>
+          </TabsContent>
+        </Tabs>
     </main>
   );
 }
+
