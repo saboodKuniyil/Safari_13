@@ -64,7 +64,23 @@
     ]
   },
   "purchase": {
-    "products": [],
+    "products": [
+      {
+        "id": "RM_PNT_7001",
+        "name": "Pu paint",
+        "description": "pu",
+        "imageUrl": "",
+        "type": "Raw Material",
+        "category": "Paint",
+        "subcategory": "PU",
+        "purchasePrice": 2500,
+        "salesPrice": 2500,
+        "stock": 0,
+        "unit": "kIlograms",
+        "billOfMaterials": [],
+        "billOfServices": []
+      }
+    ],
     "units": [
       {
         "name": "Pieces",
@@ -191,7 +207,26 @@
         ]
       }
     ],
-    "vendors": [],
+    "vendors": [
+      {
+        "id": "VND-001",
+        "email": "",
+        "phone": "",
+        "status": "active",
+        "companyName": "Lacasafitout",
+        "vendorType": "business",
+        "salutation": "",
+        "firstName": "Sabood",
+        "lastName": "",
+        "displayName": "Lacasafitout",
+        "workPhone": "",
+        "mobilePhone": "",
+        "taxTreatment": "vat_not_registered",
+        "placeOfSupply": "dubai",
+        "paymentTerms": "",
+        "openingBalance": 0
+      }
+    ],
     "purchaseOrders": [],
     "bills": [],
     "payments": []

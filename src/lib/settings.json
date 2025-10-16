@@ -102,8 +102,33 @@
     "taskBlueprints": []
   },
   "purchase": {
-    "units": [],
-    "productCategories": []
+    "units": [
+      {
+        "name": "kIlograms",
+        "abbreviation": "Kg",
+        "isBaseUnit": true
+      },
+      {
+        "name": "Grams",
+        "abbreviation": "gms",
+        "isBaseUnit": false,
+        "parentUnit": "kIlograms",
+        "conversionFactor": 1000
+      }
+    ],
+    "productCategories": [
+      {
+        "name": "Paint",
+        "abbreviation": "PNT",
+        "productType": "Raw Material",
+        "subcategories": [
+          {
+            "name": "PU",
+            "abbreviation": "PU"
+          }
+        ]
+      }
+    ]
   },
   "payroll": {
     "positions": []

@@ -11,7 +11,7 @@ import { createManualBill, getNextBillId } from '@/app/purchase/bills/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useModules } from '@/context/modules-context';
 import type { BillItem, Product, Vendor } from '@/lib/db';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from '../ui/select';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../ui/card';
 import { Textarea } from '../ui/textarea';
 import Link from 'next/link';
@@ -22,6 +22,7 @@ import { Calendar } from '../ui/calendar';
 import { format, addDays } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '../ui/tabs';
+import { AddVendorDialog } from './add-vendor-dialog';
 
 
 const initialState = { message: '', errors: [], billId: '' };
@@ -144,7 +145,16 @@ export function CreateManualBillForm({ vendors, products }: CreateManualBillForm
                            <Label htmlFor="vendorId">Vendor</Label>
                            <Select name="vendorId">
                                <SelectTrigger><SelectValue placeholder="Select a vendor" /></SelectTrigger>
-                               <SelectContent>{vendors.map(v => <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>)}</SelectContent>
+                               <SelectContent>
+                                   <SelectGroup>
+                                        <SelectLabel>Vendors</SelectLabel>
+                                        {vendors.map(v => <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>)}
+                                   </SelectGroup>
+                                   <SelectSeparator />
+                                   <SelectGroup>
+                                        <AddVendorDialog />
+                                   </SelectGroup>
+                               </SelectContent>
                            </Select>
                        </div>
                     </div>
@@ -202,6 +212,7 @@ export function CreateManualBillForm({ vendors, products }: CreateManualBillForm
                             </div>
                         </TabsContent>
                     </Tabs>
+                    {state.errors?.items && <p className="text-red-500 text-xs text-center pt-2">{state.errors[0]}</p>}
                     
                     <div className="space-y-2">
                         <Label>Notes</Label>
