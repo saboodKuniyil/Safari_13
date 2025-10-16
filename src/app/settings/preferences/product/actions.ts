@@ -16,7 +16,7 @@ const categorySchema = z.object({
   abbreviation: z.string().min(1, 'Abbreviation is required').max(3, 'Abbreviation cannot exceed 3 characters'),
   productType: z.enum(['Raw Material', 'Miscellaneous Product', 'Finished Good', 'Service']),
   subcategories: z.string()
-    .transform(val => JSON.parse(val))
+    .transform((val) => val ? JSON.parse(val) : [])
     .pipe(z.array(subcategorySchema)),
 });
 

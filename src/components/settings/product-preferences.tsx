@@ -3,13 +3,7 @@
 'use client';
 
 import * as React from 'react';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Edit, PlusCircle, Trash2, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -124,7 +118,7 @@ function CategoryDialog({
                 <DialogHeader>
                     <DialogTitle>{categoryToEdit ? 'Edit' : 'Create'} Category</DialogTitle>
                     <DialogDescription>
-                        {categoryToEdit ? 'Update the details for this category.' : 'Add a new category for this product type.'}
+                        {categoryToEdit ? 'Update the details for this category.' : `Add a new category for ${productType.toLowerCase()} products.`}
                     </DialogDescription>
                 </DialogHeader>
                 <form ref={formRef} action={dispatch} className="space-y-4">
