@@ -36,9 +36,10 @@ interface CreateManualBillFormProps {
     vendors: Vendor[];
     products: Product[];
     units: Unit[];
+    onVendorCreated?: () => void;
 }
 
-export function CreateManualBillForm({ vendors, products, units }: CreateManualBillFormProps) {
+export function CreateManualBillForm({ vendors, products, units, onVendorCreated }: CreateManualBillFormProps) {
     const [state, dispatch] = useActionState(createManualBill, initialState);
     const [nextId, setNextId] = React.useState('');
     const [items, setItems] = React.useState<BillItem[]>([]);
@@ -178,15 +179,15 @@ export function CreateManualBillForm({ vendors, products, units }: CreateManualB
                         </div>
                         <div className="space-y-2">
                            <Label htmlFor="vendorId">Vendor</Label>
-                            <div className="flex gap-2">
+                           <div className="flex gap-2">
                                 <Select name="vendorId">
                                     <SelectTrigger><SelectValue placeholder="Select a vendor" /></SelectTrigger>
                                     <SelectContent>
                                         {vendors.map(v => <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>)}
                                     </SelectContent>
                                 </Select>
-                                <AddVendorDialog />
-                            </div>
+                                <AddVendorDialog onVendorCreated={onVendorCreated} trigger={<Button variant="outline" size="icon"><Plus className="h-4 w-4" /></Button>} />
+                           </div>
                        </div>
                     </div>
                      <div className="grid grid-cols-2 gap-4">
@@ -291,5 +292,5 @@ export function CreateManualBillForm({ vendors, products, units }: CreateManualB
                 </CardFooter>
             </Card>
         </form>
-    )
+    );
 }
