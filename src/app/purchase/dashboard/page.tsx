@@ -1,25 +1,36 @@
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { getVendors, getProducts, getBills } from '@/lib/db';
-import type { Vendor, Product, Bill } from '@/lib/db';
+import { getVendors, getProducts, getBills, getPurchaseOrders, getAccounts, getCustomers, getEmployees, getPurchasePayments } from '@/lib/db';
+import type { Vendor, Product, Bill, PurchaseOrder, Account, Customer, Employee, PurchasePayment } from '@/lib/db';
 import { VendorsList } from '@/components/purchase/vendors-list';
-import BillsPage from "@/app/purchase/bills/page";
-import PurchaseOrdersPage from "@/app/purchase/orders/page";
-import PaymentPage from "@/app/purchase/payment/page";
+import { ProductsList } from '@/components/products/products-list';
+import { BillsList } from "@/components/purchase/bills-list";
+import { PurchaseOrdersList } from "@/components/purchase/purchase-orders-list";
+import { PaymentsList } from "@/components/purchase/payments-list";
 import { Users, Package, Truck, FileText, Landmark, LayoutDashboard, Settings } from "lucide-react";
-import Link from 'next/link';
-import { Card, CardContent } from "@/components/ui/card";
-import { ProductsList } from "@/components/products/products-list";
-import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 async function fetchData() {
-  const [vendors, products, bills] = await Promise.all([
+  const [
+    vendors, 
+    products, 
+    bills, 
+    purchaseOrders, 
+    accounts, 
+    customers, 
+    employees, 
+    allPayments
+  ] = await Promise.all([
     getVendors(),
     getProducts(),
     getBills(),
+    getPurchaseOrders(),
+    getAccounts(),
+    getCustomers(),
+    getEmployees(),
+    getPurchasePayments()
   ]);
-  return { vendors, products, bills };
+  return { vendors, products, bills, purchaseOrders, accounts, customers, employees, allPayments };
 }
 
 export default async function PurchaseDashboardPage({
@@ -27,7 +38,7 @@ export default async function PurchaseDashboardPage({
 }: {
   searchParams: { tab: string | undefined };
 }) {
-  const { vendors, products, bills } = await fetchData();
+  const { vendors, products, bills, purchaseOrders, accounts, customers, employees, allPayments } = await fetchData();
   const activeTab = searchParams.tab || "dashboard";
 
   return (
@@ -37,39 +48,39 @@ export default async function PurchaseDashboardPage({
       </div>
        <Tabs defaultValue={activeTab} className="space-y-4">
           <TabsList>
-            <Link href="/purchase/dashboard" className={cn(buttonVariants({variant: "ghost"}), "flex gap-2", activeTab === 'dashboard' && 'bg-accent')}>
+            <TabsTrigger value="dashboard">
                 <LayoutDashboard className="mr-2 h-4 w-4" />
                 Dashboard
-            </Link>
-            <Link href="/purchase/dashboard?tab=vendors" className={cn(buttonVariants({variant: "ghost"}), "flex gap-2", activeTab === 'vendors' && 'bg-accent')}>
-                <Users className="mr-2 h-4 w-4" />
-                Vendors
-            </Link>
-            <Link href="/purchase/dashboard?tab=products" className={cn(buttonVariants({variant: "ghost"}), "flex gap-2", activeTab === 'products' && 'bg-accent')}>
-                <Package className="mr-2 h-4 w-4" />
-                Products
-            </Link>
-            <Link href="/purchase/dashboard?tab=orders" className={cn(buttonVariants({variant: "ghost"}), "flex gap-2", activeTab === 'orders' && 'bg-accent')}>
-                <Truck className="mr-2 h-4 w-4" />
-                Purchase Orders
-            </Link>
-            <Link href="/purchase/dashboard?tab=bills" className={cn(buttonVariants({variant: "ghost"}), "flex gap-2", activeTab === 'bills' && 'bg-accent')}>
+            </TabsTrigger>
+            <TabsTrigger value="vendors">
+              <Users className="mr-2 h-4 w-4" />
+              Vendors
+            </TabsTrigger>
+            <TabsTrigger value="products">
+              <Package className="mr-2 h-4 w-4" />
+              Products
+            </TabsTrigger>
+            <TabsTrigger value="orders">
+              <Truck className="mr-2 h-4 w-4" />
+              Purchase Orders
+            </TabsTrigger>
+            <TabsTrigger value="bills">
               <FileText className="mr-2 h-4 w-4" />
               Bills
-            </Link>
-            <Link href="/purchase/dashboard?tab=payment" className={cn(buttonVariants({variant: "ghost"}), "flex gap-2", activeTab === 'payment' && 'bg-accent')}>
+            </TabsTrigger>
+            <TabsTrigger value="payment">
               <Landmark className="mr-2 h-4 w-4" />
               Payment
-            </Link>
-            <Link href="/settings/preferences/purchase" className={cn(buttonVariants({variant: "ghost"}), "flex gap-2", activeTab === 'settings' && 'bg-accent')}>
-                <Settings className="mr-2 h-4 w-4" />
-                Settings
-            </Link>
+            </TabsTrigger>
           </TabsList>
           <TabsContent value="dashboard">
             <Card>
+              <CardHeader>
+                <CardTitle>Purchase Dashboard</CardTitle>
+                <CardDescription>An overview of your purchasing activities.</CardDescription>
+              </CardHeader>
               <CardContent className="pt-6">
-                <p>Welcome to the Purchase Dashboard.</p>
+                <p>Welcome to the Purchase Dashboard. Key metrics and charts will be displayed here.</p>
               </CardContent>
             </Card>
           </TabsContent>
@@ -80,13 +91,19 @@ export default async function PurchaseDashboardPage({
             <ProductsList data={products} />
           </TabsContent>
            <TabsContent value="orders">
-            <PurchaseOrdersPage />
+             <PurchaseOrdersList data={purchaseOrders} vendors={vendors} products={products} />
           </TabsContent>
            <TabsContent value="bills">
-            <BillsPage />
+              <BillsList 
+                data={bills} 
+                vendors={vendors}
+                products={products}
+                purchaseOrders={purchaseOrders}
+                accounts={accounts}
+              />
           </TabsContent>
           <TabsContent value="payment">
-             <PaymentPage />
+             <PaymentsList data={allPayments} vendors={vendors} />
           </TabsContent>
         </Tabs>
     </main>
