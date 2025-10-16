@@ -33,7 +33,7 @@ import type { Unit } from './products-list';
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '../ui/scroll-area';
-import { getProductCategories, getUnits, getProducts } from '@/lib/db';
+import { getProductCategories, getUnits, getProducts as fetchProducts } from '@/lib/db';
 import { Skeleton } from '../ui/skeleton';
 import type { Product } from './products-list';
 import { Card } from '../ui/card';
@@ -141,7 +141,7 @@ export function AddProductDialog() {
                 const [fetchedCategories, fetchedUnits, fetchedProducts] = await Promise.all([
                     getProductCategories(),
                     getUnits(),
-                    getProducts()
+                    fetchProducts()
                 ]);
                 setCategories(fetchedCategories);
                 setUnits(fetchedUnits);
@@ -677,4 +677,3 @@ export function AddProductDialog() {
     </Dialog>
   );
 }
-
