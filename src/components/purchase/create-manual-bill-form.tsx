@@ -10,7 +10,7 @@ import { Plus, Trash2, CalendarIcon } from 'lucide-react';
 import { createManualBill, getNextBillId } from '@/app/purchase/bills/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useModules } from '@/context/modules-context';
-import type { BillItem, Product, Vendor } from '@/lib/db';
+import type { BillItem, Product, Vendor, Unit } from '@/lib/db';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../ui/card';
 import { Textarea } from '../ui/textarea';
@@ -35,9 +35,10 @@ function SubmitButton() {
 interface CreateManualBillFormProps {
     vendors: Vendor[];
     products: Product[];
+    units: Unit[];
 }
 
-export function CreateManualBillForm({ vendors, products }: CreateManualBillFormProps) {
+export function CreateManualBillForm({ vendors, products, units }: CreateManualBillFormProps) {
     const [state, dispatch] = useActionState(createManualBill, initialState);
     const [nextId, setNextId] = React.useState('');
     const [items, setItems] = React.useState<BillItem[]>([]);
@@ -49,6 +50,7 @@ export function CreateManualBillForm({ vendors, products }: CreateManualBillForm
     const [selectedProduct, setSelectedProduct] = React.useState<string>('');
     const [productQuantity, setProductQuantity] = React.useState(1);
     const [productUnit, setProductUnit] = React.useState('');
+    const [availableUnits, setAvailableUnits] = React.useState<Unit[]>([]);
     
     // State for adding an ad-hoc item
     const [adhocName, setAdhocName] = React.useState('');
@@ -94,10 +96,19 @@ export function CreateManualBillForm({ vendors, products }: CreateManualBillForm
         const product = products.find(p => p.id === selectedProduct);
         if (product) {
             setProductUnit(product.unit);
+            // Find related units
+            const baseUnit = units.find(u => u.name === product.unit);
+            if (baseUnit) {
+                const relatedUnits = [baseUnit, ...units.filter(u => u.parentUnit === baseUnit.name)];
+                setAvailableUnits(relatedUnits);
+            } else {
+                setAvailableUnits(units.filter(u => u.name === product.unit));
+            }
         } else {
             setProductUnit('');
+            setAvailableUnits([]);
         }
-    }, [selectedProduct, products]);
+    }, [selectedProduct, products, units]);
 
     const handleAddItem = (item: BillItem) => {
         setItems(prev => [...prev, item]);
@@ -220,9 +231,18 @@ export function CreateManualBillForm({ vendors, products }: CreateManualBillForm
                                     <Label>Quantity</Label>
                                     <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-24" min="1" />
                                 </div>
-                                <div className="space-y-1">
+                                <div className="w-28 space-y-1">
                                     <Label>Unit</Label>
-                                    <Input value={productUnit} onChange={e => setProductUnit(e.target.value)} className="w-20" placeholder="e.g. pcs" />
+                                     <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length === 0}>
+                                        <SelectTrigger>
+                                            <SelectValue placeholder="Unit" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {availableUnits.map(unit => (
+                                                <SelectItem key={unit.name} value={unit.name}>{unit.name} ({unit.abbreviation})</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
                                 </div>
                                 <Button type="button" onClick={handleAddProduct}><Plus className="h-4 w-4 mr-2" />Add</Button>
                             </div>
@@ -261,3 +281,5 @@ export function CreateManualBillForm({ vendors, products }: CreateManualBillForm
         </form>
     )
 }
+
+    
