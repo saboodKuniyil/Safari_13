@@ -118,11 +118,19 @@ export function CreateManualBillForm({ vendors, products, units }: CreateManualB
         const product = products.find(p => p.id === selectedProduct);
         if (!product || !selectedProduct) return;
         
+        let finalUnitPrice = product.purchasePrice;
+        const selectedUnitInfo = units.find(u => u.name === productUnit);
+
+        // Adjust price if a child unit is selected
+        if (selectedUnitInfo && !selectedUnitInfo.isBaseUnit && selectedUnitInfo.conversionFactor) {
+            finalUnitPrice = product.purchasePrice / selectedUnitInfo.conversionFactor;
+        }
+
         handleAddItem({
             productId: product.id,
             name: product.name,
             quantity: productQuantity,
-            unitPrice: product.purchasePrice,
+            unitPrice: finalUnitPrice,
             unit: productUnit || product.unit,
         });
         setSelectedProduct('');
@@ -219,7 +227,7 @@ export function CreateManualBillForm({ vendors, products, units }: CreateManualB
                             <div className="flex items-end gap-2">
                                 <div className="flex-1 space-y-1">
                                     <Label>Product</Label>
-                                    <Select onValueChange={setSelectedProduct}>
+                                     <Select onValueChange={setSelectedProduct}>
                                         <SelectTrigger><SelectValue placeholder="Select a product" /></SelectTrigger>
                                         <SelectContent>
                                             {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({formatCurrency(p.purchasePrice)})</SelectItem>)}
@@ -281,5 +289,3 @@ export function CreateManualBillForm({ vendors, products, units }: CreateManualB
         </form>
     )
 }
-
-    
