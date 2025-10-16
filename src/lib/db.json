@@ -64,7 +64,23 @@
     ]
   },
   "purchase": {
-    "products": [],
+    "products": [
+      {
+        "id": "RM_PNT_7001",
+        "name": "Pu White paint",
+        "description": "pint",
+        "imageUrl": "",
+        "type": "Raw Material",
+        "category": "Paint",
+        "subcategory": "PU",
+        "purchasePrice": 650,
+        "salesPrice": 650,
+        "stock": 0,
+        "unit": "kIlograms",
+        "billOfMaterials": [],
+        "billOfServices": []
+      }
+    ],
     "units": [
       {
         "name": "Pieces",
@@ -207,6 +223,24 @@
         "mobilePhone": "",
         "taxTreatment": "vat_not_registered",
         "placeOfSupply": "",
+        "paymentTerms": "",
+        "openingBalance": 0
+      },
+      {
+        "id": "VND-002",
+        "email": "",
+        "phone": "",
+        "status": "active",
+        "companyName": "Sabood ",
+        "vendorType": "business",
+        "salutation": "",
+        "firstName": "",
+        "lastName": "",
+        "displayName": "Sabood ",
+        "workPhone": "",
+        "mobilePhone": "",
+        "taxTreatment": "vat_not_registered",
+        "placeOfSupply": "sharjah",
         "paymentTerms": "",
         "openingBalance": 0
       }
