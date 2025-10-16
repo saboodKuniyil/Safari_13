@@ -23,6 +23,7 @@ import { format, addDays } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '../ui/tabs';
 import { AddVendorDialog } from './add-vendor-dialog';
+import { AddProductDialog } from '../products/add-product-dialog';
 
 
 const initialState = { message: '', errors: [], billId: '' };
@@ -190,8 +191,20 @@ export function CreateManualBillForm({ vendors, products }: CreateManualBillForm
                         </TabsList>
                         <TabsContent value="product" className="pt-4">
                             <div className="flex items-end gap-2">
-                                <div className="flex-1 space-y-1"><Label>Product</Label><Select onValueChange={setSelectedProduct}><SelectTrigger><SelectValue placeholder="Select a product" /></SelectTrigger><SelectContent>{products.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({formatCurrency(p.purchasePrice)})</SelectItem>)}</SelectContent></Select></div>
-                                <div className="space-y-1"><Label>Quantity</Label><Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-24" min="1" /></div>
+                                <div className="flex-1 space-y-1">
+                                    <Label>Product</Label>
+                                    <Select onValueChange={setSelectedProduct}>
+                                        <SelectTrigger><SelectValue placeholder="Select a product" /></SelectTrigger>
+                                        <SelectContent>
+                                            {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({formatCurrency(p.purchasePrice)})</SelectItem>)}
+                                            <AddProductDialog />
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                <div className="space-y-1">
+                                    <Label>Quantity</Label>
+                                    <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-24" min="1" />
+                                </div>
                                 <Button type="button" onClick={handleAddProduct}><Plus className="h-4 w-4 mr-2" />Add</Button>
                             </div>
                         </TabsContent>
@@ -228,3 +241,5 @@ export function CreateManualBillForm({ vendors, products }: CreateManualBillForm
         </form>
     )
 }
+
+    
