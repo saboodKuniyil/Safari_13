@@ -5,7 +5,7 @@ import { getProductCategories, getUnits } from '@/lib/db';
 import type { ProductCategory } from "@/components/settings/product-preferences";
 import type { Unit } from "@/components/purchase/products-list";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 
 async function fetchData() {
   const [categories, units] = await Promise.all([
@@ -30,12 +30,16 @@ export default async function PurchaseSettingsPage() {
           </TabsList>
           <TabsContent value="product">
             <Card>
-              <ProductPreferences categories={categories} />
+                <CardContent className="pt-6">
+                    <ProductPreferences categories={categories} />
+                </CardContent>
             </Card>
           </TabsContent>
           <TabsContent value="units">
             <Card>
-              <UnitsManagement units={units} />
+                <CardContent className="pt-6">
+                    <UnitsManagement units={units} />
+                </CardContent>
             </Card>
           </TabsContent>
         </Tabs>
