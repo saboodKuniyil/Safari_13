@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { z } from 'zod';
@@ -9,6 +10,17 @@ import type { Unit } from '@/components/purchase/products-list';
 const unitSchema = z.object({
   name: z.string().min(1, 'Unit name is required'),
   abbreviation: z.string().min(1, 'Abbreviation is required'),
+  isBaseUnit: z.coerce.boolean(),
+  parentUnit: z.string().optional(),
+  conversionFactor: z.coerce.number().optional(),
+}).refine(data => {
+    if (!data.isBaseUnit) {
+        return !!data.parentUnit && (data.conversionFactor ?? 0) > 0;
+    }
+    return true;
+}, {
+    message: 'Child units must have a parent unit and a conversion factor greater than 0.',
+    path: ['parentUnit'],
 });
 
 export type UnitFormState = {
@@ -16,6 +28,8 @@ export type UnitFormState = {
   errors?: {
     name?: string[];
     abbreviation?: string[];
+    parentUnit?: string[];
+    conversionFactor?: string[];
   };
 };
 
@@ -26,6 +40,9 @@ export async function createUnit(
   const validatedFields = unitSchema.safeParse({
     name: formData.get('name'),
     abbreviation: formData.get('abbreviation'),
+    isBaseUnit: formData.get('isBaseUnit') === 'true',
+    parentUnit: formData.get('parentUnit') || undefined,
+    conversionFactor: formData.get('conversionFactor') || undefined,
   });
 
   if (!validatedFields.success) {
@@ -48,8 +65,9 @@ export async function createUnit(
         return { message: 'A unit with this abbreviation already exists.' };
     }
 
-    await createDbUnit({ name, abbreviation });
+    await createDbUnit(validatedFields.data);
     revalidatePath('/settings/preferences/units');
+    revalidatePath('/settings/preferences/purchase');
     return { message: 'Unit created successfully.' };
   } catch (error) {
     console.error('Database Error:', error);
@@ -57,11 +75,44 @@ export async function createUnit(
   }
 }
 
+export async function updateUnit(
+  prevState: UnitFormState,
+  formData: FormData
+): Promise<UnitFormState> {
+    const originalName = formData.get('originalName') as string;
+    const validatedFields = unitSchema.safeParse({
+        name: formData.get('name'),
+        abbreviation: formData.get('abbreviation'),
+        isBaseUnit: formData.get('isBaseUnit') === 'true',
+        parentUnit: formData.get('parentUnit') || undefined,
+        conversionFactor: formData.get('conversionFactor') || undefined,
+    });
+    
+    if (!validatedFields.success) {
+        return {
+            message: 'Failed to update unit.',
+            errors: validatedFields.error.flatten().fieldErrors,
+        };
+    }
+    
+    try {
+        await updateDbUnit(originalName, validatedFields.data);
+        revalidatePath('/settings/preferences/units');
+        revalidatePath('/settings/preferences/purchase');
+        return { message: 'Unit updated successfully.' };
+    } catch (error) {
+        console.error('Database Error:', error);
+        return { message: 'Failed to update unit.' };
+    }
+}
+
+
 export async function deleteUnitAction(unitName: string): Promise<{ message: string }> {
     // In a real app, you might check if the unit is in use before deleting
     try {
         await deleteDbUnit(unitName);
         revalidatePath('/settings/preferences/units');
+        revalidatePath('/settings/preferences/purchase');
         return { message: 'Unit deleted successfully.' };
     } catch (error) {
         console.error('Database Error:', error);

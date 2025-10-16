@@ -7,7 +7,7 @@ import path from 'path';
 import type { Project } from '@/components/project-management/projects-list';
 import type { Task } from '@/components/project-management/tasks-list';
 import type { Issue } from '@/components/project-management/issues-list';
-import type { Product, Unit } from '@/components/purchase/products-list';
+import type { Product } from '@/components/purchase/products-list';
 import type { Currency } from '@/components/settings/currency-management';
 import type { Quotation } from '@/components/sales/quotations-list';
 import type { Attendance } from './payroll';
@@ -382,6 +382,14 @@ export type BudgetItem = {
     cost: number;
     type: 'product' | 'labor' | 'expense';
     description?: string;
+};
+
+export type Unit = {
+    name: string;
+    abbreviation: string;
+    isBaseUnit: boolean;
+    parentUnit?: string;
+    conversionFactor?: number;
 };
 
 export type ProductCategory = {

@@ -1,3 +1,4 @@
+
 {
   "appSettings": {
     "currency": "USD",
@@ -102,7 +103,48 @@
     "taskBlueprints": []
   },
   "purchase": {
-    "units": [],
+    "units": [
+      {
+        "name": "Pieces",
+        "abbreviation": "pcs",
+        "isBaseUnit": true
+      },
+      {
+        "name": "Kilogram",
+        "abbreviation": "kg",
+        "isBaseUnit": true
+      },
+      {
+        "name": "Meter",
+        "abbreviation": "m",
+        "isBaseUnit": true
+      },
+      {
+        "name": "Square Meter",
+        "abbreviation": "sqm",
+        "isBaseUnit": true
+      },
+      {
+        "name": "Hour",
+        "abbreviation": "hr",
+        "isBaseUnit": true
+      },
+      {
+        "name": "Roll",
+        "abbreviation": "roll",
+        "isBaseUnit": true
+      },
+      {
+        "name": "Box",
+        "abbreviation": "box",
+        "isBaseUnit": true
+      },
+      {
+        "name": "Set",
+        "abbreviation": "set",
+        "isBaseUnit": true
+      }
+    ],
     "productCategories": [
       {
         "name": "Wood",
