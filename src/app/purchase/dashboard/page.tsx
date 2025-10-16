@@ -10,6 +10,11 @@ import { PurchaseOrdersList } from "@/components/purchase/purchase-orders-list";
 import { PaymentsList } from "@/components/purchase/payments-list";
 import { Users, Package, Truck, FileText, Landmark, LayoutDashboard, Settings } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import Link from "next/link";
+import BillsPage from "../bills/page";
+import PurchaseOrdersPage from "../orders/page";
+import PaymentPage from "../payment/page";
+import ProductsPage from "../products/page";
 
 async function fetchData() {
   const [
@@ -51,23 +56,27 @@ export default async function PurchaseDashboardPage({
           <TabsList>
             <TabsTrigger value="dashboard">
                 <LayoutDashboard className="mr-2 h-4 w-4" />
-                Dashboard
+                <Link href="/purchase/dashboard">Dashboard</Link>
             </TabsTrigger>
             <TabsTrigger value="vendors">
               <Users className="mr-2 h-4 w-4" />
-              Vendors
+              <Link href="/purchase/vendors">Vendors</Link>
+            </TabsTrigger>
+            <TabsTrigger value="products">
+              <Package className="mr-2 h-4 w-4" />
+              <Link href="/purchase/products">Products</Link>
             </TabsTrigger>
             <TabsTrigger value="orders">
               <Truck className="mr-2 h-4 w-4" />
-              Purchase Orders
+              <Link href="/purchase/orders">Purchase Orders</Link>
             </TabsTrigger>
             <TabsTrigger value="bills">
               <FileText className="mr-2 h-4 w-4" />
-              Bills
+              <Link href="/purchase/bills">Bills</Link>
             </TabsTrigger>
             <TabsTrigger value="payment">
               <Landmark className="mr-2 h-4 w-4" />
-              Payment
+              <Link href="/purchase/payment">Payment</Link>
             </TabsTrigger>
           </TabsList>
           <TabsContent value="dashboard">
@@ -84,20 +93,17 @@ export default async function PurchaseDashboardPage({
           <TabsContent value="vendors">
             <VendorsList data={vendors} bills={bills} />
           </TabsContent>
+           <TabsContent value="products">
+            <ProductsPage />
+          </TabsContent>
            <TabsContent value="orders">
-             <PurchaseOrdersList data={purchaseOrders} vendors={vendors} products={products} />
+             <PurchaseOrdersPage />
           </TabsContent>
            <TabsContent value="bills">
-              <BillsList 
-                data={bills} 
-                vendors={vendors}
-                products={products}
-                purchaseOrders={purchaseOrders}
-                accounts={accounts}
-              />
+              <BillsPage />
           </TabsContent>
           <TabsContent value="payment">
-             <PaymentsList data={allPayments} vendors={vendors} />
+             <PaymentPage />
           </TabsContent>
         </Tabs>
     </main>
