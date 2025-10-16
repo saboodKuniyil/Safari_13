@@ -14,13 +14,6 @@ import type { Attendance } from './payroll';
 
 // All type definitions remain the same
 
-export const productTypes: { name: ProductCategory['productType']; abbreviation: string }[] = [
-    { name: 'Raw Material', abbreviation: 'RM' },
-    { name: 'Finished Good', abbreviation: 'FG' },
-    { name: 'Miscellaneous Product', abbreviation: 'MISC' },
-    { name: 'Service', abbreviation: 'SRV' },
-];
-
 export type BlueprintTransition = {
   id: string;
   name: string;
