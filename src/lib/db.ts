@@ -859,8 +859,8 @@ export async function createPurchasePayment(newPayment: PurchasePayment): Promis
 
 
 export async function getUnits(): Promise<Unit[]> {
-    const db = await readSettings();
-    return db.purchase.units;
+    const settingsDb = await readSettings();
+    return settingsDb.purchase.units;
 }
 
 export async function createUnit(newUnit: Unit): Promise<void> {
@@ -887,8 +887,8 @@ export async function deleteUnit(unitName: string): Promise<void> {
 }
 
 export async function getProductCategories(): Promise<any[]> {
-    const db = await readSettings();
-    return db.purchase.productCategories;
+    const settingsDb = await readSettings();
+    return settingsDb.purchase.productCategories;
 }
 
 export async function createProductCategory(newCategory: any): Promise<void> {
