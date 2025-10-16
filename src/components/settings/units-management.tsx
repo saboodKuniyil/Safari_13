@@ -38,19 +38,19 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { ColumnDef, flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-table';
 
 const addInitialState = { message: '', errors: {} };
-const editInitialState = { message: '', errors: {} };
 
-
-function UnitFormDialog({ 
+export function UnitFormDialog({ 
     isOpen, 
     setIsOpen, 
     unitToEdit,
     baseUnits,
+    onSuccess
 } : {
     isOpen: boolean;
     setIsOpen: (open: boolean) => void;
     unitToEdit?: Unit | null;
     baseUnits: Unit[];
+    onSuccess?: () => void;
 }) {
     const action = unitToEdit ? updateUnit : createUnit;
     const [state, dispatch] = useActionState(action, addInitialState);
@@ -65,9 +65,10 @@ function UnitFormDialog({
             } else {
                 toast({ title: 'Success', description: state.message });
                 setIsOpen(false);
+                onSuccess?.();
             }
         }
-    }, [state, toast, setIsOpen]);
+    }, [state, toast, setIsOpen, onSuccess]);
 
     React.useEffect(() => {
         if (isOpen) {

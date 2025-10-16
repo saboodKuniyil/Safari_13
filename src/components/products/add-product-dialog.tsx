@@ -40,6 +40,7 @@ import { Card } from '../ui/card';
 import { useModules } from '@/context/modules-context';
 import Image from 'next/image';
 import { CategoryDialog } from '../settings/product-preferences';
+import { UnitFormDialog } from '../settings/units-management';
 
 const initialState = { message: '', errors: {} };
 
@@ -88,6 +89,7 @@ export function AddProductDialog() {
   const { currency } = useModules();
 
   const [isCategoryDialogOpen, setIsCategoryDialogOpen] = React.useState(false);
+  const [isUnitDialogOpen, setIsUnitDialogOpen] = React.useState(false);
 
   // Image state
   const [imagePreview, setImagePreview] = React.useState<string | null>(null);
@@ -665,6 +667,9 @@ export function AddProductDialog() {
                                           {unit.name} ({unit.abbreviation})
                                       </SelectItem>
                                   ))}
+                                  <Button variant="ghost" className="w-full justify-start mt-1" type="button" onClick={() => setIsUnitDialogOpen(true)}>
+                                      <PlusCircle className="mr-2 h-4 w-4" /> Create new unit...
+                                  </Button>
                               </SelectContent>
                           </Select>
                           {state.errors?.unit && (
@@ -690,6 +695,12 @@ export function AddProductDialog() {
             onSuccess={fetchData} // Pass the refresh function
         />
       )}
+       <UnitFormDialog
+        isOpen={isUnitDialogOpen}
+        setIsOpen={setIsUnitDialogOpen}
+        baseUnits={units.filter(u => u.isBaseUnit)}
+        onSuccess={fetchData}
+      />
     </>
   );
 }

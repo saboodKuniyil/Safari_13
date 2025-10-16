@@ -127,6 +127,17 @@
             "abbreviation": "PU"
           }
         ]
+      },
+      {
+        "name": "Wood",
+        "abbreviation": "WD",
+        "productType": "Raw Material",
+        "subcategories": [
+          {
+            "name": "MDF",
+            "abbreviation": "MDF"
+          }
+        ]
       }
     ]
   },
