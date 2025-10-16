@@ -137,19 +137,25 @@ export function AddProductDialog() {
     async function fetchData() {
         if (isOpen) {
             setIsLoading(true);
-            const [fetchedCategories, fetchedUnits, fetchedProducts] = await Promise.all([
-                getProductCategories(),
-                getUnits(),
-                getProducts()
-            ]);
-            setCategories(fetchedCategories);
-            setUnits(fetchedUnits);
-            setAllProducts(fetchedProducts);
-            setIsLoading(false);
+            try {
+                const [fetchedCategories, fetchedUnits, fetchedProducts] = await Promise.all([
+                    getProductCategories(),
+                    getUnits(),
+                    getProducts()
+                ]);
+                setCategories(fetchedCategories);
+                setUnits(fetchedUnits);
+                setAllProducts(fetchedProducts);
+            } catch (error) {
+                console.error("Failed to fetch product data", error);
+                toast({ variant: "destructive", title: "Error", description: "Could not load data for products."})
+            } finally {
+                setIsLoading(false);
+            }
         }
     }
     fetchData();
-  }, [isOpen]);
+  }, [isOpen, toast]);
 
   const resetFormState = React.useCallback(() => {
     formRef.current?.reset();
@@ -442,7 +448,7 @@ export function AddProductDialog() {
                       <div className="space-y-2">
                         <Label>Image</Label>
                         <div 
-                          className="aspect-square w-full border border-dashed rounded-lg flex items-center justify-center cursor-pointer relative overflow-hidden"
+                          className="aspect-square w-full border border-dashed rounded-lg flex items-center justify-center cursor-pointer relative overflow-hidden bg-muted"
                           onClick={() => fileInputRef.current?.click()}
                         >
                           {imagePreview ? (
