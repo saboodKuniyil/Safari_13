@@ -46,7 +46,6 @@ const productTypes: { name: ProductCategory['productType']; abbreviation: string
     { name: 'Raw Material', abbreviation: 'RM' },
     { name: 'Finished Good', abbreviation: 'FG' },
     { name: 'Miscellaneous Product', abbreviation: 'MISC' },
-    { name: 'Service', abbreviation: 'SRV' },
 ];
 
 function SubmitButton() {
@@ -452,7 +451,7 @@ export function AddProductDialog() {
                           onClick={() => fileInputRef.current?.click()}
                         >
                           {imagePreview ? (
-                            <Image src={imagePreview} alt="Product preview" fill className="object-cover" />
+                            <Image src={imagePreview} alt="Product preview" fill className="object-cover" data-ai-hint="product image" />
                           ) : (
                             <div className="text-center text-muted-foreground">
                               <Upload className="mx-auto h-8 w-8" />
