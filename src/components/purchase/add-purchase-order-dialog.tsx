@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -26,7 +27,7 @@ import {
 import { CalendarIcon, PlusCircle, Plus, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '../ui/textarea';
-import type { Vendor, Product, PurchaseOrderItem } from '@/lib/db';
+import type { Vendor, Product, PurchaseOrderItem, Unit } from '@/lib/db';
 import { useModules } from '@/context/modules-context';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
@@ -35,6 +36,7 @@ import { cn } from '@/lib/utils';
 import { ScrollArea } from '../ui/scroll-area';
 import { getNextPurchaseOrderId, createPurchaseOrder } from '@/app/purchase/orders/actions';
 import { Table, TableBody, TableCell, TableHeader, TableHead, TableRow } from '../ui/table';
+import { getUnits } from '@/lib/db';
 
 const initialState = { message: '', errors: [] };
 
@@ -55,10 +57,17 @@ export function AddPurchaseOrderDialog({ vendors, products }: AddPurchaseOrderDi
   const [selectedProduct, setSelectedProduct] = React.useState('');
   const [productQuantity, setProductQuantity] = React.useState(1);
   const [productUnitPrice, setProductUnitPrice] = React.useState(0);
+  const [allUnits, setAllUnits] = React.useState<Unit[]>([]);
 
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
   const { currency } = useModules();
+
+  React.useEffect(() => {
+      if (isOpen) {
+          getUnits().then(setAllUnits);
+      }
+  }, [isOpen]);
 
   const formatCurrency = React.useCallback((amount: number) => {
     if (!currency) {
@@ -101,9 +110,20 @@ export function AddPurchaseOrderDialog({ vendors, products }: AddPurchaseOrderDi
   React.useEffect(() => {
       const product = products.find(p => p.id === selectedProduct);
       if(product) {
-          setProductUnitPrice(product.purchasePrice);
+          const unitData = allUnits.find(u => u.name === product.unit);
+          if (unitData?.isBaseUnit) {
+              setProductUnitPrice(product.purchasePrice);
+          } else if (unitData?.parentUnit && unitData?.conversionFactor) {
+              const parentUnit = allUnits.find(u => u.name === unitData.parentUnit);
+              const parentProduct = products.find(p => p.unit === parentUnit?.name);
+              if (parentProduct) {
+                  setProductUnitPrice(parentProduct.purchasePrice / unitData.conversionFactor);
+              }
+          } else {
+              setProductUnitPrice(product.purchasePrice);
+          }
       }
-  }, [selectedProduct, products]);
+  }, [selectedProduct, products, allUnits]);
 
   const handleAddItem = () => {
       const product = products.find(p => p.id === selectedProduct);

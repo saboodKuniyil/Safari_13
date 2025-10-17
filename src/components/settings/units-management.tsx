@@ -122,6 +122,11 @@ export function UnitFormDialog({
                                 <p className="text-xs text-muted-foreground">How many of this unit equal 1 Parent Unit?</p>
                                 {state.errors?.conversionFactor && <p className="text-red-500 text-xs">{state.errors.conversionFactor[0]}</p>}
                             </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="purchasePrice">Purchase Price (for this unit)</Label>
+                                <Input id="purchasePrice" name="purchasePrice" type="number" step="any" placeholder="Optional" defaultValue={unitToEdit?.purchasePrice} />
+                                <p className="text-xs text-muted-foreground">Set a specific purchase price for this unit (e.g., price per box).</p>
+                            </div>
                         </div>
                     )}
                     <DialogFooter>

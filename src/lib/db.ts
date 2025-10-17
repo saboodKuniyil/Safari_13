@@ -280,7 +280,8 @@ export type Journal = {
     date: string;
     notes: string;
     entries: JournalEntry[];
-    type: 'manual' | 'sales' | 'purchase' | 'expense' | 'asset_purchase' | 'depreciation' | 'payroll' | 'sales_receipt';
+    type: 'manual' | 'sales' | 'purchase' | 'expense' | 'asset_purchase' | 'depreciation' | 'payroll' | 'sales_receipt' | 'purchase_payment';
+    relatedDocumentId?: string;
 };
 
 export type Expense = {
@@ -390,6 +391,7 @@ export type Unit = {
     isBaseUnit: boolean;
     parentUnit?: string;
     conversionFactor?: number;
+    purchasePrice?: number;
 };
 
 export type ProductCategory = {
@@ -566,7 +568,7 @@ const defaultSettings: SettingsDb = {
             defaultAccountsReceivableId: 'CU-ASS-1002',
             defaultSalesRevenueId: 'INC-4001',
             defaultPurchaseAccountId: 'COGS-5001',
-            defaultCashAccountId: 'CU-ASS-1001',
+            defaultCashAccountId: 'CU-ASS-1004',
             defaultDepreciationExpenseId: 'EXP-6004',
             defaultWagesPayableId: 'CU-LIA-2002',
             defaultAdminSalaryExpenseId: 'EXP-6002',
