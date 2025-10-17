@@ -187,6 +187,7 @@ export function EditBillDialog({ bill, vendors, products, isOpen, setIsOpen }: E
   };
 
   const findError = (field: string) => state.errors?.find(e => e.path.includes(field))?.message;
+  const vendorName = vendors.find(v => v.id === vendorId)?.name || 'Unknown Vendor';
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -209,12 +210,7 @@ export function EditBillDialog({ bill, vendors, products, isOpen, setIsOpen }: E
                 <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                         <Label>Vendor</Label>
-                        <Select value={vendorId} onValueChange={setVendorId}>
-                            <SelectTrigger><SelectValue /></SelectTrigger>
-                            <SelectContent>
-                                {vendors.map(v => <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>)}
-                            </SelectContent>
-                        </Select>
+                        <Input value={vendorName} readOnly className="bg-muted" />
                     </div>
                     <div className="space-y-2"><Label>PO #</Label><Input value={bill.purchaseOrderId || 'N/A'} readOnly className="bg-muted" /></div>
                 </div>
