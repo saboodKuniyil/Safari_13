@@ -246,7 +246,13 @@ export async function createManualBill(
 
 async function reverseJournalEntry(journalNote: string, billItems: BillItem[]) {
     const journals = await getJournals();
-    const originalJournal = journals.find(j => j.notes === journalNote);
+    const originalJournals = journals.filter(j => j.notes === journalNote && !j.notes.startsWith('REVERSAL'));
+    
+    if (originalJournals.length === 0) return;
+    
+    // Find the most recent original journal entry to reverse
+    const originalJournal = originalJournals.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
+
 
     if (originalJournal) {
         const reversedEntries: JournalEntry[] = originalJournal.entries.map(entry => ({
@@ -259,7 +265,7 @@ async function reverseJournalEntry(journalNote: string, billItems: BillItem[]) {
         await createJournal({
             id: reversingJournalId,
             date: originalJournal.date,
-            notes: `Reversal for: ${journalNote}`,
+            notes: `REVERSAL for: ${journalNote}`,
             entries: reversedEntries,
             type: originalJournal.type, 
         });
@@ -384,4 +390,6 @@ export async function deleteBillAction(bill: Bill): Promise<{ message: string }>
         return { message: 'Failed to delete bill.' };
     }
 }
+    
+
     
