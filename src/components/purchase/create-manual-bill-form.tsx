@@ -141,21 +141,20 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
 
         const existingItemIndex = items.findIndex(i => i.productId === product.id && i.unit === baseUnitName);
         
+        let newItems = [...items];
         if (existingItemIndex > -1) {
-            const newItems = [...items];
             newItems[existingItemIndex].quantity += quantityInBaseUnit;
-            setItems(newItems);
         } else {
-            const newItem: BillItem = {
+             const newItem: BillItem = {
                 productId: product.id,
                 name: product.name,
                 quantity: quantityInBaseUnit,
                 unitPrice: unitPrice,
                 unit: baseUnitName,
             };
-            setItems(prevItems => [...prevItems, newItem]);
+            newItems.push(newItem);
         }
-        
+        setItems(newItems);
         setSelectedProduct('');
         setProductQuantity(1);
         setProductUnit('');
@@ -267,11 +266,11 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                                               <SelectTrigger><SelectValue placeholder="Select a product" /></SelectTrigger>
                                               <SelectContent>
                                                   {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({formatCurrency(p.purchasePrice)})</SelectItem>)}
-                                                   <Button variant="ghost" className="w-full justify-start mt-1" type="button" onClick={() => setIsAddProductOpen(true)}>
-                                                      <PlusCircle className="mr-2 h-4 w-4" /> Create new product...
-                                                  </Button>
                                               </SelectContent>
                                           </Select>
+                                           <Button variant="outline" size="icon" type="button" onClick={() => setIsAddProductOpen(true)}>
+                                              <PlusCircle className="h-4 w-4" />
+                                          </Button>
                                       </div>
                                   </div>
                                    <div className="space-y-1">
@@ -326,7 +325,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                 </CardFooter>
             </Card>
         </form>
-        <AddProductDialog />
+        <AddProductDialog isOpen={isAddProductOpen} setIsOpen={setIsAddProductOpen} onProductCreated={onProductCreated} />
         </>
     );
 }

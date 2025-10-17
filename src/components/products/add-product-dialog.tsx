@@ -73,9 +73,14 @@ type BillOfServiceItem = {
     quantity: number;
 };
 
-export function AddProductDialog() {
+interface AddProductDialogProps {
+  isOpen: boolean;
+  setIsOpen: (open: boolean) => void;
+  onProductCreated?: () => void;
+}
+
+export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddProductDialogProps) {
   const [state, dispatch] = useActionState(createProduct, initialState);
-  const [isOpen, setIsOpen] = React.useState(false);
   const [nextId, setNextId] = React.useState('');
   const [selectedTypeName, setSelectedTypeName] = React.useState<ProductCategory['productType'] | ''>('');
   const [selectedCategoryName, setSelectedCategoryName] = React.useState('');
@@ -190,10 +195,11 @@ export function AddProductDialog() {
           description: state.message,
         });
         setIsOpen(false);
+        onProductCreated?.();
         resetFormState();
       }
     }
-  }, [state, toast, resetFormState]);
+  }, [state, toast, resetFormState, setIsOpen, onProductCreated]);
 
   React.useEffect(() => {
     if (selectedTypeName) {
@@ -355,12 +361,6 @@ export function AddProductDialog() {
   return (
     <>
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogTrigger asChild>
-          <Button>
-            <PlusCircle className="mr-2 h-4 w-4" />
-            Add Product
-          </Button>
-        </DialogTrigger>
         <DialogContent className="sm:max-w-2xl">
             <DialogHeader>
             <DialogTitle>Add New Product</DialogTitle>
