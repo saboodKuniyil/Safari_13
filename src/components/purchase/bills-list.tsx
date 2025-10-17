@@ -30,7 +30,6 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui
 import { useModules } from '@/context/modules-context';
 import { Badge } from '../ui/badge';
 import type { Bill, Vendor, Product, PurchaseOrder, Account } from '@/lib/db';
-import { getBills, getVendors, getProducts, getPurchaseOrders, getAccounts } from '@/lib/db';
 import { AddBillDialog } from './add-bill-dialog';
 import { DotsHorizontalIcon } from '@radix-ui/react-icons';
 import { PlusCircle, Receipt } from 'lucide-react';
@@ -48,7 +47,6 @@ import { buttonVariants } from '@/components/ui/button';
 import { EditBillDialog } from './edit-bill-dialog';
 import { DeleteBillDialog } from './delete-bill-dialog';
 import { useRouter } from 'next/navigation';
-import { Skeleton } from '../ui/skeleton';
 
 const statusColors: Record<Bill['status'], string> = {
   draft: 'bg-gray-500/20 text-gray-700 dark:text-gray-300',
@@ -58,41 +56,23 @@ const statusColors: Record<Bill['status'], string> = {
   void: 'bg-red-500/20 text-red-700 dark:text-red-300',
 };
 
+interface BillsListProps {
+  bills: Bill[];
+  vendors: Vendor[];
+  products: Product[];
+  purchaseOrders: PurchaseOrder[];
+  accounts: Account[];
+}
 
-export function BillsList() {
+export function BillsList({ bills, vendors, products, purchaseOrders, accounts }: BillsListProps) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
   const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
   const [selectedBill, setSelectedBill] = React.useState<Bill | null>(null);
   const router = useRouter();
-
-  const [data, setData] = React.useState<{
-    bills: Bill[];
-    vendors: Vendor[];
-    products: Product[];
-    purchaseOrders: PurchaseOrder[];
-    accounts: Account[];
-  } | null>(null);
-  const [isLoading, setIsLoading] = React.useState(true);
   
   const { currency } = useModules();
-
-  React.useEffect(() => {
-    async function fetchData() {
-      setIsLoading(true);
-      const [bills, vendors, products, purchaseOrders, accounts] = await Promise.all([
-          getBills(),
-          getVendors(),
-          getProducts(),
-          getPurchaseOrders(),
-          getAccounts()
-      ]);
-      setData({ bills, vendors, products, purchaseOrders, accounts });
-      setIsLoading(false);
-    }
-    fetchData();
-  }, []);
 
   const handleEdit = (bill: Bill) => {
     setSelectedBill(bill);
@@ -125,7 +105,7 @@ export function BillsList() {
       accessorKey: 'vendorId',
       header: 'Vendor',
       cell: ({ row }) => {
-        const vendor = data?.vendors.find(v => v.id === row.original.vendorId);
+        const vendor = vendors.find(v => v.id === row.original.vendorId);
         return vendor?.name || row.original.vendorId;
       }
     },
@@ -187,10 +167,10 @@ export function BillsList() {
             </div>
         )
     }
-  ], [formatCurrency, data?.vendors]);
+  ], [formatCurrency, vendors]);
 
   const table = useReactTable({
-    data: data?.bills ?? [],
+    data: bills,
     columns,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
@@ -203,26 +183,6 @@ export function BillsList() {
       columnFilters,
     },
   });
-
-  if (isLoading || !data) {
-    return (
-      <Card>
-        <CardHeader>
-          <Skeleton className="h-8 w-1/2" />
-          <Skeleton className="h-4 w-3/4" />
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            <div className="flex justify-between">
-              <Skeleton className="h-10 w-1/3" />
-              <Skeleton className="h-10 w-1/4" />
-            </div>
-            <Skeleton className="h-64 w-full" />
-          </div>
-        </CardContent>
-      </Card>
-    )
-  }
 
   return (
     <>
@@ -240,7 +200,7 @@ export function BillsList() {
                           Create Manual Bill
                       </Link>
                   </Button>
-                  <AddBillDialog vendors={data.vendors} products={data.products} purchaseOrders={data.purchaseOrders} accounts={data.accounts} />
+                  <AddBillDialog vendors={vendors} products={products} purchaseOrders={purchaseOrders} accounts={accounts} />
               </div>
           </div>
         </CardHeader>
@@ -317,8 +277,8 @@ export function BillsList() {
             isOpen={isEditDialogOpen}
             setIsOpen={setIsEditDialogOpen}
             bill={selectedBill}
-            vendors={data.vendors}
-            products={data.products}
+            vendors={vendors}
+            products={products}
           />
           <DeleteBillDialog 
             isOpen={isDeleteDialogOpen} 

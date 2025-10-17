@@ -258,51 +258,7 @@
       }
     ],
     "purchaseOrders": [],
-    "bills": [
-      {
-        "id": "BILL-1001",
-        "vendorId": "VND-001",
-        "billDate": "2025-10-17",
-        "dueDate": "2025-11-16",
-        "items": [
-          {
-            "productId": "RM_WD_7001",
-            "name": "MDF 18mm",
-            "quantity": 26,
-            "unitPrice": 205,
-            "unit": "Sheets"
-          }
-        ],
-        "totalAmount": 5330,
-        "notes": "",
-        "status": "open"
-      },
-      {
-        "id": "BILL-1002",
-        "vendorId": "VND-002",
-        "billDate": "2025-10-16T20:00:00.000Z",
-        "dueDate": "2025-11-15T20:00:00.000Z",
-        "items": [
-          {
-            "productId": "RM_WD_7001",
-            "name": "MDF 18mm",
-            "quantity": 1,
-            "unitPrice": 10250,
-            "unit": "Bundle"
-          },
-          {
-            "productId": "RM_WD_7001",
-            "name": "MDF 18mm",
-            "quantity": 30,
-            "unitPrice": 205,
-            "unit": "Sheets"
-          }
-        ],
-        "totalAmount": 16400,
-        "status": "open",
-        "notes": ""
-      }
-    ],
+    "bills": [],
     "payments": []
   },
   "sales": {
