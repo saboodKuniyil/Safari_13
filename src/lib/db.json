@@ -75,7 +75,7 @@
         "subcategory": "PU",
         "purchasePrice": 650,
         "salesPrice": 650,
-        "stock": 0,
+        "stock": -1,
         "unit": "kIlograms",
         "billOfMaterials": [],
         "billOfServices": []
@@ -90,7 +90,7 @@
         "subcategory": "MDF",
         "purchasePrice": 105,
         "salesPrice": 105,
-        "stock": 0,
+        "stock": -1,
         "unit": "Sheets",
         "billOfMaterials": [],
         "billOfServices": []
@@ -279,47 +279,7 @@
       }
     ],
     "purchaseOrders": [],
-    "bills": [
-      {
-        "id": "BILL-1001",
-        "vendorId": "VND-002",
-        "billDate": "2025-10-17",
-        "dueDate": "2025-11-16",
-        "items": [
-          {
-            "productId": "RM_PNT_7001",
-            "name": "Pu White paint",
-            "quantity": 1,
-            "unitPrice": 650,
-            "unit": "kIlograms"
-          },
-          {
-            "productId": "RM_PNT_7001",
-            "name": "Pu White paint",
-            "quantity": 1,
-            "unitPrice": 0.65,
-            "unit": "Grams"
-          },
-          {
-            "productId": "RM_WD_7001",
-            "name": "MDF 18mm",
-            "quantity": 1,
-            "unitPrice": 5250,
-            "unit": "Bundle"
-          },
-          {
-            "productId": "RM_WD_7001",
-            "name": "MDF 18mm",
-            "quantity": 1,
-            "unitPrice": 105,
-            "unit": "Sheets"
-          }
-        ],
-        "totalAmount": 6005.65,
-        "notes": "",
-        "status": "open"
-      }
-    ],
+    "bills": [],
     "payments": []
   },
   "sales": {
@@ -357,7 +317,7 @@
         "name": "Inventory",
         "type": "Current Assets",
         "description": "Value of raw materials and finished goods",
-        "balance": 0
+        "balance": 5355
       },
       {
         "id": "ASS-1101",
@@ -385,7 +345,7 @@
         "name": "Accounts Payable",
         "type": "Current Liability",
         "description": "Money owed to suppliers",
-        "balance": 183350
+        "balance": 188705
       },
       {
         "id": "CU-LIA-2002",
@@ -510,7 +470,24 @@
         "balance": 18500
       }
     ],
-    "journals": [],
+    "journals": [
+      {
+        "id": "JRN-1001",
+        "date": "2025-10-17",
+        "notes": "Vendor Bill #BILL-1002 from N/A (vendorId: VND-002)",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1003",
+            "debit": 5355
+          },
+          {
+            "accountId": "CU-LIA-2001",
+            "credit": 5355
+          }
+        ],
+        "type": "purchase"
+      }
+    ],
     "expenses": [],
     "fixedAssets": [],
     "depreciationEntries": []

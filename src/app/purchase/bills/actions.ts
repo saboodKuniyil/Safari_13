@@ -340,7 +340,7 @@ export async function deleteBillAction(bill: Bill): Promise<{ message: string }>
         const vendor = vendors.find(v => v.id === bill.vendorId);
 
         // Reverse the associated journal entry and stock
-        const journalNote = `Vendor Bill #${bill.id} from ${vendor?.name} (vendorId: ${bill.vendorId})`;
+        const journalNote = `Vendor Bill #${bill.id} from ${vendor?.name || 'N/A'} (vendorId: ${bill.vendorId})`;
         await reverseJournalEntry(journalNote, bill.items);
 
         // Delete the bill itself
@@ -357,6 +357,7 @@ export async function deleteBillAction(bill: Bill): Promise<{ message: string }>
         return { message: 'Failed to delete bill.' };
     }
 }
+
 
 
 
