@@ -151,7 +151,7 @@ function ProductCard({
                 
                 <div className="flex justify-between items-center text-sm mt-4">
                      <Badge variant="outline" className={cn("flex flex-col items-start h-auto", getStockColor(product.stock))}>
-                        <span>Stock: {product.stock} {product.unit}</span>
+                        <span>Stock: {Number.isInteger(product.stock) ? product.stock : product.stock.toFixed(2)} {product.unit}</span>
                          {parentStockDisplay && <span className="text-xs font-normal">({parentStockDisplay})</span>}
                          {childStockDisplay && <span className="text-xs font-normal">({childStockDisplay})</span>}
                     </Badge>
@@ -279,7 +279,7 @@ export function ProductsList({ data }: ProductsListProps) {
 
             return (
                  <Badge variant="outline" className={cn("flex flex-col items-start h-auto", getStockColor(product.stock))}>
-                    <span>{product.stock} {product.unit}</span>
+                    <span>{Number.isInteger(product.stock) ? product.stock : product.stock.toFixed(2)} {product.unit}</span>
                     {parentStockDisplay && <span className="text-xs font-normal">({parentStockDisplay})</span>}
                     {childStockDisplay && <span className="text-xs font-normal">({childStockDisplay})</span>}
                 </Badge>
@@ -336,119 +336,119 @@ export function ProductsList({ data }: ProductsListProps) {
 
   return (
     <>
-    <div className="w-full">
-        <Tabs defaultValue="grid">
-            <div className="flex flex-wrap items-center justify-between gap-4 py-4">
-                <div className="flex items-center gap-2">
-                    <Input
-                        placeholder="Filter products by name or ID..."
-                        value={searchTerm}
-                        onChange={(event) => setSearchTerm(event.target.value)}
-                        className="max-w-sm h-9"
-                    />
-                    <Select value={typeFilter} onValueChange={setTypeFilter}>
-                        <SelectTrigger className="w-[180px] h-9">
-                            <SelectValue placeholder="Filter by type" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">All Types</SelectItem>
-                            {productTypes.map((type) => (
-                                <SelectItem key={type} value={type}>{type}</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                     {(searchTerm || typeFilter !== 'all') && (
-                        <Button variant="ghost" size="sm" onClick={() => { setSearchTerm(''); setTypeFilter('all'); }}>
-                            <X className="mr-2 h-4 w-4" /> Clear
-                        </Button>
-                    )}
-                </div>
-                 <div className="flex items-center gap-2">
-                    <TabsList>
-                        <TabsTrigger value="grid"><LayoutGrid className="h-4 w-4"/></TabsTrigger>
-                        <TabsTrigger value="list"><List className="h-4 w-4"/></TabsTrigger>
-                    </TabsList>
-                    <Button onClick={() => setIsAddDialogOpen(true)}>
-                        <PlusCircle className="mr-2 h-4 w-4" />
-                        Add Product
-                    </Button>
-                 </div>
-            </div>
+      <div className="w-full">
+          <Tabs defaultValue="grid">
+              <div className="flex flex-wrap items-center justify-between gap-4 py-4">
+                  <div className="flex items-center gap-2">
+                      <Input
+                          placeholder="Filter products by name or ID..."
+                          value={searchTerm}
+                          onChange={(event) => setSearchTerm(event.target.value)}
+                          className="max-w-sm h-9"
+                      />
+                      <Select value={typeFilter} onValueChange={setTypeFilter}>
+                          <SelectTrigger className="w-[180px] h-9">
+                              <SelectValue placeholder="Filter by type" />
+                          </SelectTrigger>
+                          <SelectContent>
+                              <SelectItem value="all">All Types</SelectItem>
+                              {productTypes.map((type) => (
+                                  <SelectItem key={type} value={type}>{type}</SelectItem>
+                              ))}
+                          </SelectContent>
+                      </Select>
+                      {(searchTerm || typeFilter !== 'all') && (
+                          <Button variant="ghost" size="sm" onClick={() => { setSearchTerm(''); setTypeFilter('all'); }}>
+                              <X className="mr-2 h-4 w-4" /> Clear
+                          </Button>
+                      )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                      <TabsList>
+                          <TabsTrigger value="grid"><LayoutGrid className="h-4 w-4"/></TabsTrigger>
+                          <TabsTrigger value="list"><List className="h-4 w-4"/></TabsTrigger>
+                      </TabsList>
+                      <Button onClick={() => setIsAddDialogOpen(true)}>
+                          <PlusCircle className="mr-2 h-4 w-4" />
+                          Add Product
+                      </Button>
+                  </div>
+              </div>
 
-            <TabsContent value="grid">
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-                {filteredData.map(product => (
-                        <ProductCard key={product.id} product={product} formatCurrency={formatCurrency} onEdit={handleEdit} onDelete={handleDelete} units={units} />
-                ))}
-                </div>
-                {filteredData.length === 0 && (
-                    <div className="text-center text-muted-foreground py-20">
-                        <p>No products found.</p>
-                    </div>
-                )}
-            </TabsContent>
+              <TabsContent value="grid">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                  {filteredData.map(product => (
+                          <ProductCard key={product.id} product={product} formatCurrency={formatCurrency} onEdit={handleEdit} onDelete={handleDelete} units={units} />
+                  ))}
+                  </div>
+                  {filteredData.length === 0 && (
+                      <div className="text-center text-muted-foreground py-20">
+                          <p>No products found.</p>
+                      </div>
+                  )}
+              </TabsContent>
 
-            <TabsContent value="list">
-                 <div className="rounded-md border">
-                    <Table>
-                        <TableHeader>
-                        {table.getHeaderGroups().map((headerGroup) => (
-                            <TableRow key={headerGroup.id}>
-                            {headerGroup.headers.map((header) => (
-                                <TableHead key={header.id}>
-                                {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-                                </TableHead>
-                            ))}
-                            </TableRow>
-                        ))}
-                        </TableHeader>
-                        <TableBody>
-                        {table.getRowModel().rows?.length ? (
-                            table.getRowModel().rows.map((row) => (
-                            <TableRow key={row.id}>
-                                {row.getVisibleCells().map((cell) => (
-                                <TableCell key={cell.id}>
-                                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                                </TableCell>
-                                ))}
-                            </TableRow>
-                            ))
-                        ) : (
-                            <TableRow>
-                            <TableCell colSpan={columns.length} className="h-24 text-center">
-                                No products found.
-                            </TableCell>
-                            </TableRow>
-                        )}
-                        </TableBody>
-                    </Table>
-                    </div>
-                    <div className="flex items-center justify-end space-x-2 py-4">
-                    <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>
-                        Previous
-                    </Button>
-                    <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>
-                        Next
-                    </Button>
-                    </div>
-            </TabsContent>
-        </Tabs>
-    </div>
-    <AddProductDialog isOpen={isAddDialogOpen} setIsOpen={setIsAddDialogOpen} onProductCreated={() => {}} />
-    {selectedProduct && (
-        <>
-            <EditProductDialog
-                isOpen={isEditDialogOpen}
-                setIsOpen={setIsEditDialogOpen}
-                productToEdit={selectedProduct}
-            />
-            <DeleteProductDialog
-                isOpen={isDeleteDialogOpen}
-                setIsOpen={setIsDeleteDialogOpen}
-                productToDelete={selectedProduct}
-            />
-        </>
-    )}
+              <TabsContent value="list">
+                  <div className="rounded-md border">
+                      <Table>
+                          <TableHeader>
+                          {table.getHeaderGroups().map((headerGroup) => (
+                              <TableRow key={headerGroup.id}>
+                              {headerGroup.headers.map((header) => (
+                                  <TableHead key={header.id}>
+                                  {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                                  </TableHead>
+                              ))}
+                              </TableRow>
+                          ))}
+                          </TableHeader>
+                          <TableBody>
+                          {table.getRowModel().rows?.length ? (
+                              table.getRowModel().rows.map((row) => (
+                              <TableRow key={row.id}>
+                                  {row.getVisibleCells().map((cell) => (
+                                  <TableCell key={cell.id}>
+                                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                                  </TableCell>
+                                  ))}
+                              </TableRow>
+                              ))
+                          ) : (
+                              <TableRow>
+                              <TableCell colSpan={columns.length} className="h-24 text-center">
+                                  No products found.
+                              </TableCell>
+                              </TableRow>
+                          )}
+                          </TableBody>
+                      </Table>
+                      </div>
+                      <div className="flex items-center justify-end space-x-2 py-4">
+                      <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>
+                          Previous
+                      </Button>
+                      <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>
+                          Next
+                      </Button>
+                      </div>
+              </TabsContent>
+          </Tabs>
+      </div>
+      <AddProductDialog isOpen={isAddDialogOpen} setIsOpen={setIsAddDialogOpen} onProductCreated={() => {}} />
+      {selectedProduct && (
+          <>
+              <EditProductDialog
+                  isOpen={isEditDialogOpen}
+                  setIsOpen={setIsEditDialogOpen}
+                  productToEdit={selectedProduct}
+              />
+              <DeleteProductDialog
+                  isOpen={isDeleteDialogOpen}
+                  setIsOpen={setIsDeleteDialogOpen}
+                  productToDelete={selectedProduct}
+              />
+          </>
+      )}
     </>
   );
 }

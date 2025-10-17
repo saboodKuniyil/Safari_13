@@ -1,4 +1,3 @@
-
 {
   "projectManagement": {
     "projects": [],
@@ -76,7 +75,7 @@
         "subcategory": "PU",
         "purchasePrice": 650,
         "salesPrice": 650,
-        "stock": 0,
+        "stock": 1.7040000000000002,
         "unit": "kIlograms",
         "billOfMaterials": [],
         "billOfServices": []
@@ -263,7 +262,44 @@
       }
     ],
     "purchaseOrders": [],
-    "bills": [],
+    "bills": [
+      {
+        "id": "BILL-1001",
+        "vendorId": "VND-001",
+        "billDate": "2025-10-17",
+        "dueDate": "2025-11-16",
+        "items": [
+          {
+            "productId": "RM_PNT_7001",
+            "name": "Pu White paint",
+            "quantity": 1.354,
+            "unitPrice": 650,
+            "unit": "kIlograms"
+          }
+        ],
+        "totalAmount": 880.1,
+        "notes": "",
+        "status": "open"
+      },
+      {
+        "id": "BILL-1002",
+        "vendorId": "VND-002",
+        "billDate": "2025-10-17",
+        "dueDate": "2025-11-16",
+        "items": [
+          {
+            "productId": "RM_PNT_7001",
+            "name": "Pu White paint",
+            "quantity": 0.35,
+            "unitPrice": 650,
+            "unit": "kIlograms"
+          }
+        ],
+        "totalAmount": 227.49999999999997,
+        "notes": "",
+        "status": "open"
+      }
+    ],
     "payments": []
   },
   "sales": {
@@ -329,7 +365,7 @@
         "name": "Accounts Payable",
         "type": "Current Liability",
         "description": "Money owed to suppliers",
-        "balance": 0
+        "balance": 1107.6
       },
       {
         "id": "CU-LIA-2002",
@@ -385,7 +421,7 @@
         "name": "Purchase Account",
         "type": "Cost of Goods Sold",
         "description": "Direct expenses connect to the production",
-        "balance": 0
+        "balance": 1107.6
       },
       {
         "id": "EXP-6001",
@@ -447,7 +483,42 @@
         "balance": 0
       }
     ],
-    "journals": [],
+    "journals": [
+      {
+        "id": "JRN-1001",
+        "date": "2025-10-17",
+        "notes": "Vendor Bill #BILL-1001",
+        "entries": [
+          {
+            "accountId": "COGS-5001",
+            "debit": 880.1
+          },
+          {
+            "accountId": "CU-LIA-2001",
+            "credit": 880.1
+          }
+        ],
+        "type": "purchase",
+        "relatedDocumentId": "BILL-1001"
+      },
+      {
+        "id": "JRN-1002",
+        "date": "2025-10-17",
+        "notes": "Vendor Bill #BILL-1002",
+        "entries": [
+          {
+            "accountId": "COGS-5001",
+            "debit": 227.49999999999997
+          },
+          {
+            "accountId": "CU-LIA-2001",
+            "credit": 227.49999999999997
+          }
+        ],
+        "type": "purchase",
+        "relatedDocumentId": "BILL-1002"
+      }
+    ],
     "expenses": [],
     "fixedAssets": [],
     "depreciationEntries": []
