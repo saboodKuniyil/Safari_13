@@ -90,7 +90,7 @@
         "subcategory": "MDF",
         "purchasePrice": 205,
         "salesPrice": 205,
-        "stock": 56,
+        "stock": 0,
         "unit": "Sheets",
         "billOfMaterials": [],
         "billOfServices": []
@@ -324,7 +324,7 @@
         "name": "Accounts Payable",
         "type": "Current Liability",
         "description": "Money owed to suppliers",
-        "balance": 21730
+        "balance": 0
       },
       {
         "id": "CU-LIA-2002",
@@ -380,7 +380,7 @@
         "name": "Purchase Account",
         "type": "Cost of Goods Sold",
         "description": "Direct expenses connect to the production",
-        "balance": 21730
+        "balance": 0
       },
       {
         "id": "EXP-6001",
