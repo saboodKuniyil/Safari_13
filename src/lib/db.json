@@ -75,7 +75,7 @@
         "subcategory": "PU",
         "purchasePrice": 650,
         "salesPrice": 650,
-        "stock": 0,
+        "stock": 3.3,
         "unit": "kIlograms",
         "billOfMaterials": [],
         "billOfServices": []
@@ -88,10 +88,10 @@
         "type": "Raw Material",
         "category": "Wood",
         "subcategory": "MDF",
-        "purchasePrice": 105,
-        "salesPrice": 105,
-        "stock": 0,
-        "unit": "Sheets",
+        "purchasePrice": 5000,
+        "salesPrice": 5000,
+        "stock": 1.4,
+        "unit": "Bundle",
         "billOfMaterials": [],
         "billOfServices": []
       }
@@ -279,7 +279,94 @@
       }
     ],
     "purchaseOrders": [],
-    "bills": [],
+    "bills": [
+      {
+        "id": "BILL-1001",
+        "vendorId": "VND-002",
+        "billDate": "2025-10-17",
+        "dueDate": "2025-11-16",
+        "items": [
+          {
+            "productId": "RM_PNT_7001",
+            "name": "Pu White paint",
+            "quantity": 3,
+            "unitPrice": 650,
+            "unit": "kIlograms"
+          }
+        ],
+        "totalAmount": 1950,
+        "notes": "",
+        "status": "open"
+      },
+      {
+        "id": "BILL-1002",
+        "vendorId": "VND-002",
+        "billDate": "2025-10-17",
+        "dueDate": "2025-11-16",
+        "items": [
+          {
+            "productId": "RM_PNT_7001",
+            "name": "Pu White paint",
+            "quantity": 3,
+            "unitPrice": 650,
+            "unit": "kIlograms"
+          },
+          {
+            "productId": "RM_PNT_7001",
+            "name": "Pu White paint",
+            "quantity": 300,
+            "unitPrice": 0.65,
+            "unit": "Grams"
+          }
+        ],
+        "totalAmount": 2145,
+        "notes": "",
+        "status": "open"
+      },
+      {
+        "id": "BILL-1003",
+        "vendorId": "VND-002",
+        "billDate": "2025-10-17",
+        "dueDate": "2025-11-16",
+        "items": [
+          {
+            "productId": "RM_WD_7001",
+            "name": "MDF 18mm",
+            "quantity": 1,
+            "unitPrice": 5000,
+            "unit": "Bundle"
+          }
+        ],
+        "totalAmount": 5000,
+        "notes": "",
+        "status": "open"
+      },
+      {
+        "id": "BILL-1004",
+        "vendorId": "VND-003",
+        "billDate": "2025-10-17",
+        "dueDate": "2025-11-16",
+        "items": [
+          {
+            "productId": "RM_WD_7001",
+            "name": "MDF 18mm",
+            "quantity": 5,
+            "unitPrice": 5000,
+            "unit": "Bundle"
+          },
+          {
+            "productId": "RM_WD_7001",
+            "name": "MDF 18mm",
+            "quantity": 20,
+            "unitPrice": 100,
+            "unit": "Sheets"
+          }
+        ],
+        "totalAmount": 27000,
+        "notes": "",
+        "status": "open"
+      }
+    ],
     "payments": []
   },
   "sales": {
@@ -317,7 +404,7 @@
         "name": "Inventory",
         "type": "Current Assets",
         "description": "Value of raw materials and finished goods",
-        "balance": 195
+        "balance": 36290
       },
       {
         "id": "ASS-1101",
@@ -345,7 +432,7 @@
         "name": "Accounts Payable",
         "type": "Current Liability",
         "description": "Money owed to suppliers",
-        "balance": 183545
+        "balance": 219640
       },
       {
         "id": "CU-LIA-2002",
@@ -547,6 +634,70 @@
           {
             "accountId": "CU-LIA-2001",
             "debit": 5900
+          }
+        ],
+        "type": "purchase"
+      },
+      {
+        "id": "JRN-1006",
+        "date": "2025-10-17",
+        "notes": "Vendor Bill #BILL-1001 from N/A (vendorId: VND-002)",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1003",
+            "debit": 1950
+          },
+          {
+            "accountId": "CU-LIA-2001",
+            "credit": 1950
+          }
+        ],
+        "type": "purchase"
+      },
+      {
+        "id": "JRN-1007",
+        "date": "2025-10-17",
+        "notes": "Vendor Bill #BILL-1002 from N/A (vendorId: VND-002)",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1003",
+            "debit": 2145
+          },
+          {
+            "accountId": "CU-LIA-2001",
+            "credit": 2145
+          }
+        ],
+        "type": "purchase"
+      },
+      {
+        "id": "JRN-1008",
+        "date": "2025-10-17",
+        "notes": "Vendor Bill #BILL-1003 from N/A (vendorId: VND-002)",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1003",
+            "debit": 5000
+          },
+          {
+            "accountId": "CU-LIA-2001",
+            "credit": 5000
+          }
+        ],
+        "type": "purchase"
+      },
+      {
+        "id": "JRN-1009",
+        "date": "2025-10-17",
+        "notes": "Vendor Bill #BILL-1004 from N/A (vendorId: VND-003)",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1003",
+            "debit": 27000
+          },
+          {
+            "accountId": "CU-LIA-2001",
+            "credit": 27000
           }
         ],
         "type": "purchase"
