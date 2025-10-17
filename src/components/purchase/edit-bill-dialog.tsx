@@ -14,10 +14,10 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { CalendarIcon, Trash2 } from 'lucide-react';
+import { CalendarIcon, Trash2, Plus } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '../ui/textarea';
-import type { Vendor, Product, BillItem, Bill } from '@/lib/db';
+import type { Vendor, Product, BillItem, Bill, Unit } from '@/lib/db';
 import { useModules } from '@/context/modules-context';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
@@ -26,6 +26,9 @@ import { cn } from '@/lib/utils';
 import { ScrollArea } from '../ui/scroll-area';
 import { updateBill } from '@/app/purchase/bills/actions';
 import { Table, TableBody, TableCell, TableHeader, TableHead, TableRow } from '../ui/table';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { getUnits } from '@/lib/db';
+
 
 const initialState = { message: '', errors: [] };
 
@@ -44,6 +47,13 @@ export function EditBillDialog({ bill, vendors, products, isOpen, setIsOpen }: E
   const [items, setItems] = React.useState<BillItem[]>(bill.items);
   const [totalAmount, setTotalAmount] = React.useState(bill.totalAmount);
   
+  const [selectedProduct, setSelectedProduct] = React.useState('');
+  const [productQuantity, setProductQuantity] = React.useState(1);
+  const [productUnit, setProductUnit] = React.useState('');
+  const [availableUnits, setAvailableUnits] = React.useState<Unit[]>([]);
+  const [allUnits, setAllUnits] = React.useState<Unit[]>([]);
+  const [vendorId, setVendorId] = React.useState(bill.vendorId);
+  
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
   const { currency } = useModules();
@@ -55,6 +65,12 @@ export function EditBillDialog({ bill, vendors, products, isOpen, setIsOpen }: E
     return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
   }, [currency]);
   
+  React.useEffect(() => {
+    if(isOpen) {
+        getUnits().then(setAllUnits);
+    }
+  }, [isOpen]);
+
   React.useEffect(() => {
     if (state.message) {
       if (state.errors && state.errors.length > 0) {
@@ -71,18 +87,102 @@ export function EditBillDialog({ bill, vendors, products, isOpen, setIsOpen }: E
     setBillDate(parseISO(bill.billDate));
     setDueDate(parseISO(bill.dueDate));
     setItems(bill.items);
-  }, [bill]);
+    setVendorId(bill.vendorId);
+  }, [bill, isOpen]);
 
   React.useEffect(() => {
     const total = items.reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
     setTotalAmount(total);
   }, [items]);
   
+  React.useEffect(() => {
+        const product = products.find(p => p.id === selectedProduct);
+        if (product) {
+            setProductUnit(product.unit);
+            const baseUnit = allUnits.find(u => u.name === product.unit && u.isBaseUnit);
+            if (baseUnit) {
+                const relatedUnits = [baseUnit, ...allUnits.filter(u => u.parentUnit === baseUnit.name)];
+                setAvailableUnits(relatedUnits);
+            } else {
+                 const parentUnitName = allUnits.find(u => u.name === product.unit)?.parentUnit;
+                 if(parentUnitName){
+                    const base = allUnits.find(u => u.name === parentUnitName);
+                    if(base){
+                        const related = [base, ...allUnits.filter(u => u.parentUnit === base.name)];
+                        setAvailableUnits(related);
+                    } else {
+                         setAvailableUnits(allUnits.filter(u => u.name === product.unit));
+                    }
+                 } else {
+                    setAvailableUnits(allUnits.filter(u => u.name === product.unit));
+                 }
+            }
+        } else {
+            setProductUnit('');
+            setAvailableUnits([]);
+        }
+    }, [selectedProduct, products, allUnits]);
+
+  
   const handleItemChange = (index: number, field: 'quantity' | 'unitPrice', value: number) => {
     const newItems = [...items];
     newItems[index][field] = value;
     setItems(newItems);
   }
+  
+  const handleAddItem = () => {
+    const product = products.find(p => p.id === selectedProduct);
+    if (!product || productQuantity <= 0) return;
+
+    const selectedUnitInfo = allUnits.find(u => u.name === productUnit);
+    if (!selectedUnitInfo) return;
+
+    let finalUnitPrice = product.purchasePrice;
+    let finalUnit = product.unit;
+
+    if (productUnit !== product.unit) {
+        const productBaseUnit = allUnits.find(u => u.name === product.unit);
+        
+        if (selectedUnitInfo.isBaseUnit && productBaseUnit && !productBaseUnit.isBaseUnit && productBaseUnit.conversionFactor) {
+            finalUnitPrice = product.purchasePrice * productBaseUnit.conversionFactor;
+            finalUnit = selectedUnitInfo.name;
+        } else if (!selectedUnitInfo.isBaseUnit && selectedUnitInfo.conversionFactor) {
+            let priceInBaseUnit = product.purchasePrice;
+            if(productBaseUnit && !productBaseUnit.isBaseUnit && productBaseUnit.conversionFactor){
+                priceInBaseUnit = product.purchasePrice * productBaseUnit.conversionFactor;
+            }
+            finalUnitPrice = priceInBaseUnit / selectedUnitInfo.conversionFactor;
+            finalUnit = selectedUnitInfo.name;
+        }
+    }
+    
+    const existingItemIndex = items.findIndex(i => i.productId === product.id && i.unit === finalUnit);
+
+    let newItems = [...items];
+
+    if (existingItemIndex > -1) {
+        newItems[existingItemIndex].quantity += productQuantity;
+    } else {
+        newItems.push({
+            productId: product.id,
+            name: product.name,
+            quantity: productQuantity,
+            unitPrice: finalUnitPrice,
+            unit: finalUnit,
+        });
+    }
+
+    setItems(newItems);
+    setSelectedProduct('');
+    setProductQuantity(1);
+    setProductUnit('');
+};
+
+  const handleRemoveItem = (index: number) => {
+    const newItems = [...items];
+    newItems.splice(index, 1);
+    setItems(newItems);
+  };
 
   const findError = (field: string) => state.errors?.find(e => e.path.includes(field))?.message;
 
@@ -99,13 +199,21 @@ export function EditBillDialog({ bill, vendors, products, isOpen, setIsOpen }: E
             <input type="hidden" name="dueDate" value={dueDate?.toISOString() ?? ''} />
             <input type="hidden" name="items" value={JSON.stringify(items)} />
             <input type="hidden" name="totalAmount" value={totalAmount} />
-            <input type="hidden" name="vendorId" value={bill.vendorId} />
+            <input type="hidden" name="vendorId" value={vendorId} />
             <input type="hidden" name="purchaseOrderId" value={bill.purchaseOrderId ?? ''} />
 
             <ScrollArea className="h-[70vh] pr-4">
             <div className="grid gap-4 py-4">
                 <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2"><Label>Vendor</Label><Input value={vendors.find(v => v.id === bill.vendorId)?.name} readOnly className="bg-muted" /></div>
+                    <div className="space-y-2">
+                        <Label>Vendor</Label>
+                        <Select value={vendorId} onValueChange={setVendorId}>
+                            <SelectTrigger><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                                {vendors.map(v => <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                    </div>
                     <div className="space-y-2"><Label>PO #</Label><Input value={bill.purchaseOrderId || 'N/A'} readOnly className="bg-muted" /></div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
@@ -116,18 +224,30 @@ export function EditBillDialog({ bill, vendors, products, isOpen, setIsOpen }: E
                     <Label>Items</Label>
                     <div className="rounded-md border p-2">
                         <Table>
-                            <TableHeader><TableRow><TableHead>Product</TableHead><TableHead className="w-32 text-right">Quantity</TableHead><TableHead className="w-40 text-right">Unit Price</TableHead><TableHead className="w-40 text-right">Total</TableHead></TableRow></TableHeader>
+                            <TableHeader><TableRow><TableHead>Product</TableHead><TableHead className="w-32 text-right">Quantity</TableHead><TableHead className="w-40 text-right">Unit Price</TableHead><TableHead className="w-40 text-right">Total</TableHead><TableHead className="w-12"></TableHead></TableRow></TableHeader>
                             <TableBody>
                                 {items.map((item, index) => (
                                     <TableRow key={index}>
-                                        <TableCell>{item.name}</TableCell>
+                                        <TableCell>{item.name} ({item.unit})</TableCell>
                                         <TableCell><Input type="number" value={item.quantity} onChange={e => handleItemChange(index, 'quantity', Number(e.target.value))} className="text-right"/></TableCell>
                                         <TableCell><Input type="number" step="0.01" value={item.unitPrice} onChange={e => handleItemChange(index, 'unitPrice', Number(e.target.value))} className="text-right"/></TableCell>
                                         <TableCell className="text-right font-medium">{formatCurrency(item.quantity * item.unitPrice)}</TableCell>
+                                        <TableCell><Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveItem(index)}><Trash2 className="h-4 w-4 text-destructive" /></Button></TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>
                         </Table>
+                         <div className="p-2 border-t flex items-end gap-2 mt-2">
+                            <div className="flex-1"><Label className="text-xs">Product</Label><Select onValueChange={setSelectedProduct} value={selectedProduct}><SelectTrigger><SelectValue placeholder="Select Product"/></SelectTrigger><SelectContent>{products.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent></Select></div>
+                            <div className="w-24"><Label className="text-xs">Unit</Label>
+                                <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length <= 1}>
+                                    <SelectTrigger><SelectValue placeholder="Unit" /></SelectTrigger>
+                                    <SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.name} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent>
+                                </Select>
+                            </div>
+                            <div className="w-20"><Label className="text-xs">Quantity</Label><Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} min="1"/></div>
+                            <Button type="button" onClick={handleAddItem} size="sm"><Plus className="h-4 w-4 mr-1"/>Add</Button>
+                        </div>
                     </div>
                      {findError('items') && <p className="text-red-500 text-xs">{findError('items')}</p>}
                 </div>
