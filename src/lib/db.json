@@ -442,40 +442,7 @@
         "balance": 0
       }
     ],
-    "journals": [
-      {
-        "id": "JRN-1001",
-        "date": "2025-10-17",
-        "notes": "Vendor Bill #BILL-1001",
-        "entries": [
-          {
-            "accountId": "COGS-5001",
-            "debit": 5330
-          },
-          {
-            "accountId": "CU-LIA-2001",
-            "credit": 5330
-          }
-        ],
-        "type": "purchase"
-      },
-      {
-        "id": "JRN-1002",
-        "date": "2025-10-16T20:00:00.000Z",
-        "notes": "Vendor Bill #BILL-1002",
-        "entries": [
-          {
-            "accountId": "COGS-5001",
-            "debit": 16400
-          },
-          {
-            "accountId": "CU-LIA-2001",
-            "credit": 16400
-          }
-        ],
-        "type": "purchase"
-      }
-    ],
+    "journals": [],
     "expenses": [],
     "fixedAssets": [],
     "depreciationEntries": []
