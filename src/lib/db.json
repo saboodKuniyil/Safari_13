@@ -386,7 +386,7 @@
         "name": "Accounts Payable",
         "type": "Current Liability",
         "description": "Money owed to suppliers",
-        "balance": 13000
+        "balance": 13030
       },
       {
         "id": "CU-LIA-2002",
@@ -449,7 +449,7 @@
         "name": "Purchase Account",
         "type": "Cost of Goods Sold",
         "description": "All Purchase",
-        "balance": 6500
+        "balance": 6530
       },
       {
         "id": "EXP-6001",
@@ -562,6 +562,70 @@
       },
       {
         "id": "JRN-1004",
+        "date": "2025-10-16T20:00:00.000Z",
+        "notes": "Vendor Bill #BILL-1001 from N/A (vendorId: VND-001)",
+        "entries": [
+          {
+            "accountId": "COGS-5002",
+            "debit": 6500
+          },
+          {
+            "accountId": "CU-LIA-2001",
+            "credit": 6500
+          }
+        ],
+        "type": "purchase"
+      },
+      {
+        "id": "JRN-1005",
+        "date": "2025-10-16T20:00:00.000Z",
+        "notes": "Reversal for: Vendor Bill #BILL-1001 from N/A (vendorId: VND-001)",
+        "entries": [
+          {
+            "accountId": "COGS-5002",
+            "credit": 6500
+          },
+          {
+            "accountId": "CU-LIA-2001",
+            "debit": 6500
+          }
+        ],
+        "type": "purchase"
+      },
+      {
+        "id": "JRN-1006",
+        "date": "2025-10-16T20:00:00.000Z",
+        "notes": "Vendor Bill #BILL-1001 from N/A (vendorId: VND-001)",
+        "entries": [
+          {
+            "accountId": "COGS-5002",
+            "debit": 6530
+          },
+          {
+            "accountId": "CU-LIA-2001",
+            "credit": 6530
+          }
+        ],
+        "type": "purchase"
+      },
+      {
+        "id": "JRN-1007",
+        "date": "2025-10-16T20:00:00.000Z",
+        "notes": "Reversal for: Vendor Bill #BILL-1001 from N/A (vendorId: VND-001)",
+        "entries": [
+          {
+            "accountId": "COGS-5002",
+            "credit": 6500
+          },
+          {
+            "accountId": "CU-LIA-2001",
+            "debit": 6500
+          }
+        ],
+        "type": "purchase"
+      },
+      {
+        "id": "JRN-1008",
         "date": "2025-10-16T20:00:00.000Z",
         "notes": "Vendor Bill #BILL-1001 from N/A (vendorId: VND-001)",
         "entries": [

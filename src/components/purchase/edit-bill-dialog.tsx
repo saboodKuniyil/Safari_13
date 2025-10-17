@@ -221,21 +221,27 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
 
             <ScrollArea className="h-[70vh] pr-4">
             <div className="grid gap-4 py-4">
-                <div className="grid grid-cols-2 gap-4">
+                 <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                         <Label>Vendor</Label>
-                        <Select value={vendorId} onValueChange={setVendorId}>
-                            <SelectTrigger>
-                                <SelectValue placeholder="Select a vendor" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {vendors.map(v => <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>)}
-                                <Button variant="ghost" className="w-full justify-start mt-1" type="button" onClick={() => setIsAddVendorOpen(true)}>
-                                    <PlusCircle className="mr-2 h-4 w-4" /> Add New Vendor...
-                                </Button>
-                            </SelectContent>
-                        </Select>
-                        {findError('vendorId') && <p className="text-red-500 text-xs">{findError('vendorId')}</p>}
+                        <div className="flex items-center gap-2">
+                            <Select value={vendorId} onValueChange={setVendorId}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select a vendor" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {vendors.map(v => (
+                                        <SelectItem key={v.id} value={v.id}>
+                                            {v.displayName || v.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                             <Button variant="outline" size="icon" type="button" onClick={() => setIsAddVendorOpen(true)}>
+                                <PlusCircle className="h-4 w-4" />
+                            </Button>
+                        </div>
+                         {findError('vendorId') && <p className="text-red-500 text-xs">{findError('vendorId')}</p>}
                     </div>
                     <div className="space-y-2"><Label>PO #</Label><Input value={bill.purchaseOrderId || 'N/A'} readOnly className="bg-muted" /></div>
                 </div>
