@@ -129,7 +129,15 @@ export function ChartOfAccountsList({ data }: ChartOfAccountsListProps) {
     },
     {
       accessorKey: 'description',
-      header: 'Description',
+      header: ({ column }) => (
+        <Button
+          variant="ghost"
+          onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+        >
+          Description
+          <CaretSortIcon className="ml-2 h-4 w-4" />
+        </Button>
+      ),
     },
     {
       accessorKey: 'balance',
@@ -315,3 +323,5 @@ export function ChartOfAccountsList({ data }: ChartOfAccountsListProps) {
    </>
   );
 }
+
+    
