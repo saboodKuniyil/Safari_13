@@ -39,16 +39,9 @@ import {
 } from "@/components/ui/tooltip"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { EditProductDialog } from './edit-product-dialog';
 import { DeleteProductDialog } from './delete-product-dialog';
+import { getUnits } from '@/lib/db';
 
 
 export type BillOfMaterialItem = {
@@ -64,6 +57,9 @@ export type BillOfServiceItem = {
 export type Unit = {
     name: string;
     abbreviation: string;
+    isBaseUnit: boolean;
+    parentUnit?: string;
+    conversionFactor?: number;
 };
 
 export type Product = {
@@ -101,13 +97,32 @@ function ProductCard({
     product, 
     formatCurrency, 
     onEdit, 
-    onDelete 
+    onDelete,
+    units,
 }: { 
     product: Product, 
     formatCurrency: (amount: number) => string,
     onEdit: (product: Product) => void;
     onDelete: (product: Product) => void;
+    units: Unit[];
 }) {
+    const unitInfo = units.find(u => u.name === product.unit);
+    
+    let parentStockDisplay: string | null = null;
+    let childStockDisplay: string | null = null;
+
+    if (unitInfo && !unitInfo.isBaseUnit && unitInfo.parentUnit && unitInfo.conversionFactor) {
+        const parentStock = product.stock / unitInfo.conversionFactor;
+        parentStockDisplay = `${parentStock.toFixed(2)} ${unitInfo.parentUnit}`;
+    } else if (unitInfo && unitInfo.isBaseUnit) {
+        const childUnit = units.find(u => u.parentUnit === unitInfo.name);
+        if (childUnit && childUnit.conversionFactor) {
+            const childStock = product.stock * childUnit.conversionFactor;
+            childStockDisplay = `${childStock.toFixed(0)} ${childUnit.name}`;
+        }
+    }
+
+
     return (
         <Card className="flex flex-col overflow-hidden transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
             <div className="relative aspect-square w-full">
@@ -126,8 +141,10 @@ function ProductCard({
                 <p className="text-sm text-muted-foreground mt-2 flex-1">{product.description}</p>
                 
                 <div className="flex justify-between items-center text-sm mt-4">
-                     <Badge variant="outline" className={getStockColor(product.stock)}>
-                        Stock: {product.stock} {product.unit}
+                     <Badge variant="outline" className={cn("flex flex-col items-start h-auto", getStockColor(product.stock))}>
+                        <span>Stock: {product.stock} {product.unit}</span>
+                         {parentStockDisplay && <span className="text-xs font-normal">({parentStockDisplay})</span>}
+                         {childStockDisplay && <span className="text-xs font-normal">({childStockDisplay})</span>}
                     </Badge>
                     <div className="text-right">
                         <p className="font-mono text-xs text-muted-foreground">Buy: {formatCurrency(product.purchasePrice)}</p>
@@ -165,8 +182,18 @@ export function ProductsList({ data }: ProductsListProps) {
   const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
   const [selectedProduct, setSelectedProduct] = React.useState<Product | null>(null);
+  
+  const [units, setUnits] = React.useState<Unit[]>([]);
 
   const { currency } = useModules();
+
+   React.useEffect(() => {
+    async function fetchUnits() {
+        const fetchedUnits = await getUnits();
+        setUnits(fetchedUnits);
+    }
+    fetchUnits();
+  }, []);
 
   const handleEdit = (product: Product) => {
     setSelectedProduct(product);
@@ -223,11 +250,32 @@ export function ProductsList({ data }: ProductsListProps) {
     {
         accessorKey: 'stock',
         header: 'Stock',
-        cell: ({ row }) => (
-            <Badge variant="outline" className={getStockColor(row.original.stock)}>
-                {row.original.stock} {row.original.unit}
-            </Badge>
-        )
+        cell: ({ row }) => {
+            const product = row.original;
+            const unitInfo = units.find(u => u.name === product.unit);
+            
+            let parentStockDisplay: string | null = null;
+            let childStockDisplay: string | null = null;
+
+            if (unitInfo && !unitInfo.isBaseUnit && unitInfo.parentUnit && unitInfo.conversionFactor) {
+                const parentStock = product.stock / unitInfo.conversionFactor;
+                parentStockDisplay = `${parentStock.toFixed(2)} ${unitInfo.parentUnit}`;
+            } else if (unitInfo && unitInfo.isBaseUnit) {
+                const childUnit = units.find(u => u.parentUnit === unitInfo.name);
+                if (childUnit && childUnit.conversionFactor) {
+                    const childStock = product.stock * childUnit.conversionFactor;
+                    childStockDisplay = `${childStock.toFixed(0)} ${childUnit.name}`;
+                }
+            }
+
+            return (
+                 <Badge variant="outline" className={cn("flex flex-col items-start h-auto", getStockColor(product.stock))}>
+                    <span>{product.stock} {product.unit}</span>
+                    {parentStockDisplay && <span className="text-xs font-normal">({parentStockDisplay})</span>}
+                    {childStockDisplay && <span className="text-xs font-normal">({childStockDisplay})</span>}
+                </Badge>
+            )
+        }
     },
     {
         accessorKey: 'purchasePrice',
@@ -241,7 +289,7 @@ export function ProductsList({ data }: ProductsListProps) {
     },
     {
       id: 'actions',
-      cell: ({ row }) => (
+      cell: ({row}) => (
           <div className="text-right">
               <DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -260,7 +308,7 @@ export function ProductsList({ data }: ProductsListProps) {
           </div>
       )
     }
-  ], [formatCurrency]);
+  ], [formatCurrency, units]);
   
    const table = useReactTable({
     data: filteredData,
@@ -311,17 +359,14 @@ export function ProductsList({ data }: ProductsListProps) {
                         <TabsTrigger value="grid"><LayoutGrid className="h-4 w-4"/></TabsTrigger>
                         <TabsTrigger value="list"><List className="h-4 w-4"/></TabsTrigger>
                     </TabsList>
-                    <Button onClick={() => setIsAddDialogOpen(true)} size="sm">
-                        <PlusCircle className="h-4 w-4 mr-2" />
-                        Add Product
-                    </Button>
+                    <AddProductDialog isOpen={isAddDialogOpen} setIsOpen={setIsAddDialogOpen} />
                  </div>
             </div>
 
             <TabsContent value="grid">
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
                 {filteredData.map(product => (
-                        <ProductCard key={product.id} product={product} formatCurrency={formatCurrency} onEdit={handleEdit} onDelete={handleDelete} />
+                        <ProductCard key={product.id} product={product} formatCurrency={formatCurrency} onEdit={handleEdit} onDelete={handleDelete} units={units} />
                 ))}
                 </div>
                 {filteredData.length === 0 && (
@@ -377,8 +422,7 @@ export function ProductsList({ data }: ProductsListProps) {
             </TabsContent>
         </Tabs>
     </div>
-    <AddProductDialog isOpen={isAddDialogOpen} setIsOpen={setIsAddDialogOpen} />
-     {selectedProduct && (
+    {selectedProduct && (
         <>
             <EditProductDialog
                 isOpen={isEditDialogOpen}
