@@ -116,6 +116,7 @@ function ProductCard({
     units: Unit[];
 }) {
     const unitInfo = units.find(u => u.name === product.unit);
+    const stockValue = product.stock * product.purchasePrice;
     
     let parentStockDisplay: string | null = null;
     let childStockDisplay: string | null = null;
@@ -148,7 +149,10 @@ function ProductCard({
                 <h3 className="font-semibold text-lg leading-tight truncate" title={product.name}>{product.name}</h3>
                 <p className="text-xs text-muted-foreground mt-1">{product.id}</p>
                 <p className="text-sm text-muted-foreground mt-2 flex-1">{product.description}</p>
-                
+                 <div className="text-right mt-2">
+                    <p className="font-mono text-sm font-semibold">{formatCurrency(stockValue)}</p>
+                    <p className="text-xs text-muted-foreground">Stock Value</p>
+                </div>
                 <div className="flex justify-between items-center text-sm mt-4">
                      <Badge variant="outline" className={cn("flex flex-col items-start h-auto", getStockColor(product.stock))}>
                         <span>Stock: {Number.isInteger(product.stock) ? product.stock : product.stock.toFixed(2)} {product.unit}</span>
@@ -284,6 +288,14 @@ export function ProductsList({ data }: ProductsListProps) {
                     {childStockDisplay && <span className="text-xs font-normal">({childStockDisplay})</span>}
                 </Badge>
             )
+        }
+    },
+     {
+        id: 'stockValue',
+        header: 'Stock Value',
+        cell: ({ row }) => {
+            const stockValue = row.original.stock * row.original.purchasePrice;
+            return <div className="text-right font-mono">{formatCurrency(stockValue)}</div>
         }
     },
     {
