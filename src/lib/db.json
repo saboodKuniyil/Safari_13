@@ -1,3 +1,4 @@
+
 {
   "projectManagement": {
     "projects": [],
@@ -236,7 +237,11 @@
         "lastName": "",
         "displayName": "Lacasafitout",
         "workPhone": "0504787976",
-        "mobilePhone": ""
+        "mobilePhone": "",
+        "taxTreatment": "vat_not_registered",
+        "placeOfSupply": "dubai",
+        "paymentTerms": "",
+        "openingBalance": 0
       },
       {
         "id": "VND-002",
@@ -411,7 +416,7 @@
         "balance": 0
       },
       {
-        "id": "CU-ASS-1001",
+        "id": "CU-ASS-1004",
         "name": "Dubai Islamic Bank Account",
         "type": "Bank",
         "description": "this is ",

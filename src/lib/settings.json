@@ -1,3 +1,4 @@
+
 {
   "appSettings": {
     "currency": "USD",
@@ -32,7 +33,7 @@
       "defaultAccountsReceivableId": "CU-ASS-1002",
       "defaultSalesRevenueId": "INC-4001",
       "defaultPurchaseAccountId": "COGS-5001",
-      "defaultCashAccountId": "CU-ASS-1001",
+      "defaultCashAccountId": "CU-ASS-1004",
       "defaultDepreciationExpenseId": "EXP-6004",
       "defaultWagesPayableId": "CU-LIA-2002",
       "defaultAdminSalaryExpenseId": "EXP-6002",
