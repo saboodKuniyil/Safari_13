@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -110,11 +111,28 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
     setTotalAmount(total);
   }, [items]);
   
+    const getBaseUnit = (unitName: string): Unit | undefined => {
+        const unit = allUnits.find(u => u.name === unitName);
+        if (!unit) return undefined;
+        if (unit.isBaseUnit) return unit;
+        return allUnits.find(u => u.name === unit.parentUnit);
+    };
+
+    const convertToBaseUnit = (quantity: number, unitName: string): { quantity: number, unit: string } => {
+        const unit = allUnits.find(u => u.name === unitName);
+        if (!unit) return { quantity, unit: unitName };
+        if (unit.isBaseUnit) return { quantity, unit: unitName };
+        if (unit.parentUnit && unit.conversionFactor) {
+            return { quantity: quantity / unit.conversionFactor, unit: unit.parentUnit };
+        }
+        return { quantity, unit: unitName };
+    };
+
   React.useEffect(() => {
         const product = products.find(p => p.id === selectedProduct);
         if (product) {
             setProductUnit(product.unit);
-            const baseUnit = allUnits.find(u => u.name === product.unit && u.isBaseUnit);
+            const baseUnit = getBaseUnit(product.unit);
             if (baseUnit) {
                 const relatedUnits = [baseUnit, ...allUnits.filter(u => u.parentUnit === baseUnit.name)];
                 setAvailableUnits(relatedUnits);
@@ -150,63 +168,41 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
     const product = products.find(p => p.id === selectedProduct);
     if (!product || productQuantity <= 0) return;
 
-    const selectedUnitInfo = allUnits.find(u => u.name === productUnit);
-    if (!selectedUnitInfo) return;
+    const { quantity: baseQuantity } = convertToBaseUnit(productQuantity, productUnit);
 
-    let finalUnitPrice = product.purchasePrice;
-    let finalUnit = product.unit;
-
-    // Correctly calculate price based on selected unit vs product's base unit
-    if (productUnit !== product.unit) {
-        const productUnitInfo = allUnits.find(u => u.name === product.unit);
-
-        // Case 1: Product unit is base, selected is child (e.g., Product is Box, selected is Piece)
-        if (productUnitInfo?.isBaseUnit && !selectedUnitInfo.isBaseUnit && selectedUnitInfo.parentUnit === product.unit) {
-             finalUnitPrice = product.purchasePrice / (selectedUnitInfo.conversionFactor || 1);
-             finalUnit = selectedUnitInfo.name;
-        } 
-        // Case 2: Product unit is child, selected is base (e.g., Product is Piece, selected is Box)
-        else if (!productUnitInfo?.isBaseUnit && selectedUnitInfo.isBaseUnit && productUnitInfo?.parentUnit === selectedUnitInfo.name) {
-             finalUnitPrice = product.purchasePrice * (productUnitInfo.conversionFactor || 1);
-             finalUnit = selectedUnitInfo.name;
-        }
-        // Case 3: Both are children of same parent (less common, but possible)
-        else if (
-            !productUnitInfo?.isBaseUnit && !selectedUnitInfo.isBaseUnit && 
-            productUnitInfo?.parentUnit === selectedUnitInfo.parentUnit &&
-            productUnitInfo?.conversionFactor && selectedUnitInfo.conversionFactor
-        ) {
-            const priceInBase = product.purchasePrice * productUnitInfo.conversionFactor;
-            finalUnitPrice = priceInBase / selectedUnitInfo.conversionFactor;
-            finalUnit = selectedUnitInfo.name;
-        } else {
-          // If no direct conversion path, use product's default price and the selected unit
-          finalUnitPrice = product.purchasePrice;
-          finalUnit = productUnit;
-        }
-    }
-    
-    const existingItemIndex = items.findIndex(i => i.productId === product.id && i.unit === finalUnit);
-
-    let newItems = [...items];
+    const existingItemIndex = items.findIndex(i => i.productId === product.id);
 
     if (existingItemIndex > -1) {
-        newItems[existingItemIndex].quantity += productQuantity;
+        const newItems = [...items];
+        const existingItem = newItems[existingItemIndex];
+        
+        const { quantity: existingBaseQuantity } = convertToBaseUnit(existingItem.quantity, existingItem.unit);
+
+        const newTotalBaseQuantity = existingBaseQuantity + baseQuantity;
+
+        newItems[existingItemIndex] = {
+          ...existingItem,
+          quantity: newTotalBaseQuantity,
+          unit: getBaseUnit(existingItem.unit)?.name || existingItem.unit, // ensure it's base unit
+          unitPrice: product.purchasePrice, // ensure it's base price
+        };
+
+        setItems(newItems);
     } else {
-        newItems.push({
+         const newItem: BillItem = {
             productId: product.id,
             name: product.name,
-            quantity: productQuantity,
-            unitPrice: finalUnitPrice,
-            unit: finalUnit,
-        });
+            quantity: baseQuantity,
+            unitPrice: product.purchasePrice, // Price of the base unit
+            unit: product.unit,
+        };
+        setItems([...items, newItem]);
     }
-
-    setItems(newItems);
+    
     setSelectedProduct('');
     setProductQuantity(1);
     setProductUnit('');
-};
+  };
 
   const handleRemoveItem = (index: number) => {
     const newItems = [...items];
@@ -232,6 +228,7 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
             <input type="hidden" name="totalAmount" value={totalAmount} />
             <input type="hidden" name="purchaseOrderId" value={bill.purchaseOrderId ?? ''} />
             <input type="hidden" name="vendorId" value={vendorId} />
+             <input type="hidden" name="status" value={bill.status} />
 
             <ScrollArea className="h-[70vh] pr-4">
             <div className="grid gap-4 py-4">

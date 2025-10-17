@@ -148,13 +148,27 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
         const product = products.find(p => p.id === selectedProduct);
         if (!product || productQuantity <= 0) return;
 
-        const { quantity: baseQuantity, unit: baseUnitName } = convertToBaseUnit(productQuantity, productUnit);
+        const { quantity: baseQuantity } = convertToBaseUnit(productQuantity, productUnit);
 
         const existingItemIndex = items.findIndex(i => i.productId === product.id);
 
         if (existingItemIndex > -1) {
             const newItems = [...items];
-            newItems[existingItemIndex].quantity += baseQuantity;
+            const existingItem = newItems[existingItemIndex];
+            
+            // Convert existing item's quantity to its base unit before adding
+            const { quantity: existingBaseQuantity } = convertToBaseUnit(existingItem.quantity, existingItem.unit);
+
+            const newTotalBaseQuantity = existingBaseQuantity + baseQuantity;
+
+            // Update item with new total quantity in base unit
+            newItems[existingItemIndex] = {
+              ...existingItem,
+              quantity: newTotalBaseQuantity,
+              unit: getBaseUnit(existingItem.unit)?.name || existingItem.unit, // ensure it's base unit
+              unitPrice: product.purchasePrice, // ensure it's base price
+            };
+
             setItems(newItems);
         } else {
              const newItem: BillItem = {
@@ -162,7 +176,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                 name: product.name,
                 quantity: baseQuantity,
                 unitPrice: product.purchasePrice, // Price of the base unit
-                unit: baseUnitName,
+                unit: product.unit,
             };
             setItems([...items, newItem]);
         }
