@@ -167,7 +167,7 @@ export async function createBillFromPO(
 
 const manualBillSchema = z.object({
   id: z.string(),
-  vendorId: z.string().min(1, 'Vendor is required'),
+  vendorId: z.string().optional(),
   billDate: z.string().refine((val) => !!val, { message: "Invalid date" }),
   dueDate: z.string().refine((val) => !!val, { message: "Invalid date" }),
   items: z.array(billItemSchema).min(1, 'At least one item is required'),
@@ -204,7 +204,7 @@ export async function createManualBill(
     
     const billData: Bill = {
         id,
-        vendorId,
+        vendorId: vendorId || 'VND-000', // Assign a default or handle no-vendor case
         billDate,
         dueDate,
         items,
@@ -357,6 +357,7 @@ export async function deleteBillAction(bill: Bill): Promise<{ message: string }>
         return { message: 'Failed to delete bill.' };
     }
 }
+
 
 
 
