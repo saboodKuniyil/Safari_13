@@ -152,7 +152,6 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
                     setAvailableUnits(allUnits.filter(u => u.name === product.unit));
                  }
             }
-            // Set initial unit to product's own unit
             setProductUnit(product.unit);
         } else {
             setProductUnit('');
@@ -168,9 +167,27 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
             if (unit.purchasePrice) {
                 setUnitPrice(unit.purchasePrice);
             } else if (!unit.isBaseUnit && unit.parentUnit && unit.conversionFactor) {
+                // This is a child unit. Calculate its price from the base unit's price.
                 const baseUnit = allUnits.find(u => u.name === unit.parentUnit);
-                if (baseUnit) {
+                if (baseUnit && product.unit === baseUnit.name) {
+                    // Product is priced by the base unit
                     setUnitPrice(product.purchasePrice / unit.conversionFactor);
+                } else {
+                    // Fallback or complex case not handled yet
+                    setUnitPrice(product.purchasePrice);
+                }
+            } else if (unit.isBaseUnit) {
+                // This is the base unit. Check if the product's unit is different.
+                if (product.unit !== unit.name) {
+                    const productUnitInfo = allUnits.find(u => u.name === product.unit);
+                    if (productUnitInfo && !productUnitInfo.isBaseUnit && productUnitInfo.parentUnit === unit.name && productUnitInfo.conversionFactor) {
+                        // Product is priced by a child unit. Calculate base unit price from it.
+                        setUnitPrice(product.purchasePrice * productUnitInfo.conversionFactor);
+                    } else {
+                        setUnitPrice(product.purchasePrice);
+                    }
+                } else {
+                    setUnitPrice(product.purchasePrice);
                 }
             } else {
                 setUnitPrice(product.purchasePrice);

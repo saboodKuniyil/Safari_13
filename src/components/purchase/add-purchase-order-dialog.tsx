@@ -113,10 +113,12 @@ export function AddPurchaseOrderDialog({ vendors, products }: AddPurchaseOrderDi
           if (unitData?.isBaseUnit) {
               setProductUnitPrice(product.purchasePrice);
           } else if (unitData?.parentUnit && unitData?.conversionFactor) {
-              const baseUnitProduct = products.find(p => p.unit === unitData.parentUnit);
-              if (baseUnitProduct) {
-                  setProductUnitPrice(baseUnitProduct.purchasePrice / unitData.conversionFactor);
-              }
+              const baseUnit = allUnits.find(u => u.name === unitData.parentUnit);
+               if (baseUnit && product.unit === baseUnit.name) {
+                    setProductUnitPrice(product.purchasePrice / unitData.conversionFactor);
+                } else {
+                    setProductUnitPrice(product.purchasePrice);
+                }
           } else if(unitData?.purchasePrice) {
               setProductUnitPrice(unitData.purchasePrice);
           }
