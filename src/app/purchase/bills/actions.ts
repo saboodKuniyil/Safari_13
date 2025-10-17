@@ -80,7 +80,7 @@ async function createJournalEntryForBill(bill: Bill) {
     const vendor = vendors.find(v => v.id === bill.vendorId);
     
     const accountsPayableId = settings.accountingSettings?.defaultAccountsPayableId || 'CU-LIA-2001';
-    const debitAccountId = settings.accountingSettings?.defaultPurchaseAccountId || 'COGS-5002';
+    const debitAccountId = 'COGS-5002'; // Forcing Purchase Account
 
     const journalEntries = [
         { accountId: debitAccountId, debit: bill.totalAmount },
@@ -344,7 +344,7 @@ export async function updateBill(
         const vendors = await getVendors();
         const vendor = vendors.find(v => v.id === originalBill.vendorId);
 
-        const originalJournalNote = `Vendor Bill #${updatedBillData.id} from ${vendor?.name} (vendorId: ${originalBill.vendorId})`;
+        const originalJournalNote = `Vendor Bill #${originalBill.id} from ${vendor?.name || 'N/A'} (vendorId: ${originalBill.vendorId})`;
         await reverseJournalEntry(originalJournalNote, originalBill.items);
 
         await updateDbBill(updatedBillData);

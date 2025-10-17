@@ -256,7 +256,7 @@ export function EditBillDialog({ bill, vendors, products, isOpen, setIsOpen }: E
             </div>
             </ScrollArea>
             <DialogFooter>
-                <DialogClose asChild><Button variant="outline" type="button">Cancel</Button></DialogClose>
+                <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
                 <Button type="submit">Save Changes</Button>
             </DialogFooter>
         </form>
