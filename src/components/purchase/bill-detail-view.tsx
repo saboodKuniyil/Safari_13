@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { Bill, Product, Vendor } from "@/lib/db"
 import { Button } from "../ui/button"
-import { Pencil, Trash2, Receipt } from "lucide-react"
+import { Pencil, Trash2, Receipt, Building, Mail, Phone, MapPin } from "lucide-react"
 import { useModules } from '@/context/modules-context';
 import { DeleteBillDialog } from './delete-bill-dialog';
 import { EditBillDialog } from './edit-bill-dialog';
@@ -57,10 +57,10 @@ export function BillDetailView({ bill, products, vendors }: BillDetailViewProps)
          <>
             <Card>
                 <CardHeader className="p-4">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-start justify-between">
                         <div>
                             <CardTitle className="text-3xl font-bold font-headline">Bill #{bill.id}</CardTitle>
-                            <CardDescription>From: {vendor?.name || bill.vendorId}</CardDescription>
+                            <CardDescription>Review the details of the bill from your vendor.</CardDescription>
                         </div>
                         <div className="flex items-center gap-2">
                              {bill.status !== 'paid' && (
@@ -86,14 +86,24 @@ export function BillDetailView({ bill, products, vendors }: BillDetailViewProps)
                     </div>
                 </CardHeader>
                 <CardContent className="space-y-6 p-4 pt-0">
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm border-t pt-4">
                         <div>
-                            <p className="font-semibold">Bill Date</p>
-                            <p>{formatDate(bill.billDate)}</p>
+                           <h3 className="font-semibold mb-2">Vendor Details</h3>
+                            <div className="space-y-1 text-muted-foreground">
+                                <div className="flex items-center gap-2"><Building className="h-4 w-4" /> <span>{vendor?.name || bill.vendorId}</span></div>
+                                <div className="flex items-start gap-2"><MapPin className="h-4 w-4 mt-1" /> <span className="whitespace-pre-wrap">{vendor?.address || 'N/A'}</span></div>
+                            </div>
                         </div>
-                        <div>
-                            <p className="font-semibold">Due Date</p>
-                            <p>{formatDate(bill.dueDate)}</p>
+                        <div/>
+                        <div className="space-y-2">
+                            <div>
+                                <p className="font-semibold">Bill Date</p>
+                                <p>{formatDate(bill.billDate)}</p>
+                            </div>
+                            <div>
+                                <p className="font-semibold">Due Date</p>
+                                <p>{formatDate(bill.dueDate)}</p>
+                            </div>
                         </div>
                          {bill.purchaseOrderId && (
                             <div>
