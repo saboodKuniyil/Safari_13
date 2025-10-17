@@ -317,15 +317,15 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                                     </div>
                                 </div>
                                 <div className="w-24 space-y-1">
-                                    <Label>Quantity</Label>
-                                    <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} min="1" />
-                                </div>
-                                <div className="w-28 space-y-1">
                                     <Label>Unit</Label>
                                     <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length <= 1}>
                                         <SelectTrigger><SelectValue placeholder="Unit" /></SelectTrigger>
                                         <SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.name} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent>
                                     </Select>
+                                </div>
+                                 <div className="w-20 space-y-1">
+                                    <Label>Quantity</Label>
+                                    <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} min="1" />
                                 </div>
                                 <div className="w-32 space-y-1">
                                     <Label>Price</Label>
