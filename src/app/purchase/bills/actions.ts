@@ -71,14 +71,48 @@ export async function getNextBillId(): Promise<string> {
     return `${prefix}${nextNumber}`;
 }
 
+// Helper function to convert a quantity to its base unit
+const convert_to_base_unit = (itemUnitName: string, itemQuantity: number, productBaseUnitName: string, allUnits: Unit[]): number => {
+    if (itemUnitName === productBaseUnitName) {
+        return itemQuantity;
+    }
+
+    const itemUnit = allUnits.find(u => u.name === itemUnitName);
+    const productBaseUnit = allUnits.find(u => u.name === productBaseUnitName);
+
+    if (!itemUnit || !productBaseUnit) {
+        console.warn(`Unit conversion failed: Could not find unit definitions for ${itemUnitName} or ${productBaseUnitName}`);
+        return itemQuantity; // Fallback to avoid breaking calculation
+    }
+
+    // Case 1: Item unit is the base unit, product unit is a child. (e.g., buying a box, stock is in pieces)
+    // This case is unlikely if product.unit is always the base unit, but good to have.
+    if (itemUnit.isBaseUnit && !productBaseUnit.isBaseUnit && productBaseUnit.parentUnit === itemUnit.name) {
+        return itemQuantity * (productBaseUnit.conversionFactor || 1);
+    }
+    
+    // Case 2: Product unit is the base unit, item unit is a child. (e.g., buying pieces, stock is in boxes)
+    if (productBaseUnit.isBaseUnit && !itemUnit.isBaseUnit && itemUnit.parentUnit === productBaseUnit.name) {
+        return itemQuantity / (itemUnit.conversionFactor || 1);
+    }
+
+    // Case 3: Both are child units of the same parent. (e.g., buying a 'small box', stock is in 'large box')
+    if (!itemUnit.isBaseUnit && !productBaseUnit.isBaseUnit && itemUnit.parentUnit === productBaseUnit.parentUnit) {
+        const itemQtyInBase = itemQuantity / (itemUnit.conversionFactor || 1);
+        return itemQtyInBase * (productBaseUnit.conversionFactor || 1);
+    }
+
+    console.warn(`Unit conversion not supported between ${itemUnitName} and ${productBaseUnitName}`);
+    return itemQuantity; // Fallback
+};
+
+
 async function createJournalEntryForBill(bill: Bill) {
     const journalId = await getNextJournalId();
     const settings = await getAppSettings();
-    const vendors = await getVendors();
     const allProducts = await getProducts();
     const allUnits = await getUnits();
     const accounts = await getAccounts();
-    const vendor = vendors.find(v => v.id === bill.vendorId);
     
     const accountsPayableId = settings.accountingSettings?.defaultAccountsPayableId || 'CU-LIA-2001';
     const debitAccountId = 'COGS-5001'; // Forcing Purchase Account
@@ -94,6 +128,7 @@ async function createJournalEntryForBill(bill: Bill) {
         notes: `Vendor Bill #${bill.id}`, // Simplified note for easier lookup
         entries: journalEntries,
         type: 'purchase',
+        relatedDocumentId: bill.id,
     };
 
     await createJournal(newJournal);
@@ -116,21 +151,8 @@ async function createJournalEntryForBill(bill: Bill) {
     // Update product stock
     for (const item of bill.items) {
         const product = allProducts.find(p => p.id === item.productId);
-        if (product) {
-            let quantityInBaseUnit = item.quantity;
-            const productBaseUnitInfo = allUnits.find(u => u.name === product.unit);
-            const itemUnitInfo = allUnits.find(u => u.name === item.unit);
-
-            // Convert item's quantity to the product's base unit before adding to stock
-            if (item.unit !== product.unit) {
-                if (itemUnitInfo && !itemUnitInfo.isBaseUnit && itemUnitInfo.parentUnit === product.unit) {
-                    quantityInBaseUnit = item.quantity / (itemUnitInfo.conversionFactor || 1);
-                } 
-                else if (productBaseUnitInfo && !productBaseUnitInfo.isBaseUnit && productBaseUnitInfo.parentUnit === item.unit) {
-                    quantityInBaseUnit = item.quantity * (productBaseUnitInfo.conversionFactor || 1);
-                }
-            }
-            
+        if (product && product.type !== 'Service') {
+            const quantityInBaseUnit = convert_to_base_unit(item.unit, item.quantity, product.unit, allUnits);
             const newStock = product.stock + quantityInBaseUnit;
             await updateProductStock(product.id, newStock);
         }
@@ -269,19 +291,8 @@ async function adjustStockLevels(items: BillItem[], operation: 'add' | 'subtract
     const allUnits = await getUnits();
     for (const item of items) {
         const product = allProducts.find(p => p.id === item.productId);
-        if (product) {
-            let quantityInBaseUnit = item.quantity;
-            const productBaseUnitInfo = allUnits.find(u => u.name === product.unit);
-            const itemUnitInfo = allUnits.find(u => u.name === item.unit);
-
-            if (item.unit !== product.unit) {
-                if (itemUnitInfo && !itemUnitInfo.isBaseUnit && itemUnitInfo.parentUnit === product.unit) {
-                    quantityInBaseUnit = item.quantity / (itemUnitInfo.conversionFactor || 1);
-                } else if (productBaseUnitInfo && !productBaseUnitInfo.isBaseUnit && productBaseUnitInfo.parentUnit === item.unit) {
-                    quantityInBaseUnit = item.quantity * (productBaseUnitInfo.conversionFactor || 1);
-                }
-            }
-            
+        if (product && product.type !== 'Service') {
+            const quantityInBaseUnit = convert_to_base_unit(item.unit, item.quantity, product.unit, allUnits);
             const change = operation === 'add' ? quantityInBaseUnit : -quantityInBaseUnit;
             const newStock = product.stock + change;
             await updateProductStock(product.id, newStock);
@@ -319,7 +330,7 @@ export async function updateBill(
         if (!originalBill) return { message: 'Original bill not found.' };
         
         const journals = await getJournals();
-        const originalJournal = journals.find(j => j.notes === `Vendor Bill #${originalBill.id}`);
+        const originalJournal = journals.find(j => j.relatedDocumentId === originalBill.id);
         if (!originalJournal) return { message: 'Original journal entry not found.' };
 
         // 1. Reverse old balances and stock
@@ -359,7 +370,7 @@ export async function updateBill(
 export async function deleteBillAction(bill: Bill): Promise<{ message: string }> {
     try {
         const journals = await getJournals();
-        const journalToDelete = journals.find(j => j.notes === `Vendor Bill #${bill.id}`);
+        const journalToDelete = journals.find(j => j.relatedDocumentId === bill.id);
 
         if (journalToDelete) {
             // Reverse balances and stock before deleting
