@@ -121,7 +121,18 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                 const relatedUnits = [baseUnit, ...units.filter(u => u.parentUnit === baseUnit.name)];
                 setAvailableUnits(relatedUnits);
             } else {
-                 setAvailableUnits(units.filter(u => u.name === product.unit));
+                 const parentUnitName = units.find(u => u.name === product.unit)?.parentUnit;
+                 if(parentUnitName){
+                    const base = units.find(u => u.name === parentUnitName);
+                    if(base){
+                        const related = [base, ...units.filter(u => u.parentUnit === base.name)];
+                        setAvailableUnits(related);
+                    } else {
+                         setAvailableUnits(units.filter(u => u.name === product.unit));
+                    }
+                 } else {
+                    setAvailableUnits(units.filter(u => u.name === product.unit));
+                 }
             }
             
             // Set initial unit to product's own unit
@@ -157,7 +168,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
 
         const { quantity: baseQuantity, unit: baseUnitName } = convertToBaseUnit(productQuantity, productUnit);
         
-        const existingItemIndex = items.findIndex(i => i.productId === product.id);
+        const existingItemIndex = items.findIndex(i => i.productId === product.id && getBaseUnit(i.unit)?.name === baseUnitName);
 
         if (existingItemIndex > -1) {
             const newItems = [...items];
@@ -291,38 +302,40 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                           </TabsList>
                           <TabsContent value="product" className="pt-4">
                               <div className="flex items-end gap-2">
-                                  <div className="flex-1 space-y-1">
-                                      <Label>Product</Label>
-                                      <div className="flex items-center gap-2">
-                                          <Select onValueChange={setSelectedProduct} value={selectedProduct}>
-                                              <SelectTrigger><SelectValue placeholder="Select a product" /></SelectTrigger>
-                                              <SelectContent>
-                                                  {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({formatCurrency(p.purchasePrice)} / {p.unit})</SelectItem>)}
-                                              </SelectContent>
-                                          </Select>
-                                           <Button variant="outline" size="icon" type="button" onClick={() => setIsAddProductOpen(true)}>
-                                              <PlusCircle className="h-4 w-4" />
-                                          </Button>
-                                      </div>
-                                  </div>
-                                   <div className="w-28 space-y-1">
-                                      <Label>Unit</Label>
-                                      <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length === 0}>
-                                          <SelectTrigger>
-                                              <SelectValue placeholder="Unit" />
-                                          </SelectTrigger>
-                                          <SelectContent>
-                                              {availableUnits.map(unit => (
-                                                  <SelectItem key={unit.name} value={unit.name}>{unit.abbreviation}</SelectItem>
-                                              ))}
-                                          </SelectContent>
-                                      </Select>
-                                  </div>
-                                   <div className="w-24 space-y-1">
-                                        <Label>Quantity</Label>
-                                        <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-24" min="1" />
+                                <div className="flex-1 space-y-1">
+                                    <Label>Product</Label>
+                                    <div className="flex items-center gap-2">
+                                        <Select onValueChange={setSelectedProduct} value={selectedProduct}>
+                                            <SelectTrigger><SelectValue placeholder="Select a product" /></SelectTrigger>
+                                            <SelectContent>
+                                                {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({formatCurrency(p.purchasePrice)} / {p.unit})</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                        <Button variant="outline" size="icon" type="button" onClick={() => setIsAddProductOpen(true)}>
+                                            <PlusCircle className="h-4 w-4" />
+                                        </Button>
                                     </div>
-                                  <Button type="button" onClick={handleAddProduct}><Plus className="h-4 w-4 mr-2" />Add</Button>
+                                </div>
+                                <div className="w-24 space-y-1">
+                                    <Label>Quantity</Label>
+                                    <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} min="1" />
+                                </div>
+                                <div className="w-28 space-y-1">
+                                    <Label>Unit</Label>
+                                    <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length <= 1}>
+                                        <SelectTrigger><SelectValue placeholder="Unit" /></SelectTrigger>
+                                        <SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.name} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent>
+                                    </Select>
+                                </div>
+                                <div className="w-32 space-y-1">
+                                    <Label>Price</Label>
+                                    <Input type="number" step="0.01" value={unitPrice} onChange={e => setUnitPrice(Number(e.target.value))} />
+                                </div>
+                                <div className="w-24 space-y-1">
+                                  <Label>Subtotal</Label>
+                                  <Input value={formatCurrency(productQuantity * unitPrice)} readOnly className="font-semibold bg-muted" />
+                                </div>
+                                <Button type="button" onClick={handleAddProduct} size="icon"><Plus className="h-4 w-4" /></Button>
                               </div>
                           </TabsContent>
                         <TabsContent value="adhoc" className="pt-4 space-y-2">
