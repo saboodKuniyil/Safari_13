@@ -21,7 +21,6 @@ import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
 import { format, addDays } from 'date-fns';
 import { cn } from '@/lib/utils';
-import { AddProductDialog } from '../products/add-product-dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { AddVendorDialog } from './add-vendor-dialog';
 
@@ -133,17 +132,27 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
             finalUnitPrice = product.purchasePrice / selectedUnitInfo.conversionFactor;
         }
 
-        handleAddItem({
-            productId: product.id,
-            name: product.name,
-            quantity: productQuantity,
-            unitPrice: finalUnitPrice,
-            unit: productUnit || product.unit,
-        });
+        const existingItemIndex = items.findIndex(item => item.productId === product.id && item.unit === (productUnit || product.unit));
+
+        if (existingItemIndex > -1) {
+             const newItems = [...items];
+             newItems[existingItemIndex].quantity += productQuantity;
+             setItems(newItems);
+        } else {
+            handleAddItem({
+                productId: product.id,
+                name: product.name,
+                quantity: productQuantity,
+                unitPrice: finalUnitPrice,
+                unit: productUnit || product.unit,
+            });
+        }
+        
         setSelectedProduct('');
         setProductQuantity(1);
         setProductUnit('');
     };
+
 
     const handleAddAdhocItem = () => {
         if (!adhocName || adhocQuantity <= 0 || adhocRate < 0) return;
@@ -184,7 +193,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                             <Input id="id-display" value={nextId} readOnly className="font-mono bg-muted" />
                         </div>
                         <div className="space-y-2">
-                            <Label htmlFor="vendorId">Vendor</Label>
+                           <Label htmlFor="vendorId">Vendor</Label>
                              <div className="flex items-center gap-2">
                                 <Select name="vendorId">
                                     <SelectTrigger>
@@ -234,17 +243,18 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                         </div>
                     </div>
                     
-                    <Tabs defaultValue="product" className="rounded-md border p-4">
-                        <TabsList className="grid w-full grid-cols-2">
-                            <TabsTrigger value="product">Add Product</TabsTrigger>
-                            <TabsTrigger value="adhoc">Add Ad-hoc Item</TabsTrigger>
-                        </TabsList>
-                        <TabsContent value="product" className="pt-4">
+                    <Card className="p-4">
+                      <Tabs defaultValue="product" className="w-full">
+                          <TabsList className="grid w-full grid-cols-2">
+                              <TabsTrigger value="product">Add Product</TabsTrigger>
+                              <TabsTrigger value="adhoc">Add Ad-hoc Item</TabsTrigger>
+                          </TabsList>
+                          <TabsContent value="product" className="pt-4">
                               <div className="flex items-end gap-2">
                                   <div className="flex-1 space-y-1">
                                       <Label>Product</Label>
                                       <div className="flex items-center gap-2">
-                                          <Select onValueChange={setSelectedProduct}>
+                                          <Select onValueChange={setSelectedProduct} value={selectedProduct}>
                                               <SelectTrigger><SelectValue placeholder="Select a product" /></SelectTrigger>
                                               <SelectContent>
                                                   {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({formatCurrency(p.purchasePrice)})</SelectItem>)}
@@ -284,6 +294,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                             </div>
                         </TabsContent>
                     </Tabs>
+                    </Card>
                     
                     <div className="space-y-2">
                         <Label>Notes</Label>
