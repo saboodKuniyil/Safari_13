@@ -121,7 +121,15 @@ export function ChartOfAccountsList({ data }: ChartOfAccountsListProps) {
     },
     {
         accessorKey: 'type',
-        header: 'Account Type',
+        header: ({ column }) => (
+          <Button
+            variant="ghost"
+            onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+          >
+            Account Type
+            <CaretSortIcon className="ml-2 h-4 w-4" />
+          </Button>
+        ),
         cell: ({ row }) => <Badge variant="outline">{row.getValue('type')}</Badge>,
         filterFn: (row, id, value) => {
             return value.includes(row.getValue(id));
@@ -323,5 +331,3 @@ export function ChartOfAccountsList({ data }: ChartOfAccountsListProps) {
    </>
   );
 }
-
-    
