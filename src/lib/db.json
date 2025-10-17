@@ -105,7 +105,7 @@
         "subcategory": "MDF",
         "purchasePrice": 30,
         "salesPrice": 30,
-        "stock": 50,
+        "stock": 61,
         "unit": "Sheets",
         "billOfMaterials": [],
         "billOfServices": []
@@ -323,8 +323,8 @@
       {
         "id": "BILL-1002",
         "vendorId": "VND-003",
-        "billDate": "2025-10-17",
-        "dueDate": "2025-11-16",
+        "billDate": "2025-10-16T20:00:00.000Z",
+        "dueDate": "2025-11-15T20:00:00.000Z",
         "items": [
           {
             "productId": "RM_WD_7001",
@@ -332,11 +332,18 @@
             "quantity": 15,
             "unitPrice": 100,
             "unit": "Sheets"
+          },
+          {
+            "productId": "RM_WD_7002",
+            "name": "mdf 5mm",
+            "quantity": 11,
+            "unitPrice": 30,
+            "unit": "Sheets"
           }
         ],
-        "totalAmount": 1500,
-        "notes": "",
-        "status": "open"
+        "totalAmount": 1830,
+        "status": "open",
+        "notes": ""
       }
     ],
     "payments": []
@@ -404,7 +411,7 @@
         "name": "Accounts Payable",
         "type": "Current Liability",
         "description": "Money owed to suppliers",
-        "balance": 14530
+        "balance": 14860
       },
       {
         "id": "CU-LIA-2002",
@@ -467,7 +474,7 @@
         "name": "Purchase Account",
         "type": "Cost of Goods Sold",
         "description": "All Purchase",
-        "balance": 8030
+        "balance": 8360
       },
       {
         "id": "EXP-6001",
@@ -670,6 +677,38 @@
           {
             "accountId": "CU-LIA-2001",
             "credit": 1500
+          }
+        ],
+        "type": "purchase"
+      },
+      {
+        "id": "JRN-1010",
+        "date": "2025-10-17",
+        "notes": "Reversal for: Vendor Bill #BILL-1002 from N/A (vendorId: VND-003)",
+        "entries": [
+          {
+            "accountId": "COGS-5002",
+            "credit": 1500
+          },
+          {
+            "accountId": "CU-LIA-2001",
+            "debit": 1500
+          }
+        ],
+        "type": "purchase"
+      },
+      {
+        "id": "JRN-1011",
+        "date": "2025-10-16T20:00:00.000Z",
+        "notes": "Vendor Bill #BILL-1002 from N/A (vendorId: VND-003)",
+        "entries": [
+          {
+            "accountId": "COGS-5002",
+            "debit": 1830
+          },
+          {
+            "accountId": "CU-LIA-2001",
+            "credit": 1830
           }
         ],
         "type": "purchase"
