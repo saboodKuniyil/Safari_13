@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -108,37 +109,42 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
         }
     }, [selectedProduct, products, units]);
 
-    const handleAddItem = (item: BillItem) => {
-        setItems(prev => {
-            const existingItemIndex = prev.findIndex(i => i.productId === item.productId && i.unit === item.unit);
+    const handleAddItem = (itemToAdd: BillItem) => {
+        setItems(prevItems => {
+            const existingItemIndex = prevItems.findIndex(i => i.productId === itemToAdd.productId && i.unit === itemToAdd.unit);
+            
             if (existingItemIndex > -1) {
-                const newItems = [...prev];
-                newItems[existingItemIndex].quantity += item.quantity;
+                const newItems = [...prevItems];
+                newItems[existingItemIndex].quantity += itemToAdd.quantity;
                 return newItems;
             }
-            return [...prev, item];
+            return [...prevItems, itemToAdd];
         });
     };
     
-    const handleAddProduct = () => {
+   const handleAddProduct = () => {
         const product = products.find(p => p.id === selectedProduct);
         if (!product || !selectedProduct) return;
-        
-        let finalUnitPrice = product.purchasePrice;
-        const selectedUnitInfo = units.find(u => u.name === productUnit);
 
+        const selectedUnitInfo = units.find(u => u.name === productUnit);
+        
+        let quantityInBaseUnit = productQuantity;
+        let baseUnitName = productUnit || product.unit;
+
+        // If a child unit is selected, convert its quantity to the base unit quantity
         if (selectedUnitInfo && !selectedUnitInfo.isBaseUnit && selectedUnitInfo.conversionFactor) {
-            finalUnitPrice = product.purchasePrice / selectedUnitInfo.conversionFactor;
+            quantityInBaseUnit = productQuantity / selectedUnitInfo.conversionFactor;
+            baseUnitName = selectedUnitInfo.parentUnit || baseUnitName;
         }
 
         const itemToAdd: BillItem = {
             productId: product.id,
             name: product.name,
-            quantity: productQuantity,
-            unitPrice: finalUnitPrice,
-            unit: productUnit || product.unit,
+            quantity: quantityInBaseUnit,
+            unitPrice: product.purchasePrice, // Always use the base unit price
+            unit: baseUnitName,
         };
-
+        
         handleAddItem(itemToAdd);
         
         setSelectedProduct('');
