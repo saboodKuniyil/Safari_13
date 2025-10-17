@@ -79,7 +79,7 @@ async function createJournalEntryForBill(bill: Bill) {
     const vendor = vendors.find(v => v.id === bill.vendorId);
     
     const accountsPayableId = settings.accountingSettings?.defaultAccountsPayableId || 'CU-LIA-2001';
-    const debitAccountId = 'COGS-5002'; // Forcing Purchase Account
+    const debitAccountId = 'COGS-5001'; // Forcing Purchase Account
 
     const journalEntries = [
         { accountId: debitAccountId, debit: bill.totalAmount },
