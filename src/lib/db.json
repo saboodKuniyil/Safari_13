@@ -75,7 +75,7 @@
         "subcategory": "PU",
         "purchasePrice": 650,
         "salesPrice": 650,
-        "stock": 3.3,
+        "stock": 0,
         "unit": "kIlograms",
         "billOfMaterials": [],
         "billOfServices": []
@@ -90,7 +90,7 @@
         "subcategory": "MDF",
         "purchasePrice": 5000,
         "salesPrice": 5000,
-        "stock": 1.4,
+        "stock": 0,
         "unit": "Bundle",
         "billOfMaterials": [],
         "billOfServices": []
@@ -105,7 +105,7 @@
         "subcategory": "MDF",
         "purchasePrice": 30,
         "salesPrice": 30,
-        "stock": 1,
+        "stock": 0,
         "unit": "Sheets",
         "billOfMaterials": [],
         "billOfServices": []
@@ -294,112 +294,7 @@
       }
     ],
     "purchaseOrders": [],
-    "bills": [
-      {
-        "id": "BILL-1001",
-        "vendorId": "VND-002",
-        "billDate": "2025-10-17",
-        "dueDate": "2025-11-16",
-        "items": [
-          {
-            "productId": "RM_PNT_7001",
-            "name": "Pu White paint",
-            "quantity": 3,
-            "unitPrice": 650,
-            "unit": "kIlograms"
-          }
-        ],
-        "totalAmount": 1950,
-        "notes": "",
-        "status": "open"
-      },
-      {
-        "id": "BILL-1002",
-        "vendorId": "VND-002",
-        "billDate": "2025-10-17",
-        "dueDate": "2025-11-16",
-        "items": [
-          {
-            "productId": "RM_PNT_7001",
-            "name": "Pu White paint",
-            "quantity": 3,
-            "unitPrice": 650,
-            "unit": "kIlograms"
-          },
-          {
-            "productId": "RM_PNT_7001",
-            "name": "Pu White paint",
-            "quantity": 300,
-            "unitPrice": 0.65,
-            "unit": "Grams"
-          }
-        ],
-        "totalAmount": 2145,
-        "notes": "",
-        "status": "open"
-      },
-      {
-        "id": "BILL-1003",
-        "vendorId": "VND-002",
-        "billDate": "2025-10-17",
-        "dueDate": "2025-11-16",
-        "items": [
-          {
-            "productId": "RM_WD_7001",
-            "name": "MDF 18mm",
-            "quantity": 1,
-            "unitPrice": 5000,
-            "unit": "Bundle"
-          }
-        ],
-        "totalAmount": 5000,
-        "notes": "",
-        "status": "open"
-      },
-      {
-        "id": "BILL-1004",
-        "vendorId": "VND-003",
-        "billDate": "2025-10-17",
-        "dueDate": "2025-11-16",
-        "items": [
-          {
-            "productId": "RM_WD_7001",
-            "name": "MDF 18mm",
-            "quantity": 5,
-            "unitPrice": 5000,
-            "unit": "Bundle"
-          },
-          {
-            "productId": "RM_WD_7001",
-            "name": "MDF 18mm",
-            "quantity": 20,
-            "unitPrice": 100,
-            "unit": "Sheets"
-          }
-        ],
-        "totalAmount": 27000,
-        "notes": "",
-        "status": "open"
-      },
-      {
-        "id": "BILL-1005",
-        "vendorId": "VND-002",
-        "billDate": "2025-10-17",
-        "dueDate": "2025-11-16",
-        "items": [
-          {
-            "productId": "RM_WD_7002",
-            "name": "mdf 5mm",
-            "quantity": 1,
-            "unitPrice": 1500,
-            "unit": "Bundle"
-          }
-        ],
-        "totalAmount": 1500,
-        "notes": "",
-        "status": "open"
-      }
-    ],
+    "bills": [],
     "payments": []
   },
   "sales": {
@@ -437,7 +332,7 @@
         "name": "Inventory",
         "type": "Current Assets",
         "description": "Value of raw materials and finished goods",
-        "balance": 37790
+        "balance": 0
       },
       {
         "id": "ASS-1101",
@@ -465,7 +360,7 @@
         "name": "Accounts Payable",
         "type": "Current Liability",
         "description": "Money owed to suppliers",
-        "balance": 221140
+        "balance": 180335
       },
       {
         "id": "CU-LIA-2002",
@@ -590,168 +485,7 @@
         "balance": 18500
       }
     ],
-    "journals": [
-      {
-        "id": "JRN-1001",
-        "date": "2025-10-17",
-        "notes": "Vendor Bill #BILL-1002 from N/A (vendorId: VND-002)",
-        "entries": [
-          {
-            "accountId": "CU-ASS-1003",
-            "debit": 5355
-          },
-          {
-            "accountId": "CU-LIA-2001",
-            "credit": 5355
-          }
-        ],
-        "type": "purchase"
-      },
-      {
-        "id": "JRN-1002",
-        "date": "2025-10-17",
-        "notes": "Vendor Bill #BILL-1001 from N/A (vendorId: VND-001)",
-        "entries": [
-          {
-            "accountId": "CU-ASS-1003",
-            "debit": 5900
-          },
-          {
-            "accountId": "CU-LIA-2001",
-            "credit": 5900
-          }
-        ],
-        "type": "purchase"
-      },
-      {
-        "id": "JRN-1003",
-        "date": "2025-10-17",
-        "notes": "Vendor Bill #BILL-1002 from N/A (vendorId: VND-002)",
-        "entries": [
-          {
-            "accountId": "CU-ASS-1003",
-            "debit": 195
-          },
-          {
-            "accountId": "CU-LIA-2001",
-            "credit": 195
-          }
-        ],
-        "type": "purchase"
-      },
-      {
-        "id": "JRN-1004",
-        "date": "2025-10-17",
-        "notes": "Reversal for: Vendor Bill #BILL-1002 from N/A (vendorId: VND-002)",
-        "entries": [
-          {
-            "accountId": "CU-ASS-1003",
-            "credit": 5355
-          },
-          {
-            "accountId": "CU-LIA-2001",
-            "debit": 5355
-          }
-        ],
-        "type": "purchase"
-      },
-      {
-        "id": "JRN-1005",
-        "date": "2025-10-17",
-        "notes": "Reversal for: Vendor Bill #BILL-1001 from N/A (vendorId: VND-001)",
-        "entries": [
-          {
-            "accountId": "CU-ASS-1003",
-            "credit": 5900
-          },
-          {
-            "accountId": "CU-LIA-2001",
-            "debit": 5900
-          }
-        ],
-        "type": "purchase"
-      },
-      {
-        "id": "JRN-1006",
-        "date": "2025-10-17",
-        "notes": "Vendor Bill #BILL-1001 from N/A (vendorId: VND-002)",
-        "entries": [
-          {
-            "accountId": "CU-ASS-1003",
-            "debit": 1950
-          },
-          {
-            "accountId": "CU-LIA-2001",
-            "credit": 1950
-          }
-        ],
-        "type": "purchase"
-      },
-      {
-        "id": "JRN-1007",
-        "date": "2025-10-17",
-        "notes": "Vendor Bill #BILL-1002 from N/A (vendorId: VND-002)",
-        "entries": [
-          {
-            "accountId": "CU-ASS-1003",
-            "debit": 2145
-          },
-          {
-            "accountId": "CU-LIA-2001",
-            "credit": 2145
-          }
-        ],
-        "type": "purchase"
-      },
-      {
-        "id": "JRN-1008",
-        "date": "2025-10-17",
-        "notes": "Vendor Bill #BILL-1003 from N/A (vendorId: VND-002)",
-        "entries": [
-          {
-            "accountId": "CU-ASS-1003",
-            "debit": 5000
-          },
-          {
-            "accountId": "CU-LIA-2001",
-            "credit": 5000
-          }
-        ],
-        "type": "purchase"
-      },
-      {
-        "id": "JRN-1009",
-        "date": "2025-10-17",
-        "notes": "Vendor Bill #BILL-1004 from N/A (vendorId: VND-003)",
-        "entries": [
-          {
-            "accountId": "CU-ASS-1003",
-            "debit": 27000
-          },
-          {
-            "accountId": "CU-LIA-2001",
-            "credit": 27000
-          }
-        ],
-        "type": "purchase"
-      },
-      {
-        "id": "JRN-1010",
-        "date": "2025-10-17",
-        "notes": "Vendor Bill #BILL-1005 from N/A (vendorId: VND-002)",
-        "entries": [
-          {
-            "accountId": "CU-ASS-1003",
-            "debit": 1500
-          },
-          {
-            "accountId": "CU-LIA-2001",
-            "credit": 1500
-          }
-        ],
-        "type": "purchase"
-      }
-    ],
+    "journals": [],
     "expenses": [],
     "fixedAssets": [],
     "depreciationEntries": []
