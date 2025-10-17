@@ -15,7 +15,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { CalendarIcon, Trash2, Plus } from 'lucide-react';
+import { CalendarIcon, Trash2, Plus, PlusCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '../ui/textarea';
 import type { Vendor, Product, BillItem, Bill, Unit } from '@/lib/db';
@@ -29,7 +29,8 @@ import { updateBill } from '@/app/purchase/bills/actions';
 import { Table, TableBody, TableCell, TableHeader, TableHead, TableRow } from '../ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
-import { getUnits } from '@/lib/db';
+import { getUnits, getVendors as fetchVendors } from '@/lib/db';
+import { AddVendorDialog } from './add-vendor-dialog';
 
 
 const initialState = { message: '', errors: [] };
@@ -42,7 +43,7 @@ interface EditBillDialogProps {
     setIsOpen: (open: boolean) => void;
 }
 
-export function EditBillDialog({ bill, vendors, products, isOpen, setIsOpen }: EditBillDialogProps) {
+export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen, setIsOpen }: EditBillDialogProps) {
   const [state, dispatch] = useActionState(updateBill, initialState);
   const [billDate, setBillDate] = React.useState<Date | undefined>(parseISO(bill.billDate));
   const [dueDate, setDueDate] = React.useState<Date | undefined>(parseISO(bill.dueDate));
@@ -55,7 +56,9 @@ export function EditBillDialog({ bill, vendors, products, isOpen, setIsOpen }: E
   const [availableUnits, setAvailableUnits] = React.useState<Unit[]>([]);
   const [allUnits, setAllUnits] = React.useState<Unit[]>([]);
   const [vendorId, setVendorId] = React.useState(bill.vendorId);
-  
+  const [vendors, setVendors] = React.useState(initialVendors);
+  const [isAddVendorOpen, setIsAddVendorOpen] = React.useState(false);
+
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
   const { currency } = useModules();
@@ -67,11 +70,21 @@ export function EditBillDialog({ bill, vendors, products, isOpen, setIsOpen }: E
     return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
   }, [currency]);
   
+  const fetchAndSetVendors = React.useCallback(async () => {
+    const fetchedVendors = await fetchVendors();
+    setVendors(fetchedVendors);
+    const newVendor = fetchedVendors[fetchedVendors.length - 1];
+    if(newVendor) {
+      setVendorId(newVendor.id);
+    }
+  }, []);
+
   React.useEffect(() => {
     if(isOpen) {
         getUnits().then(setAllUnits);
+        setVendors(initialVendors);
     }
-  }, [isOpen]);
+  }, [isOpen, initialVendors]);
 
   React.useEffect(() => {
     if (state.message) {
@@ -190,6 +203,7 @@ export function EditBillDialog({ bill, vendors, products, isOpen, setIsOpen }: E
   const findError = (field: string) => state.errors?.find(e => e.path.includes(field))?.message;
   
   return (
+    <>
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogContent className="max-w-4xl">
         <DialogHeader>
@@ -216,6 +230,9 @@ export function EditBillDialog({ bill, vendors, products, isOpen, setIsOpen }: E
                             </SelectTrigger>
                             <SelectContent>
                                 {vendors.map(v => <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>)}
+                                <Button variant="ghost" className="w-full justify-start mt-1" type="button" onClick={() => setIsAddVendorOpen(true)}>
+                                    <PlusCircle className="mr-2 h-4 w-4" /> Add New Vendor...
+                                </Button>
                             </SelectContent>
                         </Select>
                         {findError('vendorId') && <p className="text-red-500 text-xs">{findError('vendorId')}</p>}
@@ -268,5 +285,7 @@ export function EditBillDialog({ bill, vendors, products, isOpen, setIsOpen }: E
         </form>
       </DialogContent>
     </Dialog>
+    <AddVendorDialog isOpen={isAddVendorOpen} setIsOpen={setIsAddVendorOpen} onVendorCreated={fetchAndSetVendors} />
+    </>
   );
 }
