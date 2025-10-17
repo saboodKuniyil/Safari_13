@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -90,7 +89,7 @@ export function DashboardSidebarItems() {
                   </SidebarMenuItem>
                   <SidebarMenuItem>
                     <SidebarMenuSubButton asChild isActive={pathname === '/accounting/journals'}>
-                      <Link href="/accounting/journals"><BookOpen />Manual Journals</Link>
+                      <Link href="/accounting/journals"><BookOpen />Journal Entries</Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
                 </SidebarMenuSub>
@@ -342,11 +341,6 @@ export function DashboardSidebarItems() {
                     <Link href="/purchase/dashboard"><Home />Dashboard</Link>
                   </SidebarMenuSubButton>
                 </SidebarMenuItem>
-                <SidebarMenuItem>
-                  <SidebarMenuSubButton asChild isActive={pathname.startsWith('/purchase/products')}>
-                    <Link href="/purchase/products"><Package />Products</Link>
-                  </SidebarMenuSubButton>
-                </SidebarMenuItem>
                  <SidebarMenuItem>
                   <SidebarMenuSubButton asChild isActive={pathname === '/purchase/vendors'}>
                     <Link href="/purchase/vendors"><UsersIcon />Vendors</Link>
@@ -548,5 +542,7 @@ export function DashboardSidebarItems() {
     </SidebarMenu>
   );
 }
+
+    
 
     

@@ -28,7 +28,7 @@ export default async function JournalsPage() {
       </div>
        <Tabs defaultValue="manual">
           <TabsList>
-            <TabsTrigger value="manual">Manual Entries</TabsTrigger>
+            <TabsTrigger value="manual">Journal Entries</TabsTrigger>
             <TabsTrigger value="sales_receipts">Sales Receipts</TabsTrigger>
             <TabsTrigger value="purchase_vouchers">Purchase Vouchers</TabsTrigger>
           </TabsList>
@@ -36,7 +36,7 @@ export default async function JournalsPage() {
             <JournalsList 
                 data={manualJournals} 
                 accounts={accounts} 
-                title="Manual Journal Entries"
+                title="Journal Entries"
                 description="A record of all manual journal entries. System-generated journals can be viewed in other tabs."
                 showCreateButton={false}
             />
@@ -63,3 +63,5 @@ export default async function JournalsPage() {
     </main>
   );
 }
+
+    
