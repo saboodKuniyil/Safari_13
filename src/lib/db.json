@@ -90,7 +90,7 @@
         "subcategory": "MDF",
         "purchasePrice": 5000,
         "salesPrice": 5000,
-        "stock": 0,
+        "stock": 1,
         "unit": "Bundle",
         "billOfMaterials": [],
         "billOfServices": []
@@ -298,8 +298,8 @@
       {
         "id": "BILL-1001",
         "vendorId": "VND-003",
-        "billDate": "2025-10-17",
-        "dueDate": "2025-11-16",
+        "billDate": "2025-10-16T20:00:00.000Z",
+        "dueDate": "2025-11-15T20:00:00.000Z",
         "items": [
           {
             "productId": "RM_WD_7002",
@@ -307,11 +307,18 @@
             "quantity": 1,
             "unitPrice": 1500,
             "unit": "Bundle"
+          },
+          {
+            "productId": "RM_WD_7001",
+            "name": "MDF 18mm",
+            "quantity": 1,
+            "unitPrice": 5000,
+            "unit": "Bundle"
           }
         ],
-        "totalAmount": 1500,
-        "notes": "",
-        "status": "open"
+        "totalAmount": 6500,
+        "status": "open",
+        "notes": ""
       }
     ],
     "payments": []
@@ -379,7 +386,7 @@
         "name": "Accounts Payable",
         "type": "Current Liability",
         "description": "Money owed to suppliers",
-        "balance": 1500
+        "balance": 8000
       },
       {
         "id": "CU-LIA-2002",
@@ -435,7 +442,7 @@
         "name": "Purchase",
         "type": "Cost of Goods Sold",
         "description": "Direct expenses connect to the production",
-        "balance": 1500
+        "balance": 8000
       },
       {
         "id": "COGS-5002",
@@ -517,6 +524,22 @@
           {
             "accountId": "CU-LIA-2001",
             "credit": 1500
+          }
+        ],
+        "type": "purchase"
+      },
+      {
+        "id": "JRN-1002",
+        "date": "2025-10-16T20:00:00.000Z",
+        "notes": "Vendor Bill #BILL-1001 from N/A (vendorId: VND-003)",
+        "entries": [
+          {
+            "accountId": "COGS-5001",
+            "debit": 6500
+          },
+          {
+            "accountId": "CU-LIA-2001",
+            "credit": 6500
           }
         ],
         "type": "purchase"
