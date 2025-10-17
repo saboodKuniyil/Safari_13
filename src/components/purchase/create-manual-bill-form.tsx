@@ -124,39 +124,39 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
     }, [selectedProduct, products, units]);
 
     const handleAddProduct = () => {
-        if (!selectedProduct) return;
         const product = products.find(p => p.id === selectedProduct);
         if (!product) return;
-
+    
         const selectedUnitInfo = units.find(u => u.name === productUnit);
-        
-        let quantityToAdd = productQuantity;
-        let unitNameToAdd = productUnit || product.unit;
-        let pricePerUnit = product.purchasePrice; // Base price for the product's default unit
-
-        // If a child unit is selected, calculate the correct price per child unit
-        if (selectedUnitInfo && !selectedUnitInfo.isBaseUnit && selectedUnitInfo.conversionFactor && selectedUnitInfo.conversionFactor > 0) {
-            pricePerUnit = product.purchasePrice / selectedUnitInfo.conversionFactor;
+        if (!selectedUnitInfo) return;
+    
+        let pricePerSelectedUnit = product.purchasePrice;
+    
+        // If a child unit is selected, calculate its price from the base unit
+        if (!selectedUnitInfo.isBaseUnit && selectedUnitInfo.conversionFactor) {
+            const baseUnitName = selectedUnitInfo.parentUnit;
+            const baseUnitProduct = products.find(p => p.unit === baseUnitName && p.id.split('_')[0] === product.id.split('_')[0]); // simplified relation
+            const basePrice = baseUnitProduct?.purchasePrice || product.purchasePrice; // Fallback to current product price
+    
+            pricePerSelectedUnit = basePrice / selectedUnitInfo.conversionFactor;
         }
 
-        const existingItemIndex = items.findIndex(i => i.productId === product.id && i.unit === unitNameToAdd);
+        const existingItemIndex = items.findIndex(i => i.productId === product.id && i.unit === productUnit);
 
         let newItems = [...items];
+
         if (existingItemIndex > -1) {
-            // Item with same product and same unit exists, so update quantity
-            newItems[existingItemIndex].quantity += quantityToAdd;
+            newItems[existingItemIndex].quantity += productQuantity;
         } else {
-            // Add as a new line item
-            const newItem: BillItem = {
+            newItems.push({
                 productId: product.id,
                 name: product.name,
-                quantity: quantityToAdd,
-                unitPrice: pricePerUnit,
-                unit: unitNameToAdd,
-            };
-            newItems.push(newItem);
+                quantity: productQuantity,
+                unitPrice: pricePerSelectedUnit,
+                unit: productUnit,
+            });
         }
-        
+    
         setItems(newItems);
         setSelectedProduct('');
         setProductQuantity(1);
@@ -242,11 +242,11 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                     <div className="space-y-2">
                         <Label>Bill Items</Label>
                         <div className="rounded-md border p-2 space-y-2">
-                            {items.map(item => (
-                                <div key={`${item.productId}-${item.unit}`} className="flex items-center justify-between p-2 bg-muted/50 rounded-md">
+                            {items.map((item, index) => (
+                                <div key={`${item.productId}-${item.unit}-${index}`} className="flex items-center justify-between p-2 bg-muted/50 rounded-md">
                                     <span>{item.name}</span>
                                     <div className="flex items-center gap-4">
-                                        <span>{item.quantity.toFixed(2)} {item.unit} x {formatCurrency(item.unitPrice)} = {formatCurrency(item.quantity * item.unitPrice)}</span>
+                                        <span>{item.quantity} {item.unit} x {formatCurrency(item.unitPrice)} = {formatCurrency(item.quantity * item.unitPrice)}</span>
                                         <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveItem(item.productId, item.unit)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                                     </div>
                                 </div>
