@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -237,7 +238,6 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                                                   {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({formatCurrency(p.purchasePrice)})</SelectItem>)}
                                               </SelectContent>
                                           </Select>
-                                          <AddProductDialog />
                                       </div>
                                   </div>
                                    <div className="space-y-1">
