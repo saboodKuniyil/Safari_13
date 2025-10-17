@@ -117,13 +117,21 @@ async function createJournalEntryForBill(bill: Bill) {
         const product = allProducts.find(p => p.id === item.productId);
         if (product) {
             let quantityInBaseUnit = item.quantity;
+            const productBaseUnitInfo = allUnits.find(u => u.name === product.unit);
+            const itemUnitInfo = allUnits.find(u => u.name === item.unit);
+
+            // Convert item's quantity to the product's base unit before adding to stock
             if (item.unit !== product.unit) {
-                const itemUnitInfo = allUnits.find(u => u.name === item.unit);
-                // Convert item's quantity to the product's base unit before adding to stock
-                if (itemUnitInfo && !itemUnitInfo.isBaseUnit && itemUnitInfo.conversionFactor) {
-                    quantityInBaseUnit = item.quantity / itemUnitInfo.conversionFactor;
+                // Scenario 1: Item unit is a child of the product's base unit (e.g., item in 'g', product in 'kg')
+                if (itemUnitInfo && !itemUnitInfo.isBaseUnit && itemUnitInfo.parentUnit === product.unit) {
+                    quantityInBaseUnit = item.quantity / (itemUnitInfo.conversionFactor || 1);
+                } 
+                // Scenario 2: Item unit is the parent of the product's base unit (e.g., item in 'box', product in 'pcs')
+                else if (productBaseUnitInfo && !productBaseUnitInfo.isBaseUnit && productBaseUnitInfo.parentUnit === item.unit) {
+                    quantityInBaseUnit = item.quantity * (productBaseUnitInfo.conversionFactor || 1);
                 }
             }
+            
             const newStock = product.stock + quantityInBaseUnit;
             await updateProductStock(product.id, newStock);
         }
@@ -280,11 +288,18 @@ async function reverseJournalEntry(journalNote: string, billItems: BillItem[]) {
         const product = allProducts.find(p => p.id === item.productId);
         if (product) {
             let quantityInBaseUnit = item.quantity;
+            const productBaseUnitInfo = allUnits.find(u => u.name === product.unit);
+            const itemUnitInfo = allUnits.find(u => u.name === item.unit);
+
+             // Convert item's quantity to the product's base unit before subtracting from stock
             if (item.unit !== product.unit) {
-                const itemUnitInfo = allUnits.find(u => u.name === item.unit);
-                 // Convert item's quantity to the product's base unit before subtracting from stock
-                if (itemUnitInfo && !itemUnitInfo.isBaseUnit && itemUnitInfo.conversionFactor) {
-                    quantityInBaseUnit = item.quantity / itemUnitInfo.conversionFactor;
+                 // Scenario 1: Item unit is a child of the product's base unit (e.g., item in 'g', product in 'kg')
+                if (itemUnitInfo && !itemUnitInfo.isBaseUnit && itemUnitInfo.parentUnit === product.unit) {
+                    quantityInBaseUnit = item.quantity / (itemUnitInfo.conversionFactor || 1);
+                } 
+                // Scenario 2: Item unit is the parent of the product's base unit (e.g., item in 'box', product in 'pcs')
+                else if (productBaseUnitInfo && !productBaseUnitInfo.isBaseUnit && productBaseUnitInfo.parentUnit === item.unit) {
+                    quantityInBaseUnit = item.quantity * (productBaseUnitInfo.conversionFactor || 1);
                 }
             }
             const newStock = product.stock - quantityInBaseUnit;
