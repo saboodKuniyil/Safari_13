@@ -156,19 +156,33 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
     let finalUnitPrice = product.purchasePrice;
     let finalUnit = product.unit;
 
+    // Correctly calculate price based on selected unit vs product's base unit
     if (productUnit !== product.unit) {
-        const productBaseUnit = allUnits.find(u => u.name === product.unit);
-        
-        if (selectedUnitInfo.isBaseUnit && productBaseUnit && !productBaseUnit.isBaseUnit && productBaseUnit.conversionFactor) {
-            finalUnitPrice = product.purchasePrice * productBaseUnit.conversionFactor;
+        const productUnitInfo = allUnits.find(u => u.name === product.unit);
+
+        // Case 1: Product unit is base, selected is child (e.g., Product is Box, selected is Piece)
+        if (productUnitInfo?.isBaseUnit && !selectedUnitInfo.isBaseUnit && selectedUnitInfo.parentUnit === product.unit) {
+             finalUnitPrice = product.purchasePrice / (selectedUnitInfo.conversionFactor || 1);
+             finalUnit = selectedUnitInfo.name;
+        } 
+        // Case 2: Product unit is child, selected is base (e.g., Product is Piece, selected is Box)
+        else if (!productUnitInfo?.isBaseUnit && selectedUnitInfo.isBaseUnit && productUnitInfo?.parentUnit === selectedUnitInfo.name) {
+             finalUnitPrice = product.purchasePrice * (productUnitInfo.conversionFactor || 1);
+             finalUnit = selectedUnitInfo.name;
+        }
+        // Case 3: Both are children of same parent (less common, but possible)
+        else if (
+            !productUnitInfo?.isBaseUnit && !selectedUnitInfo.isBaseUnit && 
+            productUnitInfo?.parentUnit === selectedUnitInfo.parentUnit &&
+            productUnitInfo?.conversionFactor && selectedUnitInfo.conversionFactor
+        ) {
+            const priceInBase = product.purchasePrice * productUnitInfo.conversionFactor;
+            finalUnitPrice = priceInBase / selectedUnitInfo.conversionFactor;
             finalUnit = selectedUnitInfo.name;
-        } else if (!selectedUnitInfo.isBaseUnit && selectedUnitInfo.conversionFactor) {
-            let priceInBaseUnit = product.purchasePrice;
-            if(productBaseUnit && !productBaseUnit.isBaseUnit && productBaseUnit.conversionFactor){
-                priceInBaseUnit = product.purchasePrice * productBaseUnit.conversionFactor;
-            }
-            finalUnitPrice = priceInBaseUnit / selectedUnitInfo.conversionFactor;
-            finalUnit = selectedUnitInfo.name;
+        } else {
+          // If no direct conversion path, use product's default price and the selected unit
+          finalUnitPrice = product.purchasePrice;
+          finalUnit = productUnit;
         }
     }
     
