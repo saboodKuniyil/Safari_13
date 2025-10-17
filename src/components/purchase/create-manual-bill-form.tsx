@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -129,7 +128,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
         const selectedUnitInfo = units.find(u => u.name === productUnit);
 
         if (selectedUnitInfo && !selectedUnitInfo.isBaseUnit && selectedUnitInfo.conversionFactor) {
-            finalUnitPrice = product.purchasePrice * selectedUnitInfo.conversionFactor;
+            finalUnitPrice = product.purchasePrice / selectedUnitInfo.conversionFactor;
         }
 
         const itemToAdd: BillItem = {
@@ -225,7 +224,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                         <Label>Bill Items</Label>
                         <div className="rounded-md border p-2 space-y-2">
                             {items.map(item => (
-                                <div key={item.productId} className="flex items-center justify-between p-2 bg-muted/50 rounded-md">
+                                <div key={`${item.productId}-${item.unit}`} className="flex items-center justify-between p-2 bg-muted/50 rounded-md">
                                     <span>{item.name}</span>
                                     <div className="flex items-center gap-4">
                                         <span>{item.quantity} {item.unit} x {formatCurrency(item.unitPrice)} = {formatCurrency(item.quantity * item.unitPrice)}</span>
