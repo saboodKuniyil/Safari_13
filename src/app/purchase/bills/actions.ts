@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { z } from 'zod';
@@ -204,7 +205,7 @@ export async function createBillFromPO(
 
 const manualBillSchema = z.object({
   id: z.string(),
-  vendorId: z.string().optional().or(z.literal('')),
+  vendorId: z.string().min(1, 'Vendor is required'),
   billDate: z.string().refine((val) => !!val, { message: "Invalid date" }),
   dueDate: z.string().refine((val) => !!val, { message: "Invalid date" }),
   items: z.array(billItemSchema).min(1, 'At least one item is required'),
@@ -241,7 +242,7 @@ export async function createManualBill(
     
     const billData: Bill = {
         id,
-        vendorId: vendorId || '', // Handle no-vendor case
+        vendorId,
         billDate,
         dueDate,
         items,
@@ -409,4 +410,5 @@ export async function deleteBillAction(bill: Bill): Promise<{ message: string }>
     
 
     
+
 

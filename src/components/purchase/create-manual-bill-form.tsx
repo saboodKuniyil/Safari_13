@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -95,27 +96,47 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
         setTotalAmount(newTotal);
     }, [items]);
 
+    const getBaseUnit = (unitName: string): Unit | undefined => {
+        const unit = units.find(u => u.name === unitName);
+        if (!unit) return undefined;
+        if (unit.isBaseUnit) return unit;
+        return units.find(u => u.name === unit.parentUnit);
+    };
+
+    const convertToSmallestUnit = (quantity: number, unitName: string): { quantity: number, unit: string } => {
+        const unit = units.find(u => u.name === unitName);
+        if (!unit) return { quantity, unit: unitName };
+        if (unit.isBaseUnit) {
+            const childUnit = units.find(u => u.parentUnit === unit.name);
+            if (childUnit && childUnit.conversionFactor) {
+                return { quantity: quantity * childUnit.conversionFactor, unit: childUnit.name };
+            }
+        }
+        return { quantity, unit: unitName };
+    };
+
+    const convertToBaseUnit = (quantity: number, unitName: string): { quantity: number, unit: string } => {
+        const unit = units.find(u => u.name === unitName);
+        if (!unit) return { quantity, unit: unitName };
+        if (unit.isBaseUnit) {
+            return { quantity, unit: unitName };
+        }
+        if (unit.parentUnit && unit.conversionFactor) {
+            return { quantity: quantity / unit.conversionFactor, unit: unit.parentUnit };
+        }
+        return { quantity, unit: unitName };
+    };
+
     React.useEffect(() => {
         const product = products.find(p => p.id === selectedProduct);
         if (product) {
             setProductUnit(product.unit);
-            const baseUnit = units.find(u => u.name === product.unit && u.isBaseUnit);
+            const baseUnit = getBaseUnit(product.unit);
             if (baseUnit) {
                 const relatedUnits = [baseUnit, ...units.filter(u => u.parentUnit === baseUnit.name)];
                 setAvailableUnits(relatedUnits);
             } else {
-                 const parentUnitName = units.find(u => u.name === product.unit)?.parentUnit;
-                 if(parentUnitName){
-                    const base = units.find(u => u.name === parentUnitName);
-                    if(base){
-                        const related = [base, ...units.filter(u => u.parentUnit === base.name)];
-                        setAvailableUnits(related);
-                    } else {
-                         setAvailableUnits(units.filter(u => u.name === product.unit));
-                    }
-                 } else {
-                    setAvailableUnits(units.filter(u => u.name === product.unit));
-                 }
+                 setAvailableUnits(units.filter(u => u.name === product.unit));
             }
         } else {
             setProductUnit('');
@@ -123,77 +144,25 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
         }
     }, [selectedProduct, products, units]);
 
-    const getBaseUnit = (unitName: string): Unit | undefined => {
-        const unit = units.find(u => u.name === unitName);
-        if (!unit) return undefined;
-        if (unit.isBaseUnit) return unit;
-        return units.find(u => u.name === unit.parentUnit);
-    };
-    
-    const convertToSmallestUnit = (quantity: number, unitName: string): number => {
-        const unit = units.find(u => u.name === unitName);
-        if (!unit) return quantity; // Should not happen
-        if (unit.isBaseUnit) {
-             // If it's a base unit, check if it's a parent of other units.
-             // This logic assumes base units are the 'larger' form (like Box).
-             // A more robust system would define a 'smallest unit' per product line.
-             return quantity;
-        }
-        // If it's a child unit, it's already in a smaller form. We assume 1-to-1 conversion to 'smallest' for simplicity now.
-        // The key is converting FROM a parent unit.
-        const parentUnit = units.find(u => u.name === unit.parentUnit);
-        if (parentUnit === unit) { // This is the base unit itself
-            return quantity * (unit.conversionFactor || 1);
-        }
-        
-        return quantity; // If it's a child, return as is.
-    };
-
-
     const handleAddProduct = () => {
         const product = products.find(p => p.id === selectedProduct);
         if (!product || productQuantity <= 0) return;
 
-        const productBaseUnit = getBaseUnit(product.unit);
-        if(!productBaseUnit) return;
-        
-        const selectedUnit = units.find(u => u.name === productUnit);
-        if (!selectedUnit) return;
-        
-        let quantityInBaseUnit = productQuantity;
-        // If selected unit is a parent, convert to base
-        if (selectedUnit.isBaseUnit && selectedUnit.name !== productBaseUnit.name) {
-            const childUnit = units.find(u => u.parentUnit === selectedUnit.name);
-            if(childUnit) {
-                quantityInBaseUnit = productQuantity * (childUnit.conversionFactor || 1);
-            }
-        } else if (selectedUnit.name === productBaseUnit.name) {
-            // It's already the base unit
-        } else if (selectedUnit.parentUnit === productBaseUnit.name && selectedUnit.conversionFactor) {
-            // It's a child unit of the product's base, convert it up.
-            quantityInBaseUnit = productQuantity / selectedUnit.conversionFactor;
-        }
-
+        const { quantity: baseQuantity, unit: baseUnitName } = convertToBaseUnit(productQuantity, productUnit);
 
         const existingItemIndex = items.findIndex(i => i.productId === product.id);
 
         if (existingItemIndex > -1) {
             const newItems = [...items];
-            const existingItem = newItems[existingItemIndex];
-            
-            // Ensure existing quantity is in base units before adding
-            const existingQtyInBaseUnit = existingItem.quantity; // Assume it's already base
-            const totalBaseQuantity = existingQtyInBaseUnit + quantityInBaseUnit;
-            
-            newItems[existingItemIndex].quantity = totalBaseQuantity;
+            newItems[existingItemIndex].quantity += baseQuantity;
             setItems(newItems);
         } else {
              const newItem: BillItem = {
                 productId: product.id,
                 name: product.name,
-                quantity: quantityInBaseUnit,
+                quantity: baseQuantity,
                 unitPrice: product.purchasePrice, // Price of the base unit
-                unit: productBaseUnit.name,
+                unit: baseUnitName,
             };
             setItems([...items, newItem]);
         }
@@ -245,7 +214,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                             <Input id="id-display" value={nextId} readOnly className="font-mono bg-muted" />
                         </div>
                         <div className="space-y-2">
-                           <Label htmlFor="vendorId">Vendor</Label>
+                           <Label htmlFor="vendorId">Vendor*</Label>
                              <div className="flex items-center gap-2">
                                 <Select name="vendorId">
                                     <SelectTrigger>
@@ -261,6 +230,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                                 </Select>
                                  <AddVendorDialog onVendorCreated={onVendorCreated} />
                             </div>
+                            {state.errors?.find(e => e.path.includes('vendorId')) && <p className="text-red-500 text-xs">{state.errors?.find(e => e.path.includes('vendorId'))?.message}</p>}
                         </div>
                     </div>
                      <div className="grid grid-cols-2 gap-4">
@@ -323,7 +293,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                                     </div>
                                     <div className="w-28 space-y-1">
                                         <Label>Unit</Label>
-                                        <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length === 0}>
+                                        <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length <= 1}>
                                             <SelectTrigger>
                                                 <SelectValue placeholder="Unit" />
                                             </SelectTrigger>
