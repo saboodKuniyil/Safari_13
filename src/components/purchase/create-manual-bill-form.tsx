@@ -111,7 +111,15 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
     }, [selectedProduct, products, units]);
 
     const handleAddItem = (item: BillItem) => {
-        setItems(prev => [...prev, item]);
+        setItems(prev => {
+            const existingItemIndex = prev.findIndex(i => i.productId === item.productId);
+            if (existingItemIndex > -1) {
+                const newItems = [...prev];
+                newItems[existingItemIndex].quantity += item.quantity;
+                return newItems;
+            }
+            return [...prev, item];
+        });
     };
     
     const handleAddProduct = () => {
@@ -177,7 +185,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="vendorId">Vendor</Label>
-                            <div className="flex items-center gap-2">
+                             <div className="flex items-center gap-2">
                                 <Select name="vendorId">
                                     <SelectTrigger>
                                         <SelectValue placeholder="Select a vendor" />
@@ -190,7 +198,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                                         ))}
                                     </SelectContent>
                                 </Select>
-                                <AddVendorDialog onVendorCreated={onVendorCreated} />
+                                 <AddVendorDialog onVendorCreated={onVendorCreated} />
                             </div>
                         </div>
                     </div>

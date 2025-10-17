@@ -243,6 +243,24 @@
         "placeOfSupply": "sharjah",
         "paymentTerms": "",
         "openingBalance": 0
+      },
+      {
+        "id": "VND-003",
+        "email": "",
+        "phone": "",
+        "status": "active",
+        "companyName": "Misland organisation",
+        "vendorType": "business",
+        "salutation": "",
+        "firstName": "",
+        "lastName": "",
+        "displayName": "Misland organisation",
+        "workPhone": "",
+        "mobilePhone": "",
+        "taxTreatment": "vat_not_registered",
+        "placeOfSupply": "dubai",
+        "paymentTerms": "",
+        "openingBalance": 0
       }
     ],
     "purchaseOrders": [],
