@@ -125,23 +125,35 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
 
     const handleAddProduct = () => {
         const product = products.find(p => p.id === selectedProduct);
-        if (!product) return;
-    
+        if (!product || productQuantity <= 0) return;
+
         const selectedUnitInfo = units.find(u => u.name === productUnit);
         if (!selectedUnitInfo) return;
-    
-        let pricePerSelectedUnit = product.purchasePrice;
-    
-        // If a child unit is selected, calculate its price from the base unit
-        if (!selectedUnitInfo.isBaseUnit && selectedUnitInfo.conversionFactor) {
-            const baseUnitName = selectedUnitInfo.parentUnit;
-            const baseUnitProduct = products.find(p => p.unit === baseUnitName && p.id.split('_')[0] === product.id.split('_')[0]); // simplified relation
-            const basePrice = baseUnitProduct?.purchasePrice || product.purchasePrice; // Fallback to current product price
-    
-            pricePerSelectedUnit = basePrice / selectedUnitInfo.conversionFactor;
-        }
 
-        const existingItemIndex = items.findIndex(i => i.productId === product.id && i.unit === productUnit);
+        let finalUnitPrice = product.purchasePrice;
+        let finalUnit = product.unit;
+
+        // If a different unit is selected, calculate the price for that unit
+        if (productUnit !== product.unit) {
+            const productBaseUnit = units.find(u => u.name === product.unit);
+            
+            if (selectedUnitInfo.isBaseUnit && productBaseUnit && !productBaseUnit.isBaseUnit && productBaseUnit.conversionFactor) {
+                // Converting from child to parent
+                finalUnitPrice = product.purchasePrice * productBaseUnit.conversionFactor;
+                finalUnit = selectedUnitInfo.name;
+            } else if (!selectedUnitInfo.isBaseUnit && selectedUnitInfo.conversionFactor) {
+                // Converting from parent to child, or child to other child (via parent)
+                let priceInBaseUnit = product.purchasePrice;
+                if(productBaseUnit && !productBaseUnit.isBaseUnit && productBaseUnit.conversionFactor){
+                    // selected product is already a child, convert its price to base price
+                    priceInBaseUnit = product.purchasePrice * productBaseUnit.conversionFactor;
+                }
+                finalUnitPrice = priceInBaseUnit / selectedUnitInfo.conversionFactor;
+                finalUnit = selectedUnitInfo.name;
+            }
+        }
+        
+        const existingItemIndex = items.findIndex(i => i.productId === product.id && i.unit === finalUnit);
 
         let newItems = [...items];
 
@@ -152,8 +164,8 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                 productId: product.id,
                 name: product.name,
                 quantity: productQuantity,
-                unitPrice: pricePerSelectedUnit,
-                unit: productUnit,
+                unitPrice: finalUnitPrice,
+                unit: finalUnit,
             });
         }
     
@@ -272,7 +284,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                                                   {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({formatCurrency(p.purchasePrice)} / {p.unit})</SelectItem>)}
                                               </SelectContent>
                                           </Select>
-                                          <Button variant="outline" size="icon" type="button" onClick={() => setIsAddProductOpen(true)}>
+                                           <Button variant="outline" size="icon" type="button" onClick={() => setIsAddProductOpen(true)}>
                                               <PlusCircle className="h-4 w-4" />
                                           </Button>
                                       </div>
