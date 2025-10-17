@@ -73,6 +73,8 @@ async function createJournalEntryForBill(bill: Bill) {
     const journalId = await getNextJournalId();
     const settings = await getAppSettings();
     const vendors = await getVendors();
+    const allProducts = await getProducts();
+    const accounts = await getAccounts();
     const vendor = vendors.find(v => v.id === bill.vendorId);
     
     const accountsPayableId = settings.accountingSettings?.defaultAccountsPayableId || 'CU-LIA-2001';
@@ -87,14 +89,13 @@ async function createJournalEntryForBill(bill: Bill) {
     const newJournal: Journal = {
         id: journalId,
         date: bill.billDate,
-        notes: `Vendor Bill #${bill.id} from ${vendor?.name} (vendorId: ${bill.vendorId})`,
+        notes: `Vendor Bill #${bill.id} from ${vendor?.name || 'N/A'} (vendorId: ${bill.vendorId})`,
         entries: journalEntries,
         type: 'purchase',
     };
 
     await createJournal(newJournal);
 
-    const accounts = await getAccounts();
     for (const entry of journalEntries) {
         const account = accounts.find(a => a.id === entry.accountId);
         if (account) {
@@ -111,7 +112,6 @@ async function createJournalEntryForBill(bill: Bill) {
     }
     
     // Update product stock
-    const allProducts = await getProducts();
     for (const item of bill.items) {
         const product = allProducts.find(p => p.id === item.productId);
         if (product) {
@@ -158,7 +158,7 @@ export async function createBillFromPO(
     revalidatePath('/accounting/chart-of-accounts');
     revalidatePath('/purchase/products');
     
-    return { message: 'Bill created and posted to accounting successfully.' };
+    return { message: 'Bill created and posted to accounting successfully.', billId: billData.id };
   } catch (error) {
     console.error('Database Error:', error);
     return { message: 'Failed to create bill.' };
@@ -204,7 +204,7 @@ export async function createManualBill(
     
     const billData: Bill = {
         id,
-        vendorId: vendorId || 'VND-000', // Assign a default or handle no-vendor case
+        vendorId: vendorId || '', // Handle no-vendor case
         billDate,
         dueDate,
         items,
@@ -357,6 +357,7 @@ export async function deleteBillAction(bill: Bill): Promise<{ message: string }>
         return { message: 'Failed to delete bill.' };
     }
 }
+
 
 
 
