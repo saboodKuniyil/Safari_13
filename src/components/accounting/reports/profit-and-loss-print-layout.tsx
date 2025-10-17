@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -21,6 +22,8 @@ export function ProfitAndLossPrintLayout({ data, fromDate, toDate, companyProfil
         return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
     };
 
+    const totalCogs = data.openingStock + data.totalCostOfGoodsSold - data.closingStock;
+
     return (
         <html>
             <head>
@@ -36,6 +39,7 @@ export function ProfitAndLossPrintLayout({ data, fromDate, toDate, companyProfil
                     .section { margin-top: 20px; }
                     .section-title { font-size: 1.2em; font-weight: bold; margin-bottom: 10px; border-bottom: 2px solid #333; padding-bottom: 5px; }
                     .item-row { display: flex; justify-content: space-between; padding: 5px 0; }
+                    .item-row-sub { display: flex; justify-content: space-between; padding: 5px 0 5px 20px; }
                     .total-row { display: flex; justify-content: space-between; font-weight: bold; border-top: 1px solid #AAA; margin-top: 5px; padding-top: 5px; }
                     .grand-total { font-size: 1.2em; border-top: 2px solid #333; border-bottom: 4px double #333; margin-top: 10px; padding: 10px 0; }
                 `}</style>
@@ -64,15 +68,23 @@ export function ProfitAndLossPrintLayout({ data, fromDate, toDate, companyProfil
 
                      <div className="section">
                         <h3 className="section-title">Cost of Goods Sold</h3>
+                        <div className="item-row-sub">
+                            <span>Opening Stock</span>
+                            <span>{formatCurrency(data.openingStock)}</span>
+                        </div>
                          {data.costOfGoodsSold.map(item => (
-                            <div key={item.accountId} className="item-row">
+                            <div key={item.accountId} className="item-row-sub">
                                 <span>{item.accountName}</span>
                                 <span>{formatCurrency(item.balance)}</span>
                             </div>
                         ))}
+                        <div className="item-row-sub">
+                            <span>Closing Stock</span>
+                            <span>({formatCurrency(data.closingStock)})</span>
+                        </div>
                         <div className="total-row">
                             <span>Total COGS</span>
-                            <span>{formatCurrency(data.totalCostOfGoodsSold)}</span>
+                            <span>{formatCurrency(totalCogs)}</span>
                         </div>
                     </div>
 

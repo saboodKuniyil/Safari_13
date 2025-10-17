@@ -24,6 +24,8 @@ export type ProfitAndLossData = {
     expenses: ReportLineItem[];
     totalExpenses: number;
     netIncome: number;
+    openingStock: number;
+    closingStock: number;
 };
 
 export type BalanceSheetData = {
@@ -117,6 +119,15 @@ export async function getProfitAndLossData({ from, to }: { from: string, to: str
     const accounts = await getAccounts();
     const periodBalances = await calculateAccountBalancesForPeriod(from, to);
 
+    // Get balances for Opening and Closing Stock
+    const yesterday = subDays(parseISO(from), 1);
+    const openingBalances = await calculateBalancesAsOf(format(yesterday, 'yyyy-MM-dd'));
+    const closingBalances = await calculateBalancesAsOf(to);
+
+    const inventoryAccount = accounts.find(a => a.type === 'Inventory');
+    const openingStock = inventoryAccount ? openingBalances[inventoryAccount.id] || 0 : 0;
+    const closingStock = inventoryAccount ? closingBalances[inventoryAccount.id] || 0 : 0;
+
     const data: ProfitAndLossData = {
         revenues: [], totalRevenue: 0,
         costOfGoodsSold: [], totalCostOfGoodsSold: 0,
@@ -124,6 +135,8 @@ export async function getProfitAndLossData({ from, to }: { from: string, to: str
         grossProfit: 0,
         expenses: [], totalExpenses: 0,
         netIncome: 0,
+        openingStock: openingStock,
+        closingStock: closingStock,
     };
 
     accounts.forEach(acc => {
@@ -148,7 +161,8 @@ export async function getProfitAndLossData({ from, to }: { from: string, to: str
         }
     });
 
-    data.grossProfit = data.totalRevenue - (data.totalCostOfGoodsSold + data.totalDirectExpenses);
+    const cogsTotal = data.openingStock + data.totalCostOfGoodsSold - data.closingStock;
+    data.grossProfit = data.totalRevenue - (cogsTotal + data.totalDirectExpenses);
     data.netIncome = data.grossProfit - data.totalExpenses;
 
     return data;

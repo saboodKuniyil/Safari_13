@@ -65,6 +65,8 @@ export function ProfitAndLossReport() {
             printWindow.focus();
         }
     };
+    
+    const totalCogs = data ? data.openingStock + data.totalCostOfGoodsSold - data.closingStock : 0;
 
     return (
         <Card>
@@ -121,15 +123,23 @@ export function ProfitAndLossReport() {
                         </div>
                         <div>
                             <h3 className="text-lg font-semibold mb-2 border-b pb-1">Cost of Goods Sold</h3>
+                             <div className="flex justify-between py-1">
+                                <span className="pl-4">Opening Stock</span>
+                                <span className="font-mono">{formatCurrency(data.openingStock)}</span>
+                            </div>
                             {data.costOfGoodsSold.map(item => (
                                 <div key={item.accountId} className="flex justify-between py-1">
-                                     <Link href={`/accounting/reports/account-ledger?accountId=${item.accountId}`} className="text-primary hover:underline">{item.accountName}</Link>
+                                     <Link href={`/accounting/reports/account-ledger?accountId=${item.accountId}`} className="text-primary hover:underline pl-4">{item.accountName}</Link>
                                     <span className="font-mono">{formatCurrency(item.balance)}</span>
                                 </div>
                             ))}
+                             <div className="flex justify-between py-1">
+                                <span className="pl-4 text-muted-foreground">Less: Closing Stock</span>
+                                <span className="font-mono text-muted-foreground">({formatCurrency(data.closingStock)})</span>
+                            </div>
                              <div className="flex justify-between font-semibold border-t mt-1 pt-1">
                                 <span>Total Cost of Goods Sold</span>
-                                <span>{formatCurrency(data.totalCostOfGoodsSold)}</span>
+                                <span>{formatCurrency(totalCogs)}</span>
                             </div>
                         </div>
                         <div>
