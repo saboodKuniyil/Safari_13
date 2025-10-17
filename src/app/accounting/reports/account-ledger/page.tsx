@@ -5,7 +5,13 @@ import type { Account } from "@/lib/db";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 
 async function fetchAccounts(): Promise<Account[]> {
-  return getAccounts();
+  const allAccounts = await getAccounts();
+  const uniqueAccounts = allAccounts.filter((account, index, self) =>
+    index === self.findIndex((a) => (
+      a.id === account.id
+    ))
+  );
+  return uniqueAccounts;
 }
 
 export default async function AccountLedgerPage() {

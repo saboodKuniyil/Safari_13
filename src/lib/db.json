@@ -75,7 +75,7 @@
         "subcategory": "PU",
         "purchasePrice": 650,
         "salesPrice": 650,
-        "stock": 0,
+        "stock": 1,
         "unit": "kIlograms",
         "billOfMaterials": [],
         "billOfServices": []
@@ -294,7 +294,26 @@
       }
     ],
     "purchaseOrders": [],
-    "bills": [],
+    "bills": [
+      {
+        "id": "BILL-1001",
+        "vendorId": "VND-001",
+        "billDate": "2025-10-17",
+        "dueDate": "2025-11-16",
+        "items": [
+          {
+            "productId": "RM_PNT_7001",
+            "name": "Pu White paint",
+            "quantity": 1,
+            "unitPrice": 650,
+            "unit": "kIlograms"
+          }
+        ],
+        "totalAmount": 650,
+        "notes": "",
+        "status": "open"
+      }
+    ],
     "payments": []
   },
   "sales": {
@@ -360,7 +379,7 @@
         "name": "Accounts Payable",
         "type": "Current Liability",
         "description": "Money owed to suppliers",
-        "balance": 180335
+        "balance": 180985
       },
       {
         "id": "CU-LIA-2002",
@@ -413,10 +432,10 @@
       },
       {
         "id": "COGS-5001",
-        "name": "Labour Charges",
+        "name": "Purchase",
         "type": "Cost of Goods Sold",
         "description": "Direct expenses connect to the production",
-        "balance": 0
+        "balance": 650
       },
       {
         "id": "COGS-5002",
@@ -485,7 +504,24 @@
         "balance": 18500
       }
     ],
-    "journals": [],
+    "journals": [
+      {
+        "id": "JRN-1001",
+        "date": "2025-10-17",
+        "notes": "Vendor Bill #BILL-1001 from N/A (vendorId: VND-001)",
+        "entries": [
+          {
+            "accountId": "COGS-5001",
+            "debit": 650
+          },
+          {
+            "accountId": "CU-LIA-2001",
+            "credit": 650
+          }
+        ],
+        "type": "purchase"
+      }
+    ],
     "expenses": [],
     "fixedAssets": [],
     "depreciationEntries": []
