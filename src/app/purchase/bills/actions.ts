@@ -119,6 +119,7 @@ async function createJournalEntryForBill(bill: Bill) {
             let quantityInBaseUnit = item.quantity;
             if (item.unit !== product.unit) {
                 const itemUnitInfo = allUnits.find(u => u.name === item.unit);
+                // Convert item's quantity to the product's base unit before adding to stock
                 if (itemUnitInfo && !itemUnitInfo.isBaseUnit && itemUnitInfo.conversionFactor) {
                     quantityInBaseUnit = item.quantity / itemUnitInfo.conversionFactor;
                 }
@@ -281,6 +282,7 @@ async function reverseJournalEntry(journalNote: string, billItems: BillItem[]) {
             let quantityInBaseUnit = item.quantity;
             if (item.unit !== product.unit) {
                 const itemUnitInfo = allUnits.find(u => u.name === item.unit);
+                 // Convert item's quantity to the product's base unit before subtracting from stock
                 if (itemUnitInfo && !itemUnitInfo.isBaseUnit && itemUnitInfo.conversionFactor) {
                     quantityInBaseUnit = item.quantity / itemUnitInfo.conversionFactor;
                 }
