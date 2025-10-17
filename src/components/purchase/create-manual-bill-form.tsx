@@ -111,7 +111,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
 
     const handleAddItem = (item: BillItem) => {
         setItems(prev => {
-            const existingItemIndex = prev.findIndex(i => i.productId === item.productId);
+            const existingItemIndex = prev.findIndex(i => i.productId === item.productId && i.unit === item.unit);
             if (existingItemIndex > -1) {
                 const newItems = [...prev];
                 newItems[existingItemIndex].quantity += item.quantity;
@@ -129,24 +129,18 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
         const selectedUnitInfo = units.find(u => u.name === productUnit);
 
         if (selectedUnitInfo && !selectedUnitInfo.isBaseUnit && selectedUnitInfo.conversionFactor) {
-            finalUnitPrice = product.purchasePrice / selectedUnitInfo.conversionFactor;
+            finalUnitPrice = product.purchasePrice * selectedUnitInfo.conversionFactor;
         }
 
-        const existingItemIndex = items.findIndex(item => item.productId === product.id && item.unit === (productUnit || product.unit));
+        const itemToAdd: BillItem = {
+            productId: product.id,
+            name: product.name,
+            quantity: productQuantity,
+            unitPrice: finalUnitPrice,
+            unit: productUnit || product.unit,
+        };
 
-        if (existingItemIndex > -1) {
-             const newItems = [...items];
-             newItems[existingItemIndex].quantity += productQuantity;
-             setItems(newItems);
-        } else {
-            handleAddItem({
-                productId: product.id,
-                name: product.name,
-                quantity: productQuantity,
-                unitPrice: finalUnitPrice,
-                unit: productUnit || product.unit,
-            });
-        }
+        handleAddItem(itemToAdd);
         
         setSelectedProduct('');
         setProductQuantity(1);
