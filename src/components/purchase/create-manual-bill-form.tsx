@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -6,7 +5,7 @@ import { useActionState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Plus, Trash2, CalendarIcon } from 'lucide-react';
+import { Plus, Trash2, CalendarIcon, PlusCircle } from 'lucide-react';
 import { createManualBill, getNextBillId } from '@/app/purchase/bills/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useModules } from '@/context/modules-context';
@@ -23,6 +22,7 @@ import { format, addDays } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { AddVendorDialog } from './add-vendor-dialog';
+import { AddProductDialog } from '../products/add-product-dialog';
 
 const initialState = { message: '', errors: [], billId: '' };
 
@@ -35,9 +35,10 @@ interface CreateManualBillFormProps {
     products: Product[];
     units: Unit[];
     onVendorCreated?: () => void;
+    onProductCreated?: () => void;
 }
 
-export function CreateManualBillForm({ vendors, products, units, onVendorCreated }: CreateManualBillFormProps) {
+export function CreateManualBillForm({ vendors, products, units, onVendorCreated, onProductCreated }: CreateManualBillFormProps) {
     const [state, dispatch] = useActionState(createManualBill, initialState);
     const [nextId, setNextId] = React.useState('');
     const [items, setItems] = React.useState<BillItem[]>([]);
@@ -56,6 +57,8 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
     const [adhocQuantity, setAdhocQuantity] = React.useState(1);
     const [adhocRate, setAdhocRate] = React.useState(0);
     const [adhocUnit, setAdhocUnit] = React.useState('');
+
+    const [isAddProductOpen, setIsAddProductOpen] = React.useState(false);
     
     const { toast } = useToast();
     const formRef = React.useRef<HTMLFormElement>(null);
@@ -95,7 +98,6 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
         const product = products.find(p => p.id === selectedProduct);
         if (product) {
             setProductUnit(product.unit);
-            // Find related units
             const baseUnit = units.find(u => u.name === product.unit && u.isBaseUnit);
             if (baseUnit) {
                 const relatedUnits = [baseUnit, ...units.filter(u => u.parentUnit === baseUnit.name)];
@@ -121,18 +123,20 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
     }, [selectedProduct, products, units]);
 
     const handleAddProduct = () => {
+        if (!selectedProduct) return;
         const product = products.find(p => p.id === selectedProduct);
-        if (!product || !selectedProduct) return;
+        if (!product) return;
 
         const selectedUnitInfo = units.find(u => u.name === productUnit);
         
         let quantityInBaseUnit = productQuantity;
         let baseUnitName = productUnit || product.unit;
-        let baseUnitPrice = product.purchasePrice;
+        let unitPrice = product.purchasePrice;
 
-        if (selectedUnitInfo && !selectedUnitInfo.isBaseUnit && selectedUnitInfo.conversionFactor && selectedUnitInfo.parentUnit) {
-            quantityInBaseUnit = productQuantity / selectedUnitInfo.conversionFactor;
-            baseUnitName = selectedUnitInfo.parentUnit;
+        if (selectedUnitInfo && !selectedUnitInfo.isBaseUnit && selectedUnitInfo.conversionFactor) {
+            quantityInBaseUnit = productQuantity * selectedUnitInfo.conversionFactor;
+            baseUnitName = selectedUnitInfo.parentUnit || baseUnitName;
+            unitPrice = product.purchasePrice / selectedUnitInfo.conversionFactor;
         }
 
         const existingItemIndex = items.findIndex(i => i.productId === product.id && i.unit === baseUnitName);
@@ -146,7 +150,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                 productId: product.id,
                 name: product.name,
                 quantity: quantityInBaseUnit,
-                unitPrice: baseUnitPrice,
+                unitPrice: unitPrice,
                 unit: baseUnitName,
             };
             setItems(prevItems => [...prevItems, newItem]);
@@ -178,6 +182,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
     };
 
     return (
+        <>
         <form ref={formRef} action={dispatch}>
             <Card>
                 <CardHeader>
@@ -262,6 +267,9 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                                               <SelectTrigger><SelectValue placeholder="Select a product" /></SelectTrigger>
                                               <SelectContent>
                                                   {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({formatCurrency(p.purchasePrice)})</SelectItem>)}
+                                                   <Button variant="ghost" className="w-full justify-start mt-1" type="button" onClick={() => setIsAddProductOpen(true)}>
+                                                      <PlusCircle className="mr-2 h-4 w-4" /> Create new product...
+                                                  </Button>
                                               </SelectContent>
                                           </Select>
                                       </div>
@@ -318,5 +326,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                 </CardFooter>
             </Card>
         </form>
+        <AddProductDialog />
+        </>
     );
 }

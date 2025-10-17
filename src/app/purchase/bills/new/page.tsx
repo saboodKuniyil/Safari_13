@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -42,6 +41,7 @@ export default function NewBillPage() {
                 products={data.products} 
                 units={data.units}
                 onVendorCreated={fetchData}
+                onProductCreated={fetchData}
             />
         </main>
     )
