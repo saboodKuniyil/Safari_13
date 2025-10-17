@@ -113,35 +113,22 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
         return { quantity, unit: unitName };
     };
 
-    React.useEffect(() => {
-        const product = products.find(p => p.id === selectedProduct);
-        if (product) {
-            const baseUnit = getBaseUnit(product.unit);
-            if (baseUnit) {
-                const relatedUnits = [baseUnit, ...units.filter(u => u.parentUnit === baseUnit.name)];
-                setAvailableUnits(relatedUnits);
-            } else {
-                 const parentUnitName = units.find(u => u.name === product.unit)?.parentUnit;
-                 if(parentUnitName){
-                    const base = units.find(u => u.name === parentUnitName);
-                    if(base){
-                        const related = [base, ...units.filter(u => u.parentUnit === base.name)];
-                        setAvailableUnits(related);
-                    } else {
-                         setAvailableUnits(units.filter(u => u.name === product.unit));
-                    }
-                 } else {
-                    setAvailableUnits(units.filter(u => u.name === product.unit));
-                 }
-            }
-            
-            // Set initial unit to product's own unit
-            setProductUnit(product.unit);
+   React.useEffect(() => {
+    const product = products.find(p => p.id === selectedProduct);
+    if (product) {
+        const baseUnit = getBaseUnit(product.unit);
+        if (baseUnit) {
+            const relatedUnits = [baseUnit, ...units.filter(u => u.parentUnit === baseUnit.name)];
+            setAvailableUnits(relatedUnits);
         } else {
-            setProductUnit('');
-            setAvailableUnits([]);
+             setAvailableUnits(units.filter(u => u.name === product.unit));
         }
-    }, [selectedProduct, products, units]);
+        setProductUnit(product.unit);
+    } else {
+        setProductUnit('');
+        setAvailableUnits([]);
+    }
+  }, [selectedProduct, products, units]);
 
      React.useEffect(() => {
         const product = products.find(p => p.id === selectedProduct);
@@ -301,7 +288,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                               <TabsTrigger value="adhoc">Add Ad-hoc Item</TabsTrigger>
                           </TabsList>
                           <TabsContent value="product" className="pt-4">
-                              <div className="flex items-end gap-2">
+                               <div className="flex items-end gap-2">
                                 <div className="flex-1 space-y-1">
                                     <Label>Product</Label>
                                     <div className="flex items-center gap-2">
@@ -318,7 +305,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                                 </div>
                                 <div className="w-24 space-y-1">
                                     <Label>Unit</Label>
-                                    <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length <= 1}>
+                                    <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length === 0}>
                                         <SelectTrigger><SelectValue placeholder="Unit" /></SelectTrigger>
                                         <SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.name} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent>
                                     </Select>
@@ -335,7 +322,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                                   <Label>Subtotal</Label>
                                   <Input value={formatCurrency(productQuantity * unitPrice)} readOnly className="font-semibold bg-muted" />
                                 </div>
-                                <Button type="button" onClick={handleAddProduct} size="icon"><Plus className="h-4 w-4" /></Button>
+                                 <Button type="button" onClick={handleAddProduct} size="icon"><Plus className="h-4 w-4" /></Button>
                               </div>
                           </TabsContent>
                         <TabsContent value="adhoc" className="pt-4 space-y-2">
@@ -374,3 +361,5 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
         </>
     );
 }
+
+    
