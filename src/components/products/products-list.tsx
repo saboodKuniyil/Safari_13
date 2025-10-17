@@ -29,7 +29,7 @@ import { AddProductDialog } from './add-product-dialog';
 import { useModules } from '@/context/modules-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import Image from 'next/image';
-import { Package, X, LayoutGrid, List } from 'lucide-react';
+import { Package, X, LayoutGrid, List, PlusCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   Tooltip,
@@ -161,6 +161,7 @@ export function ProductsList({ data }: ProductsListProps) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
 
+  const [isAddDialogOpen, setIsAddDialogOpen] = React.useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
   const [selectedProduct, setSelectedProduct] = React.useState<Product | null>(null);
@@ -310,7 +311,10 @@ export function ProductsList({ data }: ProductsListProps) {
                         <TabsTrigger value="grid"><LayoutGrid className="h-4 w-4"/></TabsTrigger>
                         <TabsTrigger value="list"><List className="h-4 w-4"/></TabsTrigger>
                     </TabsList>
-                    <AddProductDialog />
+                    <Button onClick={() => setIsAddDialogOpen(true)} size="sm">
+                        <PlusCircle className="h-4 w-4 mr-2" />
+                        Add Product
+                    </Button>
                  </div>
             </div>
 
@@ -373,6 +377,7 @@ export function ProductsList({ data }: ProductsListProps) {
             </TabsContent>
         </Tabs>
     </div>
+    <AddProductDialog isOpen={isAddDialogOpen} setIsOpen={setIsAddDialogOpen} />
      {selectedProduct && (
         <>
             <EditProductDialog

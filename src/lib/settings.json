@@ -119,6 +119,11 @@
         "name": "Sheets",
         "abbreviation": "Sht",
         "isBaseUnit": true
+      },
+      {
+        "name": "Bundle",
+        "abbreviation": "BND",
+        "isBaseUnit": true
       }
     ],
     "productCategories": [

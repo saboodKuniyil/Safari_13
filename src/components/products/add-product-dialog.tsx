@@ -48,6 +48,7 @@ const productTypes: { name: ProductCategory['productType']; abbreviation: string
     { name: 'Raw Material', abbreviation: 'RM' },
     { name: 'Finished Good', abbreviation: 'FG' },
     { name: 'Miscellaneous Product', abbreviation: 'MISC' },
+    { name: 'Service', abbreviation: 'SVC' },
 ];
 
 function SubmitButton() {
@@ -692,7 +693,7 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
             isOpen={isCategoryDialogOpen}
             setIsOpen={setIsCategoryDialogOpen}
             productType={selectedTypeName}
-            onSuccess={fetchData} // Pass the refresh function
+            onSuccess={fetchData}
         />
       )}
        <UnitFormDialog
