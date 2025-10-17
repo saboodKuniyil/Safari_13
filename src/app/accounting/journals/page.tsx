@@ -11,14 +11,15 @@ async function fetchData() {
         getAccounts()
     ]);
     const manualJournals = journals.filter(j => j.type === 'manual');
+    const salesVouchers = journals.filter(j => j.type === 'sales');
     const salesReceipts = journals.filter(j => j.type === 'sales_receipt');
     const purchaseVouchers = journals.filter(j => j.type === 'purchase');
-    return { manualJournals, salesReceipts, purchaseVouchers, accounts };
+    return { manualJournals, salesVouchers, salesReceipts, purchaseVouchers, accounts };
 }
 
 
 export default async function JournalsPage() {
-  const { manualJournals, salesReceipts, purchaseVouchers, accounts } = await fetchData();
+  const { manualJournals, salesVouchers, salesReceipts, purchaseVouchers, accounts } = await fetchData();
 
   return (
     <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
@@ -29,6 +30,7 @@ export default async function JournalsPage() {
        <Tabs defaultValue="manual">
           <TabsList>
             <TabsTrigger value="manual">Journal Entries</TabsTrigger>
+            <TabsTrigger value="sales_vouchers">Sales Vouchers</TabsTrigger>
             <TabsTrigger value="sales_receipts">Sales Receipts</TabsTrigger>
             <TabsTrigger value="purchase_vouchers">Purchase Vouchers</TabsTrigger>
           </TabsList>
@@ -38,6 +40,15 @@ export default async function JournalsPage() {
                 accounts={accounts} 
                 title="Journal Entries"
                 description="A record of all manual journal entries. System-generated journals can be viewed in other tabs."
+                showCreateButton={false}
+            />
+          </TabsContent>
+          <TabsContent value="sales_vouchers">
+             <JournalsList 
+                data={salesVouchers} 
+                accounts={accounts} 
+                title="Sales Vouchers"
+                description="A record of all journal entries created from sales invoices."
                 showCreateButton={false}
             />
           </TabsContent>
@@ -63,5 +74,3 @@ export default async function JournalsPage() {
     </main>
   );
 }
-
-    
