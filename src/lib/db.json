@@ -318,14 +318,14 @@
         "name": "Cash Sabood",
         "type": "Cash",
         "description": "Cash in hand and at bank",
-        "balance": 474622
+        "balance": 0
       },
       {
         "id": "CU-ASS-1002",
         "name": "Accounts Receivable",
         "type": "Current Assets",
         "description": "Money owed by customers",
-        "balance": 997469
+        "balance": 0
       },
       {
         "id": "CU-ASS-1003",
@@ -339,28 +339,28 @@
         "name": "Furniture and Fixtures",
         "type": "Fixed Assets",
         "description": "Office furniture, shelves, etc.",
-        "balance": 51000
+        "balance": 0
       },
       {
         "id": "ASS-1102",
         "name": "Computer Equipment",
         "type": "Fixed Assets",
         "description": "Laptops, servers, and other hardware",
-        "balance": 25000
+        "balance": 0
       },
       {
         "id": "ASS-1103",
         "name": "Vehicles",
         "type": "Fixed Assets",
         "description": "Company-owned vehicles",
-        "balance": 40000
+        "balance": 0
       },
       {
         "id": "CU-LIA-2001",
         "name": "Accounts Payable",
         "type": "Current Liability",
         "description": "Money owed to suppliers",
-        "balance": 180335
+        "balance": 0
       },
       {
         "id": "CU-LIA-2002",
@@ -374,28 +374,28 @@
         "name": "Bank Loan",
         "type": "Long term liabilities",
         "description": "Long-term loan from a financial institution",
-        "balance": 50000
+        "balance": 0
       },
       {
         "id": "EQU-3001",
         "name": "Owner's Capital",
         "type": "Equity",
         "description": "Initial and subsequent investment by owner",
-        "balance": 750000
+        "balance": 0
       },
       {
         "id": "EQU-3002",
         "name": "Retained Earnings",
         "type": "Equity",
         "description": "Cumulative net income retained in the business",
-        "balance": 30000
+        "balance": 0
       },
       {
         "id": "INC-4001",
         "name": "Sales Revenue",
         "type": "Income",
         "description": "Revenue from sales of goods",
-        "balance": 1060981
+        "balance": 0
       },
       {
         "id": "INC-4002",
@@ -423,7 +423,7 @@
         "name": "Purchase Account",
         "type": "Cost of Goods Sold",
         "description": "All Purchase",
-        "balance": 269150
+        "balance": 0
       },
       {
         "id": "EXP-6001",
@@ -444,7 +444,7 @@
         "name": "Utilities Expense",
         "type": "Expense",
         "description": "Electricity, water, internet, etc.",
-        "balance": 25000
+        "balance": 0
       },
       {
         "id": "EXP-6004",
@@ -482,7 +482,7 @@
         "name": "Direct Expenses",
         "type": "Cost of Goods Sold",
         "description": "Direct expenses",
-        "balance": 18500
+        "balance": 0
       }
     ],
     "journals": [],
