@@ -107,26 +107,11 @@ export function AddPurchaseOrderDialog({ vendors, products }: AddPurchaseOrderDi
   }, [items]);
   
   React.useEffect(() => {
-      const product = products.find(p => p.id === selectedProduct);
-      if(product) {
-          const unitData = allUnits.find(u => u.name === product.unit);
-          if (unitData?.isBaseUnit) {
-              setProductUnitPrice(product.purchasePrice);
-          } else if (unitData?.parentUnit && unitData?.conversionFactor) {
-              const baseUnit = allUnits.find(u => u.name === unitData.parentUnit);
-               if (baseUnit && product.unit === baseUnit.name) {
-                    setProductUnitPrice(product.purchasePrice / unitData.conversionFactor);
-                } else {
-                    setProductUnitPrice(product.purchasePrice);
-                }
-          } else if(unitData?.purchasePrice) {
-              setProductUnitPrice(unitData.purchasePrice);
-          }
-           else {
-              setProductUnitPrice(product.purchasePrice);
-          }
-      }
-  }, [selectedProduct, products, allUnits]);
+    const product = products.find(p => p.id === selectedProduct);
+    if (product) {
+        setProductUnitPrice(product.purchasePrice);
+    }
+}, [selectedProduct, products, allUnits]);
 
   const handleAddItem = () => {
       const product = products.find(p => p.id === selectedProduct);

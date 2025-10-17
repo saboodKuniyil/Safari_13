@@ -108,7 +108,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
             return { quantity, unit: unitName };
         }
         if (unit.parentUnit && unit.conversionFactor) {
-            return { quantity: quantity / unit.conversionFactor, unit: unit.parentUnit };
+            return { quantity: quantity * (1 / (unit.conversionFactor || 1)), unit: unit.parentUnit };
         }
         return { quantity, unit: unitName };
     };
@@ -116,23 +116,12 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
    React.useEffect(() => {
     const product = products.find(p => p.id === selectedProduct);
     if (product) {
-        const baseUnit = getBaseUnit(product.unit);
-        if (baseUnit) {
-            const relatedUnits = [baseUnit, ...units.filter(u => u.parentUnit === baseUnit.name)];
+        const productBaseUnit = getBaseUnit(product.unit);
+        if (productBaseUnit) {
+            const relatedUnits = [productBaseUnit, ...units.filter(u => u.parentUnit === productBaseUnit.name)];
             setAvailableUnits(relatedUnits);
         } else {
-             const parentUnitName = units.find(u => u.name === product.unit)?.parentUnit;
-             if(parentUnitName){
-                const base = units.find(u => u.name === parentUnitName);
-                if(base){
-                    const related = [base, ...units.filter(u => u.parentUnit === base.name)];
-                    setAvailableUnits(related);
-                } else {
-                     setAvailableUnits(units.filter(u => u.name === product.unit));
-                }
-             } else {
-                setAvailableUnits(units.filter(u => u.name === product.unit));
-             }
+            setAvailableUnits(units.filter(u => u.name === product.unit));
         }
         setProductUnit(product.unit);
     } else {
@@ -142,40 +131,26 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
   }, [selectedProduct, products, units]);
 
   React.useEffect(() => {
-      const product = products.find(p => p.id === selectedProduct);
-      const unit = units.find(u => u.name === productUnit);
+    const product = products.find(p => p.id === selectedProduct);
+    const unit = units.find(u => u.name === productUnit);
 
-      if (product && unit) {
-          if (unit.purchasePrice) {
-              setUnitPrice(unit.purchasePrice);
-          } else if (!unit.isBaseUnit && unit.parentUnit && unit.conversionFactor) {
-              // This is a child unit. Calculate its price from the base unit's price.
-              const baseUnit = units.find(u => u.name === unit.parentUnit);
-              if (baseUnit && product.unit === baseUnit.name) {
-                  // Product is priced by the base unit
-                  setUnitPrice(product.purchasePrice / unit.conversionFactor);
-              } else {
-                  // Fallback or complex case not handled yet
-                  setUnitPrice(product.purchasePrice);
-              }
-          } else if (unit.isBaseUnit) {
-              // This is the base unit. Check if the product's unit is different.
-              if (product.unit !== unit.name) {
-                  const productUnitInfo = units.find(u => u.name === product.unit);
-                  if (productUnitInfo && !productUnitInfo.isBaseUnit && productUnitInfo.parentUnit === unit.name && productUnitInfo.conversionFactor) {
-                      // Product is priced by a child unit. Calculate base unit price from it.
-                      setUnitPrice(product.purchasePrice * productUnitInfo.conversionFactor);
-                  } else {
-                      setUnitPrice(product.purchasePrice);
-                  }
-              } else {
-                  setUnitPrice(product.purchasePrice);
-              }
-          } else {
-              setUnitPrice(product.purchasePrice);
-          }
-      }
-  }, [selectedProduct, productUnit, products, units]);
+    if (product && unit) {
+        if (unit.purchasePrice) {
+            setUnitPrice(unit.purchasePrice);
+        } else if (!unit.isBaseUnit && unit.parentUnit && unit.conversionFactor) {
+            // This is a child unit. Calculate its price from the base unit's price.
+            const baseUnit = units.find(u => u.name === unit.parentUnit);
+            if (baseUnit && product.unit === baseUnit.name) {
+                // Product is priced by the base unit (parent). Price of child unit should be base_price / conversion factor.
+                setUnitPrice(product.purchasePrice / unit.conversionFactor);
+            } else {
+                setUnitPrice(product.purchasePrice); // Fallback
+            }
+        } else {
+            setUnitPrice(product.purchasePrice);
+        }
+    }
+}, [selectedProduct, productUnit, products, units]);
 
 
     const handleAddProduct = () => {
@@ -193,11 +168,12 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
             const { quantity: existingBaseQuantity } = convertToBaseUnit(existingItem.quantity, existingItem.unit);
             const newTotalBaseQuantity = existingBaseQuantity + baseQuantity;
 
+            // Update quantity, but keep the unit as the base unit for consistency
             newItems[existingItemIndex] = {
               ...existingItem,
               quantity: newTotalBaseQuantity,
               unit: baseUnitName, 
-              unitPrice: product.purchasePrice, 
+              unitPrice: product.purchasePrice, // Price should be for the base unit
             };
             setItems(newItems);
         } else {
