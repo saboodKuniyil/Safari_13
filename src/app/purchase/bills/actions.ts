@@ -312,6 +312,10 @@ export async function updateBill(
     prevState: BillFormState,
     formData: FormData
 ): Promise<BillFormState> {
+
+    const bills = await getBills();
+    const originalBill = bills.find(b => b.id === formData.get('id'));
+
     const rawData = {
         id: formData.get('id'),
         vendorId: formData.get('vendorId'),
@@ -321,7 +325,7 @@ export async function updateBill(
         totalAmount: formData.get('totalAmount'),
         purchaseOrderId: formData.get('purchaseOrderId') || undefined,
         notes: formData.get('notes'),
-        status: 'open',
+        status: originalBill?.status || 'open',
     };
 
     const validatedFields = billFromPoSchema.safeParse(rawData);
@@ -332,9 +336,7 @@ export async function updateBill(
 
     try {
         const updatedBillData = validatedFields.data;
-        const bills = await getBills();
-        const originalBill = bills.find(b => b.id === updatedBillData.id);
-
+        
         if (!originalBill) {
             return { message: 'Original bill not found.' };
         }
@@ -383,3 +385,4 @@ export async function deleteBillAction(bill: Bill): Promise<{ message: string }>
         return { message: 'Failed to delete bill.' };
     }
 }
+
