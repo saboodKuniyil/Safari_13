@@ -3,7 +3,7 @@
 'use server';
 
 import { z } from 'zod';
-import { getUnits, createUnit as createDbUnit, updateUnit as updateDbUnit, deleteUnit as deleteDbUnit } from '@/lib/db';
+import { getUnits, createUnit as createDbUnit, updateUnit as updateDbUnit, deleteUnit as deleteDbUnit, getProducts } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import type { Unit } from '@/components/purchase/products-list';
 
@@ -13,6 +13,7 @@ const unitSchema = z.object({
   isBaseUnit: z.coerce.boolean(),
   parentUnit: z.string().optional(),
   conversionFactor: z.coerce.number().optional(),
+  purchasePrice: z.coerce.number().optional(),
 }).refine(data => {
     if (!data.isBaseUnit) {
         return !!data.parentUnit && (data.conversionFactor ?? 0) > 0;
@@ -43,6 +44,7 @@ export async function createUnit(
     isBaseUnit: formData.get('isBaseUnit') === 'true',
     parentUnit: formData.get('parentUnit') || undefined,
     conversionFactor: formData.get('conversionFactor') || undefined,
+    purchasePrice: formData.get('purchasePrice') || undefined,
   });
 
   if (!validatedFields.success) {
@@ -52,7 +54,7 @@ export async function createUnit(
     };
   }
 
-  const { name, abbreviation } = validatedFields.data;
+  const { name, abbreviation, ...rest } = validatedFields.data;
 
   try {
     const units = await getUnits();
@@ -65,7 +67,7 @@ export async function createUnit(
         return { message: 'A unit with this abbreviation already exists.' };
     }
 
-    await createDbUnit(validatedFields.data);
+    await createDbUnit({ name, abbreviation, ...rest });
     revalidatePath('/settings/preferences/units');
     revalidatePath('/settings/preferences/purchase');
     return { message: 'Unit created successfully.' };
@@ -86,6 +88,7 @@ export async function updateUnit(
         isBaseUnit: formData.get('isBaseUnit') === 'true',
         parentUnit: formData.get('parentUnit') || undefined,
         conversionFactor: formData.get('conversionFactor') || undefined,
+        purchasePrice: formData.get('purchasePrice') || undefined,
     });
     
     if (!validatedFields.success) {
@@ -108,8 +111,12 @@ export async function updateUnit(
 
 
 export async function deleteUnitAction(unitName: string): Promise<{ message: string }> {
-    // In a real app, you might check if the unit is in use before deleting
     try {
+        const products = await getProducts();
+        const isUnitInUse = products.some(product => product.unit === unitName);
+        if(isUnitInUse) {
+            return { message: 'Cannot delete unit. It is currently in use by one or more products.' };
+        }
         await deleteDbUnit(unitName);
         revalidatePath('/settings/preferences/units');
         revalidatePath('/settings/preferences/purchase');
@@ -119,3 +126,4 @@ export async function deleteUnitAction(unitName: string): Promise<{ message: str
         return { message: 'Failed to delete unit.' };
     }
 }
+
