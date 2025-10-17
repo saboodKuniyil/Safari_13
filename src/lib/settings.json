@@ -117,8 +117,10 @@
       },
       {
         "name": "Sheets",
-        "abbreviation": "Sht",
-        "isBaseUnit": true
+        "abbreviation": "sheet",
+        "isBaseUnit": false,
+        "parentUnit": "Bundle",
+        "conversionFactor": 50
       },
       {
         "name": "Bundle",

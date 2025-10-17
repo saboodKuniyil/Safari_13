@@ -92,6 +92,7 @@ export function EditProductDialog({ isOpen, setIsOpen, productToEdit }: EditProd
   // Image state
   const [imagePreview, setImagePreview] = React.useState<string | null>(productToEdit.imageUrl || null);
   const [imageData, setImageData] = React.useState<string | null>(productToEdit.imageUrl || null);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   // BOM state
   const [bom, setBom] = React.useState<BillOfMaterialItem[]>(productToEdit.billOfMaterials || []);
@@ -265,7 +266,7 @@ export function EditProductDialog({ isOpen, setIsOpen, productToEdit }: EditProd
       const reader = new FileReader();
       reader.onload = (event) => {
           const dataUrl = event.target?.result as string;
-          setLogoPreview(dataUrl);
+          setImagePreview(dataUrl);
           setImageData(dataUrl);
       };
       reader.readAsDataURL(file);
@@ -442,3 +443,5 @@ export function EditProductDialog({ isOpen, setIsOpen, productToEdit }: EditProd
     </Dialog>
   );
 }
+
+    

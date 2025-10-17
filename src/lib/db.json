@@ -79,6 +79,21 @@
         "unit": "kIlograms",
         "billOfMaterials": [],
         "billOfServices": []
+      },
+      {
+        "id": "RM_WD_7001",
+        "name": "MDF 18mm",
+        "description": "",
+        "imageUrl": "",
+        "type": "Raw Material",
+        "category": "Wood",
+        "subcategory": "MDF",
+        "purchasePrice": 95,
+        "salesPrice": 95,
+        "stock": 0,
+        "unit": "Bundle",
+        "billOfMaterials": [],
+        "billOfServices": []
       }
     ],
     "units": [
