@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -48,13 +47,12 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
     const [billDate, setBillDate] = React.useState<Date | undefined>(new Date());
     const [dueDate, setDueDate] = React.useState<Date | undefined>(addDays(new Date(), 30));
     
-    // State for adding a product item
     const [selectedProduct, setSelectedProduct] = React.useState<string>('');
     const [productQuantity, setProductQuantity] = React.useState(1);
     const [productUnit, setProductUnit] = React.useState('');
     const [availableUnits, setAvailableUnits] = React.useState<Unit[]>([]);
+    const [unitPrice, setUnitPrice] = React.useState(0);
     
-    // State for adding an ad-hoc item
     const [adhocName, setAdhocName] = React.useState('');
     const [adhocQuantity, setAdhocQuantity] = React.useState(1);
     const [adhocRate, setAdhocRate] = React.useState(0);
@@ -95,24 +93,12 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
         const newTotal = items.reduce((acc, item) => acc + (item.quantity * item.unitPrice), 0);
         setTotalAmount(newTotal);
     }, [items]);
-
+    
     const getBaseUnit = (unitName: string): Unit | undefined => {
         const unit = units.find(u => u.name === unitName);
         if (!unit) return undefined;
         if (unit.isBaseUnit) return unit;
         return units.find(u => u.name === unit.parentUnit);
-    };
-
-    const convertToSmallestUnit = (quantity: number, unitName: string): { quantity: number, unit: string } => {
-        const unit = units.find(u => u.name === unitName);
-        if (!unit) return { quantity, unit: unitName };
-        if (unit.isBaseUnit) {
-            const childUnit = units.find(u => u.parentUnit === unit.name);
-            if (childUnit && childUnit.conversionFactor) {
-                return { quantity: quantity * childUnit.conversionFactor, unit: childUnit.name };
-            }
-        }
-        return { quantity, unit: unitName };
     };
 
     const convertToBaseUnit = (quantity: number, unitName: string): { quantity: number, unit: string } => {
@@ -130,7 +116,6 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
     React.useEffect(() => {
         const product = products.find(p => p.id === selectedProduct);
         if (product) {
-            setProductUnit(product.unit);
             const baseUnit = getBaseUnit(product.unit);
             if (baseUnit) {
                 const relatedUnits = [baseUnit, ...units.filter(u => u.parentUnit === baseUnit.name)];
@@ -138,45 +123,63 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
             } else {
                  setAvailableUnits(units.filter(u => u.name === product.unit));
             }
+            
+            // Set initial unit to product's own unit
+            setProductUnit(product.unit);
         } else {
             setProductUnit('');
             setAvailableUnits([]);
         }
     }, [selectedProduct, products, units]);
 
+     React.useEffect(() => {
+        const product = products.find(p => p.id === selectedProduct);
+        const unit = units.find(u => u.name === productUnit);
+
+        if (product && unit) {
+            if (unit.purchasePrice) {
+                setUnitPrice(unit.purchasePrice);
+            } else if (!unit.isBaseUnit && unit.parentUnit && unit.conversionFactor) {
+                const baseUnit = units.find(u => u.name === unit.parentUnit);
+                if (baseUnit) {
+                    setUnitPrice(product.purchasePrice / unit.conversionFactor);
+                }
+            } else {
+                setUnitPrice(product.purchasePrice);
+            }
+        }
+    }, [selectedProduct, productUnit, products, units]);
+
+
     const handleAddProduct = () => {
         const product = products.find(p => p.id === selectedProduct);
         if (!product || productQuantity <= 0) return;
 
-        const { quantity: baseQuantity } = convertToBaseUnit(productQuantity, productUnit);
-
+        const { quantity: baseQuantity, unit: baseUnitName } = convertToBaseUnit(productQuantity, productUnit);
+        
         const existingItemIndex = items.findIndex(i => i.productId === product.id);
 
         if (existingItemIndex > -1) {
             const newItems = [...items];
             const existingItem = newItems[existingItemIndex];
             
-            // Convert existing item's quantity to its base unit before adding
             const { quantity: existingBaseQuantity } = convertToBaseUnit(existingItem.quantity, existingItem.unit);
-
             const newTotalBaseQuantity = existingBaseQuantity + baseQuantity;
 
-            // Update item with new total quantity in base unit
             newItems[existingItemIndex] = {
               ...existingItem,
               quantity: newTotalBaseQuantity,
-              unit: getBaseUnit(existingItem.unit)?.name || existingItem.unit, // ensure it's base unit
-              unitPrice: product.purchasePrice, // ensure it's base price
+              unit: baseUnitName, 
+              unitPrice: product.purchasePrice, 
             };
-
             setItems(newItems);
         } else {
              const newItem: BillItem = {
                 productId: product.id,
                 name: product.name,
-                quantity: baseQuantity,
-                unitPrice: product.purchasePrice, // Price of the base unit
-                unit: product.unit,
+                quantity: productQuantity,
+                unitPrice: unitPrice,
+                unit: productUnit,
             };
             setItems([...items, newItem]);
         }
@@ -184,6 +187,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
         setSelectedProduct('');
         setProductQuantity(1);
         setProductUnit('');
+        setUnitPrice(0);
     };
 
 
@@ -301,22 +305,22 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                                           </Button>
                                       </div>
                                   </div>
-                                   <div className="space-y-1">
+                                   <div className="w-28 space-y-1">
+                                      <Label>Unit</Label>
+                                      <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length === 0}>
+                                          <SelectTrigger>
+                                              <SelectValue placeholder="Unit" />
+                                          </SelectTrigger>
+                                          <SelectContent>
+                                              {availableUnits.map(unit => (
+                                                  <SelectItem key={unit.name} value={unit.name}>{unit.abbreviation}</SelectItem>
+                                              ))}
+                                          </SelectContent>
+                                      </Select>
+                                  </div>
+                                   <div className="w-24 space-y-1">
                                         <Label>Quantity</Label>
                                         <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-24" min="1" />
-                                    </div>
-                                    <div className="w-28 space-y-1">
-                                        <Label>Unit</Label>
-                                        <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length <= 1}>
-                                            <SelectTrigger>
-                                                <SelectValue placeholder="Unit" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                {availableUnits.map(unit => (
-                                                    <SelectItem key={unit.name} value={unit.name}>{unit.abbreviation}</SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
                                     </div>
                                   <Button type="button" onClick={handleAddProduct}><Plus className="h-4 w-4 mr-2" />Add</Button>
                               </div>

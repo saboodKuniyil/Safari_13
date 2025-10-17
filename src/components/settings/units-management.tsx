@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -124,7 +123,7 @@ export function UnitFormDialog({
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="purchasePrice">Purchase Price (for this unit)</Label>
-                                <Input id="purchasePrice" name="purchasePrice" type="number" step="any" placeholder="Optional" defaultValue={unitToEdit?.purchasePrice} />
+                                <Input id="purchasePrice" name="purchasePrice" type="number" step="0.01" placeholder="Optional" defaultValue={unitToEdit?.purchasePrice} />
                                 <p className="text-xs text-muted-foreground">Set a specific purchase price for this unit (e.g., price per box).</p>
                             </div>
                         </div>
@@ -204,6 +203,13 @@ export function UnitsManagement({ units }: UnitsManagementProps) {
           }
           return null;
       },
+    },
+    {
+        accessorKey: 'purchasePrice',
+        header: 'Unit Price',
+        cell: ({ row }) => {
+            return row.original.purchasePrice ? <span>{row.original.purchasePrice}</span> : <span className="text-muted-foreground">-</span>
+        }
     },
     {
       id: 'actions',

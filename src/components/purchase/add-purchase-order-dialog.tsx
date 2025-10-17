@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -114,12 +113,14 @@ export function AddPurchaseOrderDialog({ vendors, products }: AddPurchaseOrderDi
           if (unitData?.isBaseUnit) {
               setProductUnitPrice(product.purchasePrice);
           } else if (unitData?.parentUnit && unitData?.conversionFactor) {
-              const parentUnit = allUnits.find(u => u.name === unitData.parentUnit);
-              const parentProduct = products.find(p => p.unit === parentUnit?.name);
-              if (parentProduct) {
-                  setProductUnitPrice(parentProduct.purchasePrice / unitData.conversionFactor);
+              const baseUnitProduct = products.find(p => p.unit === unitData.parentUnit);
+              if (baseUnitProduct) {
+                  setProductUnitPrice(baseUnitProduct.purchasePrice / unitData.conversionFactor);
               }
-          } else {
+          } else if(unitData?.purchasePrice) {
+              setProductUnitPrice(unitData.purchasePrice);
+          }
+           else {
               setProductUnitPrice(product.purchasePrice);
           }
       }

@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import fs from 'fs/promises';
@@ -462,10 +461,13 @@ type ProjectManagementDb = {
     projects: Project[];
     tasks: Task[];
     issues: Issue[];
+    taskBlueprints: TaskBlueprint[];
 };
 
 type PurchaseDb = {
     products: Product[];
+    units: Unit[];
+    productCategories: ProductCategory[];
     vendors: Vendor[];
     purchaseOrders: PurchaseOrder[];
     bills: Bill[];
@@ -486,6 +488,7 @@ type CrmDb = {
 
 type PayrollDb = {
     employees: Employee[];
+    positions: Position[];
 };
 
 type AccountingDb = {
@@ -517,11 +520,11 @@ type Database = {
 
 // Default Database State
 const defaultDb: Database = {
-    projectManagement: { projects: [], tasks: [], issues: [] },
-    purchase: { products: [], vendors: [], purchaseOrders: [], bills: [], payments: [] },
+    projectManagement: { projects: [], tasks: [], issues: [], taskBlueprints: [] },
+    purchase: { products: [], units: [], productCategories: [], vendors: [], purchaseOrders: [], bills: [], payments: [] },
     sales: { estimations: [], quotations: [], salesOrders: [], payments: [], invoices: [] },
     crm: { customers: [] },
-    payroll: { employees: [] },
+    payroll: { employees: [], positions: [] },
     accounting: { accounts: [], journals: [], expenses: [], fixedAssets: [], depreciationEntries: [] },
     store: { despatches: [] },
     attendance: { attendance: [] },
@@ -1311,6 +1314,7 @@ export async function getPaymentById(id: string): Promise<Payment | undefined> {
     const db = await readDb();
     return db.sales.payments.find(p => p.id === id);
 }
+
 
 export async function createPayment(newPayment: Payment): Promise<void> {
     const db = await readDb();
