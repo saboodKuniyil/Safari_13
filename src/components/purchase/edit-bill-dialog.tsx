@@ -128,7 +128,8 @@ export function EditBillDialog({ bill, vendors, products, isOpen, setIsOpen }: E
   
   const handleItemChange = (index: number, field: 'quantity' | 'unitPrice', value: number) => {
     const newItems = [...items];
-    newItems[index][field] = value;
+    const item = { ...newItems[index] };
+    item[field] = value;
     setItems(newItems);
   }
   
@@ -187,8 +188,7 @@ export function EditBillDialog({ bill, vendors, products, isOpen, setIsOpen }: E
   };
 
   const findError = (field: string) => state.errors?.find(e => e.path.includes(field))?.message;
-  const vendorName = vendors.find(v => v.id === vendorId)?.name || 'Unknown Vendor';
-
+  
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogContent className="max-w-4xl">
@@ -210,7 +210,15 @@ export function EditBillDialog({ bill, vendors, products, isOpen, setIsOpen }: E
                 <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                         <Label>Vendor</Label>
-                        <Input value={vendorName} readOnly className="bg-muted" />
+                        <Select value={vendorId} onValueChange={setVendorId}>
+                            <SelectTrigger>
+                                <SelectValue placeholder="Select a vendor" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {vendors.map(v => <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                        {findError('vendorId') && <p className="text-red-500 text-xs">{findError('vendorId')}</p>}
                     </div>
                     <div className="space-y-2"><Label>PO #</Label><Input value={bill.purchaseOrderId || 'N/A'} readOnly className="bg-muted" /></div>
                 </div>
@@ -262,5 +270,3 @@ export function EditBillDialog({ bill, vendors, products, isOpen, setIsOpen }: E
     </Dialog>
   );
 }
-
-    
