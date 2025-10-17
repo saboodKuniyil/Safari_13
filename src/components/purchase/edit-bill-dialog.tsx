@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -27,6 +28,7 @@ import { ScrollArea } from '../ui/scroll-area';
 import { updateBill } from '@/app/purchase/bills/actions';
 import { Table, TableBody, TableCell, TableHeader, TableHead, TableRow } from '../ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { getUnits } from '@/lib/db';
 
 
@@ -199,8 +201,8 @@ export function EditBillDialog({ bill, vendors, products, isOpen, setIsOpen }: E
             <input type="hidden" name="dueDate" value={dueDate?.toISOString() ?? ''} />
             <input type="hidden" name="items" value={JSON.stringify(items)} />
             <input type="hidden" name="totalAmount" value={totalAmount} />
-            <input type="hidden" name="vendorId" value={vendorId} />
             <input type="hidden" name="purchaseOrderId" value={bill.purchaseOrderId ?? ''} />
+            <input type="hidden" name="vendorId" value={vendorId} />
 
             <ScrollArea className="h-[70vh] pr-4">
             <div className="grid gap-4 py-4">
@@ -264,3 +266,5 @@ export function EditBillDialog({ bill, vendors, products, isOpen, setIsOpen }: E
     </Dialog>
   );
 }
+
+    
