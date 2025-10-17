@@ -331,13 +331,13 @@ export async function updateBill(
         
         const journals = await getJournals();
         const originalJournal = journals.find(j => j.relatedDocumentId === originalBill.id);
-        if (!originalJournal) return { message: 'Original journal entry not found.' };
-
-        // 1. Reverse old balances and stock
-        await adjustAccountBalances(originalJournal.entries, 'subtract');
-        await adjustStockLevels(originalBill.items, 'subtract');
         
-        // 2. Update the bill and journal entry
+        // Reverse old balances and stock only if a journal entry existed
+        if (originalJournal) {
+            await adjustAccountBalances(originalJournal.entries, 'subtract');
+            await adjustStockLevels(originalBill.items, 'subtract');
+        }
+        
         await updateDbBill(updatedBillData);
 
         const settings = await getAppSettings();
@@ -348,9 +348,22 @@ export async function updateBill(
             { accountId: debitAccountId, debit: updatedBillData.totalAmount },
             { accountId: accountsPayableId, credit: updatedBillData.totalAmount },
         ];
-        await updateJournal({ ...originalJournal, date: updatedBillData.billDate, entries: updatedJournalEntries });
-
-        // 3. Apply new balances and stock
+        
+        if (originalJournal) {
+             await updateJournal({ ...originalJournal, date: updatedBillData.billDate, entries: updatedJournalEntries });
+        } else {
+            // If for some reason no journal existed, create one now.
+            const journalId = await getNextJournalId();
+            await createJournal({
+                id: journalId,
+                date: updatedBillData.billDate,
+                notes: `Vendor Bill #${updatedBillData.id}`,
+                entries: updatedJournalEntries,
+                type: 'purchase',
+                relatedDocumentId: updatedBillData.id,
+            });
+        }
+        
         await adjustAccountBalances(updatedJournalEntries, 'add');
         await adjustStockLevels(updatedBillData.items, 'add');
 
@@ -373,7 +386,6 @@ export async function deleteBillAction(bill: Bill): Promise<{ message: string }>
         const journalToDelete = journals.find(j => j.relatedDocumentId === bill.id);
 
         if (journalToDelete) {
-            // Reverse balances and stock before deleting
             await adjustAccountBalances(journalToDelete.entries, 'subtract');
             await adjustStockLevels(bill.items, 'subtract');
             await deleteJournal(journalToDelete.id);
@@ -397,3 +409,4 @@ export async function deleteBillAction(bill: Bill): Promise<{ message: string }>
     
 
     
+
