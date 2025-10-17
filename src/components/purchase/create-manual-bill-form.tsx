@@ -96,12 +96,23 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
         if (product) {
             setProductUnit(product.unit);
             // Find related units
-            const baseUnit = units.find(u => u.name === product.unit);
+            const baseUnit = units.find(u => u.name === product.unit && u.isBaseUnit);
             if (baseUnit) {
                 const relatedUnits = [baseUnit, ...units.filter(u => u.parentUnit === baseUnit.name)];
                 setAvailableUnits(relatedUnits);
             } else {
-                setAvailableUnits(units.filter(u => u.name === product.unit));
+                 const parentUnit = units.find(u => u.name === product.unit)?.parentUnit;
+                 if(parentUnit){
+                    const base = units.find(u => u.name === parentUnit);
+                    if(base){
+                        const related = [base, ...units.filter(u => u.parentUnit === base.name)];
+                        setAvailableUnits(related);
+                    } else {
+                         setAvailableUnits(units.filter(u => u.name === product.unit));
+                    }
+                 } else {
+                    setAvailableUnits(units.filter(u => u.name === product.unit));
+                 }
             }
         } else {
             setProductUnit('');
@@ -109,20 +120,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
         }
     }, [selectedProduct, products, units]);
 
-    const handleAddItem = (itemToAdd: BillItem) => {
-        setItems(prevItems => {
-            const existingItemIndex = prevItems.findIndex(i => i.productId === itemToAdd.productId && i.unit === itemToAdd.unit);
-            
-            if (existingItemIndex > -1) {
-                const newItems = [...prevItems];
-                newItems[existingItemIndex].quantity += itemToAdd.quantity;
-                return newItems;
-            }
-            return [...prevItems, itemToAdd];
-        });
-    };
-    
-   const handleAddProduct = () => {
+    const handleAddProduct = () => {
         const product = products.find(p => p.id === selectedProduct);
         if (!product || !selectedProduct) return;
 
@@ -130,46 +128,53 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
         
         let quantityInBaseUnit = productQuantity;
         let baseUnitName = productUnit || product.unit;
+        let baseUnitPrice = product.purchasePrice;
 
-        // If a child unit is selected, convert its quantity to the base unit quantity
-        if (selectedUnitInfo && !selectedUnitInfo.isBaseUnit && selectedUnitInfo.conversionFactor) {
+        if (selectedUnitInfo && !selectedUnitInfo.isBaseUnit && selectedUnitInfo.conversionFactor && selectedUnitInfo.parentUnit) {
             quantityInBaseUnit = productQuantity / selectedUnitInfo.conversionFactor;
-            baseUnitName = selectedUnitInfo.parentUnit || baseUnitName;
+            baseUnitName = selectedUnitInfo.parentUnit;
         }
 
-        const itemToAdd: BillItem = {
-            productId: product.id,
-            name: product.name,
-            quantity: quantityInBaseUnit,
-            unitPrice: product.purchasePrice, // Always use the base unit price
-            unit: baseUnitName,
-        };
+        const existingItemIndex = items.findIndex(i => i.productId === product.id && i.unit === baseUnitName);
         
-        handleAddItem(itemToAdd);
+        if (existingItemIndex > -1) {
+            const newItems = [...items];
+            newItems[existingItemIndex].quantity += quantityInBaseUnit;
+            setItems(newItems);
+        } else {
+            const newItem: BillItem = {
+                productId: product.id,
+                name: product.name,
+                quantity: quantityInBaseUnit,
+                unitPrice: baseUnitPrice,
+                unit: baseUnitName,
+            };
+            setItems(prevItems => [...prevItems, newItem]);
+        }
         
         setSelectedProduct('');
         setProductQuantity(1);
         setProductUnit('');
     };
 
-
     const handleAddAdhocItem = () => {
         if (!adhocName || adhocQuantity <= 0 || adhocRate < 0) return;
-        handleAddItem({
+        const newItem: BillItem = {
             productId: `adhoc-${Date.now()}`,
             name: adhocName,
             quantity: adhocQuantity,
             unitPrice: adhocRate,
             unit: adhocUnit || 'unit',
-        });
+        };
+        setItems(prevItems => [...prevItems, newItem]);
         setAdhocName('');
         setAdhocQuantity(1);
         setAdhocRate(0);
         setAdhocUnit('');
     };
     
-    const handleRemoveItem = (productId: string) => {
-        setItems(items.filter(item => item.productId !== productId));
+    const handleRemoveItem = (productId: string, unit: string) => {
+        setItems(items.filter(item => !(item.productId === productId && item.unit === unit)));
     };
 
     return (
@@ -233,8 +238,8 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                                 <div key={`${item.productId}-${item.unit}`} className="flex items-center justify-between p-2 bg-muted/50 rounded-md">
                                     <span>{item.name}</span>
                                     <div className="flex items-center gap-4">
-                                        <span>{item.quantity} {item.unit} x {formatCurrency(item.unitPrice)} = {formatCurrency(item.quantity * item.unitPrice)}</span>
-                                        <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveItem(item.productId)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                                        <span>{item.quantity.toFixed(2)} {item.unit} x {formatCurrency(item.unitPrice)} = {formatCurrency(item.quantity * item.unitPrice)}</span>
+                                        <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveItem(item.productId, item.unit)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                                     </div>
                                 </div>
                             ))}
