@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -36,7 +37,7 @@ export function DeleteBillDialog({ bill, isOpen, setIsOpen }: DeleteBillDialogPr
           title: 'Success',
           description: result.message,
         });
-        router.push('/purchase/bills');
+        router.refresh(); // Refresh the page to show the updated list
       } else {
         toast({
           variant: 'destructive',

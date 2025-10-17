@@ -75,7 +75,7 @@
         "subcategory": "PU",
         "purchasePrice": 650,
         "salesPrice": 650,
-        "stock": 9,
+        "stock": 0,
         "unit": "kIlograms",
         "billOfMaterials": [],
         "billOfServices": []
@@ -90,7 +90,7 @@
         "subcategory": "MDF",
         "purchasePrice": 30,
         "salesPrice": 30,
-        "stock": 12,
+        "stock": -38,
         "unit": "Sheets",
         "billOfMaterials": [],
         "billOfServices": []
@@ -258,33 +258,7 @@
       }
     ],
     "purchaseOrders": [],
-    "bills": [
-      {
-        "id": "BILL-1001",
-        "vendorId": "VND-001",
-        "billDate": "2025-10-16T20:00:00.000Z",
-        "dueDate": "2025-11-15T20:00:00.000Z",
-        "items": [
-          {
-            "productId": "RM_PNT_7001",
-            "name": "Pu White paint",
-            "quantity": 9,
-            "unitPrice": 650,
-            "unit": "kIlograms"
-          },
-          {
-            "productId": "RM_WD_7002",
-            "name": "mdf 5mm",
-            "quantity": 1,
-            "unitPrice": 1500,
-            "unit": "Bundle"
-          }
-        ],
-        "totalAmount": 7350,
-        "status": "open",
-        "notes": ""
-      }
-    ],
+    "bills": [],
     "payments": []
   },
   "sales": {
@@ -350,7 +324,7 @@
         "name": "Accounts Payable",
         "type": "Current Liability",
         "description": "Money owed to suppliers",
-        "balance": 7350
+        "balance": 0
       },
       {
         "id": "CU-LIA-2002",
@@ -406,7 +380,7 @@
         "name": "Purchase Account",
         "type": "Cost of Goods Sold",
         "description": "Direct expenses connect to the production",
-        "balance": 7350
+        "balance": 0
       },
       {
         "id": "EXP-6001",
@@ -468,24 +442,7 @@
         "balance": 0
       }
     ],
-    "journals": [
-      {
-        "id": "JRN-1001",
-        "date": "2025-10-16T20:00:00.000Z",
-        "notes": "Vendor Bill #BILL-1001",
-        "entries": [
-          {
-            "accountId": "COGS-5001",
-            "debit": 7350
-          },
-          {
-            "accountId": "CU-LIA-2001",
-            "credit": 7350
-          }
-        ],
-        "type": "purchase"
-      }
-    ],
+    "journals": [],
     "expenses": [],
     "fixedAssets": [],
     "depreciationEntries": []
