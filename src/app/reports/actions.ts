@@ -2,8 +2,8 @@
 
 'use server';
 
-import { getAccounts, getJournals, getCustomers, getVendors, getProjects, getTasks, getDespatches, getExpenses, getIssues, getAppSettings } from '@/lib/db';
-import { parseISO, isWithinInterval, startOfDay, endOfDay, format, subDays } from 'date-fns';
+import { getAccounts, getJournals, getCustomers, getVendors, getProjects, getTasks, getDespatches, getExpenses, getIssues, getAppSettings, getProducts } from '@/lib/db';
+import { parseISO, isWithinInterval, startOfDay, endOfDay, format, subDays, isToday } from 'date-fns';
 
 // ... (other types)
 
@@ -120,13 +120,24 @@ export async function getProfitAndLossData({ from, to }: { from: string, to: str
     const periodBalances = await calculateAccountBalancesForPeriod(from, to);
 
     // Get balances for Opening and Closing Stock
+    const toDate = parseISO(to);
     const yesterday = subDays(parseISO(from), 1);
     const openingBalances = await calculateBalancesAsOf(format(yesterday, 'yyyy-MM-dd'));
-    const closingBalances = await calculateBalancesAsOf(to);
+    
+    let closingStock = 0;
+    if (isToday(toDate)) {
+        // If the report is for today, get the live stock value
+        const products = await getProducts();
+        closingStock = products.reduce((total, product) => total + (product.stock * product.purchasePrice), 0);
+    } else {
+        const closingBalances = await calculateBalancesAsOf(to);
+        const inventoryAccount = accounts.find(a => a.type === 'Inventory');
+        closingStock = inventoryAccount ? closingBalances[inventoryAccount.id] || 0 : 0;
+    }
 
     const inventoryAccount = accounts.find(a => a.type === 'Inventory');
     const openingStock = inventoryAccount ? openingBalances[inventoryAccount.id] || 0 : 0;
-    const closingStock = inventoryAccount ? closingBalances[inventoryAccount.id] || 0 : 0;
+    
 
     const data: ProfitAndLossData = {
         revenues: [], totalRevenue: 0,
