@@ -75,7 +75,7 @@
         "subcategory": "PU",
         "purchasePrice": 650,
         "salesPrice": 650,
-        "stock": -1,
+        "stock": 0,
         "unit": "kIlograms",
         "billOfMaterials": [],
         "billOfServices": []
@@ -90,7 +90,7 @@
         "subcategory": "MDF",
         "purchasePrice": 105,
         "salesPrice": 105,
-        "stock": -1,
+        "stock": 0,
         "unit": "Sheets",
         "billOfMaterials": [],
         "billOfServices": []
