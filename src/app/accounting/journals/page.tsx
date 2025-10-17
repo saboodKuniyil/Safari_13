@@ -14,12 +14,13 @@ async function fetchData() {
     const salesVouchers = journals.filter(j => j.type === 'sales');
     const salesReceipts = journals.filter(j => j.type === 'sales_receipt');
     const purchaseVouchers = journals.filter(j => j.type === 'purchase');
-    return { manualJournals, salesVouchers, salesReceipts, purchaseVouchers, accounts };
+    const purchasePayments = journals.filter(j => j.type === 'purchase_payment');
+    return { manualJournals, salesVouchers, salesReceipts, purchaseVouchers, purchasePayments, accounts };
 }
 
 
 export default async function JournalsPage() {
-  const { manualJournals, salesVouchers, salesReceipts, purchaseVouchers, accounts } = await fetchData();
+  const { manualJournals, salesVouchers, salesReceipts, purchaseVouchers, purchasePayments, accounts } = await fetchData();
 
   return (
     <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
@@ -33,6 +34,7 @@ export default async function JournalsPage() {
             <TabsTrigger value="sales_vouchers">Sales Vouchers</TabsTrigger>
             <TabsTrigger value="sales_receipts">Sales Receipts</TabsTrigger>
             <TabsTrigger value="purchase_vouchers">Purchase Vouchers</TabsTrigger>
+            <TabsTrigger value="purchase_payments">Purchase Payments</TabsTrigger>
           </TabsList>
           <TabsContent value="manual">
             <JournalsList 
@@ -66,7 +68,16 @@ export default async function JournalsPage() {
                 data={purchaseVouchers} 
                 accounts={accounts} 
                 title="Purchase Vouchers"
-                description="A record of all journal entries created from vendor payments and bills."
+                description="A record of all journal entries created from vendor bills."
+                showCreateButton={false}
+            />
+          </TabsContent>
+           <TabsContent value="purchase_payments">
+             <JournalsList 
+                data={purchasePayments} 
+                accounts={accounts} 
+                title="Purchase Payments"
+                description="A record of all journal entries created from vendor payments."
                 showCreateButton={false}
             />
           </TabsContent>

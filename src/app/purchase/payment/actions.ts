@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import { z } from 'zod';
@@ -103,7 +102,7 @@ async function createJournalEntryForVendorPayment(payment: z.infer<typeof paymen
         date: payment.paymentDate,
         notes: `Payment #${payment.id} to vendor ${vendor?.name || payment.vendorId} (vendorId: ${payment.vendorId})`,
         entries: journalEntries,
-        type: 'purchase',
+        type: 'purchase_payment',
     };
     await createJournal(newJournal);
 

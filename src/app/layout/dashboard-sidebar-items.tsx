@@ -89,7 +89,7 @@ export function DashboardSidebarItems() {
                   </SidebarMenuItem>
                   <SidebarMenuItem>
                     <SidebarMenuSubButton asChild isActive={pathname === '/accounting/journals'}>
-                      <Link href="/accounting/journals"><BookOpen />Manual Journals</Link>
+                      <Link href="/accounting/journals"><BookOpen />Journal Entries</Link>
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
                 </SidebarMenuSub>
@@ -132,6 +132,11 @@ export function DashboardSidebarItems() {
                             <Link href="/accounting/reports/account-ledger">Account Ledger</Link>
                         </SidebarMenuSubButton>
                     </SidebarMenuItem>
+                     <SidebarMenuItem>
+                        <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports/direct-expense-ledger'}>
+                            <Link href="/accounting/reports/direct-expense-ledger">Direct Expense Ledger</Link>
+                        </SidebarMenuSubButton>
+                    </SidebarMenuItem>
                     <SidebarMenuItem>
                         <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports/customer-ledger'}>
                             <Link href="/accounting/reports/customer-ledger">Customer Ledger</Link>
@@ -163,6 +168,14 @@ export function DashboardSidebarItems() {
               <CollapsibleContent>
                 <SidebarMenuSub>
                   <SidebarMenuItem>
+                    <SidebarMenuSubButton asChild isActive={pathname === '/crm/dashboard'}>
+                      <Link href="/crm/dashboard">
+                        <LayoutDashboard />
+                        Dashboard
+                      </Link>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
                     <SidebarMenuSubButton asChild isActive={pathname === '/crm/calendar'}>
                       <Link href="/crm/calendar">
                         <Calendar />
@@ -171,7 +184,7 @@ export function DashboardSidebarItems() {
                     </SidebarMenuSubButton>
                   </SidebarMenuItem>
                   <SidebarMenuItem>
-                    <SidebarMenuSubButton asChild isActive={pathname === '/crm/customers'}>
+                    <SidebarMenuSubButton asChild isActive={pathname.startsWith('/crm/customers')}>
                       <Link href="/crm/customers">
                         <UsersIcon />
                         Customers
@@ -514,11 +527,6 @@ export function DashboardSidebarItems() {
                                             </SidebarMenuSubButton>
                                         </SidebarMenuItem>
                                         <SidebarMenuItem>
-                                            <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/units'}>
-                                                <Link href="/settings/preferences/units"><Ruler />Units</Link>
-                                            </SidebarMenuSubButton>
-                                        </SidebarMenuItem>
-                                        <SidebarMenuItem>
                                             <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/quotation'}>
                                                 <Link href="/settings/preferences/quotation"><ClipboardList />Quotation</Link>
                                             </SidebarMenuSubButton>
@@ -539,5 +547,7 @@ export function DashboardSidebarItems() {
     </SidebarMenu>
   );
 }
+
+    
 
     
