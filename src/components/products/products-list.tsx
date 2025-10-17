@@ -29,7 +29,7 @@ import { AddProductDialog } from './add-product-dialog';
 import { useModules } from '@/context/modules-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import Image from 'next/image';
-import { Package, X, LayoutGrid, List } from 'lucide-react';
+import { Package, X, LayoutGrid, List, PlusCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   Tooltip,
@@ -368,7 +368,10 @@ export function ProductsList({ data }: ProductsListProps) {
                         <TabsTrigger value="grid"><LayoutGrid className="h-4 w-4"/></TabsTrigger>
                         <TabsTrigger value="list"><List className="h-4 w-4"/></TabsTrigger>
                     </TabsList>
-                    <AddProductDialog isOpen={isAddDialogOpen} setIsOpen={setIsAddDialogOpen} />
+                    <Button onClick={() => setIsAddDialogOpen(true)}>
+                        <PlusCircle className="mr-2 h-4 w-4" />
+                        Add Product
+                    </Button>
                  </div>
             </div>
 
@@ -431,6 +434,7 @@ export function ProductsList({ data }: ProductsListProps) {
             </TabsContent>
         </Tabs>
     </div>
+    <AddProductDialog isOpen={isAddDialogOpen} setIsOpen={setIsAddDialogOpen} onProductCreated={() => {}} />
     {selectedProduct && (
         <>
             <EditProductDialog
