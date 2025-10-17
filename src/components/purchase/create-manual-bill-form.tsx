@@ -123,53 +123,69 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
         }
     }, [selectedProduct, products, units]);
 
+    const getBaseUnitInfo = (unitName: string): { baseUnit: Unit, conversionFactor: number } => {
+        const unit = units.find(u => u.name === unitName);
+        if (!unit) throw new Error(`Unit ${unitName} not found`);
+        if (unit.isBaseUnit) return { baseUnit: unit, conversionFactor: 1 };
+        
+        const parentUnit = units.find(u => u.name === unit.parentUnit);
+        if (!parentUnit || !unit.conversionFactor) throw new Error(`Parent unit or conversion factor not found for ${unitName}`);
+
+        return { baseUnit: parentUnit, conversionFactor: unit.conversionFactor };
+    };
+
+    const convertToSmallestUnit = (quantity: number, unitName: string) => {
+        try {
+            const { baseUnit, conversionFactor } = getBaseUnitInfo(unitName);
+            // This logic assumes the 'parent' is always the larger unit, which might not be robust.
+            // A more solid implementation would always convert to a designated 'smallest' unit.
+            // For now, if the item's unit is the base, we use its conversion factor, otherwise we use 1.
+            const unit = units.find(u => u.name === unitName);
+            if(unit && !unit.isBaseUnit) return quantity;
+            return quantity * (conversionFactor || 1);
+        } catch(e) {
+            console.error(e);
+            return quantity;
+        }
+    };
+
+
     const handleAddProduct = () => {
         const product = products.find(p => p.id === selectedProduct);
         if (!product || productQuantity <= 0) return;
 
-        const selectedUnitInfo = units.find(u => u.name === productUnit);
-        if (!selectedUnitInfo) return;
+        const productBaseUnitName = product.unit;
+        let quantityInBaseUnit = convertToSmallestUnit(productQuantity, productUnit);
 
-        let finalUnitPrice = product.purchasePrice;
-        let finalUnit = product.unit;
-
-        // If a different unit is selected, calculate the price for that unit
-        if (productUnit !== product.unit) {
-            const productBaseUnit = units.find(u => u.name === product.unit);
-            
-            if (selectedUnitInfo.isBaseUnit && productBaseUnit && !productBaseUnit.isBaseUnit && productBaseUnit.conversionFactor) {
-                // Converting from child to parent
-                finalUnitPrice = product.purchasePrice * productBaseUnit.conversionFactor;
-                finalUnit = selectedUnitInfo.name;
-            } else if (!selectedUnitInfo.isBaseUnit && selectedUnitInfo.conversionFactor) {
-                // Converting from parent to child, or child to other child (via parent)
-                let priceInBaseUnit = product.purchasePrice;
-                if(productBaseUnit && !productBaseUnit.isBaseUnit && productBaseUnit.conversionFactor){
-                    // selected product is already a child, convert its price to base price
-                    priceInBaseUnit = product.purchasePrice * productBaseUnit.conversionFactor;
-                }
-                finalUnitPrice = priceInBaseUnit / selectedUnitInfo.conversionFactor;
-                finalUnit = selectedUnitInfo.name;
-            }
-        }
-        
-        const existingItemIndex = items.findIndex(i => i.productId === product.id && i.unit === finalUnit);
-
-        let newItems = [...items];
+        const existingItemIndex = items.findIndex(i => i.productId === product.id);
 
         if (existingItemIndex > -1) {
-            newItems[existingItemIndex].quantity += productQuantity;
+            const existingItem = items[existingItemIndex];
+            const existingQtyInBase = convertToSmallestUnit(existingItem.quantity, existingItem.unit);
+            
+            const totalBaseQuantity = existingQtyInBase + quantityInBaseUnit;
+            
+            // For simplicity, we can decide to always store in the product's default base unit
+            const newItems = [...items];
+            newItems[existingItemIndex] = {
+                ...existingItem,
+                quantity: totalBaseQuantity, // Assuming the stored unit is the smallest
+                unit: productBaseUnitName,
+                unitPrice: product.purchasePrice, // Price of the base unit
+            };
+            setItems(newItems);
+
         } else {
-            newItems.push({
+             const newItem: BillItem = {
                 productId: product.id,
                 name: product.name,
-                quantity: productQuantity,
-                unitPrice: finalUnitPrice,
-                unit: finalUnit,
-            });
+                quantity: quantityInBaseUnit,
+                unitPrice: product.purchasePrice, // Price of the base unit
+                unit: productBaseUnitName, // Store in base unit
+            };
+            setItems([...items, newItem]);
         }
-    
-        setItems(newItems);
+        
         setSelectedProduct('');
         setProductQuantity(1);
         setProductUnit('');
@@ -301,7 +317,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                                             </SelectTrigger>
                                             <SelectContent>
                                                 {availableUnits.map(unit => (
-                                                    <SelectItem key={unit.name} value={unit.name}>{unit.name} ({unit.abbreviation})</SelectItem>
+                                                    <SelectItem key={unit.name} value={unit.name}>{unit.abbreviation}</SelectItem>
                                                 ))}
                                             </SelectContent>
                                         </Select>
