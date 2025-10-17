@@ -23,7 +23,7 @@ import { format, addDays } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { AddProductDialog } from '../products/add-product-dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
-
+import { AddVendorDialog } from './add-vendor-dialog';
 
 const initialState = { message: '', errors: [], billId: '' };
 
@@ -175,6 +175,24 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                             <Label htmlFor="id-display">Bill ID</Label>
                             <Input id="id-display" value={nextId} readOnly className="font-mono bg-muted" />
                         </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="vendorId">Vendor</Label>
+                            <div className="flex items-center gap-2">
+                                <Select name="vendorId">
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Select a vendor" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {vendors.map(v => (
+                                            <SelectItem key={v.id} value={v.id}>
+                                                {v.displayName || v.name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                <AddVendorDialog onVendorCreated={onVendorCreated} />
+                            </div>
+                        </div>
                     </div>
                      <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
@@ -224,7 +242,6 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                                                   {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({formatCurrency(p.purchasePrice)})</SelectItem>)}
                                               </SelectContent>
                                           </Select>
-                                            <AddProductDialog />
                                       </div>
                                   </div>
                                    <div className="space-y-1">
@@ -259,7 +276,6 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                             </div>
                         </TabsContent>
                     </Tabs>
-                    {state.errors?.items && <p className="text-red-500 text-xs text-center pt-2">{state.errors.items[0]}</p>}
                     
                     <div className="space-y-2">
                         <Label>Notes</Label>

@@ -34,10 +34,9 @@ const initialState = { message: '', errors: {} };
 
 interface AddVendorDialogProps {
   onVendorCreated?: () => void;
-  trigger?: React.ReactNode;
 }
 
-export function AddVendorDialog({ onVendorCreated, trigger }: AddVendorDialogProps) {
+export function AddVendorDialog({ onVendorCreated }: AddVendorDialogProps) {
   const [state, dispatch] = useActionState(createVendorAction, initialState);
   const [isOpen, setIsOpen] = React.useState(false);
   const [nextId, setNextId] = React.useState('');
@@ -82,12 +81,10 @@ export function AddVendorDialog({ onVendorCreated, trigger }: AddVendorDialogPro
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        {trigger || (
-          <Button>
-            <PlusCircle className="mr-2 h-4 w-4" />
-            Add Vendor
-          </Button>
-        )}
+        <Button>
+          <PlusCircle className="mr-2 h-4 w-4" />
+          Add Vendor
+        </Button>
       </DialogTrigger>
       <DialogContent className="max-w-4xl">
         <DialogHeader>
