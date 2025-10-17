@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -103,9 +104,9 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                 const relatedUnits = [baseUnit, ...units.filter(u => u.parentUnit === baseUnit.name)];
                 setAvailableUnits(relatedUnits);
             } else {
-                 const parentUnit = units.find(u => u.name === product.unit)?.parentUnit;
-                 if(parentUnit){
-                    const base = units.find(u => u.name === parentUnit);
+                 const parentUnitName = units.find(u => u.name === product.unit)?.parentUnit;
+                 if(parentUnitName){
+                    const base = units.find(u => u.name === parentUnitName);
                     if(base){
                         const related = [base, ...units.filter(u => u.parentUnit === base.name)];
                         setAvailableUnits(related);
@@ -129,36 +130,39 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
 
         const selectedUnitInfo = units.find(u => u.name === productUnit);
         
-        let quantityInBaseUnit = productQuantity;
-        let baseUnitName = productUnit || product.unit;
-        let unitPrice = product.purchasePrice;
+        let quantityToAdd = productQuantity;
+        let unitNameToAdd = productUnit || product.unit;
+        let pricePerUnit = product.purchasePrice; // Base price for the product's default unit
 
-        if (selectedUnitInfo && !selectedUnitInfo.isBaseUnit && selectedUnitInfo.conversionFactor) {
-            quantityInBaseUnit = productQuantity * selectedUnitInfo.conversionFactor;
-            baseUnitName = selectedUnitInfo.parentUnit || baseUnitName;
-            unitPrice = product.purchasePrice / selectedUnitInfo.conversionFactor;
+        // If a child unit is selected, calculate the correct price per child unit
+        if (selectedUnitInfo && !selectedUnitInfo.isBaseUnit && selectedUnitInfo.conversionFactor && selectedUnitInfo.conversionFactor > 0) {
+            pricePerUnit = product.purchasePrice / selectedUnitInfo.conversionFactor;
         }
 
-        const existingItemIndex = items.findIndex(i => i.productId === product.id && i.unit === baseUnitName);
-        
+        const existingItemIndex = items.findIndex(i => i.productId === product.id && i.unit === unitNameToAdd);
+
         let newItems = [...items];
         if (existingItemIndex > -1) {
-            newItems[existingItemIndex].quantity += quantityInBaseUnit;
+            // Item with same product and same unit exists, so update quantity
+            newItems[existingItemIndex].quantity += quantityToAdd;
         } else {
-             const newItem: BillItem = {
+            // Add as a new line item
+            const newItem: BillItem = {
                 productId: product.id,
                 name: product.name,
-                quantity: quantityInBaseUnit,
-                unitPrice: unitPrice,
-                unit: baseUnitName,
+                quantity: quantityToAdd,
+                unitPrice: pricePerUnit,
+                unit: unitNameToAdd,
             };
             newItems.push(newItem);
         }
+        
         setItems(newItems);
         setSelectedProduct('');
         setProductQuantity(1);
         setProductUnit('');
     };
+
 
     const handleAddAdhocItem = () => {
         if (!adhocName || adhocQuantity <= 0 || adhocRate < 0) return;
@@ -265,10 +269,10 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                                           <Select onValueChange={setSelectedProduct} value={selectedProduct}>
                                               <SelectTrigger><SelectValue placeholder="Select a product" /></SelectTrigger>
                                               <SelectContent>
-                                                  {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({formatCurrency(p.purchasePrice)})</SelectItem>)}
+                                                  {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({formatCurrency(p.purchasePrice)} / {p.unit})</SelectItem>)}
                                               </SelectContent>
                                           </Select>
-                                           <Button variant="outline" size="icon" type="button" onClick={() => setIsAddProductOpen(true)}>
+                                          <Button variant="outline" size="icon" type="button" onClick={() => setIsAddProductOpen(true)}>
                                               <PlusCircle className="h-4 w-4" />
                                           </Button>
                                       </div>
