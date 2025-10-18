@@ -55,6 +55,7 @@ interface PurchaseOrdersListProps {
 
 const statusColors: Record<PurchaseOrder['status'], string> = {
   draft: 'bg-gray-500/20 text-gray-700 dark:text-gray-300',
+  approved: 'bg-cyan-500/20 text-cyan-700 dark:text-cyan-300',
   ordered: 'bg-blue-500/20 text-blue-700 dark:text-blue-300',
   'partially-received': 'bg-yellow-500/20 text-yellow-700 dark:text-yellow-300',
   received: 'bg-green-500/20 text-green-700 dark:text-green-300',

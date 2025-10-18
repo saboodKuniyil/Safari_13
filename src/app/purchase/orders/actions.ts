@@ -10,7 +10,7 @@ import {
     deletePurchaseOrder as deleteDbPurchaseOrder
 } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
-import type { PurchaseOrderItem } from '@/lib/db';
+import type { PurchaseOrderItem, PurchaseOrder } from '@/lib/db';
 
 const purchaseOrderItemSchema = z.object({
   productId: z.string().min(1, "Product is required"),
@@ -27,7 +27,7 @@ const purchaseOrderSchema = z.object({
   expectedDeliveryDate: z.string().refine((val) => !isNaN(Date.parse(val)), { message: "Invalid date" }),
   items: z.array(purchaseOrderItemSchema).min(1, 'At least one item is required'),
   totalAmount: z.coerce.number(),
-  status: z.enum(['draft', 'ordered', 'partially-received', 'received', 'canceled']),
+  status: z.enum(['draft', 'approved', 'ordered', 'partially-received', 'received', 'canceled']),
   notes: z.string().optional(),
 });
 
@@ -137,5 +137,23 @@ export async function deletePurchaseOrderAction(orderId: string): Promise<{ mess
   } catch (error: any) {
     console.error('Database Error:', error);
     return { message: `Failed to delete purchase order: ${error.message}` };
+  }
+}
+
+export async function updatePurchaseOrderStatus(
+  orderId: string,
+  status: PurchaseOrder['status']
+): Promise<{ message: string }> {
+  try {
+    const order = await getPurchaseOrders().then(orders => orders.find(o => o.id === orderId));
+    if (!order) {
+      return { message: 'Purchase Order not found.' };
+    }
+    await updateDbPurchaseOrder({ ...order, status });
+    revalidatePath('/purchase/orders');
+    revalidatePath(`/purchase/orders/${orderId}`);
+    return { message: 'Purchase Order status updated.' };
+  } catch (error: any) {
+    return { message: `Failed to update status: ${error.message}` };
   }
 }

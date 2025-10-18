@@ -416,7 +416,7 @@ export type PurchaseOrder = {
     expectedDeliveryDate: string;
     items: PurchaseOrderItem[];
     totalAmount: number;
-    status: 'draft' | 'ordered' | 'partially-received' | 'received' | 'canceled';
+    status: 'draft' | 'approved' | 'ordered' | 'partially-received' | 'received' | 'canceled';
     notes?: string;
 };
 

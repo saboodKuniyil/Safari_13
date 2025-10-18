@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -7,14 +8,18 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { PurchaseOrder, Product, Vendor } from "@/lib/db"
 import { Button } from "../ui/button"
-import { Pencil, Trash2, Building, Mail, Phone, MapPin } from "lucide-react"
+import { Pencil, Trash2, Building, Mail, Phone, MapPin, CheckCircle2 } from "lucide-react"
 import { useModules } from '@/context/modules-context';
 import { DeletePurchaseOrderDialog } from './delete-purchase-order-dialog';
 import { EditPurchaseOrderDialog } from './edit-purchase-order-dialog';
 import { format, parseISO } from 'date-fns';
+import { updatePurchaseOrderStatus } from '@/app/purchase/orders/actions';
+import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
 
 const statusColors: Record<PurchaseOrder['status'], string> = {
   draft: 'bg-gray-500/20 text-gray-700 dark:text-gray-300',
+  approved: 'bg-cyan-500/20 text-cyan-700 dark:text-cyan-300',
   ordered: 'bg-blue-500/20 text-blue-700 dark:text-blue-300',
   'partially-received': 'bg-yellow-500/20 text-yellow-700 dark:text-yellow-300',
   received: 'bg-green-500/20 text-green-700 dark:text-green-300',
@@ -41,6 +46,8 @@ export function PurchaseOrderDetailView({ purchaseOrder, vendor, products }: Pur
     const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
     const { currency } = useModules();
+    const { toast } = useToast();
+    const router = useRouter();
 
     const formatCurrency = React.useCallback((amount: number) => {
         if (!currency) {
@@ -48,6 +55,16 @@ export function PurchaseOrderDetailView({ purchaseOrder, vendor, products }: Pur
         }
         return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
     }, [currency]);
+    
+    const handleApprove = async () => {
+        const result = await updatePurchaseOrderStatus(purchaseOrder.id, 'approved');
+        if(result.message.includes('success')) {
+            toast({title: "Success", description: result.message});
+            router.refresh();
+        } else {
+            toast({variant: 'destructive', title: "Error", description: result.message});
+        }
+    }
 
     return (
          <>
@@ -59,6 +76,12 @@ export function PurchaseOrderDetailView({ purchaseOrder, vendor, products }: Pur
                             <CardDescription>Review the details of the purchase order.</CardDescription>
                         </div>
                         <div className="flex items-center gap-2">
+                             {purchaseOrder.status === 'draft' && (
+                                <Button onClick={handleApprove}>
+                                    <CheckCircle2 className="mr-2 h-4 w-4"/>
+                                    Approve
+                                </Button>
+                             )}
                              <Button variant="outline" size="icon" onClick={() => setIsEditDialogOpen(true)}>
                                 <Pencil className="h-4 w-4" />
                                 <span className="sr-only">Edit Purchase Order</span>
