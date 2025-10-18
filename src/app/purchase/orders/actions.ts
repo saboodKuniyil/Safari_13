@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { z } from 'zod';
@@ -8,8 +9,10 @@ import type { PurchaseOrderItem } from '@/lib/db';
 
 const purchaseOrderItemSchema = z.object({
   productId: z.string().min(1, "Product is required"),
+  name: z.string(),
   quantity: z.coerce.number().min(0.01, "Quantity must be positive"),
   unitPrice: z.coerce.number().min(0, "Unit price must be non-negative"),
+  unit: z.string(),
 });
 
 const purchaseOrderSchema = z.object({

@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -30,7 +31,7 @@ import type { Vendor, Product, PurchaseOrderItem, Unit } from '@/lib/db';
 import { useModules } from '@/context/modules-context';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
-import { format } from 'date-fns';
+import { format, addDays } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '../ui/scroll-area';
 import { getNextPurchaseOrderId, createPurchaseOrder } from '@/app/purchase/orders/actions';
@@ -106,6 +107,15 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
     setOrderDate(new Date());
     setExpectedDeliveryDate(undefined);
     setItems([]);
+    setSelectedVendorId('');
+    setAdhocName('');
+    setAdhocQuantity(1);
+    setAdhocRate(0);
+    setAdhocUnit('');
+    setSelectedProduct('');
+    setProductQuantity(1);
+    setProductUnit('');
+    setProductUnitPrice(0);
   }, []);
 
   React.useEffect(() => {
@@ -132,19 +142,34 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
     const total = items.reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
     setTotalAmount(total);
   }, [items]);
+
+  const getBaseUnit = (unitName: string): Unit | undefined => {
+    const unit = allUnits.find(u => u.name === unitName);
+    if (!unit) return undefined;
+    if (unit.isBaseUnit) return unit;
+    return allUnits.find(u => u.name === unit.parentUnit);
+  };
   
   React.useEffect(() => {
     const product = products.find(p => p.id === selectedProduct);
     if (product) {
-        const productUnitInfo = allUnits.find(u => u.name === product.unit);
-        if (productUnitInfo?.isBaseUnit) {
-            const childUnits = allUnits.filter(u => u.parentUnit === product.unit);
-            setAvailableUnits([productUnitInfo, ...childUnits]);
+        const productBaseUnit = getBaseUnit(product.unit);
+        if (productBaseUnit) {
+            const relatedUnits = [productBaseUnit, ...allUnits.filter(u => u.parentUnit === productBaseUnit.name)];
+            setAvailableUnits(relatedUnits);
         } else {
-             const parentUnit = allUnits.find(u => u.name === productUnitInfo?.parentUnit);
-             if (parentUnit) setAvailableUnits([parentUnit, productUnitInfo]);
-             else if (productUnitInfo) setAvailableUnits([productUnitInfo]);
-             else setAvailableUnits([]);
+            const parentUnitName = allUnits.find(u => u.name === product.unit)?.parentUnit;
+            if(parentUnitName){
+                const base = allUnits.find(u => u.name === parentUnitName);
+                if(base){
+                    const related = [base, ...allUnits.filter(u => u.parentUnit === base.name)];
+                    setAvailableUnits(related);
+                } else {
+                    setAvailableUnits(allUnits.filter(u => u.name === product.unit));
+                }
+            } else {
+                setAvailableUnits(allUnits.filter(u => u.name === product.unit));
+            }
         }
         setProductUnit(product.unit);
     } else {
@@ -155,74 +180,66 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
 
   React.useEffect(() => {
     const product = products.find(p => p.id === selectedProduct);
-    const selectedUnitInfo = allUnits.find(u => u.name === productUnit);
+    const unit = allUnits.find(u => u.name === productUnit);
 
-    if (product && selectedUnitInfo) {
-        if (selectedUnitInfo.purchasePrice) {
-            setProductUnitPrice(selectedUnitInfo.purchasePrice);
-            return;
-        }
-
-        const productUnitInfo = allUnits.find(u => u.name === product.unit);
-        if (productUnit === product.unit) {
+    if (product && unit) {
+        if (unit.purchasePrice) {
+            setProductUnitPrice(unit.purchasePrice);
+        } else if (!unit.isBaseUnit && unit.parentUnit && unit.conversionFactor) {
+            const baseUnit = allUnits.find(u => u.name === unit.parentUnit);
+            if (baseUnit && product.unit === baseUnit.name) {
+                setProductUnitPrice(product.purchasePrice / unit.conversionFactor);
+            } else {
+                setProductUnitPrice(product.purchasePrice);
+            }
+        } else {
             setProductUnitPrice(product.purchasePrice);
-        } else if (productUnitInfo?.isBaseUnit) { // Product is priced by base unit, selected unit is child
-            setProductUnitPrice(product.purchasePrice / (selectedUnitInfo.conversionFactor || 1));
-        } else { // Product is priced by child unit, selected unit is parent
-            setProductUnitPrice(product.purchasePrice * (productUnitInfo?.conversionFactor || 1));
         }
-    } else {
-        setProductUnitPrice(0);
     }
   }, [selectedProduct, productUnit, products, allUnits]);
-
-  const handleAddItem = (item: PurchaseOrderItem) => {
-      setItems(prev => [...prev, item]);
-  };
   
-  const handleAddProduct = () => {
-      const product = products.find(p => p.id === selectedProduct);
-      if (!product || productQuantity <= 0) return;
+  const handleAddItem = (item: Omit<PurchaseOrderItem, 'id'>) => {
+      setItems(prev => [...prev, { ...item, id: `item-${Date.now()}` }]);
+  };
 
-      const newItem: PurchaseOrderItem = {
-        id: `item-${Date.now()}`,
+  const handleAddProduct = () => {
+    const product = products.find(p => p.id === selectedProduct);
+    if (!product || productQuantity <= 0) return;
+
+    handleAddItem({
         productId: product.id,
-        // @ts-ignore
         name: product.name,
         quantity: productQuantity,
         unitPrice: productUnitPrice,
-        // @ts-ignore
         unit: productUnit,
-      };
-      handleAddItem(newItem);
-      
-      setSelectedProduct('');
-      setProductQuantity(1);
-      setProductUnitPrice(0);
+    });
+    
+    setSelectedProduct('');
+    setProductQuantity(1);
+    setProductUnit('');
+    setProductUnitPrice(0);
   };
 
   const handleAddAdhocItem = () => {
     if (!adhocName || adhocQuantity <= 0 || adhocRate < 0) return;
-    const newItem: PurchaseOrderItem = {
-        id: `adhoc-${Date.now()}`,
+    handleAddItem({
         productId: `adhoc-${Date.now()}`,
-        // @ts-ignore
         name: adhocName,
         quantity: adhocQuantity,
         unitPrice: adhocRate,
-        // @ts-ignore
         unit: adhocUnit || 'unit',
-    };
-    setItems([...items, newItem]);
+    });
     setAdhocName('');
     setAdhocQuantity(1);
     setAdhocRate(0);
     setAdhocUnit('');
-};
+  };
   
-  const handleRemoveItem = (itemId: string) => {
-      setItems(items.filter(item => item.id !== itemId));
-  }
+  const handleRemoveItem = (index: number) => {
+    const newItems = [...items];
+    newItems.splice(index, 1);
+    setItems(newItems);
+  };
 
   const findError = (field: string) => state.errors?.find(e => e.path.includes(field))?.message;
 
@@ -244,7 +261,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
           <input type="hidden" name="id" value={nextId} />
           <input type="hidden" name="orderDate" value={orderDate?.toISOString() ?? ''} />
           <input type="hidden" name="expectedDeliveryDate" value={expectedDeliveryDate?.toISOString() ?? ''} />
-          <input type="hidden" name="items" value={JSON.stringify(items.map(({id, ...rest}) => rest))} />
+          <input type="hidden" name="items" value={JSON.stringify(items)} />
           <input type="hidden" name="totalAmount" value={totalAmount} />
            <input type="hidden" name="vendorId" value={selectedVendorId} />
 
@@ -294,15 +311,18 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
                     <div className="rounded-md border p-2">
                         <Table>
                             <TableHeader>
-                                <TableRow><TableHead>Product</TableHead><TableHead className="w-32 text-right">Quantity</TableHead><TableHead className="w-40 text-right">Unit Price</TableHead><TableHead className="w-40 text-right">Total</TableHead><TableHead></TableHead></TableRow>
+                                <TableRow><TableHead>Product</TableHead><TableHead className="w-32 text-right">Quantity</TableHead><TableHead className="w-40 text-right">Unit Price</TableHead><TableHead className="w-40 text-right">Total</TableHead><TableHead className="w-12"></TableHead></TableRow>
                             </TableHeader>
                             <TableBody>
-                                {items.map(item => {
-                                    const product = products.find(p => p.id === item.productId) || { name: item.name };
-                                    return (
-                                        <TableRow key={item.id}><TableCell>{product?.name}</TableCell><TableCell className="text-right">{item.quantity}</TableCell><TableCell className="text-right">{formatCurrency(item.unitPrice)}</TableCell><TableCell className="text-right font-medium">{formatCurrency(item.quantity * item.unitPrice)}</TableCell><TableCell><Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveItem(item.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button></TableCell></TableRow>
-                                    )
-                                })}
+                                {items.map((item, index) => (
+                                    <TableRow key={index}>
+                                        <TableCell>{item.name}</TableCell>
+                                        <TableCell className="text-right">{item.quantity} {item.unit}</TableCell>
+                                        <TableCell className="text-right">{formatCurrency(item.unitPrice)}</TableCell>
+                                        <TableCell className="text-right font-medium">{formatCurrency(item.quantity * item.unitPrice)}</TableCell>
+                                        <TableCell><Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveItem(index)}><Trash2 className="h-4 w-4 text-destructive" /></Button></TableCell>
+                                    </TableRow>
+                                ))}
                             </TableBody>
                         </Table>
                          <Card className="p-4 mt-2">
@@ -312,9 +332,9 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
                                     <TabsTrigger value="adhoc">Add Ad-hoc Item</TabsTrigger>
                                 </TabsList>
                                 <TabsContent value="product" className="pt-4">
-                                     <div className="grid grid-cols-[1fr_auto_auto_auto_auto_auto] items-end gap-2">
+                                     <div className="grid grid-cols-[1fr_auto_auto_auto_auto] items-end gap-2">
                                         <div className="space-y-1">
-                                            <Label>Product</Label>
+                                            <Label className="text-xs">Product</Label>
                                             <div className="flex items-center">
                                                 <Select onValueChange={setSelectedProduct} value={selectedProduct}>
                                                     <SelectTrigger><SelectValue placeholder="Select a product" /></SelectTrigger>
@@ -328,33 +348,31 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
                                             </div>
                                         </div>
                                         <div className="space-y-1">
-                                            <Label>Quantity</Label>
+                                            <Label className="text-xs">Quantity</Label>
                                             <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-20" min="1" />
                                         </div>
                                         <div className="space-y-1">
-                                            <Label>Unit</Label>
+                                            <Label className="text-xs">Unit</Label>
                                             <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length <= 1}>
                                                 <SelectTrigger className="w-24"><SelectValue placeholder="Unit" /></SelectTrigger>
                                                 <SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.name} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent>
                                             </Select>
                                         </div>
                                          <div className="space-y-1">
-                                            <Label>Price</Label>
+                                            <Label className="text-xs">Price</Label>
                                             <Input type="number" step="0.01" value={productUnitPrice} onChange={e => setProductUnitPrice(Number(e.target.value))} className="w-28"/>
-                                        </div>
-                                         <div className="space-y-1">
-                                            <Label>Subtotal</Label>
-                                            <Input value={formatCurrency(productQuantity * productUnitPrice)} readOnly className="font-semibold bg-muted text-right w-32" />
                                         </div>
                                         <Button type="button" onClick={handleAddProduct} size="icon" className="bg-blue-600 hover:bg-blue-700 text-white"><Plus className="h-4 w-4" /></Button>
                                     </div>
                                 </TabsContent>
-                                <TabsContent value="adhoc" className="pt-4">
-                                     <div className="flex items-end gap-2">
-                                        <div className="flex-1 space-y-1"><Label>Item Name</Label><Input value={adhocName} onChange={e => setAdhocName(e.target.value)} /></div>
-                                        <div className="space-y-1"><Label>Quantity</Label><Input type="number" value={adhocQuantity} onChange={e => setAdhocQuantity(Number(e.target.value))} className="w-24" min="1" /></div>
-                                        <div className="space-y-1"><Label>Unit</Label><Input value={adhocUnit} onChange={e => setAdhocUnit(e.target.value)} className="w-20" placeholder="e.g. pcs" /></div>
-                                        <div className="space-y-1"><Label>Rate</Label><Input type="number" value={adhocRate} onChange={e => setAdhocRate(Number(e.target.value))} className="w-28" /></div>
+                                <TabsContent value="adhoc" className="pt-4 space-y-2">
+                                    <div className="grid grid-cols-[1fr_auto_auto_auto] items-end gap-2">
+                                        <div className="space-y-1"><Label className="text-xs">Item Name</Label><Input value={adhocName} onChange={e => setAdhocName(e.target.value)} /></div>
+                                        <div className="space-y-1"><Label className="text-xs">Quantity</Label><Input type="number" value={adhocQuantity} onChange={e => setAdhocQuantity(Number(e.target.value))} className="w-24" min="1" /></div>
+                                        <div className="space-y-1"><Label className="text-xs">Unit</Label><Input value={adhocUnit} onChange={e => setAdhocUnit(e.target.value)} className="w-20" placeholder="e.g. pcs" /></div>
+                                        <div className="space-y-1"><Label className="text-xs">Rate</Label><Input type="number" value={adhocRate} onChange={e => setAdhocRate(Number(e.target.value))} className="w-28" /></div>
+                                    </div>
+                                    <div className="flex justify-end">
                                         <Button type="button" onClick={handleAddAdhocItem}><Plus className="h-4 w-4 mr-2" />Add</Button>
                                     </div>
                                 </TabsContent>
