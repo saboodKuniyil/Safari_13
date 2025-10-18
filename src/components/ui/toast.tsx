@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -32,7 +33,8 @@ const toastVariants = cva(
         default: "border bg-background text-foreground",
         destructive:
           "destructive group border-destructive bg-destructive text-destructive-foreground",
-        success: "group border-green-500 bg-green-500 text-white",
+        success:
+          "success group border-green-500/50 bg-green-500/10 text-green-700 dark:text-green-300",
       },
     },
     defaultVariants: {

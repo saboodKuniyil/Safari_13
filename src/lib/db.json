@@ -66,15 +66,30 @@
   "purchase": {
     "products": [
       {
+        "id": "RM_WD_7001",
+        "name": "MDF 18mm",
+        "description": "",
+        "imageUrl": "",
+        "type": "Raw Material",
+        "category": "Wood",
+        "subcategory": "MDF",
+        "purchasePrice": 60,
+        "salesPrice": 80,
+        "stock": 0,
+        "unit": "Sheets",
+        "billOfMaterials": [],
+        "billOfServices": []
+      },
+      {
         "id": "RM_PNT_7001",
-        "name": "Calist gogo",
+        "name": "Harpic cola paint",
         "description": "",
         "imageUrl": "",
         "type": "Raw Material",
         "category": "Paint",
         "subcategory": "PU",
-        "purchasePrice": 0.52,
-        "salesPrice": 0.62,
+        "purchasePrice": 0.63,
+        "salesPrice": 0.89,
         "stock": 0,
         "unit": "Grams",
         "billOfMaterials": [],

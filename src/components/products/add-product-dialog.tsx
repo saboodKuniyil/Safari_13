@@ -77,12 +77,11 @@ interface EquivalentPrice {
 
 interface AddProductDialogProps {
   onProductCreated?: () => void;
-  isOpen: boolean;
-  setIsOpen: (open: boolean) => void;
 }
 
-export function AddProductDialog({ onProductCreated, isOpen, setIsOpen }: AddProductDialogProps) {
+export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
   const [state, dispatch] = useActionState(createProduct, initialState);
+  const [isOpen, setIsOpen] = React.useState(false);
   const [nextId, setNextId] = React.useState('');
   const [selectedTypeName, setSelectedTypeName] = React.useState<ProductCategory['productType'] | ''>('');
   const [selectedCategoryName, setSelectedCategoryName] = React.useState('');
@@ -199,6 +198,7 @@ export function AddProductDialog({ onProductCreated, isOpen, setIsOpen }: AddPro
         toast({
           title: 'Success',
           description: state.message,
+          variant: 'success',
         });
         setIsOpen(false);
         onProductCreated?.();
@@ -260,28 +260,22 @@ export function AddProductDialog({ onProductCreated, isOpen, setIsOpen }: AddPro
   }, [units, childUnits]);
 
   React.useEffect(() => {
-    const getConversionFactorToRoot = (unitName: string, allUnits: Unit[]): number => {
+    const getConversionFactorToRoot = (unitName: string, allUnits: Unit[]): { factor: number; root: Unit | undefined } => {
         let factor = 1;
         let currentUnit = allUnits.find(u => u.name === unitName);
+        let rootUnit = currentUnit;
         while (currentUnit && currentUnit.parentUnit) {
             factor *= currentUnit.conversionFactor || 1;
-            currentUnit = allUnits.find(u => u.name === currentUnit.parentUnit);
-        }
-        return factor;
-    };
-    
-    const getRootUnit = (unitName: string, allUnits: Unit[]): Unit | undefined => {
-        let currentUnit = allUnits.find(u => u.name === unitName);
-        while (currentUnit && currentUnit.parentUnit) {
             const parent = allUnits.find(u => u.name === currentUnit.parentUnit);
             if (!parent) break;
+            rootUnit = parent;
             currentUnit = parent;
         }
-        return currentUnit;
+        return { factor, root: rootUnit };
     };
 
     const getFamilyUnits = (unitName: string, allUnits: Unit[]): Unit[] => {
-        const root = getRootUnit(unitName, allUnits);
+        const { root } = getConversionFactorToRoot(unitName, allUnits);
         if (!root) return [];
         
         const family: Unit[] = [root];
@@ -303,9 +297,13 @@ export function AddProductDialog({ onProductCreated, isOpen, setIsOpen }: AddPro
             return;
         }
 
-        const conversionToRoot = getConversionFactorToRoot(selectedUnit, units);
-        const rootPurchasePrice = purchasePrice * conversionToRoot;
-        const rootSalesPrice = salesPrice * conversionToRoot;
+        const { factor: conversionToRoot, root: rootUnit } = getConversionFactorToRoot(selectedUnit, units);
+        if (!rootUnit) {
+            setEquivalentPrices([]);
+            return;
+        }
+        const rootPurchasePrice = purchasePrice / (1 / conversionToRoot);
+        const rootSalesPrice = salesPrice / (1 / conversionToRoot);
         
         const family = getFamilyUnits(selectedUnit, units);
         const prices: EquivalentPrice[] = [];
@@ -313,9 +311,9 @@ export function AddProductDialog({ onProductCreated, isOpen, setIsOpen }: AddPro
         for (const familyUnit of family) {
             if (familyUnit.name === selectedUnit) continue;
             
-            const familyUnitConversion = getConversionFactorToRoot(familyUnit.name, units);
-            const purchase = rootPurchasePrice / familyUnitConversion;
-            const sales = rootSalesPrice / familyUnitConversion;
+            const { factor: familyUnitConversion } = getConversionFactorToRoot(familyUnit.name, units);
+            const purchase = rootPurchasePrice * (1 / familyUnitConversion);
+            const sales = rootSalesPrice * (1 / familyUnitConversion);
             
             prices.push({
                 unit: familyUnit.name,
@@ -635,7 +633,7 @@ export function AddProductDialog({ onProductCreated, isOpen, setIsOpen }: AddPro
                           </>
                       )}
                       <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
+                         <div className="space-y-2">
                             <Label htmlFor="unit">Unit</Label>
                             <div className="flex items-center gap-2">
                                 <Select name="unit" value={selectedUnit} onValueChange={setSelectedUnit}>
@@ -737,5 +735,3 @@ export function AddProductDialog({ onProductCreated, isOpen, setIsOpen }: AddPro
     </>
   );
 }
-
-    
