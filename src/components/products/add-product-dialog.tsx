@@ -260,46 +260,86 @@ export function AddProductDialog({ onProductCreated, isOpen, setIsOpen }: AddPro
   }, [units, childUnits]);
 
   React.useEffect(() => {
+    const getUnitAndParents = (unitName: string, allUnits: Unit[]): Unit[] => {
+        const chain: Unit[] = [];
+        let currentUnit = allUnits.find(u => u.name === unitName);
+        while (currentUnit) {
+            chain.push(currentUnit);
+            if (currentUnit.parentUnit) {
+                currentUnit = allUnits.find(u => u.name === currentUnit.parentUnit);
+            } else {
+                currentUnit = undefined;
+            }
+        }
+        return chain;
+    };
+    
+    const getRootUnit = (unitName: string, allUnits: Unit[]): Unit | undefined => {
+        let currentUnit = allUnits.find(u => u.name === unitName);
+        while (currentUnit && currentUnit.parentUnit) {
+            const parent = allUnits.find(u => u.name === currentUnit.parentUnit);
+            if (!parent) break;
+            currentUnit = parent;
+        }
+        return currentUnit;
+    };
+
+    const getFamilyUnits = (unitName: string, allUnits: Unit[]): Unit[] => {
+        const root = getRootUnit(unitName, allUnits);
+        if (!root) return [];
+        
+        const family: Unit[] = [root];
+        const toProcess: Unit[] = [root];
+        
+        while(toProcess.length > 0) {
+            const current = toProcess.pop()!;
+            const children = allUnits.filter(u => u.parentUnit === current.name);
+            family.push(...children);
+            toProcess.push(...children);
+        }
+        
+        // Remove duplicates
+        return [...new Map(family.map(u => [u.name, u])).values()];
+    };
+
     const calculatePrices = () => {
         const unitInfo = units.find(u => u.name === selectedUnit);
         if (!unitInfo || purchasePrice === 0) {
             setEquivalentPrices([]);
             return;
         }
-
-        const prices: EquivalentPrice[] = [];
+        
+        const unitChain = getUnitAndParents(selectedUnit, units);
         let basePurchasePrice = purchasePrice;
         let baseSalesPrice = salesPrice;
-        let baseUnitName = selectedUnit;
-        
-        // Find base unit and price
-        if (!unitInfo.isBaseUnit && unitInfo.parentUnit && unitInfo.conversionFactor) {
-            baseUnitName = unitInfo.parentUnit;
-            basePurchasePrice = purchasePrice * unitInfo.conversionFactor;
-            baseSalesPrice = salesPrice * unitInfo.conversionFactor;
-        }
 
-        const baseUnit = units.find(u => u.name === baseUnitName);
-        if (baseUnit) {
-             prices.push({
-                unit: baseUnit.name,
-                purchasePrice: basePurchasePrice,
-                salesPrice: baseSalesPrice,
+        for (const unit of unitChain) {
+            if (unit.name === selectedUnit) continue;
+            basePurchasePrice *= (unit.conversionFactor || 1);
+            baseSalesPrice *= (unit.conversionFactor || 1);
+        }
+        
+        const family = getFamilyUnits(selectedUnit, units);
+        const prices: EquivalentPrice[] = [];
+        
+        for (const familyUnit of family) {
+            if (familyUnit.name === selectedUnit) continue;
+            
+            const familyUnitChain = getUnitAndParents(familyUnit.name, units);
+            let purchase = basePurchasePrice;
+            let sales = baseSalesPrice;
+
+            for (const unitInChain of familyUnitChain) {
+                if (unitInChain.name === familyUnitChain[familyUnitChain.length-1].name) continue;
+                purchase /= (unitInChain.conversionFactor || 1);
+                sales /= (unitInChain.conversionFactor || 1);
+            }
+            prices.push({
+                unit: familyUnit.name,
+                purchasePrice: purchase,
+                salesPrice: sales,
             });
         }
-       
-
-        // Calculate for all children of the base unit
-        units.forEach(u => {
-            if (u.parentUnit === baseUnitName && u.name !== selectedUnit && u.conversionFactor) {
-                prices.push({
-                    unit: u.name,
-                    purchasePrice: basePurchasePrice / u.conversionFactor,
-                    salesPrice: baseSalesPrice / u.conversionFactor,
-                });
-            }
-        });
-        
         setEquivalentPrices(prices);
     };
 
@@ -714,4 +754,3 @@ export function AddProductDialog({ onProductCreated, isOpen, setIsOpen }: AddPro
     </>
   );
 }
-
