@@ -100,18 +100,6 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
         if (unit.isBaseUnit) return unit;
         return units.find(u => u.name === unit.parentUnit);
     };
-    
-    const convertToBaseUnit = (quantity: number, unitName: string): { quantity: number, unit: string } => {
-        const unit = units.find(u => u.name === unitName);
-        if (!unit) return { quantity, unit: unitName };
-        if (unit.isBaseUnit) {
-            return { quantity, unit: unitName };
-        }
-        if (unit.parentUnit && unit.conversionFactor) {
-            return { quantity: quantity / (unit.conversionFactor || 1), unit: unit.parentUnit };
-        }
-        return { quantity, unit: unitName };
-    };
 
     React.useEffect(() => {
         const product = products.find(p => p.id === selectedProduct);
@@ -121,7 +109,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                 const relatedUnits = [productBaseUnit, ...units.filter(u => u.parentUnit === productBaseUnit.name)];
                 setAvailableUnits(relatedUnits);
             } else {
-                 setAvailableUnits(units.filter(u => u.name === product.unit));
+                setAvailableUnits(units.filter(u => u.name === product.unit));
             }
             setProductUnit(product.unit);
         } else {
@@ -140,28 +128,20 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                 return;
             }
 
-            const productBaseUnitInfo = getBaseUnit(product.unit);
-
-            if (!productBaseUnitInfo) {
-                setUnitPrice(product.purchasePrice);
-                return;
-            }
+            const productUnitInfo = units.find(u => u.name === product.unit);
             
-            if (product.unit === productBaseUnitInfo.name) { // Product is priced by base unit
-                if (selectedUnitInfo.name === productBaseUnitInfo.name) {
+            if (productUnitInfo?.isBaseUnit) { // Product is priced by a base unit
+                if(selectedUnitInfo.name === productUnitInfo.name) {
                     setUnitPrice(product.purchasePrice);
-                } else if (selectedUnitInfo.parentUnit === productBaseUnitInfo.name && selectedUnitInfo.conversionFactor) {
-                     setUnitPrice(product.purchasePrice * selectedUnitInfo.conversionFactor);
+                } else { // selected unit is a child
+                    setUnitPrice(product.purchasePrice / (selectedUnitInfo.conversionFactor || 1));
                 }
-            } else { // Product is priced by child unit
-                 if (selectedUnitInfo.name === product.unit) {
+            } else { // Product is priced by a child unit
+                if (selectedUnitInfo.name === productUnitInfo?.name) {
                     setUnitPrice(product.purchasePrice);
-                 } else if (selectedUnitInfo.isBaseUnit && selectedUnitInfo.name === getBaseUnit(product.unit)?.name) {
-                    const productUnitInfo = units.find(u => u.name === product.unit);
-                    if(productUnitInfo?.conversionFactor){
-                        setUnitPrice(product.purchasePrice * productUnitInfo.conversionFactor);
-                    }
-                 }
+                } else { // selected unit is the parent
+                    setUnitPrice(product.purchasePrice * (productUnitInfo?.conversionFactor || 1));
+                }
             }
         }
     }, [selectedProduct, productUnit, products, units]);
@@ -171,34 +151,49 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
         const product = products.find(p => p.id === selectedProduct);
         if (!product || productQuantity <= 0) return;
 
-        const { quantity: baseQuantity, unit: baseUnitName } = convertToBaseUnit(productQuantity, productUnit);
+        const productUnitInfo = units.find(u => u.name === product.unit);
+        const selectedUnitInfo = units.find(u => u.name === productUnit);
         
+        let quantityInTargetUnit = productQuantity;
+        let targetUnit = product.unit;
+        let targetPrice = product.purchasePrice;
+
+        // Determine the target unit for the bill item
+        if (productUnitInfo?.isBaseUnit) {
+            targetUnit = product.unit; // If product is priced by base, keep it in base
+        } else {
+            targetUnit = product.unit; // If product is priced by child, keep it in child
+        }
+
+        // Convert the added item's quantity to the target unit
+        if (productUnit !== targetUnit) {
+            if (productUnitInfo?.isBaseUnit) { // Adding a base unit, but product is child-priced
+                quantityInTargetUnit = productQuantity * (units.find(u => u.name === targetUnit)?.conversionFactor || 1);
+            } else { // Adding a child unit, but product is base-priced
+                 quantityInTargetUnit = productQuantity / (selectedUnitInfo?.conversionFactor || 1);
+            }
+        }
+        
+        // Calculate the price for the target unit
+        if (productUnitInfo?.isBaseUnit) {
+            targetPrice = product.purchasePrice;
+        } else { // product is child priced
+            targetPrice = product.purchasePrice;
+        }
+
         const existingItemIndex = items.findIndex(i => i.productId === product.id);
 
         if (existingItemIndex > -1) {
             const newItems = [...items];
-            const existingItem = newItems[existingItemIndex];
-            
-            const { quantity: existingBaseQuantity } = convertToBaseUnit(existingItem.quantity, existingItem.unit);
-            const newTotalBaseQuantity = existingBaseQuantity + baseQuantity;
-            
-            const baseUnit = getBaseUnit(product.unit);
-            const baseUnitPrice = baseUnit && product.unit === baseUnit.name ? product.purchasePrice : (product.purchasePrice / (units.find(u=>u.name === product.unit)?.conversionFactor || 1));
-
-            newItems[existingItemIndex] = {
-              ...existingItem,
-              quantity: newTotalBaseQuantity,
-              unit: baseUnitName, 
-              unitPrice: baseUnitPrice, 
-            };
+            newItems[existingItemIndex].quantity += quantityInTargetUnit;
             setItems(newItems);
         } else {
              const newItem: BillItem = {
                 productId: product.id,
                 name: product.name,
-                quantity: productQuantity,
-                unitPrice: unitPrice,
-                unit: productUnit,
+                quantity: quantityInTargetUnit,
+                unitPrice: targetPrice,
+                unit: targetUnit,
             };
             setItems([...items, newItem]);
         }
@@ -329,7 +324,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                                 </div>
                                 <div className="space-y-1">
                                     <Label>Unit</Label>
-                                    <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length <= 1}>
+                                    <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length === 0}>
                                         <SelectTrigger className="w-24"><SelectValue placeholder="Unit" /></SelectTrigger>
                                         <SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.name} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent>
                                     </Select>
