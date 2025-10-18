@@ -69,6 +69,12 @@ type BillOfServiceItem = {
     quantity: number;
 };
 
+interface EquivalentPrice {
+    unit: string;
+    purchasePrice: number;
+    salesPrice: number;
+}
+
 interface AddProductDialogProps {
   onProductCreated?: () => void;
   isOpen: boolean;
@@ -111,7 +117,8 @@ export function AddProductDialog({ onProductCreated, isOpen, setIsOpen }: AddPro
   const [purchasePrice, setPurchasePrice] = React.useState(0);
   const [salesPrice, setSalesPrice] = React.useState(0);
   const [selectedUnit, setSelectedUnit] = React.useState('');
-  const [parentPrice, setParentPrice] = React.useState<{ name: string, price: number } | null>(null);
+  const [equivalentPrices, setEquivalentPrices] = React.useState<EquivalentPrice[]>([]);
+
 
   const rawMaterials = React.useMemo(() => allProducts.filter(p => p.type === 'Raw Material'), [allProducts]);
   const services = React.useMemo(() => allProducts.filter(p => p.type === 'Service'), [allProducts]);
@@ -177,7 +184,7 @@ export function AddProductDialog({ onProductCreated, isOpen, setIsOpen }: AddPro
     setImageData(null);
     setImageSize(null);
     setSelectedUnit('');
-    setParentPrice(null);
+    setEquivalentPrices([]);
   }, []);
 
   React.useEffect(() => {
@@ -253,14 +260,51 @@ export function AddProductDialog({ onProductCreated, isOpen, setIsOpen }: AddPro
   }, [units, childUnits]);
 
   React.useEffect(() => {
-    const unitInfo = units.find(u => u.name === selectedUnit);
-    if (unitInfo && unitInfo.parentUnit && unitInfo.conversionFactor) {
-        const calculatedParentPrice = purchasePrice * unitInfo.conversionFactor;
-        setParentPrice({ name: unitInfo.parentUnit, price: calculatedParentPrice });
-    } else {
-        setParentPrice(null);
-    }
-  }, [selectedUnit, purchasePrice, units]);
+    const calculatePrices = () => {
+        const unitInfo = units.find(u => u.name === selectedUnit);
+        if (!unitInfo || purchasePrice === 0) {
+            setEquivalentPrices([]);
+            return;
+        }
+
+        const prices: EquivalentPrice[] = [];
+        let basePurchasePrice = purchasePrice;
+        let baseSalesPrice = salesPrice;
+        let baseUnitName = selectedUnit;
+        
+        // Find base unit and price
+        if (!unitInfo.isBaseUnit && unitInfo.parentUnit && unitInfo.conversionFactor) {
+            baseUnitName = unitInfo.parentUnit;
+            basePurchasePrice = purchasePrice * unitInfo.conversionFactor;
+            baseSalesPrice = salesPrice * unitInfo.conversionFactor;
+        }
+
+        const baseUnit = units.find(u => u.name === baseUnitName);
+        if (baseUnit) {
+             prices.push({
+                unit: baseUnit.name,
+                purchasePrice: basePurchasePrice,
+                salesPrice: baseSalesPrice,
+            });
+        }
+       
+
+        // Calculate for all children of the base unit
+        units.forEach(u => {
+            if (u.parentUnit === baseUnitName && u.name !== selectedUnit && u.conversionFactor) {
+                prices.push({
+                    unit: u.name,
+                    purchasePrice: basePurchasePrice / u.conversionFactor,
+                    salesPrice: baseSalesPrice / u.conversionFactor,
+                });
+            }
+        });
+        
+        setEquivalentPrices(prices);
+    };
+
+    calculatePrices();
+}, [selectedUnit, purchasePrice, salesPrice, units]);
 
 
   const handleAddBomItem = () => {
@@ -568,6 +612,38 @@ export function AddProductDialog({ onProductCreated, isOpen, setIsOpen }: AddPro
                           </>
                       )}
                       <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="unit">Unit</Label>
+                            <div className="flex items-center gap-2">
+                                <Select name="unit" value={selectedUnit} onValueChange={setSelectedUnit}>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Select a unit" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {childUnits.map((unit) => (
+                                            <SelectItem key={unit.name} value={unit.name}>
+                                                {unit.name} ({unit.abbreviation})
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                 <Button variant="outline" size="icon" type="button" onClick={() => setIsUnitDialogOpen(true)}>
+                                    <PlusCircle className="h-4 w-4" />
+                                </Button>
+                            </div>
+                            {state.errors?.unit && (
+                                <p className="text-red-500 text-xs">{state.errors.unit[0]}</p>
+                            )}
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="stock">Opening Stock</Label>
+                            <Input id="stock" name="stock" type="number" step="1" />
+                            {state.errors?.stock && (
+                            <p className="text-red-500 text-xs">{state.errors.stock[0]}</p>
+                            )}
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
                           <div className="space-y-2">
                               <Label htmlFor="purchasePrice">Purchase Price</Label>
                               <Input
@@ -582,11 +658,6 @@ export function AddProductDialog({ onProductCreated, isOpen, setIsOpen }: AddPro
                               {state.errors?.purchasePrice && (
                                   <p className="text-red-500 text-xs">{state.errors.purchasePrice[0]}</p>
                               )}
-                              {parentPrice && (
-                                <p className="text-xs text-muted-foreground">
-                                    Equivalent to {formatCurrency(parentPrice.price)} per {parentPrice.name}
-                                </p>
-                               )}
                           </div>
                           <div className="space-y-2">
                               <Label htmlFor="salesPrice">Sales Price</Label>
@@ -602,36 +673,20 @@ export function AddProductDialog({ onProductCreated, isOpen, setIsOpen }: AddPro
                               )}
                           </div>
                       </div>
-                      <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                          <Label htmlFor="stock">Stock</Label>
-                          <Input id="stock" name="stock" type="number" step="1" />
-                          {state.errors?.stock && (
-                          <p className="text-red-500 text-xs">{state.errors.stock[0]}</p>
-                          )}
-                      </div>
-                      <div className="space-y-2">
-                          <Label htmlFor="unit">Unit</Label>
-                          <Select name="unit" value={selectedUnit} onValueChange={setSelectedUnit}>
-                              <SelectTrigger>
-                                  <SelectValue placeholder="Select a unit" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                  {childUnits.map((unit) => (
-                                      <SelectItem key={unit.name} value={unit.name}>
-                                          {unit.name} ({unit.abbreviation})
-                                      </SelectItem>
-                                  ))}
-                                  <Button variant="ghost" className="w-full justify-start mt-1" type="button" onClick={() => setIsUnitDialogOpen(true)}>
-                                      <PlusCircle className="mr-2 h-4 w-4" /> Create new unit...
-                                  </Button>
-                              </SelectContent>
-                          </Select>
-                          {state.errors?.unit && (
-                              <p className="text-red-500 text-xs">{state.errors.unit[0]}</p>
-                          )}
-                      </div>
-                  </div>
+                       {equivalentPrices.length > 0 && (
+                        <div className="space-y-2 rounded-md border p-3 bg-green-500/10 text-green-900 dark:text-green-200">
+                            <h4 className="font-semibold text-sm">Equivalent Prices</h4>
+                            {equivalentPrices.map(ep => (
+                                <div key={ep.unit} className="flex justify-between text-xs">
+                                    <span>Per {ep.unit}:</span>
+                                    <div className="font-mono flex gap-4">
+                                        <span>Buy: {formatCurrency(ep.purchasePrice)}</span>
+                                        <span>Sell: {formatCurrency(ep.salesPrice)}</span>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
                   </div>
                 )}
               </ScrollArea>
@@ -659,3 +714,4 @@ export function AddProductDialog({ onProductCreated, isOpen, setIsOpen }: AddPro
     </>
   );
 }
+
