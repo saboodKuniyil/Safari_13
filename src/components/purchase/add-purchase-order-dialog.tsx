@@ -217,8 +217,8 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
     const product = products.find(p => p.id === selectedProduct);
     if (!product || productQuantity <= 0) return;
 
-    const productBaseUnitInfo = units.find(u => u.name === product.unit);
-    const selectedUnitInfo = units.find(u => u.name === productUnit);
+    const productBaseUnitInfo = allUnits.find(u => u.name === product.unit);
+    const selectedUnitInfo = allUnits.find(u => u.name === productUnit);
     if (!productBaseUnitInfo || !selectedUnitInfo) {
       toast({ variant: "destructive", title: "Error", description: "Unit definitions not found."});
       return;
@@ -250,9 +250,9 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
         const newItem: PurchaseOrderItem = {
             productId: product.id,
             name: product.name,
-            quantity: finalQuantity,
-            unitPrice: finalUnitPrice,
-            unit: finalUnitName,
+            quantity: productQuantity,
+            unitPrice: productUnitPrice,
+            unit: productUnit,
         };
         setItems(prevItems => [...prevItems, newItem]);
     }
@@ -410,7 +410,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
                                             <Label className="text-xs">Subtotal</Label>
                                             <Input value={formatCurrency(productQuantity * productUnitPrice)} readOnly className="font-semibold bg-muted text-right w-32" />
                                         </div>
-                                        <Button type="button" onClick={handleAddProduct} size="icon"><Plus className="h-4 w-4" /></Button>
+                                        <Button type="button" onClick={handleAddProduct} size="icon" className="bg-blue-600 hover:bg-blue-700 text-white"><Plus className="h-4 w-4" /></Button>
                                     </div>
                                 </TabsContent>
                                 <TabsContent value="adhoc" className="pt-4 space-y-2">
