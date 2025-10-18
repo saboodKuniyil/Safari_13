@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -78,6 +79,8 @@ export function PurchaseOrderDetailView({ purchaseOrder, vendor, products }: Pur
         }
     }
 
+    const isBilled = purchaseOrder.status === 'received' || purchaseOrder.status === 'partially-received';
+
     return (
          <>
             <Card>
@@ -94,13 +97,13 @@ export function PurchaseOrderDetailView({ purchaseOrder, vendor, products }: Pur
                                     Approve
                                 </Button>
                              )}
-                             {(purchaseOrder.status === 'approved' || purchaseOrder.status === 'rejected') && (
+                             {(purchaseOrder.status === 'approved' || purchaseOrder.status === 'rejected') && !isBilled && (
                                 <Button variant="outline" onClick={handleRedraft}>
                                     <Redo className="mr-2 h-4 w-4"/>
                                     Re-draft
                                 </Button>
                              )}
-                             <Button variant="outline" size="icon" onClick={() => setIsEditDialogOpen(true)}>
+                             <Button variant="outline" size="icon" onClick={() => setIsEditDialogOpen(true)} disabled={isBilled}>
                                 <Pencil className="h-4 w-4" />
                                 <span className="sr-only">Edit Purchase Order</span>
                             </Button>
@@ -189,3 +192,5 @@ export function PurchaseOrderDetailView({ purchaseOrder, vendor, products }: Pur
         </>
     )
 }
+
+      

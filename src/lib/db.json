@@ -75,7 +75,7 @@
         "subcategory": "PU",
         "purchasePrice": 650,
         "salesPrice": 650,
-        "stock": 1.001,
+        "stock": 2.002,
         "unit": "kIlograms",
         "billOfMaterials": [],
         "billOfServices": []
@@ -291,7 +291,7 @@
           }
         ],
         "totalAmount": 21355.65,
-        "status": "draft",
+        "status": "approved",
         "notes": ""
       }
     ],
@@ -320,6 +320,39 @@
         "totalAmount": 11105.65,
         "notes": "",
         "status": "open"
+      },
+      {
+        "id": "BILL-1003",
+        "vendorId": "VND-001",
+        "billDate": "2025-10-18T11:55:58.920Z",
+        "dueDate": "2025-11-17T11:55:58.920Z",
+        "items": [
+          {
+            "productId": "RM_PNT_7001",
+            "name": "Pu White paint",
+            "quantity": 1.001,
+            "unitPrice": 650,
+            "unit": "kIlograms"
+          },
+          {
+            "productId": "RM_WD_7001",
+            "name": "MDF 18mm",
+            "quantity": 1,
+            "unitPrice": 10250,
+            "unit": "Bundle"
+          },
+          {
+            "productId": "RM_WD_7001",
+            "name": "MDF 18mm",
+            "quantity": 51,
+            "unitPrice": 205,
+            "unit": "Sheets"
+          }
+        ],
+        "totalAmount": 21355.65,
+        "status": "open",
+        "purchaseOrderId": "PO-1001",
+        "notes": ""
       }
     ],
     "payments": [],
@@ -404,7 +437,7 @@
         "name": "Accounts Payable",
         "type": "Current Liability",
         "description": "Money owed to suppliers",
-        "balance": 11105.65
+        "balance": 32461.300000000003
       },
       {
         "id": "CU-LIA-2002",
@@ -460,7 +493,7 @@
         "name": "Purchase Account",
         "type": "Cost of Goods Sold",
         "description": "Direct expenses connect to the production",
-        "balance": 11105.65
+        "balance": 32461.300000000003
       },
       {
         "id": "EXP-6001",
@@ -539,6 +572,23 @@
         ],
         "type": "purchase",
         "relatedDocumentId": "BILL-1002"
+      },
+      {
+        "id": "JRN-1003",
+        "date": "2025-10-18T11:55:58.920Z",
+        "notes": "Vendor Bill #BILL-1003",
+        "entries": [
+          {
+            "accountId": "COGS-5001",
+            "debit": 21355.65
+          },
+          {
+            "accountId": "CU-LIA-2001",
+            "credit": 21355.65
+          }
+        ],
+        "type": "purchase",
+        "relatedDocumentId": "BILL-1003"
       }
     ],
     "expenses": [],

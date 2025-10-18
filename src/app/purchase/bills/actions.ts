@@ -19,6 +19,8 @@ import {
     updateProductStock,
     getVendors,
     getUnits,
+    getPurchaseOrderById,
+    updatePurchaseOrder,
 } from '@/lib/db';
 import { getNextJournalId } from '@/app/accounting/journals/actions';
 import { revalidatePath } from 'next/cache';
@@ -178,7 +180,7 @@ async function createJournalEntryForBill(bill: Bill) {
             
             await updateProductStock(product.id, newStock);
             // Optionally, update the purchase price to a new weighted average
-            await updateProduct( { ...product, stock: newStock, purchasePrice: newPurchasePrice });
+            // await updateProduct( { ...product, stock: newStock, purchasePrice: newPurchasePrice });
         }
     }
 }
@@ -214,7 +216,17 @@ export async function createBillFromPO(
     await createDbBill(billData);
     await createJournalEntryForBill(validatedFields.data);
 
+    // Update PO status to 'received'
+    if (billData.purchaseOrderId) {
+      const po = await getPurchaseOrderById(billData.purchaseOrderId);
+      if (po) {
+        await updatePurchaseOrder({ ...po, status: 'received' });
+      }
+    }
+
+
     revalidatePath('/purchase/bills');
+    revalidatePath('/purchase/orders');
     revalidatePath('/accounting/journals');
     revalidatePath('/accounting/chart-of-accounts');
     revalidatePath('/purchase/products');
@@ -438,3 +450,5 @@ export async function deleteBillAction(bill: Bill): Promise<{ message: string }>
 
 
     
+
+      

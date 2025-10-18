@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -59,7 +60,7 @@ export function AddBillDialog({ vendors, products, purchaseOrders, accounts }: A
   const formRef = React.useRef<HTMLFormElement>(null);
   const { currency } = useModules();
 
-  const approvedPurchaseOrders = React.useMemo(() => {
+  const availablePurchaseOrders = React.useMemo(() => {
     return purchaseOrders.filter(po => po.status === 'approved');
   }, [purchaseOrders]);
   
@@ -157,7 +158,7 @@ export function AddBillDialog({ vendors, products, purchaseOrders, accounts }: A
                         <Select onValueChange={setSelectedPO}>
                             <SelectTrigger><SelectValue placeholder="Select an approved PO" /></SelectTrigger>
                             <SelectContent>
-                                {approvedPurchaseOrders.map(p => <SelectItem key={p.id} value={p.id}>{p.id} ({vendors.find(v=>v.id===p.vendorId)?.name})</SelectItem>)}
+                                {availablePurchaseOrders.map(p => <SelectItem key={p.id} value={p.id}>{p.id} ({vendors.find(v=>v.id===p.vendorId)?.name})</SelectItem>)}
                             </SelectContent>
                         </Select>
                     </div>
@@ -198,3 +199,5 @@ export function AddBillDialog({ vendors, products, purchaseOrders, accounts }: A
     </Dialog>
   );
 }
+
+      
