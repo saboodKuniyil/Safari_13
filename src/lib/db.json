@@ -290,7 +290,23 @@
       }
     ],
     "payments": [],
-    "adhocItems": []
+    "adhocItems": [
+      {
+        "id": "ADHOC-1",
+        "name": "Delivery Charges",
+        "defaultCost": 250
+      },
+      {
+        "id": "ADHOC-2",
+        "name": "Custom Charges",
+        "defaultCost": 150
+      },
+      {
+        "id": "ADHOC-3",
+        "name": "Loading and Unloading Charges",
+        "defaultCost": 200
+      }
+    ]
   },
   "sales": {
     "estimations": [],
