@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -30,7 +29,9 @@ const formatDate = (dateString: string) => {
     if (!dateString) return 'Not set';
     try {
         const date = parseISO(dateString);
-        return format(date, 'MMM dd, yyyy');
+        // Add timezone offset to display the date as it is in UTC
+        const utcDate = new Date(date.getTime() + date.getTimezoneOffset() * 60000);
+        return format(utcDate, 'MMM dd, yyyy');
     } catch (error) {
         return 'Invalid Date';
     }
