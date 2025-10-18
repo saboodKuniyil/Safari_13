@@ -51,10 +51,6 @@ const productTypes: { name: ProductCategory['productType']; abbreviation: string
     { name: 'Service', abbreviation: 'SVC' },
 ];
 
-function SubmitButton() {
-    return <Button type="submit">Create Product</Button>;
-}
-
 const formatFileSize = (bytes: number | null) => {
     if (bytes === null || bytes === undefined) return '';
     if (bytes === 0) return '0 Bytes';
@@ -76,11 +72,12 @@ type BillOfServiceItem = {
 
 interface AddProductDialogProps {
   onProductCreated?: () => void;
+  isOpen: boolean;
+  setIsOpen: (open: boolean) => void;
 }
 
-export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
+export function AddProductDialog({ onProductCreated, isOpen, setIsOpen }: AddProductDialogProps) {
   const [state, dispatch] = useActionState(createProduct, initialState);
-  const [isOpen, setIsOpen] = React.useState(false);
   const [nextId, setNextId] = React.useState('');
   const [selectedTypeName, setSelectedTypeName] = React.useState<ProductCategory['productType'] | ''>('');
   const [selectedCategoryName, setSelectedCategoryName] = React.useState('');
@@ -613,7 +610,7 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
               </ScrollArea>
               <DialogFooter>
                   <DialogClose asChild><Button variant="outline" onClick={resetFormState}>Cancel</Button></DialogClose>
-                  <SubmitButton />
+                  <Button type="submit">Create Product</Button>
               </DialogFooter>
             </form>
         </DialogContent>
