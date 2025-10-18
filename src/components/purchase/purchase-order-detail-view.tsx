@@ -97,7 +97,7 @@ export function PurchaseOrderDetailView({ purchaseOrder, vendor, products }: Pur
                                     Approve
                                 </Button>
                              )}
-                             {(purchaseOrder.status === 'approved' || purchaseOrder.status === 'rejected') && !isBilled && (
+                             {(purchaseOrder.status === 'approved') && !isBilled && (
                                 <Button variant="outline" onClick={handleRedraft}>
                                     <Redo className="mr-2 h-4 w-4"/>
                                     Re-draft
