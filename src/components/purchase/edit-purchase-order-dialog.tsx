@@ -34,9 +34,12 @@ import { cn } from '@/lib/utils';
 import { ScrollArea } from '../ui/scroll-area';
 import { updatePurchaseOrder } from '@/app/purchase/orders/actions';
 import { Table, TableBody, TableCell, TableHeader, TableHead, TableRow } from '../ui/table';
-import { getUnits, getAdhocItems } from '@/lib/db';
+import { getUnits, getAdhocItems, getVendors as fetchVendors } from '@/lib/db';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '../ui/tabs';
 import { Card } from '../ui/card';
+import { AddVendorDialog } from './add-vendor-dialog';
+import { AddProductDialog } from '../products/add-product-dialog';
+
 
 const initialState = { message: '', errors: [] };
 
@@ -46,9 +49,10 @@ interface EditPurchaseOrderDialogProps {
     products: Product[];
     isOpen: boolean;
     setIsOpen: (open: boolean) => void;
+    onOrderUpdated?: () => void;
 }
 
-export function EditPurchaseOrderDialog({ orderToEdit, vendors, products, isOpen, setIsOpen }: EditPurchaseOrderDialogProps) {
+export function EditPurchaseOrderDialog({ orderToEdit, vendors: initialVendors, products, isOpen, setIsOpen, onOrderUpdated }: EditPurchaseOrderDialogProps) {
   const [state, dispatch] = useActionState(updatePurchaseOrder, initialState);
   const [orderDate, setOrderDate] = React.useState<Date | undefined>(parseISO(orderToEdit.orderDate));
   const [expectedDeliveryDate, setExpectedDeliveryDate] = React.useState<Date | undefined>(
@@ -56,37 +60,51 @@ export function EditPurchaseOrderDialog({ orderToEdit, vendors, products, isOpen
   );
   const [items, setItems] = React.useState<PurchaseOrderItem[]>(orderToEdit.items);
   const [totalAmount, setTotalAmount] = React.useState(orderToEdit.totalAmount);
-
-  // State for adding items
+  
   const [selectedProduct, setSelectedProduct] = React.useState('');
   const [productQuantity, setProductQuantity] = React.useState(1);
   const [productUnitPrice, setProductUnitPrice] = React.useState(0);
   const [allUnits, setAllUnits] = React.useState<Unit[]>([]);
   const [productUnit, setProductUnit] = React.useState('');
   const [availableUnits, setAvailableUnits] = React.useState<Unit[]>([]);
-
+  
   const [adhocItems, setAdhocItems] = React.useState<AdhocItem[]>([]);
   const [selectedAdhocItemId, setSelectedAdhocItemId] = React.useState('');
   const [adhocQuantity, setAdhocQuantity] = React.useState(1);
   const [adhocRate, setAdhocRate] = React.useState(0);
 
+  const [vendors, setVendors] = React.useState(initialVendors);
+  const [selectedVendorId, setSelectedVendorId] = React.useState(orderToEdit.vendorId);
+  const [isAddVendorOpen, setIsAddVendorOpen] = React.useState(false);
+  const [isAddProductOpen, setIsAddProductOpen] = React.useState(false);
+
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
   const { currency } = useModules();
 
+  const handleVendorCreated = async () => {
+    const updatedVendors = await fetchVendors();
+    setVendors(updatedVendors);
+    const newVendor = updatedVendors[updatedVendors.length - 1];
+    if (newVendor) {
+      setSelectedVendorId(newVendor.id);
+    }
+  };
+  
+  React.useEffect(() => {
+      if (isOpen) {
+          getUnits().then(setAllUnits);
+          getAdhocItems().then(setAdhocItems);
+          setVendors(initialVendors);
+      }
+  }, [isOpen, initialVendors]);
+
   const formatCurrency = React.useCallback((amount: number) => {
     if (!currency) {
-      return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+        return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
     }
     return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
   }, [currency]);
-
-  React.useEffect(() => {
-    if (isOpen) {
-        getUnits().then(setAllUnits);
-        getAdhocItems().then(setAdhocItems);
-    }
-  }, [isOpen]);
 
   React.useEffect(() => {
     if (state.message) {
@@ -96,14 +114,16 @@ export function EditPurchaseOrderDialog({ orderToEdit, vendors, products, isOpen
       } else {
         toast({ title: 'Success', description: state.message });
         setIsOpen(false);
+        onOrderUpdated?.();
       }
     }
-  }, [state, toast, setIsOpen]);
+  }, [state, toast, setIsOpen, onOrderUpdated]);
 
   React.useEffect(() => {
     setItems(orderToEdit.items);
     setOrderDate(parseISO(orderToEdit.orderDate));
     setExpectedDeliveryDate(orderToEdit.expectedDeliveryDate ? parseISO(orderToEdit.expectedDeliveryDate) : undefined);
+    setSelectedVendorId(orderToEdit.vendorId);
   }, [orderToEdit, isOpen]);
 
   React.useEffect(() => {
@@ -233,6 +253,7 @@ export function EditPurchaseOrderDialog({ orderToEdit, vendors, products, isOpen
 
 
   return (
+    <>
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogContent className="max-w-4xl">
         <DialogHeader>
@@ -241,7 +262,7 @@ export function EditPurchaseOrderDialog({ orderToEdit, vendors, products, isOpen
         </DialogHeader>
         <form ref={formRef} action={dispatch}>
             <input type="hidden" name="id" value={orderToEdit.id} />
-            <input type="hidden" name="vendorId" value={orderToEdit.vendorId} />
+            <input type="hidden" name="vendorId" value={selectedVendorId} />
             <input type="hidden" name="status" value={orderToEdit.status} />
             <input type="hidden" name="orderDate" value={orderDate?.toISOString() ?? ''} />
             <input type="hidden" name="expectedDeliveryDate" value={expectedDeliveryDate?.toISOString() ?? ''} />
@@ -251,7 +272,26 @@ export function EditPurchaseOrderDialog({ orderToEdit, vendors, products, isOpen
             <ScrollArea className="h-[70vh] pr-4">
             <div className="grid gap-4 py-4">
                 <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2"><Label>Vendor</Label><Input value={vendors.find(v => v.id === orderToEdit.vendorId)?.name} readOnly className="bg-muted" /></div>
+                    <div className="space-y-2">
+                        <Label>Vendor</Label>
+                        <div className="flex items-center gap-2">
+                            <Select value={selectedVendorId} onValueChange={setSelectedVendorId}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select a vendor" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {vendors.map(v => (
+                                        <SelectItem key={v.id} value={v.id}>
+                                            {v.displayName || v.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <Button type="button" variant="outline" size="icon" onClick={() => setIsAddVendorOpen(true)}>
+                                <PlusCircle className="h-4 w-4" />
+                            </Button>
+                        </div>
+                    </div>
                     <div className="space-y-2"><Label>PO Number</Label><Input value={orderToEdit.id} readOnly className="bg-muted" /></div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
@@ -279,12 +319,17 @@ export function EditPurchaseOrderDialog({ orderToEdit, vendors, products, isOpen
                                      <div className="grid grid-cols-[1fr_auto_auto_auto_auto_auto] items-end gap-2">
                                         <div className="space-y-1">
                                             <Label className="text-xs">Product</Label>
-                                            <Select onValueChange={setSelectedProduct} value={selectedProduct}>
-                                                <SelectTrigger><SelectValue placeholder="Select a product" /></SelectTrigger>
-                                                <SelectContent>
-                                                    {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
-                                                </SelectContent>
-                                            </Select>
+                                            <div className="flex items-center">
+                                                <Select onValueChange={setSelectedProduct} value={selectedProduct}>
+                                                    <SelectTrigger><SelectValue placeholder="Select a product" /></SelectTrigger>
+                                                    <SelectContent>
+                                                        {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+                                                    </SelectContent>
+                                                </Select>
+                                                 <Button variant="outline" size="icon" type="button" onClick={() => setIsAddProductOpen(true)} className="ml-2">
+                                                    <PlusCircle className="h-4 w-4" />
+                                                </Button>
+                                            </div>
                                         </div>
                                         <div className="space-y-1">
                                             <Label className="text-xs">Quantity</Label>
@@ -341,7 +386,8 @@ export function EditPurchaseOrderDialog({ orderToEdit, vendors, products, isOpen
         </form>
       </DialogContent>
     </Dialog>
+     <AddVendorDialog isOpen={isAddVendorOpen} setIsOpen={setIsAddVendorOpen} onVendorCreated={handleVendorCreated} />
+     <AddProductDialog isOpen={isAddProductOpen} setIsOpen={setIsAddProductOpen} onProductCreated={onOrderUpdated} />
+    </>
   );
 }
-
-    
