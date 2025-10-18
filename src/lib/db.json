@@ -75,7 +75,7 @@
         "subcategory": "PU",
         "purchasePrice": 650,
         "salesPrice": 650,
-        "stock": 1.25,
+        "stock": 1.001,
         "unit": "kIlograms",
         "billOfMaterials": [],
         "billOfServices": []
@@ -90,7 +90,7 @@
         "subcategory": "MDF",
         "purchasePrice": 205,
         "salesPrice": 205,
-        "stock": 0,
+        "stock": 51,
         "unit": "Sheets",
         "billOfMaterials": [],
         "billOfServices": []
@@ -264,7 +264,7 @@
     "purchaseOrders": [],
     "bills": [
       {
-        "id": "BILL-1001",
+        "id": "BILL-1002",
         "vendorId": "VND-001",
         "billDate": "2025-10-18",
         "dueDate": "2025-11-17",
@@ -272,12 +272,19 @@
           {
             "productId": "RM_PNT_7001",
             "name": "Pu White paint",
-            "quantity": 1.25,
+            "quantity": 1.001,
             "unitPrice": 650,
             "unit": "kIlograms"
+          },
+          {
+            "productId": "RM_WD_7001",
+            "name": "MDF 18mm",
+            "quantity": 51,
+            "unitPrice": 205,
+            "unit": "Sheets"
           }
         ],
-        "totalAmount": 812.5,
+        "totalAmount": 11105.65,
         "notes": "",
         "status": "open"
       }
@@ -347,7 +354,7 @@
         "name": "Accounts Payable",
         "type": "Current Liability",
         "description": "Money owed to suppliers",
-        "balance": 812.4999999999999
+        "balance": 11105.65
       },
       {
         "id": "CU-LIA-2002",
@@ -403,7 +410,7 @@
         "name": "Purchase Account",
         "type": "Cost of Goods Sold",
         "description": "Direct expenses connect to the production",
-        "balance": 812.4999999999999
+        "balance": 11105.65
       },
       {
         "id": "EXP-6001",
@@ -467,21 +474,21 @@
     ],
     "journals": [
       {
-        "id": "JRN-1001",
+        "id": "JRN-1002",
         "date": "2025-10-18",
-        "notes": "Vendor Bill #BILL-1001",
+        "notes": "Vendor Bill #BILL-1002",
         "entries": [
           {
             "accountId": "COGS-5001",
-            "debit": 812.5
+            "debit": 11105.65
           },
           {
             "accountId": "CU-LIA-2001",
-            "credit": 812.5
+            "credit": 11105.65
           }
         ],
         "type": "purchase",
-        "relatedDocumentId": "BILL-1001"
+        "relatedDocumentId": "BILL-1002"
       }
     ],
     "expenses": [],

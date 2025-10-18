@@ -35,7 +35,8 @@ import { cn } from '@/lib/utils';
 import { ScrollArea } from '../ui/scroll-area';
 import { getNextPurchaseOrderId, createPurchaseOrder } from '@/app/purchase/orders/actions';
 import { Table, TableBody, TableCell, TableHeader, TableHead, TableRow } from '../ui/table';
-import { getUnits } from '@/lib/db';
+import { getUnits, getVendors } from '@/lib/db';
+import { AddVendorDialog } from './add-vendor-dialog';
 
 const initialState = { message: '', errors: [] };
 
@@ -44,7 +45,7 @@ interface AddPurchaseOrderDialogProps {
     products: Product[];
 }
 
-export function AddPurchaseOrderDialog({ vendors, products }: AddPurchaseOrderDialogProps) {
+export function AddPurchaseOrderDialog({ vendors: initialVendors, products }: AddPurchaseOrderDialogProps) {
   const [state, dispatch] = useActionState(createPurchaseOrder, initialState);
   const [isOpen, setIsOpen] = React.useState(false);
   const [nextId, setNextId] = React.useState('');
@@ -58,10 +59,23 @@ export function AddPurchaseOrderDialog({ vendors, products }: AddPurchaseOrderDi
   const [productUnitPrice, setProductUnitPrice] = React.useState(0);
   const [allUnits, setAllUnits] = React.useState<Unit[]>([]);
 
+  const [vendors, setVendors] = React.useState(initialVendors);
+  const [selectedVendorId, setSelectedVendorId] = React.useState('');
+  const [isAddVendorOpen, setIsAddVendorOpen] = React.useState(false);
+
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
   const { currency } = useModules();
 
+  const handleVendorCreated = async () => {
+    const updatedVendors = await getVendors();
+    setVendors(updatedVendors);
+    const newVendor = updatedVendors[updatedVendors.length - 1];
+    if (newVendor) {
+      setSelectedVendorId(newVendor.id);
+    }
+  };
+  
   React.useEffect(() => {
       if (isOpen) {
           getUnits().then(setAllUnits);
@@ -144,6 +158,7 @@ export function AddPurchaseOrderDialog({ vendors, products }: AddPurchaseOrderDi
   const findError = (field: string) => state.errors?.find(e => e.path.includes(field))?.message;
 
   return (
+    <>
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
         <Button>
@@ -162,6 +177,7 @@ export function AddPurchaseOrderDialog({ vendors, products }: AddPurchaseOrderDi
           <input type="hidden" name="expectedDeliveryDate" value={expectedDeliveryDate?.toISOString() ?? ''} />
           <input type="hidden" name="items" value={JSON.stringify(items)} />
           <input type="hidden" name="totalAmount" value={totalAmount} />
+           <input type="hidden" name="vendorId" value={selectedVendorId} />
 
           <ScrollArea className="h-[70vh] pr-4">
             <div className="grid gap-4 py-4">
@@ -172,12 +188,17 @@ export function AddPurchaseOrderDialog({ vendors, products }: AddPurchaseOrderDi
                 </div>
                  <div className="space-y-2">
                     <Label htmlFor="vendorId">Vendor</Label>
-                    <Select name="vendorId">
-                        <SelectTrigger><SelectValue placeholder="Select a vendor" /></SelectTrigger>
-                        <SelectContent>
-                            {vendors.map(v => <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>)}
-                        </SelectContent>
-                    </Select>
+                    <div className="flex items-center gap-2">
+                        <Select name="vendorId" value={selectedVendorId} onValueChange={setSelectedVendorId}>
+                            <SelectTrigger><SelectValue placeholder="Select a vendor" /></SelectTrigger>
+                            <SelectContent>
+                                {vendors.map(v => <SelectItem key={v.id} value={v.id}>{v.displayName || v.name}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                        <Button type="button" variant="outline" size="icon" onClick={() => setIsAddVendorOpen(true)}>
+                            <PlusCircle className="h-4 w-4" />
+                        </Button>
+                    </div>
                     {findError('vendorId') && <p className="text-red-500 text-xs">{findError('vendorId')}</p>}
                 </div>
               </div>
@@ -219,7 +240,7 @@ export function AddPurchaseOrderDialog({ vendors, products }: AddPurchaseOrderDi
                             <div className="flex-1"><Label className="text-xs">Product</Label><Select onValueChange={setSelectedProduct} value={selectedProduct}><SelectTrigger><SelectValue placeholder="Select Product"/></SelectTrigger><SelectContent>{products.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent></Select></div>
                             <div className="w-32"><Label className="text-xs">Unit Price</Label><Input type="number" step="0.01" value={productUnitPrice} onChange={e => setProductUnitPrice(Number(e.target.value))} /></div>
                             <div className="w-24"><Label className="text-xs">Quantity</Label><Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} min="1"/></div>
-                            <Button type="button" onClick={handleAddItem} size="sm"><Plus className="h-4 w-4 mr-1"/>Add Item</Button>
+                            <Button type="button" onClick={handleAddItem} size="sm"><Plus className="h-4 w-4 mr-1"/>Add</Button>
                         </div>
                     </div>
                     {findError('items') && <p className="text-red-500 text-xs">{findError('items')}</p>}
@@ -245,5 +266,7 @@ export function AddPurchaseOrderDialog({ vendors, products }: AddPurchaseOrderDi
         </form>
       </DialogContent>
     </Dialog>
+    <AddVendorDialog isOpen={isAddVendorOpen} setIsOpen={setIsAddVendorOpen} onVendorCreated={handleVendorCreated} />
+    </>
   );
 }

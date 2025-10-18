@@ -71,7 +71,7 @@ export function PurchaseOrdersList({ data, vendors, products }: PurchaseOrdersLi
       header: 'Vendor',
       cell: ({ row }) => {
         const vendor = vendors.find(v => v.id === row.original.vendorId);
-        return vendor?.name || row.original.vendorId;
+        return vendor?.displayName || vendor?.name || row.original.vendorId;
       }
     },
     {
@@ -93,8 +93,15 @@ export function PurchaseOrdersList({ data, vendors, products }: PurchaseOrdersLi
     },
     {
       accessorKey: 'totalAmount',
-      header: 'Total Amount',
-      cell: ({ row }) => <div className="text-right font-medium">{formatCurrency(row.original.totalAmount)}</div>
+      header: ({ column }) => (
+        <div className="text-right">
+          <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}>
+            Total Amount
+            <CaretSortIcon className="ml-2 h-4 w-4" />
+          </Button>
+        </div>
+      ),
+      cell: ({ row }) => <div className="text-right font-medium">{formatCurrency(row.original.totalAmount)}</div>,
     },
     {
         id: 'actions',
