@@ -1,4 +1,3 @@
-
 {
   "appSettings": {
     "currency": "USD",
@@ -126,6 +125,13 @@
       {
         "name": "Bundle",
         "abbreviation": "BND",
+        "isBaseUnit": false,
+        "parentUnit": "Load ",
+        "conversionFactor": 12
+      },
+      {
+        "name": "Load ",
+        "abbreviation": "Load",
         "isBaseUnit": true
       }
     ],

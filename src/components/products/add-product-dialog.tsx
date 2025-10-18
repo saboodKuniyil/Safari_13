@@ -75,13 +75,12 @@ type BillOfServiceItem = {
 };
 
 interface AddProductDialogProps {
-  isOpen: boolean;
-  setIsOpen: (open: boolean) => void;
   onProductCreated?: () => void;
 }
 
-export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddProductDialogProps) {
+export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
   const [state, dispatch] = useActionState(createProduct, initialState);
+  const [isOpen, setIsOpen] = React.useState(false);
   const [nextId, setNextId] = React.useState('');
   const [selectedTypeName, setSelectedTypeName] = React.useState<ProductCategory['productType'] | ''>('');
   const [selectedCategoryName, setSelectedCategoryName] = React.useState('');
@@ -118,6 +117,7 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
 
   const rawMaterials = React.useMemo(() => allProducts.filter(p => p.type === 'Raw Material'), [allProducts]);
   const services = React.useMemo(() => allProducts.filter(p => p.type === 'Service'), [allProducts]);
+  const childUnits = React.useMemo(() => units.filter(u => !u.isBaseUnit), [units]);
   
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
@@ -511,16 +511,7 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
                               <Card className="p-4 space-y-4">
                                   <Label>Bill of Services</Label>
                                   <div className="flex gap-2">
-                                      <Select onValueChange={setSelectedBosProduct} value={selectedBosProduct}>
-                                          <SelectTrigger>
-                                              <SelectValue placeholder="Select a service" />
-                                          </SelectTrigger>
-                                          <SelectContent>
-                                              {services.map(service => (
-                                                  <SelectItem key={service.id} value={service.id}>{service.name}</SelectItem>
-                                              ))}
-                                          </SelectContent>
-                                      </Select>
+                                      <Select onValueChange={setSelectedBosProduct} value={selectedBosProduct}><SelectTrigger><SelectValue placeholder="Select a service" /></SelectTrigger><SelectContent>{services.map(service => (<SelectItem key={service.id} value={service.id}>{service.name}</SelectItem>))}</SelectContent></Select>
                                       <Input type="number" value={selectedBosQuantity} onChange={e => setSelectedBosQuantity(Number(e.target.value))} className="w-24" min="1" />
                                       <Button type="button" size="icon" onClick={handleAddBosItem}><Plus className="h-4 w-4" /></Button>
                                   </div>
@@ -602,7 +593,7 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
                                   <SelectValue placeholder="Select a unit" />
                               </SelectTrigger>
                               <SelectContent>
-                                  {units.map((unit) => (
+                                  {childUnits.map((unit) => (
                                       <SelectItem key={unit.name} value={unit.name}>
                                           {unit.name} ({unit.abbreviation})
                                       </SelectItem>

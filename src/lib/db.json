@@ -64,38 +64,7 @@
     ]
   },
   "purchase": {
-    "products": [
-      {
-        "id": "RM_PNT_7001",
-        "name": "Pu White paint",
-        "description": "pint",
-        "imageUrl": "",
-        "type": "Raw Material",
-        "category": "Paint",
-        "subcategory": "PU",
-        "purchasePrice": 650,
-        "salesPrice": 650,
-        "stock": 0,
-        "unit": "kIlograms",
-        "billOfMaterials": [],
-        "billOfServices": []
-      },
-      {
-        "id": "RM_WD_7001",
-        "name": "MDF 18mm",
-        "description": "",
-        "imageUrl": "",
-        "type": "Raw Material",
-        "category": "Wood",
-        "subcategory": "MDF",
-        "purchasePrice": 205,
-        "salesPrice": 205,
-        "stock": 0,
-        "unit": "Sheets",
-        "billOfMaterials": [],
-        "billOfServices": []
-      }
-    ],
+    "products": [],
     "units": [
       {
         "name": "Pieces",
@@ -494,4 +463,3 @@
     "attendance": []
   }
 }
-    
