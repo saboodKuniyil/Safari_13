@@ -116,14 +116,25 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
    React.useEffect(() => {
     const product = products.find(p => p.id === selectedProduct);
     if (product) {
+        setProductUnit(product.unit);
         const productBaseUnit = getBaseUnit(product.unit);
         if (productBaseUnit) {
             const relatedUnits = [productBaseUnit, ...units.filter(u => u.parentUnit === productBaseUnit.name)];
             setAvailableUnits(relatedUnits);
         } else {
-            setAvailableUnits(units.filter(u => u.name === product.unit));
+             const parentUnitName = units.find(u => u.name === product.unit)?.parentUnit;
+             if(parentUnitName){
+                const base = units.find(u => u.name === parentUnitName);
+                if(base){
+                    const related = [base, ...units.filter(u => u.parentUnit === base.name)];
+                    setAvailableUnits(related);
+                } else {
+                     setAvailableUnits(units.filter(u => u.name === product.unit));
+                }
+             } else {
+                setAvailableUnits(units.filter(u => u.name === product.unit));
+             }
         }
-        setProductUnit(product.unit);
     } else {
         setProductUnit('');
         setAvailableUnits([]);
@@ -132,23 +143,44 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
 
   React.useEffect(() => {
     const product = products.find(p => p.id === selectedProduct);
-    const unit = units.find(u => u.name === productUnit);
+    const selectedUnitInfo = units.find(u => u.name === productUnit);
 
-    if (product && unit) {
-        if (unit.purchasePrice) {
-            setUnitPrice(unit.purchasePrice);
-        } else if (!unit.isBaseUnit && unit.parentUnit && unit.conversionFactor) {
-            // This is a child unit. Calculate its price from the base unit's price.
-            const baseUnit = units.find(u => u.name === unit.parentUnit);
-            if (baseUnit && product.unit === baseUnit.name) {
-                // Product is priced by the base unit (parent). Price of child unit should be base_price / conversion factor.
-                setUnitPrice(product.purchasePrice / unit.conversionFactor);
-            } else {
-                setUnitPrice(product.purchasePrice); // Fallback
-            }
-        } else {
-            setUnitPrice(product.purchasePrice);
+    if (product && selectedUnitInfo) {
+        // Scenario 1: The selected unit has its own price defined. Use it directly.
+        if (selectedUnitInfo.purchasePrice) {
+            setUnitPrice(selectedUnitInfo.purchasePrice);
+            return;
         }
+
+        const productBaseUnitInfo = getBaseUnit(product.unit);
+
+        // This shouldn't happen if data is consistent, but as a fallback.
+        if (!productBaseUnitInfo) {
+            setUnitPrice(product.purchasePrice);
+            return;
+        }
+        
+        // Scenario 2: The selected unit is a CHILD unit (e.g. 'Piece') and the product is priced by the PARENT (e.g. 'Box').
+        // We need to calculate the price per piece.
+        if (!selectedUnitInfo.isBaseUnit && product.unit === selectedUnitInfo.parentUnit) {
+            setUnitPrice(product.purchasePrice / (selectedUnitInfo.conversionFactor || 1));
+            return;
+        }
+
+        // Scenario 3: The selected unit is a PARENT unit (e.g. 'Box') and the product is priced by the CHILD (e.g. 'Piece').
+        // We need to calculate the price for the whole box.
+        if (selectedUnitInfo.isBaseUnit && product.unit !== selectedUnitInfo.name) {
+            const productUnitInfo = units.find(u => u.name === product.unit);
+            if (productUnitInfo && productUnitInfo.parentUnit === selectedUnitInfo.name && productUnitInfo.conversionFactor) {
+                setUnitPrice(product.purchasePrice * productUnitInfo.conversionFactor);
+                return;
+            }
+        }
+        
+        // Fallback: If no other logic matches, use the product's default purchase price.
+        // This covers when the selected unit IS the product's default unit.
+        setUnitPrice(product.purchasePrice);
+
     }
 }, [selectedProduct, productUnit, products, units]);
 
@@ -293,41 +325,41 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                               <TabsTrigger value="adhoc">Add Ad-hoc Item</TabsTrigger>
                           </TabsList>
                           <TabsContent value="product" className="pt-4">
-                               <div className="flex items-end gap-2">
-                                <div className="flex-1 space-y-1">
+                               <div className="grid grid-cols-[2fr_auto_100px_100px_120px_150px_auto] items-end gap-2">
+                                <div className="space-y-1">
                                     <Label>Product</Label>
-                                    <div className="flex items-center gap-2">
+                                    <div className="flex items-center">
                                         <Select onValueChange={setSelectedProduct} value={selectedProduct}>
                                             <SelectTrigger><SelectValue placeholder="Select a product" /></SelectTrigger>
                                             <SelectContent>
-                                                {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({formatCurrency(p.purchasePrice)} / {p.unit})</SelectItem>)}
+                                                {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
                                             </SelectContent>
                                         </Select>
-                                        <Button variant="outline" size="icon" type="button" onClick={() => setIsAddProductOpen(true)}>
+                                        <Button variant="outline" size="icon" type="button" onClick={() => setIsAddProductOpen(true)} className="ml-2">
                                             <PlusCircle className="h-4 w-4" />
                                         </Button>
                                     </div>
                                 </div>
-                                <div className="w-24 space-y-1">
+                                <div className="space-y-1">
+                                    <Label>Quantity</Label>
+                                    <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} min="1" />
+                                </div>
+                                <div className="space-y-1">
                                     <Label>Unit</Label>
                                     <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length <= 1}>
                                         <SelectTrigger><SelectValue placeholder="Unit" /></SelectTrigger>
                                         <SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.name} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent>
                                     </Select>
                                 </div>
-                                 <div className="w-20 space-y-1">
-                                    <Label>Quantity</Label>
-                                    <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} min="1" />
-                                </div>
-                                <div className="w-32 space-y-1">
+                                 <div className="space-y-1">
                                     <Label>Price</Label>
                                     <Input type="number" step="0.01" value={unitPrice} onChange={e => setUnitPrice(Number(e.target.value))} />
                                 </div>
-                                <div className="w-24 space-y-1">
+                                 <div className="space-y-1">
                                   <Label>Subtotal</Label>
-                                  <Input value={formatCurrency(productQuantity * unitPrice)} readOnly className="font-semibold bg-muted" />
+                                  <Input value={formatCurrency(productQuantity * unitPrice)} readOnly className="font-semibold bg-muted text-right" />
                                 </div>
-                                 <Button type="button" onClick={handleAddProduct} size="icon"><Plus className="h-4 w-4" /></Button>
+                                 <Button type="button" onClick={handleAddProduct} size="icon" className="bg-blue-600 hover:bg-blue-700 text-white"><Plus className="h-4 w-4" /></Button>
                               </div>
                           </TabsContent>
                         <TabsContent value="adhoc" className="pt-4 space-y-2">
@@ -343,6 +375,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                         </TabsContent>
                     </Tabs>
                     </Card>
+                    {state.errors?.find(e => e.path.includes('items')) && <p className="text-red-500 text-xs text-center pt-2">{state.errors.find(e => e.path.includes('items'))?.message}</p>}
                     
                     <div className="space-y-2">
                         <Label>Notes</Label>
