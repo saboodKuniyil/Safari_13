@@ -116,7 +116,16 @@ async function createJournalEntryForBill(bill: Bill) {
     const accounts = await getAccounts();
     
     const accountsPayableId = settings.accountingSettings?.defaultAccountsPayableId || 'CU-LIA-2001';
-    const debitAccountId = 'COGS-5001'; // Forcing Purchase Account
+    
+    // Separate stockable items from ad-hoc costs
+    const stockableItems = bill.items.filter(item => !item.productId.startsWith('adhoc-'));
+    const adhocItems = bill.items.filter(item => item.productId.startsWith('adhoc-'));
+
+    const stockableItemsTotal = stockableItems.reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
+    const adhocTotal = adhocItems.reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
+
+    // Default to COGS-5001 for Purchase Account
+    const debitAccountId = 'COGS-5001'; 
 
     const journalEntries = [
         { accountId: debitAccountId, debit: bill.totalAmount },
@@ -149,13 +158,27 @@ async function createJournalEntryForBill(bill: Bill) {
         }
     }
     
-    // Update product stock
-    for (const item of bill.items) {
+    // Update product stock and value
+    for (const item of stockableItems) {
         const product = allProducts.find(p => p.id === item.productId);
         if (product && product.type !== 'Service') {
             const quantityInBaseUnit = convert_to_base_unit(item.unit, item.quantity, product.unit, allUnits);
+            
+            // Proportional cost allocation
+            const itemTotalValue = item.quantity * item.unitPrice;
+            const proportionOfStockableTotal = stockableItemsTotal > 0 ? itemTotalValue / stockableItemsTotal : 0;
+            const allocatedAdhocCost = adhocTotal * proportionOfStockableTotal;
+            const newItemValue = itemTotalValue + allocatedAdhocCost;
+            
+            const oldStockValue = product.stock * product.purchasePrice;
             const newStock = product.stock + quantityInBaseUnit;
+            const newStockValue = oldStockValue + newItemValue;
+
+            const newPurchasePrice = newStock > 0 ? newStockValue / newStock : 0;
+            
             await updateProductStock(product.id, newStock);
+            // Optionally, update the purchase price to a new weighted average
+            await updateProduct( { ...product, stock: newStock, purchasePrice: newPurchasePrice });
         }
     }
 }
@@ -412,3 +435,6 @@ export async function deleteBillAction(bill: Bill): Promise<{ message: string }>
     
 
 
+
+
+    
