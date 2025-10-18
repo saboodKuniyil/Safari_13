@@ -28,7 +28,6 @@ import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '../ui/textarea';
 import type { ProductCategory, Subcategory } from '../settings/product-preferences';
 import type { Unit } from './products-list';
-import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '../ui/scroll-area';
 import { getProductCategories, getUnits, getProducts as fetchProducts } from '@/lib/db';
@@ -106,9 +105,7 @@ export function EditProductDialog({ isOpen, setIsOpen, productToEdit }: EditProd
 
   const [purchasePrice, setPurchasePrice] = React.useState(productToEdit.purchasePrice);
   const [salesPrice, setSalesPrice] = React.useState(productToEdit.salesPrice);
-  const [marginPercent, setMarginPercent] = React.useState(0);
-  const [marginAmount, setMarginAmount] = React.useState(0);
-
+  
   const rawMaterials = React.useMemo(() => allProducts.filter(p => p.type === 'Raw Material'), [allProducts]);
   const services = React.useMemo(() => allProducts.filter(p => p.type === 'Service'), [allProducts]);
   
@@ -187,55 +184,6 @@ export function EditProductDialog({ isOpen, setIsOpen, productToEdit }: EditProd
     }
   }, [bom, bos, rawMaterials, services, selectedTypeName]);
   
-  // Initialize margin from existing prices
-  React.useEffect(() => {
-    if (productToEdit.purchasePrice > 0) {
-        const marginAmt = productToEdit.salesPrice - productToEdit.purchasePrice;
-        const marginPct = (marginAmt / productToEdit.purchasePrice) * 100;
-        setMarginAmount(parseFloat(marginAmt.toFixed(2)));
-        setMarginPercent(parseFloat(marginPct.toFixed(2)));
-    }
-  }, [productToEdit]);
-
-
-  // Update sales price when purchase price or margin changes
-  React.useEffect(() => {
-      const newMarginAmount = purchasePrice * (marginPercent / 100);
-      setMarginAmount(parseFloat(newMarginAmount.toFixed(2)));
-      setSalesPrice(parseFloat((purchasePrice + newMarginAmount).toFixed(2)));
-  }, [purchasePrice, marginPercent]);
-
-
-  const handleMarginPercentChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const percent = parseFloat(e.target.value) || 0;
-    setMarginPercent(percent);
-  };
-
-  const handleMarginAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-      const amount = parseFloat(e.target.value) || 0;
-      setMarginAmount(amount);
-      if (purchasePrice > 0) {
-          const newMarginPercent = (amount / purchasePrice) * 100;
-          setMarginPercent(parseFloat(newMarginPercent.toFixed(2)));
-      } else {
-          setMarginPercent(0);
-      }
-       setSalesPrice(parseFloat((purchasePrice + amount).toFixed(2)));
-  };
-  
-  const handleSalesPriceChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newSalesPrice = parseFloat(e.target.value) || 0;
-    setSalesPrice(newSalesPrice);
-    const newMarginAmount = newSalesPrice - purchasePrice;
-    setMarginAmount(parseFloat(newMarginAmount.toFixed(2)));
-     if (purchasePrice > 0) {
-        const newMarginPercent = (newMarginAmount / purchasePrice) * 100;
-        setMarginPercent(parseFloat(newMarginPercent.toFixed(2)));
-    } else {
-        setMarginPercent(0);
-    }
-  };
-
   const handleAddBomItem = () => {
     if (selectedBomProduct && selectedBomQuantity > 0 && !bom.find(item => item.productId === selectedBomProduct)) {
       setBom([...bom, { productId: selectedBomProduct, quantity: selectedBomQuantity }]);
@@ -400,22 +348,14 @@ export function EditProductDialog({ isOpen, setIsOpen, productToEdit }: EditProd
                             </Card>
                         </>
                     )}
-                    <div className="grid grid-cols-[1fr_1fr_1fr_1fr] gap-2 items-end">
+                    <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
                             <Label>Purchase Price</Label>
                             <Input type="number" step="0.01" value={purchasePrice} onChange={(e) => setPurchasePrice(parseFloat(e.target.value) || 0)} readOnly={selectedTypeName === 'Finished Good'} />
                         </div>
-                         <div className="space-y-2">
-                            <Label>Margin %</Label>
-                            <Input type="number" value={marginPercent} onChange={handleMarginPercentChange}/>
-                        </div>
-                        <div className="space-y-2">
-                            <Label>Margin Amount</Label>
-                            <Input type="number" value={marginAmount} onChange={handleMarginAmountChange}/>
-                        </div>
                         <div className="space-y-2">
                             <Label>Sales Price</Label>
-                            <Input type="number" step="0.01" value={salesPrice} onChange={handleSalesPriceChange} />
+                            <Input type="number" step="0.01" value={salesPrice} onChange={(e) => setSalesPrice(parseFloat(e.target.value) || 0)} />
                         </div>
                     </div>
                      <div className="grid grid-cols-2 gap-4">
@@ -443,5 +383,3 @@ export function EditProductDialog({ isOpen, setIsOpen, productToEdit }: EditProd
     </Dialog>
   );
 }
-
-    

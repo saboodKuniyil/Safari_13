@@ -115,9 +115,6 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
 
   const [purchasePrice, setPurchasePrice] = React.useState(0);
   const [salesPrice, setSalesPrice] = React.useState(0);
-  const [marginPercent, setMarginPercent] = React.useState(0);
-  const [marginAmount, setMarginAmount] = React.useState(0);
-
 
   const rawMaterials = React.useMemo(() => allProducts.filter(p => p.type === 'Raw Material'), [allProducts]);
   const services = React.useMemo(() => allProducts.filter(p => p.type === 'Service'), [allProducts]);
@@ -175,8 +172,6 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
     setBos([]);
     setPurchasePrice(0);
     setSalesPrice(0);
-    setMarginAmount(0);
-    setMarginPercent(0);
     setImagePreview(null);
     setImageData(null);
     setImageSize(null);
@@ -247,44 +242,6 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
         setPurchasePrice(totalCost);
     }
   }, [bom, bos, rawMaterials, services, selectedTypeName]);
-
-  // Update sales price when purchase price or margin changes
-  React.useEffect(() => {
-      const newMarginAmount = purchasePrice * (marginPercent / 100);
-      setMarginAmount(parseFloat(newMarginAmount.toFixed(2)));
-      setSalesPrice(parseFloat((purchasePrice + newMarginAmount).toFixed(2)));
-  }, [purchasePrice, marginPercent]);
-
-
-  const handleMarginPercentChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const percent = parseFloat(e.target.value) || 0;
-    setMarginPercent(percent);
-  };
-
-  const handleMarginAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-      const amount = parseFloat(e.target.value) || 0;
-      setMarginAmount(amount);
-      if (purchasePrice > 0) {
-          const newMarginPercent = (amount / purchasePrice) * 100;
-          setMarginPercent(parseFloat(newMarginPercent.toFixed(2)));
-      } else {
-          setMarginPercent(0);
-      }
-       setSalesPrice(parseFloat((purchasePrice + amount).toFixed(2)));
-  };
-  
-  const handleSalesPriceChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newSalesPrice = parseFloat(e.target.value) || 0;
-    setSalesPrice(newSalesPrice);
-    const newMarginAmount = newSalesPrice - purchasePrice;
-    setMarginAmount(parseFloat(newMarginAmount.toFixed(2)));
-     if (purchasePrice > 0) {
-        const newMarginPercent = (newMarginAmount / purchasePrice) * 100;
-        setMarginPercent(parseFloat(newMarginPercent.toFixed(2)));
-    } else {
-        setMarginPercent(0);
-    }
-  };
 
   const handleAddBomItem = () => {
     if (selectedBomProduct && selectedBomQuantity > 0 && !bom.find(item => item.productId === selectedBomProduct)) {
@@ -600,7 +557,7 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
                               </Card>
                           </>
                       )}
-                      <div className="grid grid-cols-[1fr_1fr_1fr_1fr] gap-2 items-end">
+                      <div className="grid grid-cols-2 gap-4">
                           <div className="space-y-2">
                               <Label htmlFor="purchasePrice">Purchase Price</Label>
                               <Input
@@ -616,24 +573,6 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
                                   <p className="text-red-500 text-xs">{state.errors.purchasePrice[0]}</p>
                               )}
                           </div>
-                           <div className="space-y-2">
-                              <Label htmlFor="marginPercent">Margin %</Label>
-                              <Input
-                                  id="marginPercent"
-                                  type="number"
-                                  value={marginPercent}
-                                  onChange={handleMarginPercentChange}
-                              />
-                          </div>
-                          <div className="space-y-2">
-                              <Label htmlFor="marginAmount">Margin Amount</Label>
-                              <Input
-                                  id="marginAmount"
-                                  type="number"
-                                  value={marginAmount}
-                                  onChange={handleMarginAmountChange}
-                              />
-                          </div>
                           <div className="space-y-2">
                               <Label htmlFor="salesPrice">Sales Price</Label>
                               <Input
@@ -641,7 +580,7 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
                                   type="number"
                                   step="0.01"
                                   value={salesPrice}
-                                  onChange={handleSalesPriceChange}
+                                  onChange={(e) => setSalesPrice(parseFloat(e.target.value) || 0)}
                               />
                                {state.errors?.salesPrice && (
                                   <p className="text-red-500 text-xs">{state.errors.salesPrice[0]}</p>
