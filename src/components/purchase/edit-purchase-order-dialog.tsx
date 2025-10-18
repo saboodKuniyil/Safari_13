@@ -89,7 +89,7 @@ export function EditPurchaseOrderDialog({ orderToEdit, vendors, products, isOpen
     setTotalAmount(total);
   }, [items]);
   
-  const handleAddItem = () => {
+  const handleAddProduct = () => {
     const product = products.find(p => p.id === selectedProduct);
     if (!product || productQuantity <= 0) return;
     
