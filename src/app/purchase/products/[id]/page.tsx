@@ -1,4 +1,4 @@
-import { getProductById, getProducts } from "@/lib/db";
+import { getProductById, getProducts, getBills, getInvoices, getDespatches } from "@/lib/db";
 import { notFound } from "next/navigation";
 import { ProductDetailView } from "@/components/purchase/product-detail-view";
 import Link from "next/link";
@@ -6,9 +6,12 @@ import { Button } from "@/components/ui/button";
 import { ChevronLeft } from "lucide-react";
 
 export default async function ProductDetailPage({ params }: { params: { id: string } }) {
-    const [product, allProducts] = await Promise.all([
+    const [product, allProducts, bills, invoices, despatches] = await Promise.all([
         getProductById(params.id),
-        getProducts()
+        getProducts(),
+        getBills(),
+        getInvoices(),
+        getDespatches(),
     ]);
 
     if (!product) {
@@ -25,7 +28,13 @@ export default async function ProductDetailPage({ params }: { params: { id: stri
                     </Link>
                 </Button>
             </div>
-            <ProductDetailView product={product} allProducts={allProducts} />
+            <ProductDetailView 
+                product={product} 
+                allProducts={allProducts}
+                bills={bills}
+                invoices={invoices}
+                despatches={despatches}
+            />
         </main>
     )
 }

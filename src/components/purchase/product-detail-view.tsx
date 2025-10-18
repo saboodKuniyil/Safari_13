@@ -5,7 +5,7 @@ import * as React from 'react';
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import type { Product } from "@/lib/db"
+import type { Product, Bill, Invoice, Despatch } from "@/lib/db"
 import { Button } from "../ui/button"
 import { Pencil, Trash2 } from "lucide-react"
 import { useModules } from '@/context/modules-context';
@@ -13,6 +13,8 @@ import { DeleteProductDialog } from '../products/delete-product-dialog';
 import { EditProductDialog } from '../products/edit-product-dialog';
 import Image from 'next/image';
 import { Package } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { format, parseISO } from 'date-fns';
 
 const getStockColor = (stock: number) => {
     if (stock === 0) return 'bg-red-500/20 text-red-700 dark:text-red-300';
@@ -20,12 +22,23 @@ const getStockColor = (stock: number) => {
     return 'bg-green-500/20 text-green-700 dark:text-green-300';
 }
 
+type StockTransaction = {
+  date: Date;
+  type: 'Purchase' | 'Sale' | 'Despatch';
+  documentId: string;
+  quantityIn: number;
+  quantityOut: number;
+};
+
 interface ProductDetailViewProps {
     product: Product;
     allProducts: Product[];
+    bills: Bill[];
+    invoices: Invoice[];
+    despatches: Despatch[];
 }
 
-export function ProductDetailView({ product, allProducts }: ProductDetailViewProps) {
+export function ProductDetailView({ product, allProducts, bills, invoices, despatches }: ProductDetailViewProps) {
     const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
     const { currency } = useModules();
@@ -38,6 +51,64 @@ export function ProductDetailView({ product, allProducts }: ProductDetailViewPro
     }, [currency]);
     
     const stockValue = product.stock * product.purchasePrice;
+
+    const lastPurchaseBill = bills
+        .filter(bill => bill.items.some(item => item.productId === product.id))
+        .sort((a, b) => parseISO(b.billDate).getTime() - parseISO(a.billDate).getTime())[0];
+    
+    const lastPurchaseItem = lastPurchaseBill?.items.find(item => item.productId === product.id);
+
+    const stockTransactions = React.useMemo(() => {
+        const transactions: StockTransaction[] = [];
+        
+        // Purchases (Bills)
+        bills.forEach(bill => {
+            bill.items.forEach(item => {
+                if (item.productId === product.id) {
+                    transactions.push({
+                        date: parseISO(bill.billDate),
+                        type: 'Purchase',
+                        documentId: bill.id,
+                        quantityIn: item.quantity,
+                        quantityOut: 0,
+                    });
+                }
+            });
+        });
+
+        // Sales (Invoices)
+        invoices.forEach(invoice => {
+            invoice.items.forEach(item => {
+                if (item.id === product.id) {
+                    transactions.push({
+                        date: parseISO(invoice.invoiceDate),
+                        type: 'Sale',
+                        documentId: invoice.id,
+                        quantityIn: 0,
+                        quantityOut: item.quantity,
+                    });
+                }
+            });
+        });
+
+        // Despatches
+        despatches.forEach(despatch => {
+            despatch.items.forEach(item => {
+                if (item.productId === product.id) {
+                     transactions.push({
+                        date: parseISO(despatch.despatchDate),
+                        type: 'Despatch',
+                        documentId: despatch.id,
+                        quantityIn: 0,
+                        quantityOut: item.quantity,
+                    });
+                }
+            });
+        });
+
+        return transactions.sort((a,b) => a.date.getTime() - b.date.getTime());
+    }, [product.id, bills, invoices, despatches]);
+
 
     return (
         <>
@@ -76,67 +147,115 @@ export function ProductDetailView({ product, allProducts }: ProductDetailViewPro
                         </div>
                     </div>
                 </CardHeader>
-                <CardContent className="space-y-6 p-4 pt-0">
-                    <div className="border-t pt-4">
-                        {product.description && <p className="text-muted-foreground mb-4">{product.description}</p>}
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                             <div>
-                                <p className="font-semibold">Stock Level</p>
-                                <div><Badge className={getStockColor(product.stock)}>{product.stock} {product.unit}</Badge></div>
-                            </div>
-                             <div>
-                                <p className="font-semibold">Stock Value</p>
-                                <p>{formatCurrency(stockValue)}</p>
-                            </div>
-                             <div>
-                                <p className="font-semibold">Purchase Price</p>
-                                <p>{formatCurrency(product.purchasePrice)}</p>
-                            </div>
-                             <div>
-                                <p className="font-semibold">Sales Price</p>
-                                <p>{formatCurrency(product.salesPrice)}</p>
-                            </div>
-                        </div>
-                    </div>
+                <CardContent className="p-4 pt-0">
+                     <Tabs defaultValue="overview">
+                        <TabsList>
+                            <TabsTrigger value="overview">Overview</TabsTrigger>
+                            <TabsTrigger value="transactions">Stock Transactions</TabsTrigger>
+                        </TabsList>
+                        <TabsContent value="overview" className="pt-4">
+                             <div className="space-y-6">
+                                {product.description && <p className="text-muted-foreground mb-4">{product.description}</p>}
+                                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                                    <div>
+                                        <p className="font-semibold">Stock Level</p>
+                                        <div><Badge className={getStockColor(product.stock)}>{product.stock} {product.unit}</Badge></div>
+                                    </div>
+                                    <div>
+                                        <p className="font-semibold">Stock Value</p>
+                                        <p>{formatCurrency(stockValue)}</p>
+                                    </div>
+                                     <div>
+                                        <p className="font-semibold">Last Purchase Cost</p>
+                                        <p>{lastPurchaseItem ? formatCurrency(lastPurchaseItem.unitPrice) : 'N/A'}</p>
+                                    </div>
+                                     <div>
+                                        <p className="font-semibold">Landing Cost</p>
+                                        <p>{lastPurchaseItem ? formatCurrency(lastPurchaseItem.unitPrice) : 'N/A'}</p>
+                                    </div>
+                                </div>
 
-                    {(product.billOfMaterials && product.billOfMaterials.length > 0) && (
-                        <div className="border-t pt-4">
-                             <h3 className="font-semibold mb-2">Bill of Materials</h3>
-                             <Table>
-                                 <TableHeader><TableRow><TableHead>Material</TableHead><TableHead className="text-right">Quantity</TableHead></TableRow></TableHeader>
-                                 <TableBody>
-                                    {product.billOfMaterials.map(item => {
-                                        const material = allProducts.find(p => p.id === item.productId);
-                                        return (
-                                            <TableRow key={item.productId}>
-                                                <TableCell>{material?.name || item.productId}</TableCell>
-                                                <TableCell className="text-right">{item.quantity} {material?.unit}</TableCell>
+                                {(product.billOfMaterials && product.billOfMaterials.length > 0) && (
+                                    <div className="border-t pt-4">
+                                        <h3 className="font-semibold mb-2">Bill of Materials</h3>
+                                        <Table>
+                                            <TableHeader><TableRow><TableHead>Material</TableHead><TableHead className="text-right">Quantity</TableHead></TableRow></TableHeader>
+                                            <TableBody>
+                                                {product.billOfMaterials.map(item => {
+                                                    const material = allProducts.find(p => p.id === item.productId);
+                                                    return (
+                                                        <TableRow key={item.productId}>
+                                                            <TableCell>{material?.name || item.productId}</TableCell>
+                                                            <TableCell className="text-right">{item.quantity} {material?.unit}</TableCell>
+                                                        </TableRow>
+                                                    )
+                                                })}
+                                            </TableBody>
+                                        </Table>
+                                    </div>
+                                )}
+                                {(product.billOfServices && product.billOfServices.length > 0) && (
+                                    <div className="border-t pt-4">
+                                        <h3 className="font-semibold mb-2">Bill of Services</h3>
+                                        <Table>
+                                            <TableHeader><TableRow><TableHead>Service</TableHead><TableHead className="text-right">Quantity (hrs)</TableHead></TableRow></TableHeader>
+                                            <TableBody>
+                                                {product.billOfServices.map(item => {
+                                                    const service = allProducts.find(p => p.id === item.productId);
+                                                    return (
+                                                        <TableRow key={item.productId}>
+                                                            <TableCell>{service?.name || item.productId}</TableCell>
+                                                            <TableCell className="text-right">{item.quantity}</TableCell>
+                                                        </TableRow>
+                                                    )
+                                                })}
+                                            </TableBody>
+                                        </Table>
+                                    </div>
+                                )}
+                             </div>
+                        </TabsContent>
+                        <TabsContent value="transactions" className="pt-4">
+                            <div className="rounded-md border">
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Date</TableHead>
+                                            <TableHead>Type</TableHead>
+                                            <TableHead>Document ID</TableHead>
+                                            <TableHead className="text-right">In</TableHead>
+                                            <TableHead className="text-right">Out</TableHead>
+                                            <TableHead className="text-right">Balance</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {stockTransactions.length > 0 ? (
+                                            (() => {
+                                                let runningBalance = 0;
+                                                return stockTransactions.map((tx, index) => {
+                                                    runningBalance += tx.quantityIn - tx.quantityOut;
+                                                    return (
+                                                        <TableRow key={index}>
+                                                            <TableCell>{format(tx.date, 'dd MMM yyyy')}</TableCell>
+                                                            <TableCell><Badge variant="outline">{tx.type}</Badge></TableCell>
+                                                            <TableCell>{tx.documentId}</TableCell>
+                                                            <TableCell className="text-right text-green-600">{tx.quantityIn || '-'}</TableCell>
+                                                            <TableCell className="text-right text-red-600">{tx.quantityOut || '-'}</TableCell>
+                                                            <TableCell className="text-right font-medium">{runningBalance.toFixed(2)}</TableCell>
+                                                        </TableRow>
+                                                    );
+                                                });
+                                            })()
+                                        ) : (
+                                            <TableRow>
+                                                <TableCell colSpan={6} className="h-24 text-center">No stock transactions found.</TableCell>
                                             </TableRow>
-                                        )
-                                    })}
-                                 </TableBody>
-                             </Table>
-                        </div>
-                    )}
-                     {(product.billOfServices && product.billOfServices.length > 0) && (
-                        <div className="border-t pt-4">
-                             <h3 className="font-semibold mb-2">Bill of Services</h3>
-                             <Table>
-                                 <TableHeader><TableRow><TableHead>Service</TableHead><TableHead className="text-right">Quantity (hrs)</TableHead></TableRow></TableHeader>
-                                 <TableBody>
-                                    {product.billOfServices.map(item => {
-                                        const service = allProducts.find(p => p.id === item.productId);
-                                        return (
-                                            <TableRow key={item.productId}>
-                                                <TableCell>{service?.name || item.productId}</TableCell>
-                                                <TableCell className="text-right">{item.quantity}</TableCell>
-                                            </TableRow>
-                                        )
-                                    })}
-                                 </TableBody>
-                             </Table>
-                        </div>
-                    )}
+                                        )}
+                                    </TableBody>
+                                </Table>
+                            </div>
+                        </TabsContent>
+                    </Tabs>
                 </CardContent>
             </Card>
 
