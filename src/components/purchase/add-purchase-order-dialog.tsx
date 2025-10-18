@@ -216,44 +216,22 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
   const handleAddProduct = () => {
     const product = products.find(p => p.id === selectedProduct);
     if (!product || productQuantity <= 0) return;
-
-    const productBaseUnitInfo = allUnits.find(u => u.name === product.unit);
-    const selectedUnitInfo = allUnits.find(u => u.name === productUnit);
-    if (!productBaseUnitInfo || !selectedUnitInfo) {
-      toast({ variant: "destructive", title: "Error", description: "Unit definitions not found."});
-      return;
-    }
-
-    let finalUnitName = product.unit;
-    let finalQuantity = productQuantity;
-    let finalUnitPrice = productUnitPrice;
-
-    if (productBaseUnitInfo.isBaseUnit) {
-        finalUnitName = productBaseUnitInfo.name;
-        if (!selectedUnitInfo.isBaseUnit) { // adding child unit, convert to parent
-            finalQuantity = productQuantity / (selectedUnitInfo.conversionFactor || 1);
-        }
-    } else { // product's own unit is child
-        finalUnitName = productBaseUnitInfo.name; // show in child unit
-        if (selectedUnitInfo.isBaseUnit) { // adding parent unit, convert to child
-            finalQuantity = productQuantity * (productBaseUnitInfo.conversionFactor || 1);
-        }
-    }
     
-    const existingItemIndex = items.findIndex(i => i.productId === product.id && i.unit === finalUnitName);
+    const newItem: PurchaseOrderItem = {
+        productId: product.id,
+        name: product.name,
+        quantity: productQuantity,
+        unitPrice: productUnitPrice,
+        unit: productUnit,
+    };
+    
+    const existingItemIndex = items.findIndex(i => i.productId === product.id && i.unit === productUnit);
     
     if (existingItemIndex > -1) {
         const newItems = [...items];
-        newItems[existingItemIndex].quantity += finalQuantity;
+        newItems[existingItemIndex].quantity += productQuantity;
         setItems(newItems);
     } else {
-        const newItem: PurchaseOrderItem = {
-            productId: product.id,
-            name: product.name,
-            quantity: productQuantity,
-            unitPrice: productUnitPrice,
-            unit: productUnit,
-        };
         setItems(prevItems => [...prevItems, newItem]);
     }
 
@@ -262,7 +240,6 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
     setProductUnit('');
     setProductUnitPrice(0);
 };
-
   
   const handleAddAdhocItem = () => {
     if (!selectedAdhocItemId || adhocQuantity <= 0 || adhocRate < 0) return;
@@ -366,7 +343,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
                                         <TableRow key={`${item.productId}-${index}`}><TableCell>{product?.name}</TableCell><TableCell className="text-right">{item.quantity} {item.unit}</TableCell><TableCell className="text-right">{formatCurrency(item.unitPrice)}</TableCell><TableCell className="text-right font-medium">{formatCurrency(item.quantity * item.unitPrice)}</TableCell><TableCell><Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveItem(index)}><Trash2 className="h-4 w-4 text-destructive" /></Button></TableCell></TableRow>
                                     )
                                 })}
-                                {items.length === 0 && <TableRow><TableCell colSpan={5} className="h-24 text-center">No items added.</TableCell></TableRow>}
+                                {items.length === 0 && <TableRow><TableCell colSpan={5} className="h-24 text-center">No items added yet.</TableCell></TableRow>}
                             </TableBody>
                         </Table>
                          <Card className="p-4 mt-2">
@@ -426,6 +403,8 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
                                         </div>
                                         <div className="space-y-1"><Label className="text-xs">Quantity</Label><Input type="number" value={adhocQuantity} onChange={e => setAdhocQuantity(Number(e.target.value))} className="w-24" min="1" /></div>
                                         <div className="space-y-1"><Label className="text-xs">Rate</Label><Input type="number" value={adhocRate} onChange={e => setAdhocRate(Number(e.target.value))} className="w-28" /></div>
+                                    </div>
+                                    <div className="flex justify-end">
                                         <Button type="button" onClick={handleAddAdhocItem}><Plus className="h-4 w-4 mr-2" />Add</Button>
                                     </div>
                                 </TabsContent>
