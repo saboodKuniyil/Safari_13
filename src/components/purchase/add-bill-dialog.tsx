@@ -58,6 +58,10 @@ export function AddBillDialog({ vendors, products, purchaseOrders, accounts }: A
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
   const { currency } = useModules();
+
+  const approvedPurchaseOrders = React.useMemo(() => {
+    return purchaseOrders.filter(po => po.status === 'approved');
+  }, [purchaseOrders]);
   
   const formatCurrency = React.useCallback((amount: number) => {
     if (!currency) {
@@ -109,6 +113,7 @@ export function AddBillDialog({ vendors, products, purchaseOrders, accounts }: A
                     name: product?.name || 'Unknown Product',
                     quantity: item.quantity,
                     unitPrice: item.unitPrice,
+                    unit: item.unit,
                 }
             });
             setItems(billItems);
@@ -150,9 +155,9 @@ export function AddBillDialog({ vendors, products, purchaseOrders, accounts }: A
                      <div className="space-y-2">
                         <Label>Link to Purchase Order</Label>
                         <Select onValueChange={setSelectedPO}>
-                            <SelectTrigger><SelectValue placeholder="Select a PO" /></SelectTrigger>
+                            <SelectTrigger><SelectValue placeholder="Select an approved PO" /></SelectTrigger>
                             <SelectContent>
-                                {purchaseOrders.map(p => <SelectItem key={p.id} value={p.id}>{p.id} ({vendors.find(v=>v.id===p.vendorId)?.name})</SelectItem>)}
+                                {approvedPurchaseOrders.map(p => <SelectItem key={p.id} value={p.id}>{p.id} ({vendors.find(v=>v.id===p.vendorId)?.name})</SelectItem>)}
                             </SelectContent>
                         </Select>
                     </div>
@@ -170,7 +175,7 @@ export function AddBillDialog({ vendors, products, purchaseOrders, accounts }: A
                                 {items.map((item, index) => (
                                     <TableRow key={index}>
                                         <TableCell>{item.name}</TableCell>
-                                        <TableCell className="text-right">{item.quantity}</TableCell>
+                                        <TableCell className="text-right">{item.quantity} {item.unit}</TableCell>
                                         <TableCell className="text-right">{formatCurrency(item.unitPrice)}</TableCell>
                                         <TableCell className="text-right font-medium">{formatCurrency(item.quantity * item.unitPrice)}</TableCell>
                                     </TableRow>
@@ -193,5 +198,3 @@ export function AddBillDialog({ vendors, products, purchaseOrders, accounts }: A
     </Dialog>
   );
 }
-
-    
