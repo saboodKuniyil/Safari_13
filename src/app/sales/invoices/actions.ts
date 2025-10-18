@@ -17,6 +17,7 @@ import {
     getCustomers,
     getJournalByNote,
     getJournals,
+    deleteJournal,
     getProducts,
     updateProductStock,
 } from '@/lib/db';
@@ -66,7 +67,8 @@ async function createJournalEntriesForInvoice(invoice: Invoice, customerId: stri
         date: invoice.invoiceDate,
         notes: `Invoice #${invoice.id} for ${invoice.customer} (customerId: ${customerId})`,
         entries: salesJournalEntries,
-        type: 'sales'
+        type: 'sales',
+        relatedDocumentId: invoice.id,
     };
     await createJournal(salesJournal);
     for (const entry of salesJournalEntries) {
@@ -75,7 +77,7 @@ async function createJournalEntriesForInvoice(invoice: Invoice, customerId: stri
             const debit = entry.debit || 0;
             const credit = entry.credit || 0;
             let newBalance = account.balance;
-            if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Inventory'].includes(account.type)) {
+            if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Inventory', 'Bank', 'Cash'].includes(account.type)) {
                 newBalance += debit - credit;
             } else {
                 newBalance += credit - debit;
@@ -99,7 +101,7 @@ async function createJournalEntriesForInvoice(invoice: Invoice, customerId: stri
     if (totalCostOfGoods > 0) {
         const cogsJournalId = await getNextJournalId();
         const cogsAccountId = accounts.find(a => a.type === 'Cost of Goods Sold')?.id || 'COGS-5001';
-        const inventoryAccountId = accounts.find(a => a.type === 'Inventory')?.id || 'CU-ASS-1003';
+        const inventoryAccountId = 'CU-ASS-1003'; // Hardcoded Inventory Account ID
 
         const cogsJournalEntries = [
             { accountId: cogsAccountId, debit: totalCostOfGoods },
@@ -111,7 +113,8 @@ async function createJournalEntriesForInvoice(invoice: Invoice, customerId: stri
             date: invoice.invoiceDate,
             notes: `COGS for Invoice #${invoice.id}`,
             entries: cogsJournalEntries,
-            type: 'sales' // Link to the same transaction type
+            type: 'sales', // Link to the same transaction type
+            relatedDocumentId: invoice.id
         };
         await createJournal(cogsJournal);
 
@@ -121,7 +124,7 @@ async function createJournalEntriesForInvoice(invoice: Invoice, customerId: stri
                 const debit = entry.debit || 0;
                 const credit = entry.credit || 0;
                  let newBalance = account.balance;
-                if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Inventory'].includes(account.type)) {
+                if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Inventory', 'Bank', 'Cash'].includes(account.type)) {
                     newBalance += debit - credit;
                 } else {
                     newBalance += credit - debit;
@@ -136,44 +139,59 @@ async function createJournalEntriesForInvoice(invoice: Invoice, customerId: stri
 async function reverseJournalEntry(journalNote: string) {
     const journals = await getJournals();
     const originalJournal = journals.find(j => j.notes === journalNote);
-    const originalCogsJournal = journals.find(j => j.notes === `COGS for ${journalNote.split(' for ')[0]}`);
+    const cogsJournalNote = `COGS for ${journalNote.split(' for ')[0]}`;
+    const originalCogsJournal = journals.find(j => j.notes === cogsJournalNote);
 
-    if (originalJournal) {
-        const reversedEntries: JournalEntry[] = originalJournal.entries.map(entry => ({
+    const reversalTasks: Promise<any>[] = [];
+    const accounts = await getAccounts();
+
+    const reverseAndApply = async (journalToReverse: Journal) => {
+        const reversedEntries: JournalEntry[] = journalToReverse.entries.map(entry => ({
             accountId: entry.accountId,
-            debit: entry.credit,
-            credit: entry.debit,
+            debit: entry.credit || 0,
+            credit: entry.debit || 0,
         }));
-
-        const reversingJournalId = await getNextJournalId();
-        await createJournal({
-            id: reversingJournalId,
-            date: originalJournal.date,
-            notes: `REVERSAL of: ${journalNote}`,
-            entries: reversedEntries,
-            type: originalJournal.type,
-        });
-
-        const accounts = await getAccounts();
+        
         for (const entry of reversedEntries) {
             const account = accounts.find(a => a.id === entry.accountId);
             if (account) {
                 const debit = entry.debit || 0;
                 const credit = entry.credit || 0;
                 let newBalance = account.balance;
-                if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Inventory'].includes(account.type)) {
+                if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Inventory', 'Bank', 'Cash'].includes(account.type)) {
                     newBalance += debit - credit;
                 } else {
                     newBalance += credit - debit;
                 }
-                await updateAccountBalance(account.id, newBalance);
+                reversalTasks.push(updateAccountBalance(account.id, newBalance));
+            }
+        }
+        reversalTasks.push(deleteJournal(journalToReverse.id));
+    };
+
+    if (originalJournal) {
+        reversalTasks.push(reverseAndApply(originalJournal));
+    }
+    if (originalCogsJournal) {
+        reversalTasks.push(reverseAndApply(originalCogsJournal));
+        // Also reverse stock
+        const invoiceId = originalJournal?.relatedDocumentId;
+        if(invoiceId) {
+            const invoice = await getInvoiceById(invoiceId);
+            const allProducts = await getProducts();
+            if (invoice) {
+                for (const item of invoice.items) {
+                    const product = allProducts.find(p => p.id === item.id);
+                    if (product && product.type !== 'Service') {
+                        const newStock = product.stock + item.quantity;
+                        reversalTasks.push(updateProductStock(product.id, newStock));
+                    }
+                }
             }
         }
     }
     
-    if(originalCogsJournal) {
-      // Reversing COGS journal and stock
-    }
+    await Promise.all(reversalTasks);
 }
 
 export async function createInvoiceFromSalesOrder(
@@ -419,10 +437,23 @@ export async function updateInvoice(prevState: any, formData: FormData): Promise
 }
 
 export async function deleteInvoice(invoiceId: string): Promise<{message: string}> {
-     // In a real app, you'd want to handle reversing the journal entry.
-    try {
+     try {
+        const invoice = await getInvoiceById(invoiceId);
+        if (!invoice) return { message: 'Invoice not found.' };
+
+        const customer = (await getCustomers()).find(c => c.name === invoice.customer || c.displayName === invoice.customer);
+        if (!customer) return { message: 'Customer not found.' };
+
+        const journalNote = `Invoice #${invoice.id} for ${invoice.customer} (customerId: ${customer.id})`;
+        await reverseJournalEntry(journalNote);
+
         await deleteDbInvoice(invoiceId);
+
         revalidatePath('/sales/invoices');
+        revalidatePath('/accounting/journals');
+        revalidatePath('/accounting/chart-of-accounts');
+        revalidatePath('/purchase/products');
+
         return { message: 'Invoice deleted successfully.' };
     } catch(e) {
         return { message: 'Failed to delete invoice.' };
