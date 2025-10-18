@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -180,44 +179,84 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
 
   React.useEffect(() => {
     const product = products.find(p => p.id === selectedProduct);
-    const unit = allUnits.find(u => u.name === productUnit);
+    const selectedUnitInfo = allUnits.find(u => u.name === productUnit);
 
-    if (product && unit) {
-        if (unit.purchasePrice) {
-            setProductUnitPrice(unit.purchasePrice);
-        } else if (!unit.isBaseUnit && unit.parentUnit && unit.conversionFactor) {
-            const baseUnit = allUnits.find(u => u.name === unit.parentUnit);
-            if (baseUnit && product.unit === baseUnit.name) {
-                setProductUnitPrice(product.purchasePrice / unit.conversionFactor);
-            } else {
-                setProductUnitPrice(product.purchasePrice);
-            }
-        } else {
+    if (product && selectedUnitInfo) {
+        const productUnitInfo = allUnits.find(u => u.name === product.unit);
+
+        if (selectedUnitInfo.purchasePrice) {
+            setProductUnitPrice(selectedUnitInfo.purchasePrice);
+        } else if (productUnit === product.unit) {
             setProductUnitPrice(product.purchasePrice);
+        } else if (selectedUnitInfo.isBaseUnit && productUnitInfo && !productUnitInfo.isBaseUnit) {
+            // Selected unit is parent, product unit is child. Calculate parent price from child.
+            setProductUnitPrice(product.purchasePrice * (productUnitInfo.conversionFactor || 1));
+        } else if (!selectedUnitInfo.isBaseUnit && productUnitInfo?.isBaseUnit) {
+            // Selected unit is child, product unit is parent. Calculate child price from parent.
+            setProductUnitPrice(product.purchasePrice / (selectedUnitInfo.conversionFactor || 1));
+        } else {
+            setProductUnitPrice(product.purchasePrice); // Fallback
         }
     }
-  }, [selectedProduct, productUnit, products, allUnits]);
+}, [selectedProduct, productUnit, products, allUnits]);
   
-  const handleAddItem = (item: Omit<PurchaseOrderItem, 'id'>) => {
-      setItems(prev => [...prev, { ...item, id: `item-${Date.now()}` }]);
+ const handleAddItem = (item: PurchaseOrderItem) => {
+      setItems(prev => [...prev, item]);
   };
 
   const handleAddProduct = () => {
     const product = products.find(p => p.id === selectedProduct);
     if (!product || productQuantity <= 0) return;
 
-    handleAddItem({
-        productId: product.id,
-        name: product.name,
-        quantity: productQuantity,
-        unitPrice: productUnitPrice,
-        unit: productUnit,
-    });
-    
+    const productBaseUnit = allUnits.find(u => u.name === product.unit);
+
+    if (productBaseUnit?.isBaseUnit) {
+        // Product's own unit is the base/parent unit (e.g., Bundle). Merge everything to this unit.
+        const { quantity: baseQuantity, unit: baseUnitName } = convertToBaseUnit(productQuantity, productUnit);
+        
+        const existingItemIndex = items.findIndex(i => i.productId === product.id && i.unit === baseUnitName);
+
+        if (existingItemIndex > -1) {
+            const newItems = [...items];
+            newItems[existingItemIndex].quantity += baseQuantity;
+            setItems(newItems);
+        } else {
+            handleAddItem({ productId: product.id, name: product.name, quantity: baseQuantity, unitPrice: product.purchasePrice, unit: baseUnitName });
+        }
+    } else {
+        // Product's own unit is a child unit (e.g., Piece). Merge everything to this unit.
+        const selectedUnitInfo = allUnits.find(u => u.name === productUnit);
+        let quantityInChildUnit = productQuantity;
+        if (selectedUnitInfo && selectedUnitInfo.isBaseUnit && productBaseUnit?.conversionFactor) {
+            // We're adding a parent unit, convert to child units
+            quantityInChildUnit = productQuantity * productBaseUnit.conversionFactor;
+        }
+
+        const existingItemIndex = items.findIndex(i => i.productId === product.id && i.unit === product.unit);
+
+        if (existingItemIndex > -1) {
+            const newItems = [...items];
+            newItems[existingItemIndex].quantity += quantityInChildUnit;
+            setItems(newItems);
+        } else {
+            handleAddItem({ productId: product.id, name: product.name, quantity: quantityInChildUnit, unitPrice: product.purchasePrice, unit: product.unit });
+        }
+    }
+
     setSelectedProduct('');
     setProductQuantity(1);
     setProductUnit('');
     setProductUnitPrice(0);
+};
+
+  const convertToBaseUnit = (quantity: number, unitName: string): { quantity: number; unit: string } => {
+    const unit = allUnits.find(u => u.name === unitName);
+    if (!unit) return { quantity, unit: unitName };
+    if (unit.isBaseUnit) return { quantity, unit: unitName };
+    if (unit.parentUnit && unit.conversionFactor) {
+      return { quantity: quantity / unit.conversionFactor, unit: unit.parentUnit };
+    }
+    return { quantity, unit: unitName };
   };
 
   const handleAddAdhocItem = () => {
@@ -310,12 +349,10 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
                     <Label>Items</Label>
                     <div className="rounded-md border p-2">
                         <Table>
-                            <TableHeader>
-                                <TableRow><TableHead>Product</TableHead><TableHead className="w-32 text-right">Quantity</TableHead><TableHead className="w-40 text-right">Unit Price</TableHead><TableHead className="w-40 text-right">Total</TableHead><TableHead className="w-12"></TableHead></TableRow>
-                            </TableHeader>
+                            <TableHeader><TableRow><TableHead>Product</TableHead><TableHead className="w-32 text-right">Quantity</TableHead><TableHead className="w-40 text-right">Unit Price</TableHead><TableHead className="w-40 text-right">Total</TableHead><TableHead className="w-12"></TableHead></TableRow></TableHeader>
                             <TableBody>
                                 {items.map((item, index) => (
-                                    <TableRow key={index}>
+                                    <TableRow key={`${item.productId}-${index}`}>
                                         <TableCell>{item.name}</TableCell>
                                         <TableCell className="text-right">{item.quantity} {item.unit}</TableCell>
                                         <TableCell className="text-right">{formatCurrency(item.unitPrice)}</TableCell>
@@ -326,7 +363,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
                             </TableBody>
                         </Table>
                          <Card className="p-4 mt-2">
-                            <Tabs defaultValue="product" className="w-full">
+                             <Tabs defaultValue="product" className="w-full">
                                 <TabsList className="grid w-full grid-cols-2">
                                     <TabsTrigger value="product">Add Product</TabsTrigger>
                                     <TabsTrigger value="adhoc">Add Ad-hoc Item</TabsTrigger>
@@ -342,14 +379,10 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
                                                         {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
                                                     </SelectContent>
                                                 </Select>
-                                                <Button variant="outline" size="icon" type="button" onClick={() => setIsAddProductOpen(true)} className="ml-2">
+                                                 <Button variant="outline" size="icon" type="button" onClick={() => setIsAddProductOpen(true)} className="ml-2">
                                                     <PlusCircle className="h-4 w-4" />
                                                 </Button>
                                             </div>
-                                        </div>
-                                        <div className="space-y-1">
-                                            <Label className="text-xs">Quantity</Label>
-                                            <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-20" min="1" />
                                         </div>
                                         <div className="space-y-1">
                                             <Label className="text-xs">Unit</Label>
@@ -357,6 +390,10 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
                                                 <SelectTrigger className="w-24"><SelectValue placeholder="Unit" /></SelectTrigger>
                                                 <SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.name} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent>
                                             </Select>
+                                        </div>
+                                        <div className="space-y-1">
+                                            <Label className="text-xs">Quantity</Label>
+                                            <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-20" min="1" />
                                         </div>
                                          <div className="space-y-1">
                                             <Label className="text-xs">Price</Label>
@@ -403,7 +440,9 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
       </DialogContent>
     </Dialog>
     <AddVendorDialog isOpen={isAddVendorOpen} setIsOpen={setIsAddVendorOpen} onVendorCreated={handleVendorCreated} />
-    <AddProductDialog isOpen={isAddProductOpen} setIsOpen={setIsAddProductOpen} onProductCreated={onOrderCreated} />
+     <AddProductDialog isOpen={isAddProductOpen} setIsOpen={setIsAddProductOpen} onProductCreated={onOrderCreated} />
     </>
   );
 }
+
+    
