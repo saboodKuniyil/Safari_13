@@ -115,7 +115,10 @@ export function AddProductDialog({ onProductCreated, isOpen, setIsOpen }: AddPro
 
   const rawMaterials = React.useMemo(() => allProducts.filter(p => p.type === 'Raw Material'), [allProducts]);
   const services = React.useMemo(() => allProducts.filter(p => p.type === 'Service'), [allProducts]);
-  const childUnits = React.useMemo(() => units.filter(u => !u.isBaseUnit), [units]);
+  const childUnits = React.useMemo(() => {
+    const parentUnits = new Set(units.map(u => u.parentUnit).filter(Boolean));
+    return units.filter(u => !u.isBaseUnit && !parentUnits.has(u.name));
+  }, [units]);
   
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
@@ -245,11 +248,7 @@ export function AddProductDialog({ onProductCreated, isOpen, setIsOpen }: AddPro
   // Set default unit to the last added child unit
   React.useEffect(() => {
     if (childUnits.length > 0) {
-      const parentUnits = new Set(units.map(u => u.parentUnit).filter(Boolean));
-      const lowestChildren = childUnits.filter(u => !parentUnits.has(u.name));
-      if (lowestChildren.length > 0) {
-        setSelectedUnit(lowestChildren[lowestChildren.length - 1].name);
-      }
+      setSelectedUnit(childUnits[childUnits.length - 1].name);
     }
   }, [units, childUnits]);
 
