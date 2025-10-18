@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -81,7 +82,7 @@ export function ProductDetailView({ product, allProducts }: ProductDetailViewPro
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                              <div>
                                 <p className="font-semibold">Stock Level</p>
-                                <p><Badge className={getStockColor(product.stock)}>{product.stock} {product.unit}</Badge></p>
+                                <div><Badge className={getStockColor(product.stock)}>{product.stock} {product.unit}</Badge></div>
                             </div>
                              <div>
                                 <p className="font-semibold">Stock Value</p>
