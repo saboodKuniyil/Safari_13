@@ -834,6 +834,11 @@ export async function getPurchaseOrders(): Promise<PurchaseOrder[]> {
     return db.purchase.purchaseOrders;
 }
 
+export async function getPurchaseOrderById(id: string): Promise<PurchaseOrder | undefined> {
+  const db = await readDb();
+  return db.purchase.purchaseOrders.find(po => po.id === id);
+}
+
 export async function createPurchaseOrder(newOrder: PurchaseOrder): Promise<void> {
     const db = await readDb();
     db.purchase.purchaseOrders.push(newOrder);

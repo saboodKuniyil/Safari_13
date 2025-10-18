@@ -45,6 +45,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { EditPurchaseOrderDialog } from './edit-purchase-order-dialog';
 import { DeletePurchaseOrderDialog } from './delete-purchase-order-dialog';
+import Link from 'next/link';
 
 interface PurchaseOrdersListProps {
   data: PurchaseOrder[];
@@ -90,6 +91,11 @@ export function PurchaseOrdersList({ data, vendors, products }: PurchaseOrdersLi
     {
       accessorKey: 'id',
       header: 'PO Number',
+       cell: ({ row }) => (
+        <Link href={`/purchase/orders/${row.original.id}`} className="font-medium hover:underline text-primary">
+          {row.original.id}
+        </Link>
+      ),
     },
     {
       accessorKey: 'vendorId',
