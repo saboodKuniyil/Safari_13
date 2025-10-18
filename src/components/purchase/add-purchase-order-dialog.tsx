@@ -266,11 +266,18 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
     setItems(newItems);
   };
 
+  const handleOpenChange = (open: boolean) => {
+    setIsOpen(open);
+    if (!open) {
+        resetForm();
+    }
+  };
+
   const findError = (field: string) => state.errors?.find(e => e.path.includes(field))?.message;
 
   return (
     <>
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <Button>
           <PlusCircle className="mr-2 h-4 w-4" />
