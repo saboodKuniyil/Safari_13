@@ -64,7 +64,23 @@
     ]
   },
   "purchase": {
-    "products": [],
+    "products": [
+      {
+        "id": "RM_PNT_7001",
+        "name": "Calist gogo",
+        "description": "",
+        "imageUrl": "",
+        "type": "Raw Material",
+        "category": "Paint",
+        "subcategory": "PU",
+        "purchasePrice": 0.52,
+        "salesPrice": 0.62,
+        "stock": 0,
+        "unit": "Grams",
+        "billOfMaterials": [],
+        "billOfServices": []
+      }
+    ],
     "units": [
       {
         "name": "Pieces",
@@ -230,26 +246,7 @@
         "openingBalance": 0
       }
     ],
-    "purchaseOrders": [
-      {
-        "id": "PO-1001",
-        "vendorId": "VND-001",
-        "orderDate": "2025-10-18T12:03:15.587Z",
-        "expectedDeliveryDate": "2025-10-21T20:00:00.000Z",
-        "items": [
-          {
-            "productId": "RM_PNT_7001",
-            "name": "Pu White paint",
-            "quantity": 1.155,
-            "unitPrice": 650,
-            "unit": "kIlograms"
-          }
-        ],
-        "totalAmount": 750.75,
-        "status": "approved",
-        "notes": ""
-      }
-    ],
+    "purchaseOrders": [],
     "bills": [],
     "payments": [],
     "adhocItems": [

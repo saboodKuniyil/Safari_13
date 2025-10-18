@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -111,6 +110,8 @@ export function AddProductDialog({ onProductCreated, isOpen, setIsOpen }: AddPro
 
   const [purchasePrice, setPurchasePrice] = React.useState(0);
   const [salesPrice, setSalesPrice] = React.useState(0);
+  const [selectedUnit, setSelectedUnit] = React.useState('');
+  const [parentPrice, setParentPrice] = React.useState<{ name: string, price: number } | null>(null);
 
   const rawMaterials = React.useMemo(() => allProducts.filter(p => p.type === 'Raw Material'), [allProducts]);
   const services = React.useMemo(() => allProducts.filter(p => p.type === 'Service'), [allProducts]);
@@ -172,6 +173,8 @@ export function AddProductDialog({ onProductCreated, isOpen, setIsOpen }: AddPro
     setImagePreview(null);
     setImageData(null);
     setImageSize(null);
+    setSelectedUnit('');
+    setParentPrice(null);
   }, []);
 
   React.useEffect(() => {
@@ -224,7 +227,6 @@ export function AddProductDialog({ onProductCreated, isOpen, setIsOpen }: AddPro
       }
   }, [selectedTypeName, selectedCategoryName, availableCategories]);
 
-  // Cost Calculation Effect
   React.useEffect(() => {
     if (selectedTypeName === 'Finished Good') {
         const bomCost = bom.reduce((acc, item) => {
@@ -239,6 +241,28 @@ export function AddProductDialog({ onProductCreated, isOpen, setIsOpen }: AddPro
         setPurchasePrice(totalCost);
     }
   }, [bom, bos, rawMaterials, services, selectedTypeName]);
+
+  // Set default unit to the last added child unit
+  React.useEffect(() => {
+    if (childUnits.length > 0) {
+      const parentUnits = new Set(units.map(u => u.parentUnit).filter(Boolean));
+      const lowestChildren = childUnits.filter(u => !parentUnits.has(u.name));
+      if (lowestChildren.length > 0) {
+        setSelectedUnit(lowestChildren[lowestChildren.length - 1].name);
+      }
+    }
+  }, [units, childUnits]);
+
+  React.useEffect(() => {
+    const unitInfo = units.find(u => u.name === selectedUnit);
+    if (unitInfo && unitInfo.parentUnit && unitInfo.conversionFactor) {
+        const calculatedParentPrice = purchasePrice * unitInfo.conversionFactor;
+        setParentPrice({ name: unitInfo.parentUnit, price: calculatedParentPrice });
+    } else {
+        setParentPrice(null);
+    }
+  }, [selectedUnit, purchasePrice, units]);
+
 
   const handleAddBomItem = () => {
     if (selectedBomProduct && selectedBomQuantity > 0 && !bom.find(item => item.productId === selectedBomProduct)) {
@@ -300,7 +324,6 @@ export function AddProductDialog({ onProductCreated, isOpen, setIsOpen }: AddPro
           setImagePreview(compressedDataUrl);
           setImageData(compressedDataUrl);
 
-          // Get blob from data URL to calculate new size
           fetch(compressedDataUrl)
             .then(res => res.blob())
             .then(blob => {
@@ -560,6 +583,11 @@ export function AddProductDialog({ onProductCreated, isOpen, setIsOpen }: AddPro
                               {state.errors?.purchasePrice && (
                                   <p className="text-red-500 text-xs">{state.errors.purchasePrice[0]}</p>
                               )}
+                              {parentPrice && (
+                                <p className="text-xs text-muted-foreground">
+                                    Equivalent to {formatCurrency(parentPrice.price)} per {parentPrice.name}
+                                </p>
+                               )}
                           </div>
                           <div className="space-y-2">
                               <Label htmlFor="salesPrice">Sales Price</Label>
@@ -585,7 +613,7 @@ export function AddProductDialog({ onProductCreated, isOpen, setIsOpen }: AddPro
                       </div>
                       <div className="space-y-2">
                           <Label htmlFor="unit">Unit</Label>
-                          <Select name="unit">
+                          <Select name="unit" value={selectedUnit} onValueChange={setSelectedUnit}>
                               <SelectTrigger>
                                   <SelectValue placeholder="Select a unit" />
                               </SelectTrigger>
