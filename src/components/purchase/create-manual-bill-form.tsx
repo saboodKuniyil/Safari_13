@@ -93,23 +93,18 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
         const newTotal = items.reduce((acc, item) => acc + (item.quantity * item.unitPrice), 0);
         setTotalAmount(newTotal);
     }, [items]);
-    
-    const getBaseUnit = (unitName: string): Unit | undefined => {
-        const unit = units.find(u => u.name === unitName);
-        if (!unit) return undefined;
-        if (unit.isBaseUnit) return unit;
-        return units.find(u => u.name === unit.parentUnit);
-    };
 
     React.useEffect(() => {
         const product = products.find(p => p.id === selectedProduct);
         if (product) {
-            const productBaseUnit = getBaseUnit(product.unit);
-            if (productBaseUnit) {
-                const relatedUnits = [productBaseUnit, ...units.filter(u => u.parentUnit === productBaseUnit.name)];
-                setAvailableUnits(relatedUnits);
+            const productUnitInfo = units.find(u => u.name === product.unit);
+            if (productUnitInfo?.isBaseUnit) {
+                const childUnits = units.filter(u => u.parentUnit === product.unit);
+                setAvailableUnits([productUnitInfo, ...childUnits]);
             } else {
-                setAvailableUnits(units.filter(u => u.name === product.unit));
+                 const parentUnit = units.find(u => u.name === productUnitInfo?.parentUnit);
+                 if (parentUnit) setAvailableUnits([parentUnit, productUnitInfo]);
+                 else setAvailableUnits([productUnitInfo]);
             }
             setProductUnit(product.unit);
         } else {
@@ -123,81 +118,82 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
         const selectedUnitInfo = units.find(u => u.name === productUnit);
 
         if (product && selectedUnitInfo) {
-            if (selectedUnitInfo.purchasePrice) {
+             if (selectedUnitInfo.purchasePrice) {
                 setUnitPrice(selectedUnitInfo.purchasePrice);
                 return;
             }
 
             const productUnitInfo = units.find(u => u.name === product.unit);
-            
-            if (productUnitInfo?.isBaseUnit) { // Product is priced by a base unit
-                if(selectedUnitInfo.name === productUnitInfo.name) {
-                    setUnitPrice(product.purchasePrice);
-                } else { // selected unit is a child
-                    setUnitPrice(product.purchasePrice / (selectedUnitInfo.conversionFactor || 1));
-                }
-            } else { // Product is priced by a child unit
-                if (selectedUnitInfo.name === productUnitInfo?.name) {
-                    setUnitPrice(product.purchasePrice);
-                } else { // selected unit is the parent
-                    setUnitPrice(product.purchasePrice * (productUnitInfo?.conversionFactor || 1));
-                }
+            if (productUnit === product.unit) {
+                setUnitPrice(product.purchasePrice);
+            } else if (productUnitInfo?.isBaseUnit) {
+                // Product is priced by base unit, selected unit is child
+                setUnitPrice(product.purchasePrice / (selectedUnitInfo.conversionFactor || 1));
+            } else {
+                // Product is priced by child unit, selected unit is parent
+                setUnitPrice(product.purchasePrice * (productUnitInfo?.conversionFactor || 1));
             }
+        } else {
+            setUnitPrice(0);
         }
     }, [selectedProduct, productUnit, products, units]);
-
-
+    
     const handleAddProduct = () => {
         const product = products.find(p => p.id === selectedProduct);
         if (!product || productQuantity <= 0) return;
 
-        const productUnitInfo = units.find(u => u.name === product.unit);
-        const selectedUnitInfo = units.find(u => u.name === productUnit);
-        
-        let quantityInTargetUnit = productQuantity;
-        let targetUnit = product.unit;
-        let targetPrice = product.purchasePrice;
+        const productBaseUnit = units.find(u => u.name === product.unit);
+        const selectedUnit = units.find(u => u.name === productUnit);
 
-        // Determine the target unit for the bill item
-        if (productUnitInfo?.isBaseUnit) {
-            targetUnit = product.unit; // If product is priced by base, keep it in base
+        if (!productBaseUnit || !selectedUnit) {
+            toast({ variant: "destructive", title: "Error", description: "Unit definition not found."});
+            return;
+        }
+
+        let quantityInBaseUnit: number;
+        let baseUnitName: string;
+
+        if (selectedUnit.isBaseUnit) {
+            quantityInBaseUnit = productQuantity;
+            baseUnitName = selectedUnit.name;
         } else {
-            targetUnit = product.unit; // If product is priced by child, keep it in child
+            quantityInBaseUnit = productQuantity / (selectedUnit.conversionFactor || 1);
+            baseUnitName = selectedUnit.parentUnit!;
         }
 
-        // Convert the added item's quantity to the target unit
-        if (productUnit !== targetUnit) {
-            if (productUnitInfo?.isBaseUnit) { // Adding a base unit, but product is child-priced
-                quantityInTargetUnit = productQuantity * (units.find(u => u.name === targetUnit)?.conversionFactor || 1);
-            } else { // Adding a child unit, but product is base-priced
-                 quantityInTargetUnit = productQuantity / (selectedUnitInfo?.conversionFactor || 1);
-            }
+        let finalUnitName: string;
+        let finalQuantity: number;
+        let finalUnitPrice: number;
+
+        if (productBaseUnit.isBaseUnit) { // Case 1: Product is priced by a parent unit (e.g., Bundle)
+            finalUnitName = productBaseUnit.name;
+            finalQuantity = quantityInBaseUnit;
+            finalUnitPrice = product.purchasePrice;
+        } else { // Case 2: Product is priced by a child unit (e.g., Sheet)
+            finalUnitName = productBaseUnit.name;
+            const parentUnit = units.find(u => u.name === productBaseUnit.parentUnit);
+            const conversion = parentUnit ? productBaseUnit.conversionFactor : 1;
+            finalQuantity = quantityInBaseUnit * (conversion || 1);
+            finalUnitPrice = product.purchasePrice;
         }
         
-        // Calculate the price for the target unit
-        if (productUnitInfo?.isBaseUnit) {
-            targetPrice = product.purchasePrice;
-        } else { // product is child priced
-            targetPrice = product.purchasePrice;
-        }
-
-        const existingItemIndex = items.findIndex(i => i.productId === product.id);
+        const existingItemIndex = items.findIndex(i => i.productId === product.id && i.unit === finalUnitName);
 
         if (existingItemIndex > -1) {
             const newItems = [...items];
-            newItems[existingItemIndex].quantity += quantityInTargetUnit;
+            newItems[existingItemIndex].quantity += finalQuantity;
             setItems(newItems);
         } else {
-             const newItem: BillItem = {
+            const newItem: BillItem = {
                 productId: product.id,
                 name: product.name,
-                quantity: quantityInTargetUnit,
-                unitPrice: targetPrice,
-                unit: targetUnit,
+                quantity: finalQuantity,
+                unitPrice: finalUnitPrice,
+                unit: finalUnitName,
             };
             setItems([...items, newItem]);
         }
-        
+
         setSelectedProduct('');
         setProductQuantity(1);
         setProductUnit('');
@@ -259,7 +255,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                                         ))}
                                     </SelectContent>
                                 </Select>
-                                 <AddVendorDialog onVendorCreated={onVendorCreated} />
+                                <AddVendorDialog onVendorCreated={onVendorCreated} />
                             </div>
                             {state.errors?.find(e => e.path.includes('vendorId')) && <p className="text-red-500 text-xs">{state.errors?.find(e => e.path.includes('vendorId'))?.message}</p>}
                         </div>
@@ -297,61 +293,61 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                     </div>
                     
                     <Card className="p-4">
-                      <Tabs defaultValue="product" className="w-full">
-                          <TabsList className="grid w-full grid-cols-2">
-                              <TabsTrigger value="product">Add Product</TabsTrigger>
-                              <TabsTrigger value="adhoc">Add Ad-hoc Item</TabsTrigger>
-                          </TabsList>
-                          <TabsContent value="product" className="pt-4">
-                               <div className="grid grid-cols-[2fr_auto_auto_auto_auto_auto] items-end gap-2">
-                                <div className="space-y-1">
-                                    <Label>Product</Label>
-                                    <div className="flex items-center">
-                                        <Select onValueChange={setSelectedProduct} value={selectedProduct}>
-                                            <SelectTrigger><SelectValue placeholder="Select a product" /></SelectTrigger>
-                                            <SelectContent>
-                                                {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
-                                            </SelectContent>
-                                        </Select>
-                                        <Button variant="outline" size="icon" type="button" onClick={() => setIsAddProductOpen(true)} className="ml-2">
-                                            <PlusCircle className="h-4 w-4" />
-                                        </Button>
+                        <Tabs defaultValue="product" className="w-full">
+                            <TabsList className="grid w-full grid-cols-2">
+                                <TabsTrigger value="product">Add Product</TabsTrigger>
+                                <TabsTrigger value="adhoc">Add Ad-hoc Item</TabsTrigger>
+                            </TabsList>
+                            <TabsContent value="product" className="pt-4">
+                                <div className="grid grid-cols-[1fr_auto_auto_auto_auto_auto] items-end gap-2">
+                                    <div className="space-y-1">
+                                        <Label>Product</Label>
+                                        <div className="flex items-center">
+                                            <Select onValueChange={setSelectedProduct} value={selectedProduct}>
+                                                <SelectTrigger><SelectValue placeholder="Select a product" /></SelectTrigger>
+                                                <SelectContent>
+                                                    {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+                                                </SelectContent>
+                                            </Select>
+                                            <Button variant="outline" size="icon" type="button" onClick={() => setIsAddProductOpen(true)} className="ml-2">
+                                                <PlusCircle className="h-4 w-4" />
+                                            </Button>
+                                        </div>
                                     </div>
+                                    <div className="space-y-1">
+                                        <Label>Quantity</Label>
+                                        <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-20" min="1" />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <Label>Unit</Label>
+                                        <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length === 0}>
+                                            <SelectTrigger className="w-24"><SelectValue placeholder="Unit" /></SelectTrigger>
+                                            <SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.name} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent>
+                                        </Select>
+                                    </div>
+                                     <div className="space-y-1">
+                                        <Label>Price</Label>
+                                        <Input type="number" step="0.01" value={unitPrice} onChange={e => setUnitPrice(Number(e.target.value))} className="w-28"/>
+                                    </div>
+                                     <div className="space-y-1">
+                                    <Label>Subtotal</Label>
+                                    <Input value={formatCurrency(productQuantity * unitPrice)} readOnly className="font-semibold bg-muted text-right w-32" />
+                                    </div>
+                                    <Button type="button" onClick={handleAddProduct} size="icon" className="bg-blue-600 hover:bg-blue-700 text-white"><Plus className="h-4 w-4" /></Button>
                                 </div>
-                                <div className="space-y-1">
-                                    <Label>Quantity</Label>
-                                    <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-20" min="1" />
+                            </TabsContent>
+                            <TabsContent value="adhoc" className="pt-4 space-y-2">
+                                <div className="flex items-end gap-2">
+                                    <div className="flex-1 space-y-1"><Label>Item Name</Label><Input value={adhocName} onChange={e => setAdhocName(e.target.value)} /></div>
+                                    <div className="space-y-1"><Label>Quantity</Label><Input type="number" value={adhocQuantity} onChange={e => setAdhocQuantity(Number(e.target.value))} className="w-24" min="1" /></div>
+                                    <div className="space-y-1"><Label>Unit</Label><Input value={adhocUnit} onChange={e => setAdhocUnit(e.target.value)} className="w-20" placeholder="e.g. pcs" /></div>
+                                    <div className="space-y-1"><Label>Unit Price</Label><Input type="number" value={adhocRate} onChange={e => setAdhocRate(Number(e.target.value))} className="w-28" /></div>
                                 </div>
-                                <div className="space-y-1">
-                                    <Label>Unit</Label>
-                                    <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length === 0}>
-                                        <SelectTrigger className="w-24"><SelectValue placeholder="Unit" /></SelectTrigger>
-                                        <SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.name} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent>
-                                    </Select>
+                                <div className="flex justify-end">
+                                    <Button type="button" onClick={handleAddAdhocItem}><Plus className="h-4 w-4 mr-2" />Add</Button>
                                 </div>
-                                 <div className="space-y-1">
-                                    <Label>Price</Label>
-                                    <Input type="number" step="0.01" value={unitPrice} onChange={e => setUnitPrice(Number(e.target.value))} className="w-28"/>
-                                </div>
-                                 <div className="space-y-1">
-                                  <Label>Subtotal</Label>
-                                  <Input value={formatCurrency(productQuantity * unitPrice)} readOnly className="font-semibold bg-muted text-right w-32" />
-                                </div>
-                                 <Button type="button" onClick={handleAddProduct} size="icon" className="bg-blue-600 hover:bg-blue-700 text-white"><Plus className="h-4 w-4" /></Button>
-                              </div>
-                          </TabsContent>
-                        <TabsContent value="adhoc" className="pt-4 space-y-2">
-                            <div className="flex items-end gap-2">
-                                <div className="flex-1 space-y-1"><Label>Item Name</Label><Input value={adhocName} onChange={e => setAdhocName(e.target.value)} /></div>
-                                <div className="space-y-1"><Label>Quantity</Label><Input type="number" value={adhocQuantity} onChange={e => setAdhocQuantity(Number(e.target.value))} className="w-24" min="1" /></div>
-                                <div className="space-y-1"><Label>Unit</Label><Input value={adhocUnit} onChange={e => setAdhocUnit(e.target.value)} className="w-20" placeholder="e.g. pcs" /></div>
-                                <div className="space-y-1"><Label>Unit Price</Label><Input type="number" value={adhocRate} onChange={e => setAdhocRate(Number(e.target.value))} className="w-28" /></div>
-                            </div>
-                            <div className="flex justify-end">
-                                <Button type="button" onClick={handleAddAdhocItem}><Plus className="h-4 w-4 mr-2" />Add</Button>
-                            </div>
-                        </TabsContent>
-                    </Tabs>
+                            </TabsContent>
+                        </Tabs>
                     </Card>
                     {state.errors?.find(e => e.path.includes('items')) && <p className="text-red-500 text-xs text-center pt-2">{state.errors.find(e => e.path.includes('items'))?.message}</p>}
                     
