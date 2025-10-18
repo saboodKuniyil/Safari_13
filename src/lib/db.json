@@ -289,7 +289,8 @@
         "status": "open"
       }
     ],
-    "payments": []
+    "payments": [],
+    "adhocItems": []
   },
   "sales": {
     "estimations": [],

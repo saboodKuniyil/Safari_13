@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import fs from 'fs/promises';
@@ -402,9 +403,11 @@ export type ProductCategory = {
 
 export type PurchaseOrderItem = {
     productId: string;
+    name: string;
     quantity: number;
     unitPrice: number;
-}
+    unit: string;
+};
 
 export type PurchaseOrder = {
     id: string;
@@ -454,6 +457,11 @@ export type PurchasePayment = {
     notes?: string;
 };
 
+export type AdhocItem = {
+  id: string;
+  name: string;
+  defaultCost: number;
+};
 
 
 // Consolidated Database Structure
@@ -472,6 +480,7 @@ type PurchaseDb = {
     purchaseOrders: PurchaseOrder[];
     bills: Bill[];
     payments: PurchasePayment[];
+    adhocItems: AdhocItem[];
 };
 
 type SalesDb = {
@@ -521,7 +530,7 @@ type Database = {
 // Default Database State
 const defaultDb: Database = {
     projectManagement: { projects: [], tasks: [], issues: [], taskBlueprints: [] },
-    purchase: { products: [], units: [], productCategories: [], vendors: [], purchaseOrders: [], bills: [], payments: [] },
+    purchase: { products: [], units: [], productCategories: [], vendors: [], purchaseOrders: [], bills: [], payments: [], adhocItems: [] },
     sales: { estimations: [], quotations: [], salesOrders: [], payments: [], invoices: [] },
     crm: { customers: [] },
     payroll: { employees: [], positions: [] },
@@ -905,6 +914,12 @@ export async function updateUnit(originalName: string, updatedUnit: Unit): Promi
 }
 
 export async function deleteUnit(unitName: string): Promise<void> {
+    const products = await getProducts();
+    const isUnitInUse = products.some(p => p.unit === unitName);
+
+    if (isUnitInUse) {
+        throw new Error('Cannot delete unit. It is currently in use by one or more products.');
+    }
     const settingsDb = await readSettings();
     settingsDb.purchase.units = settingsDb.purchase.units.filter(u => u.name !== unitName);
     await writeSettings(settingsDb);
@@ -965,6 +980,38 @@ export async function deleteVendor(vendorId: string): Promise<void> {
     db.purchase.vendors = db.purchase.vendors.filter(v => v.id !== vendorId);
     await writeDb(db);
 }
+
+export async function getAdhocItems(): Promise<AdhocItem[]> {
+    const db = await readDb();
+    return db.purchase.adhocItems || [];
+}
+
+export async function createAdhocItem(newItem: AdhocItem): Promise<void> {
+    const db = await readDb();
+    if (!db.purchase.adhocItems) {
+        db.purchase.adhocItems = [];
+    }
+    db.purchase.adhocItems.push(newItem);
+    await writeDb(db);
+}
+
+export async function updateAdhocItem(updatedItem: AdhocItem): Promise<void> {
+    const db = await readDb();
+    const index = db.purchase.adhocItems.findIndex(item => item.id === updatedItem.id);
+    if (index !== -1) {
+        db.purchase.adhocItems[index] = updatedItem;
+        await writeDb(db);
+    } else {
+        throw new Error(`Ad-hoc item with id ${updatedItem.id} not found.`);
+    }
+}
+
+export async function deleteAdhocItem(itemId: string): Promise<void> {
+    const db = await readDb();
+    db.purchase.adhocItems = db.purchase.adhocItems.filter(item => item.id !== itemId);
+    await writeDb(db);
+}
+
 
 // Settings
 export async function getCurrencies(): Promise<Currency[]> {
