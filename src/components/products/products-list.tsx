@@ -20,38 +20,42 @@ import {
   getSortedRowModel,
   useReactTable,
 } from '@tanstack/react-table';
+import { Upload, Download } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
-import { AddProductDialog } from './add-product-dialog';
-import { useModules } from '@/context/modules-context';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
-import Image from 'next/image';
-import { Package, X, LayoutGrid, List, PlusCircle } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  DropdownMenuCheckboxItem
 } from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
 import { EditProductDialog } from './edit-product-dialog';
 import { DeleteProductDialog } from './delete-product-dialog';
+import type { Unit } from '@/lib/db';
+import { useModules } from '@/context/modules-context';
+import Link from 'next/link';
+import { PlusCircle } from 'lucide-react';
+import Image from 'next/image';
+import { Package, X, LayoutGrid, List } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
+import { AddProductDialog } from './add-product-dialog';
 import { getUnits } from '@/lib/db';
-
 
 export type BillOfMaterialItem = {
     productId: string;
@@ -61,14 +65,6 @@ export type BillOfMaterialItem = {
 export type BillOfServiceItem = {
     productId: string;
     quantity: number;
-};
-
-export type Unit = {
-    name: string;
-    abbreviation: string;
-    isBaseUnit: boolean;
-    parentUnit?: string;
-    conversionFactor?: number;
 };
 
 export type Product = {
@@ -135,7 +131,7 @@ function ProductCard({
 
     return (
         <Card className="flex flex-col overflow-hidden transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
-            <div className="relative aspect-square w-full">
+             <Link href={`/purchase/products/${product.id}`} className="block relative aspect-square w-full">
                 {product.imageUrl ? (
                     <Image src={product.imageUrl} alt={product.name} fill className="object-cover" data-ai-hint="product image" />
                 ) : (
@@ -144,9 +140,11 @@ function ProductCard({
                     </div>
                 )}
                  <Badge className="absolute top-2 right-2" variant="secondary">{product.type}</Badge>
-            </div>
+            </Link>
             <div className="p-4 flex-1 flex flex-col">
-                <h3 className="font-semibold text-lg leading-tight truncate" title={product.name}>{product.name}</h3>
+                <h3 className="font-semibold text-lg leading-tight truncate" title={product.name}>
+                     <Link href={`/purchase/products/${product.id}`}>{product.name}</Link>
+                </h3>
                 <p className="text-xs text-muted-foreground mt-1">{product.id}</p>
                 <p className="text-sm text-muted-foreground mt-2 flex-1">{product.description}</p>
                  <div className="text-right mt-2">
@@ -249,7 +247,9 @@ export function ProductsList({ data }: ProductsListProps) {
                     )}
                 </div>
                 <div>
-                    <div className="font-medium truncate max-w-xs">{row.original.name}</div>
+                    <Link href={`/purchase/products/${row.original.id}`} className="font-medium hover:underline text-primary">
+                      {row.original.name}
+                    </Link>
                     <div className="text-xs text-muted-foreground font-mono">{row.original.id}</div>
                 </div>
             </div>

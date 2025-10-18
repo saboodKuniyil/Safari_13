@@ -794,6 +794,11 @@ export async function getProducts(): Promise<Product[]> {
     return db.purchase.products;
 }
 
+export async function getProductById(id: string): Promise<Product | undefined> {
+    const db = await readDb();
+    return db.purchase.products.find(p => p.id === id);
+}
+
 export async function createProduct(newProduct: Product): Promise<void> {
     const db = await readDb();
     db.purchase.products.push(newProduct);
