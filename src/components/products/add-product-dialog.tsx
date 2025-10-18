@@ -188,24 +188,24 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
 
   React.useEffect(() => {
     if (state.message) {
-      if (state.errors && Object.keys(state.errors).length > 0) {
-        toast({
-          variant: 'destructive',
-          title: 'Error',
-          description: state.message,
-        });
-      } else {
-        toast({
-          title: 'Success',
-          description: state.message,
-          variant: 'success',
-        });
-        setIsOpen(false);
-        onProductCreated?.();
-        resetFormState();
-      }
+        if (state.errors && Object.keys(state.errors).length > 0) {
+            toast({
+            variant: 'destructive',
+            title: 'Error',
+            description: state.message,
+            });
+        } else {
+            toast({
+            title: 'Success',
+            description: state.message,
+            variant: 'success',
+            });
+            setIsOpen(false);
+            onProductCreated?.();
+            resetFormState();
+        }
     }
-  }, [state, toast, resetFormState, setIsOpen, onProductCreated]);
+  }, [state, toast, resetFormState, onProductCreated]);
 
   React.useEffect(() => {
     if (selectedTypeName) {
@@ -259,52 +259,57 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
     }
   }, [units, childUnits]);
 
+  const getConversionFactorToRoot = React.useCallback((unitName: string, allUnits: Unit[]): { factor: number; root: Unit | undefined } => {
+      let factor = 1;
+      let currentUnit = allUnits.find(u => u.name === unitName);
+      if (!currentUnit) return { factor: 1, root: undefined };
+
+      while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
+          factor *= currentUnit.conversionFactor || 1;
+          const parent = allUnits.find(u => u.name === currentUnit.parentUnit);
+          if (!parent) break; 
+          currentUnit = parent;
+      }
+      return { factor, root: currentUnit };
+  }, []);
+
+  const getFamilyUnits = React.useCallback((unitName: string, allUnits: Unit[]): Unit[] => {
+      const { root } = getConversionFactorToRoot(unitName, allUnits);
+      if (!root) return allUnits.find(u => u.name === unitName) ? [allUnits.find(u => u.name === unitName)!] : [];
+      
+      const family: Unit[] = [];
+      const toProcess: Unit[] = [root];
+      const visited = new Set<string>();
+
+      while(toProcess.length > 0) {
+          const current = toProcess.pop()!;
+          if (visited.has(current.name)) continue;
+
+          visited.add(current.name);
+          family.push(current);
+          
+          const children = allUnits.filter(u => u.parentUnit === current.name);
+          toProcess.push(...children);
+      }
+      
+      return family;
+  }, [getConversionFactorToRoot]);
+
   React.useEffect(() => {
-    const getConversionFactorToRoot = (unitName: string, allUnits: Unit[]): { factor: number; root: Unit | undefined } => {
-        let factor = 1;
-        let currentUnit = allUnits.find(u => u.name === unitName);
-        let rootUnit = currentUnit;
-        while (currentUnit && currentUnit.parentUnit) {
-            factor *= currentUnit.conversionFactor || 1;
-            const parent = allUnits.find(u => u.name === currentUnit.parentUnit);
-            if (!parent) break;
-            rootUnit = parent;
-            currentUnit = parent;
-        }
-        return { factor, root: rootUnit };
-    };
-
-    const getFamilyUnits = (unitName: string, allUnits: Unit[]): Unit[] => {
-        const { root } = getConversionFactorToRoot(unitName, allUnits);
-        if (!root) return [];
-        
-        const family: Unit[] = [root];
-        const toProcess: Unit[] = [root];
-        
-        while(toProcess.length > 0) {
-            const current = toProcess.pop()!;
-            const children = allUnits.filter(u => u.parentUnit === current.name);
-            family.push(...children);
-            toProcess.push(...children);
-        }
-        
-        return [...new Map(family.map(u => [u.name, u])).values()];
-    };
-
     const calculatePrices = () => {
-        if (!selectedUnit || purchasePrice === 0) {
+        if (!selectedUnit || purchasePrice === 0 || !units.length) {
             setEquivalentPrices([]);
             return;
         }
 
-        const { factor: conversionToRoot, root: rootUnit } = getConversionFactorToRoot(selectedUnit, units);
+        const { factor: selectedUnitConversion, root: rootUnit } = getConversionFactorToRoot(selectedUnit, units);
         if (!rootUnit) {
             setEquivalentPrices([]);
             return;
         }
-        const rootPurchasePrice = purchasePrice / (1 / conversionToRoot);
-        const rootSalesPrice = salesPrice / (1 / conversionToRoot);
-        
+
+        const pricePerSmallestUnit = purchasePrice / selectedUnitConversion;
+
         const family = getFamilyUnits(selectedUnit, units);
         const prices: EquivalentPrice[] = [];
         
@@ -312,8 +317,8 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
             if (familyUnit.name === selectedUnit) continue;
             
             const { factor: familyUnitConversion } = getConversionFactorToRoot(familyUnit.name, units);
-            const purchase = rootPurchasePrice * (1 / familyUnitConversion);
-            const sales = rootSalesPrice * (1 / familyUnitConversion);
+            const purchase = pricePerSmallestUnit * familyUnitConversion;
+            const sales = (salesPrice / selectedUnitConversion) * familyUnitConversion;
             
             prices.push({
                 unit: familyUnit.name,
@@ -325,7 +330,7 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
     };
 
     calculatePrices();
-  }, [selectedUnit, purchasePrice, salesPrice, units]);
+  }, [selectedUnit, purchasePrice, salesPrice, units, getConversionFactorToRoot, getFamilyUnits]);
 
 
   const handleAddBomItem = () => {
@@ -633,7 +638,7 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
                           </>
                       )}
                       <div className="grid grid-cols-2 gap-4">
-                         <div className="space-y-2">
+                        <div className="space-y-2">
                             <Label htmlFor="unit">Unit</Label>
                             <div className="flex items-center gap-2">
                                 <Select name="unit" value={selectedUnit} onValueChange={setSelectedUnit}>
