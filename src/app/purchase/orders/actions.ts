@@ -3,7 +3,12 @@
 'use server';
 
 import { z } from 'zod';
-import { createPurchaseOrder as createDbPurchaseOrder, getPurchaseOrders } from '@/lib/db';
+import { 
+    createPurchaseOrder as createDbPurchaseOrder, 
+    getPurchaseOrders,
+    updatePurchaseOrder as updateDbPurchaseOrder,
+    deletePurchaseOrder as deleteDbPurchaseOrder
+} from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import type { PurchaseOrderItem } from '@/lib/db';
 
@@ -29,6 +34,7 @@ const purchaseOrderSchema = z.object({
 export type PurchaseOrderFormState = {
   message: string;
   errors?: z.ZodIssue[];
+  purchaseOrderId?: string;
 };
 
 export async function getNextPurchaseOrderId(): Promise<string> {
@@ -81,9 +87,55 @@ export async function createPurchaseOrder(
     await createDbPurchaseOrder(validatedFields.data);
 
     revalidatePath('/purchase/orders');
-    return { message: 'Purchase Order created successfully.' };
+    return { message: 'Purchase Order created successfully.', purchaseOrderId: validatedFields.data.id };
   } catch (error) {
     console.error('Database Error:', error);
     return { message: 'Failed to create purchase order.' };
+  }
+}
+
+export async function updatePurchaseOrder(
+  prevState: PurchaseOrderFormState,
+  formData: FormData
+): Promise<PurchaseOrderFormState> {
+  const rawData = {
+    id: formData.get('id'),
+    vendorId: formData.get('vendorId'),
+    orderDate: formData.get('orderDate'),
+    expectedDeliveryDate: formData.get('expectedDeliveryDate'),
+    items: JSON.parse(formData.get('items') as string || '[]'),
+    totalAmount: formData.get('totalAmount'),
+    status: formData.get('status') || 'draft',
+    notes: formData.get('notes'),
+  };
+
+  const validatedFields = purchaseOrderSchema.safeParse(rawData);
+  
+  if (!validatedFields.success) {
+    return {
+      message: 'Failed to update purchase order. Please check the fields.',
+      errors: validatedFields.error.issues,
+    };
+  }
+
+  try {
+    await updateDbPurchaseOrder(validatedFields.data);
+    revalidatePath('/purchase/orders');
+    revalidatePath(`/purchase/orders/${validatedFields.data.id}`);
+    return { message: 'Purchase Order updated successfully.', purchaseOrderId: validatedFields.data.id };
+  } catch (error) {
+    console.error('Database Error:', error);
+    return { message: 'Failed to update purchase order.' };
+  }
+}
+
+export async function deletePurchaseOrderAction(orderId: string): Promise<{ message: string }> {
+  try {
+    await deleteDbPurchaseOrder(orderId);
+    revalidatePath('/purchase/orders');
+    return { message: 'Purchase Order deleted successfully.' };
+  } catch (error: any) {
+    console.error('Database Error:', error);
+    return { message: `Failed to delete purchase order: ${error.message}` };
   }
 }

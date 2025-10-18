@@ -261,7 +261,40 @@
         "openingBalance": 0
       }
     ],
-    "purchaseOrders": [],
+    "purchaseOrders": [
+      {
+        "id": "PO-1001",
+        "vendorId": "VND-001",
+        "orderDate": "2025-10-18T11:13:44.877Z",
+        "expectedDeliveryDate": "2025-10-21T20:00:00.000Z",
+        "items": [
+          {
+            "productId": "RM_PNT_7001",
+            "name": "Pu White paint",
+            "quantity": 1.001,
+            "unitPrice": 650,
+            "unit": "kIlograms"
+          },
+          {
+            "productId": "RM_WD_7001",
+            "name": "MDF 18mm",
+            "quantity": 1,
+            "unitPrice": 10250,
+            "unit": "Bundle"
+          },
+          {
+            "productId": "RM_WD_7001",
+            "name": "MDF 18mm",
+            "quantity": 51,
+            "unitPrice": 205,
+            "unit": "Sheets"
+          }
+        ],
+        "totalAmount": 21355.65,
+        "status": "draft",
+        "notes": ""
+      }
+    ],
     "bills": [
       {
         "id": "BILL-1002",

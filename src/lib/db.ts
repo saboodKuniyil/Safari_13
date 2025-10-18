@@ -840,6 +840,24 @@ export async function createPurchaseOrder(newOrder: PurchaseOrder): Promise<void
     await writeDb(db);
 }
 
+export async function updatePurchaseOrder(updatedOrder: PurchaseOrder): Promise<void> {
+    const db = await readDb();
+    const index = db.purchase.purchaseOrders.findIndex(p => p.id === updatedOrder.id);
+    if (index !== -1) {
+        db.purchase.purchaseOrders[index] = updatedOrder;
+        await writeDb(db);
+    } else {
+        throw new Error(`Purchase Order with id ${updatedOrder.id} not found.`);
+    }
+}
+
+export async function deletePurchaseOrder(orderId: string): Promise<void> {
+    const db = await readDb();
+    db.purchase.purchaseOrders = db.purchase.purchaseOrders.filter(p => p.id !== orderId);
+    await writeDb(db);
+}
+
+
 export async function getBills(): Promise<Bill[]> {
     const db = await readDb();
     return db.purchase.bills || [];

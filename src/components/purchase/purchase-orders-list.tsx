@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -34,6 +35,16 @@ import { useModules } from '@/context/modules-context';
 import { Badge } from '../ui/badge';
 import type { PurchaseOrder, Vendor, Product } from '@/lib/db';
 import { AddPurchaseOrderDialog } from './add-purchase-order-dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { EditPurchaseOrderDialog } from './edit-purchase-order-dialog';
+import { DeletePurchaseOrderDialog } from './delete-purchase-order-dialog';
 
 interface PurchaseOrdersListProps {
   data: PurchaseOrder[];
@@ -53,6 +64,20 @@ export function PurchaseOrdersList({ data, vendors, products }: PurchaseOrdersLi
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
   const { currency } = useModules();
+
+  const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
+  const [selectedOrder, setSelectedOrder] = React.useState<PurchaseOrder | null>(null);
+
+  const handleEdit = (order: PurchaseOrder) => {
+    setSelectedOrder(order);
+    setIsEditDialogOpen(true);
+  };
+
+  const handleDelete = (order: PurchaseOrder) => {
+    setSelectedOrder(order);
+    setIsDeleteDialogOpen(true);
+  };
 
   const formatCurrency = React.useCallback((amount: number) => {
     if (!currency) {
@@ -105,10 +130,23 @@ export function PurchaseOrdersList({ data, vendors, products }: PurchaseOrdersLi
     },
     {
         id: 'actions',
-        cell: () => (
-            <div className="text-right">
-                <Button variant="ghost" size="icon"><DotsHorizontalIcon className="h-4 w-4" /></Button>
-            </div>
+        cell: ({ row }) => (
+          <div className="text-right">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="h-8 w-8 p-0">
+                  <span className="sr-only">Open menu</span>
+                  <DotsHorizontalIcon className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                <DropdownMenuItem onClick={() => handleEdit(row.original)}>Edit Order</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => handleDelete(row.original)} className="text-red-600">Delete Order</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         )
     }
   ], [formatCurrency, vendors]);
@@ -129,70 +167,88 @@ export function PurchaseOrdersList({ data, vendors, products }: PurchaseOrdersLi
   });
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex justify-between items-center">
-            <div>
-                <CardTitle>Orders</CardTitle>
-                <CardDescription>A list of all purchase orders.</CardDescription>
-            </div>
-            <AddPurchaseOrderDialog vendors={vendors} products={products} />
-        </div>
-      </CardHeader>
-      <CardContent>
-        <div className="w-full">
-           <div className="flex items-center justify-between py-4">
-              <Input
-                  placeholder="Filter by PO number..."
-                  value={(table.getColumn('id')?.getFilterValue() as string) ?? ''}
-                  onChange={(event) => table.getColumn('id')?.setFilterValue(event.target.value)}
-                  className="max-w-sm"
-                />
-            </div>
-          <div className="rounded-md border">
-            <Table>
-              <TableHeader>
-                {table.getHeaderGroups().map((headerGroup) => (
-                  <TableRow key={headerGroup.id}>
-                    {headerGroup.headers.map((header) => (
-                      <TableHead key={header.id}>
-                        {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-                      </TableHead>
-                    ))}
-                  </TableRow>
-                ))}
-              </TableHeader>
-              <TableBody>
-                {table.getRowModel().rows?.length ? (
-                  table.getRowModel().rows.map((row) => (
-                    <TableRow key={row.id}>
-                      {row.getVisibleCells().map((cell) => (
-                        <TableCell key={cell.id}>
-                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                        </TableCell>
+    <>
+      <Card>
+        <CardHeader>
+          <div className="flex justify-between items-center">
+              <div>
+                  <CardTitle>Orders</CardTitle>
+                  <CardDescription>A list of all purchase orders.</CardDescription>
+              </div>
+              <AddPurchaseOrderDialog vendors={vendors} products={products} />
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="w-full">
+             <div className="flex items-center justify-between py-4">
+                <Input
+                    placeholder="Filter by PO number..."
+                    value={(table.getColumn('id')?.getFilterValue() as string) ?? ''}
+                    onChange={(event) => table.getColumn('id')?.setFilterValue(event.target.value)}
+                    className="max-w-sm"
+                  />
+              </div>
+            <div className="rounded-md border">
+              <Table>
+                <TableHeader>
+                  {table.getHeaderGroups().map((headerGroup) => (
+                    <TableRow key={headerGroup.id}>
+                      {headerGroup.headers.map((header) => (
+                        <TableHead key={header.id}>
+                          {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                        </TableHead>
                       ))}
                     </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={columns.length} className="h-24 text-center">
-                      No purchase orders found.
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
+                  ))}
+                </TableHeader>
+                <TableBody>
+                  {table.getRowModel().rows?.length ? (
+                    table.getRowModel().rows.map((row) => (
+                      <TableRow key={row.id}>
+                        {row.getVisibleCells().map((cell) => (
+                          <TableCell key={cell.id}>
+                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                          </TableCell>
+                        ))}
+                      </TableRow>
+                    ))
+                  ) : (
+                    <TableRow>
+                      <TableCell colSpan={columns.length} className="h-24 text-center">
+                        No purchase orders found.
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+            <div className="flex items-center justify-end space-x-2 py-4">
+              <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>
+                Previous
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>
+                Next
+              </Button>
+            </div>
           </div>
-          <div className="flex items-center justify-end space-x-2 py-4">
-            <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>
-              Previous
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>
-              Next
-            </Button>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+        </CardContent>
+      </Card>
+      {selectedOrder && (
+        <>
+          <EditPurchaseOrderDialog 
+            isOpen={isEditDialogOpen}
+            setIsOpen={setIsEditDialogOpen}
+            orderToEdit={selectedOrder}
+            vendors={vendors}
+            products={products}
+          />
+          <DeletePurchaseOrderDialog 
+            isOpen={isDeleteDialogOpen}
+            setIsOpen={setIsDeleteDialogOpen}
+            orderToDelete={selectedOrder}
+          />
+        </>
+      )}
+    </>
   );
 }
