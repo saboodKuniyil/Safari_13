@@ -188,24 +188,25 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
 
   React.useEffect(() => {
     if (state.message) {
-        if (state.errors && Object.keys(state.errors).length > 0) {
-            toast({
-            variant: 'destructive',
-            title: 'Error',
-            description: state.message,
-            });
-        } else {
-            toast({
-            title: 'Success',
-            description: state.message,
-            variant: 'success',
-            });
-            setIsOpen(false);
-            onProductCreated?.();
-            resetFormState();
-        }
+      if (state.errors && Object.keys(state.errors).length > 0) {
+        toast({
+          variant: 'destructive',
+          title: 'Error',
+          description: state.message,
+        });
+      } else {
+        toast({
+          title: 'Success',
+          description: state.message,
+          variant: 'success',
+        });
+        setIsOpen(false);
+        onProductCreated?.();
+        resetFormState();
+      }
     }
-  }, [state, toast, resetFormState, onProductCreated]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state]);
 
   React.useEffect(() => {
     if (selectedTypeName) {
@@ -252,7 +253,6 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
     }
   }, [bom, bos, rawMaterials, services, selectedTypeName]);
 
-  // Set default unit to the last added child unit
   React.useEffect(() => {
     if (childUnits.length > 0) {
       setSelectedUnit(childUnits[childUnits.length - 1].name);
@@ -260,25 +260,36 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
   }, [units, childUnits]);
 
   const getConversionFactorToRoot = React.useCallback((unitName: string, allUnits: Unit[]): { factor: number; root: Unit | undefined } => {
-      let factor = 1;
-      let currentUnit = allUnits.find(u => u.name === unitName);
-      if (!currentUnit) return { factor: 1, root: undefined };
-
-      while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
-          factor *= currentUnit.conversionFactor || 1;
-          const parent = allUnits.find(u => u.name === currentUnit.parentUnit);
-          if (!parent) break; 
-          currentUnit = parent;
+    let factor = 1;
+    let currentUnit = allUnits.find(u => u.name === unitName);
+    if (!currentUnit) return { factor: 1, root: undefined };
+  
+    // This logic assumes a direct-to-base relationship for simplicity in this example
+    // A recursive function would be needed for multi-level hierarchies
+    if (!currentUnit.isBaseUnit && currentUnit.parentUnit) {
+      const baseUnit = allUnits.find(u => u.name === currentUnit.parentUnit);
+      if(baseUnit) {
+          return { factor: currentUnit.conversionFactor || 1, root: baseUnit };
       }
-      return { factor, root: currentUnit };
+    }
+    
+    // If it's a base unit or has no parent, it's the root of its own tree.
+    return { factor, root: currentUnit };
   }, []);
 
   const getFamilyUnits = React.useCallback((unitName: string, allUnits: Unit[]): Unit[] => {
-      const { root } = getConversionFactorToRoot(unitName, allUnits);
-      if (!root) return allUnits.find(u => u.name === unitName) ? [allUnits.find(u => u.name === unitName)!] : [];
+      let rootUnit : Unit | undefined = undefined;
+      let currentUnit = allUnits.find(u => u.name === unitName);
+
+      while(currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit){
+        currentUnit = allUnits.find(u => u.name === currentUnit!.parentUnit);
+      }
+      rootUnit = currentUnit;
+
+      if (!rootUnit) return allUnits.find(u => u.name === unitName) ? [allUnits.find(u => u.name === unitName)!] : [];
       
       const family: Unit[] = [];
-      const toProcess: Unit[] = [root];
+      const toProcess: Unit[] = [rootUnit];
       const visited = new Set<string>();
 
       while(toProcess.length > 0) {
@@ -293,7 +304,21 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
       }
       
       return family;
-  }, [getConversionFactorToRoot]);
+  }, []);
+  
+  const getPriceInBase = React.useCallback((price: number, unitName: string, allUnits: Unit[]) => {
+      const unit = allUnits.find(u => u.name === unitName);
+      if(!unit) return price;
+      if(unit.isBaseUnit) return price;
+      
+      let basePrice = price;
+      let currentUnit = unit;
+      while(currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit){
+          basePrice *= (currentUnit.conversionFactor || 1);
+          currentUnit = allUnits.find(u => u.name === currentUnit!.parentUnit);
+      }
+      return basePrice;
+  }, []);
 
   React.useEffect(() => {
     const calculatePrices = () => {
@@ -302,13 +327,8 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
             return;
         }
 
-        const { factor: selectedUnitConversion, root: rootUnit } = getConversionFactorToRoot(selectedUnit, units);
-        if (!rootUnit) {
-            setEquivalentPrices([]);
-            return;
-        }
-
-        const pricePerSmallestUnit = purchasePrice / selectedUnitConversion;
+        const pricePerBase = getPriceInBase(purchasePrice, selectedUnit, units);
+        const salesPricePerBase = getPriceInBase(salesPrice, selectedUnit, units);
 
         const family = getFamilyUnits(selectedUnit, units);
         const prices: EquivalentPrice[] = [];
@@ -316,9 +336,19 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
         for (const familyUnit of family) {
             if (familyUnit.name === selectedUnit) continue;
             
-            const { factor: familyUnitConversion } = getConversionFactorToRoot(familyUnit.name, units);
-            const purchase = pricePerSmallestUnit * familyUnitConversion;
-            const sales = (salesPrice / selectedUnitConversion) * familyUnitConversion;
+            let purchase = pricePerBase;
+            let sales = salesPricePerBase;
+
+            if(!familyUnit.isBaseUnit && familyUnit.parentUnit){
+               let currentUnit = familyUnit;
+               let factor = 1;
+                while(currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit){
+                    factor *= (currentUnit.conversionFactor || 1);
+                    currentUnit = units.find(u => u.name === currentUnit!.parentUnit);
+                }
+                purchase /= factor;
+                sales /= factor;
+            }
             
             prices.push({
                 unit: familyUnit.name,
@@ -330,7 +360,7 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
     };
 
     calculatePrices();
-  }, [selectedUnit, purchasePrice, salesPrice, units, getConversionFactorToRoot, getFamilyUnits]);
+  }, [selectedUnit, purchasePrice, salesPrice, units, getFamilyUnits, getPriceInBase]);
 
 
   const handleAddBomItem = () => {
