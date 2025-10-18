@@ -75,7 +75,7 @@
         "subcategory": "PU",
         "purchasePrice": 650,
         "salesPrice": 650,
-        "stock": 1.001,
+        "stock": 0,
         "unit": "kIlograms",
         "billOfMaterials": [],
         "billOfServices": []
@@ -90,7 +90,7 @@
         "subcategory": "MDF",
         "purchasePrice": 205,
         "salesPrice": 205,
-        "stock": 0,
+        "stock": -51,
         "unit": "Sheets",
         "billOfMaterials": [],
         "billOfServices": []
@@ -265,63 +265,23 @@
       {
         "id": "PO-1001",
         "vendorId": "VND-001",
-        "orderDate": "2025-10-18T11:13:44.877Z",
+        "orderDate": "2025-10-18T12:03:15.587Z",
         "expectedDeliveryDate": "2025-10-21T20:00:00.000Z",
         "items": [
           {
             "productId": "RM_PNT_7001",
             "name": "Pu White paint",
-            "quantity": 1.001,
+            "quantity": 1.155,
             "unitPrice": 650,
             "unit": "kIlograms"
-          },
-          {
-            "productId": "RM_WD_7001",
-            "name": "MDF 18mm",
-            "quantity": 1,
-            "unitPrice": 10250,
-            "unit": "Bundle"
-          },
-          {
-            "productId": "RM_WD_7001",
-            "name": "MDF 18mm",
-            "quantity": 51,
-            "unitPrice": 205,
-            "unit": "Sheets"
           }
         ],
-        "totalAmount": 21355.65,
-        "status": "received",
+        "totalAmount": 750.75,
+        "status": "approved",
         "notes": ""
       }
     ],
-    "bills": [
-      {
-        "id": "BILL-1002",
-        "vendorId": "VND-001",
-        "billDate": "2025-10-18",
-        "dueDate": "2025-11-17",
-        "items": [
-          {
-            "productId": "RM_PNT_7001",
-            "name": "Pu White paint",
-            "quantity": 1.001,
-            "unitPrice": 650,
-            "unit": "kIlograms"
-          },
-          {
-            "productId": "RM_WD_7001",
-            "name": "MDF 18mm",
-            "quantity": 51,
-            "unitPrice": 205,
-            "unit": "Sheets"
-          }
-        ],
-        "totalAmount": 11105.65,
-        "notes": "",
-        "status": "open"
-      }
-    ],
+    "bills": [],
     "payments": [],
     "adhocItems": [
       {
@@ -404,7 +364,7 @@
         "name": "Accounts Payable",
         "type": "Current Liability",
         "description": "Money owed to suppliers",
-        "balance": 11105.650000000001
+        "balance": 1.8189894035458565e-12
       },
       {
         "id": "CU-LIA-2002",
@@ -460,7 +420,7 @@
         "name": "Purchase Account",
         "type": "Cost of Goods Sold",
         "description": "Direct expenses connect to the production",
-        "balance": 11105.650000000001
+        "balance": 1.8189894035458565e-12
       },
       {
         "id": "EXP-6001",
@@ -522,25 +482,7 @@
         "balance": 0
       }
     ],
-    "journals": [
-      {
-        "id": "JRN-1002",
-        "date": "2025-10-18",
-        "notes": "Vendor Bill #BILL-1002",
-        "entries": [
-          {
-            "accountId": "COGS-5001",
-            "debit": 11105.65
-          },
-          {
-            "accountId": "CU-LIA-2001",
-            "credit": 11105.65
-          }
-        ],
-        "type": "purchase",
-        "relatedDocumentId": "BILL-1002"
-      }
-    ],
+    "journals": [],
     "expenses": [],
     "fixedAssets": [],
     "depreciationEntries": []

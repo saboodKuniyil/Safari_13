@@ -89,7 +89,6 @@ const convert_to_base_unit = (itemUnitName: string, itemQuantity: number, produc
     }
 
     // Case 1: Item unit is the base unit, product unit is a child. (e.g., buying a box, stock is in pieces)
-    // This case is unlikely if product.unit is always the base unit, but good to have.
     if (itemUnit.isBaseUnit && !productBaseUnit.isBaseUnit && productBaseUnit.parentUnit === itemUnit.name) {
         return itemQuantity * (productBaseUnit.conversionFactor || 1);
     }
@@ -119,20 +118,33 @@ async function createJournalEntryForBill(bill: Bill) {
     
     const accountsPayableId = settings.accountingSettings?.defaultAccountsPayableId || 'CU-LIA-2001';
     
-    // Separate stockable items from ad-hoc costs
-    const stockableItems = bill.items.filter(item => !item.productId.startsWith('adhoc-'));
-    const adhocItems = bill.items.filter(item => item.productId.startsWith('adhoc-'));
+    const stockableItems = bill.items.filter(item => {
+        const product = allProducts.find(p => p.id === item.productId);
+        return product && product.type !== 'Service';
+    });
+
+    const nonStockableTotal = bill.items
+        .filter(item => {
+            const product = allProducts.find(p => p.id === item.productId);
+            return !product || product.type === 'Service';
+        })
+        .reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
 
     const stockableItemsTotal = stockableItems.reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
-    const adhocTotal = adhocItems.reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
+    
+    const inventoryAccountId = 'CU-ASS-1003';
+    const purchaseExpenseAccountId = 'COGS-5001'; 
 
-    // Default to COGS-5001 for Purchase Account
-    const debitAccountId = 'COGS-5001'; 
-
-    const journalEntries = [
-        { accountId: debitAccountId, debit: bill.totalAmount },
+    const journalEntries: JournalEntry[] = [
         { accountId: accountsPayableId, credit: bill.totalAmount },
     ];
+    
+    if (stockableItemsTotal > 0) {
+        journalEntries.push({ accountId: inventoryAccountId, debit: stockableItemsTotal });
+    }
+    if (nonStockableTotal > 0) {
+        journalEntries.push({ accountId: purchaseExpenseAccountId, debit: nonStockableTotal });
+    }
     
     const newJournal: Journal = {
         id: journalId,
@@ -160,27 +172,12 @@ async function createJournalEntryForBill(bill: Bill) {
         }
     }
     
-    // Update product stock and value
     for (const item of stockableItems) {
         const product = allProducts.find(p => p.id === item.productId);
-        if (product && product.type !== 'Service') {
+        if (product) {
             const quantityInBaseUnit = convert_to_base_unit(item.unit, item.quantity, product.unit, allUnits);
-            
-            // Proportional cost allocation
-            const itemTotalValue = item.quantity * item.unitPrice;
-            const proportionOfStockableTotal = stockableItemsTotal > 0 ? itemTotalValue / stockableItemsTotal : 0;
-            const allocatedAdhocCost = adhocTotal * proportionOfStockableTotal;
-            const newItemValue = itemTotalValue + allocatedAdhocCost;
-            
-            const oldStockValue = product.stock * product.purchasePrice;
-            const newStock = product.stock + quantityInBaseUnit;
-            const newStockValue = oldStockValue + newItemValue;
-
-            const newPurchasePrice = newStock > 0 ? newStockValue / newStock : 0;
-            
+            const newStock = (product.stock || 0) + quantityInBaseUnit;
             await updateProductStock(product.id, newStock);
-            // Optionally, update the purchase price to a new weighted average
-            // await updateProduct( { ...product, stock: newStock, purchasePrice: newPurchasePrice });
         }
     }
 }
@@ -216,14 +213,12 @@ export async function createBillFromPO(
     await createDbBill(billData);
     await createJournalEntryForBill(validatedFields.data);
 
-    // Update PO status to 'received'
     if (billData.purchaseOrderId) {
       const po = await getPurchaseOrderById(billData.purchaseOrderId);
       if (po) {
         await updatePurchaseOrder({ ...po, status: 'received' });
       }
     }
-
 
     revalidatePath('/purchase/bills');
     revalidatePath('/purchase/orders');
@@ -330,7 +325,7 @@ async function adjustStockLevels(items: BillItem[], operation: 'add' | 'subtract
         if (product && product.type !== 'Service') {
             const quantityInBaseUnit = convert_to_base_unit(item.unit, item.quantity, product.unit, allUnits);
             const change = operation === 'add' ? quantityInBaseUnit : -quantityInBaseUnit;
-            const newStock = product.stock + change;
+            const newStock = (product.stock || 0) + change;
             await updateProductStock(product.id, newStock);
         }
     }
@@ -368,7 +363,6 @@ export async function updateBill(
         const journals = await getJournals();
         const originalJournal = journals.find(j => j.relatedDocumentId === originalBill.id);
         
-        // Reverse old balances and stock only if a journal entry existed
         if (originalJournal) {
             await adjustAccountBalances(originalJournal.entries, 'subtract');
             await adjustStockLevels(originalBill.items, 'subtract');
@@ -378,17 +372,29 @@ export async function updateBill(
 
         const settings = await getAppSettings();
         const accountsPayableId = settings.accountingSettings?.defaultAccountsPayableId || 'CU-LIA-2001';
-        const debitAccountId = 'COGS-5001';
+        const inventoryAccountId = 'CU-ASS-1003';
+        const purchaseExpenseAccountId = 'COGS-5001';
+
+        const stockableItems = updatedBillData.items.filter(item => {
+            const product = products.find(p => p.id === item.productId);
+            return product && product.type !== 'Service';
+        });
+        const nonStockableTotal = updatedBillData.items.filter(item => !stockableItems.includes(item)).reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
+        const stockableItemsTotal = stockableItems.reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
 
         const updatedJournalEntries: JournalEntry[] = [
-            { accountId: debitAccountId, debit: updatedBillData.totalAmount },
             { accountId: accountsPayableId, credit: updatedBillData.totalAmount },
         ];
+        if (stockableItemsTotal > 0) {
+            updatedJournalEntries.push({ accountId: inventoryAccountId, debit: stockableItemsTotal });
+        }
+        if (nonStockableTotal > 0) {
+            updatedJournalEntries.push({ accountId: purchaseExpenseAccountId, debit: nonStockableTotal });
+        }
         
         if (originalJournal) {
              await updateJournal({ ...originalJournal, date: updatedBillData.billDate, entries: updatedJournalEntries });
         } else {
-            // If for some reason no journal existed, create one now.
             const journalId = await getNextJournalId();
             await createJournal({
                 id: journalId,
@@ -452,3 +458,4 @@ export async function deleteBillAction(bill: Bill): Promise<{ message: string }>
     
 
       
+
