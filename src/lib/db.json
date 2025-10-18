@@ -90,7 +90,7 @@
         "subcategory": "MDF",
         "purchasePrice": 205,
         "salesPrice": 205,
-        "stock": -51,
+        "stock": 0,
         "unit": "Sheets",
         "billOfMaterials": [],
         "billOfServices": []
@@ -494,3 +494,4 @@
     "attendance": []
   }
 }
+    
