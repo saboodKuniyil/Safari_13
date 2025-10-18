@@ -37,15 +37,18 @@ import { getNextPurchaseOrderId, createPurchaseOrder } from '@/app/purchase/orde
 import { Table, TableBody, TableCell, TableHeader, TableHead, TableRow } from '../ui/table';
 import { getUnits, getVendors } from '@/lib/db';
 import { AddVendorDialog } from './add-vendor-dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
+import { AddProductDialog } from '../products/add-product-dialog';
 
 const initialState = { message: '', errors: [] };
 
 interface AddPurchaseOrderDialogProps {
     vendors: Vendor[];
     products: Product[];
+    onOrderCreated?: () => void;
 }
 
-export function AddPurchaseOrderDialog({ vendors: initialVendors, products }: AddPurchaseOrderDialogProps) {
+export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOrderCreated }: AddPurchaseOrderDialogProps) {
   const [state, dispatch] = useActionState(createPurchaseOrder, initialState);
   const [isOpen, setIsOpen] = React.useState(false);
   const [nextId, setNextId] = React.useState('');
@@ -58,10 +61,13 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products }: Ad
   const [productQuantity, setProductQuantity] = React.useState(1);
   const [productUnitPrice, setProductUnitPrice] = React.useState(0);
   const [allUnits, setAllUnits] = React.useState<Unit[]>([]);
+  const [productUnit, setProductUnit] = React.useState('');
+  const [availableUnits, setAvailableUnits] = React.useState<Unit[]>([]);
 
   const [vendors, setVendors] = React.useState(initialVendors);
   const [selectedVendorId, setSelectedVendorId] = React.useState('');
   const [isAddVendorOpen, setIsAddVendorOpen] = React.useState(false);
+  const [isAddProductOpen, setIsAddProductOpen] = React.useState(false);
 
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
@@ -105,9 +111,10 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products }: Ad
         toast({ title: 'Success', description: state.message });
         setIsOpen(false);
         resetForm();
+        onOrderCreated?.();
       }
     }
-  }, [state, toast, resetForm]);
+  }, [state, toast, resetForm, onOrderCreated]);
 
   React.useEffect(() => {
     if (isOpen) {
@@ -123,9 +130,46 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products }: Ad
   React.useEffect(() => {
     const product = products.find(p => p.id === selectedProduct);
     if (product) {
-        setProductUnitPrice(product.purchasePrice);
+        const productUnitInfo = allUnits.find(u => u.name === product.unit);
+        if (productUnitInfo?.isBaseUnit) {
+            const childUnits = allUnits.filter(u => u.parentUnit === product.unit);
+            setAvailableUnits([productUnitInfo, ...childUnits]);
+        } else {
+             const parentUnit = allUnits.find(u => u.name === productUnitInfo?.parentUnit);
+             if (parentUnit) setAvailableUnits([parentUnit, productUnitInfo]);
+             else setAvailableUnits([productUnitInfo]);
+        }
+        setProductUnit(product.unit);
+    } else {
+        setProductUnit('');
+        setAvailableUnits([]);
     }
-}, [selectedProduct, products, allUnits]);
+  }, [selectedProduct, products, allUnits]);
+
+  React.useEffect(() => {
+    const product = products.find(p => p.id === selectedProduct);
+    const selectedUnitInfo = allUnits.find(u => u.name === productUnit);
+
+    if (product && selectedUnitInfo) {
+        if (selectedUnitInfo.purchasePrice) {
+            setProductUnitPrice(selectedUnitInfo.purchasePrice);
+            return;
+        }
+
+        const productUnitInfo = allUnits.find(u => u.name === product.unit);
+        if (productUnit === product.unit) {
+            setProductUnitPrice(product.purchasePrice);
+        } else if (productUnitInfo?.isBaseUnit) {
+            // Product is priced by base unit, selected unit is child
+            setProductUnitPrice(product.purchasePrice / (selectedUnitInfo.conversionFactor || 1));
+        } else {
+            // Product is priced by child unit, selected unit is parent
+            setProductUnitPrice(product.purchasePrice * (productUnitInfo?.conversionFactor || 1));
+        }
+    } else {
+        setProductUnitPrice(0);
+    }
+  }, [selectedProduct, productUnit, products, allUnits]);
 
   const handleAddItem = () => {
       const product = products.find(p => p.id === selectedProduct);
@@ -236,12 +280,51 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products }: Ad
                                 })}
                             </TableBody>
                         </Table>
-                         <div className="p-2 border-t flex items-end gap-2 mt-2">
-                            <div className="flex-1"><Label className="text-xs">Product</Label><Select onValueChange={setSelectedProduct} value={selectedProduct}><SelectTrigger><SelectValue placeholder="Select Product"/></SelectTrigger><SelectContent>{products.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent></Select></div>
-                            <div className="w-32"><Label className="text-xs">Unit Price</Label><Input type="number" step="0.01" value={productUnitPrice} onChange={e => setProductUnitPrice(Number(e.target.value))} /></div>
-                            <div className="w-24"><Label className="text-xs">Quantity</Label><Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} min="1"/></div>
-                            <Button type="button" onClick={handleAddItem} size="sm"><Plus className="h-4 w-4 mr-1"/>Add</Button>
-                        </div>
+                         <Card className="p-4 mt-2">
+                            <Tabs defaultValue="product" className="w-full">
+                                <TabsList className="grid w-full grid-cols-1">
+                                    <TabsTrigger value="product">Add Product</TabsTrigger>
+                                </TabsList>
+                                <TabsContent value="product" className="pt-4">
+                                     <div className="grid grid-cols-[1fr_auto_auto_auto_auto_auto] items-end gap-2">
+                                        <div className="space-y-1">
+                                            <Label>Product</Label>
+                                            <div className="flex items-center">
+                                                <Select onValueChange={setSelectedProduct} value={selectedProduct}>
+                                                    <SelectTrigger><SelectValue placeholder="Select a product" /></SelectTrigger>
+                                                    <SelectContent>
+                                                        {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+                                                    </SelectContent>
+                                                </Select>
+                                                <Button variant="outline" size="icon" type="button" onClick={() => setIsAddProductOpen(true)} className="ml-2">
+                                                    <PlusCircle className="h-4 w-4" />
+                                                </Button>
+                                            </div>
+                                        </div>
+                                        <div className="space-y-1">
+                                            <Label>Quantity</Label>
+                                            <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-20" min="1" />
+                                        </div>
+                                        <div className="space-y-1">
+                                            <Label>Unit</Label>
+                                            <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length === 0}>
+                                                <SelectTrigger className="w-24"><SelectValue placeholder="Unit" /></SelectTrigger>
+                                                <SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.name} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent>
+                                            </Select>
+                                        </div>
+                                         <div className="space-y-1">
+                                            <Label>Price</Label>
+                                            <Input type="number" step="0.01" value={productUnitPrice} onChange={e => setProductUnitPrice(Number(e.target.value))} className="w-28"/>
+                                        </div>
+                                         <div className="space-y-1">
+                                            <Label>Subtotal</Label>
+                                            <Input value={formatCurrency(productQuantity * productUnitPrice)} readOnly className="font-semibold bg-muted text-right w-32" />
+                                        </div>
+                                        <Button type="button" onClick={handleAddItem} size="icon" className="bg-blue-600 hover:bg-blue-700 text-white"><Plus className="h-4 w-4" /></Button>
+                                    </div>
+                                </TabsContent>
+                            </Tabs>
+                        </Card>
                     </div>
                     {findError('items') && <p className="text-red-500 text-xs">{findError('items')}</p>}
                 </div>
@@ -267,6 +350,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products }: Ad
       </DialogContent>
     </Dialog>
     <AddVendorDialog isOpen={isAddVendorOpen} setIsOpen={setIsAddVendorOpen} onVendorCreated={handleVendorCreated} />
+    <AddProductDialog isOpen={isAddProductOpen} setIsOpen={setIsAddProductOpen} onProductCreated={() => {}} />
     </>
   );
 }
