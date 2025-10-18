@@ -11,6 +11,7 @@ import {
 } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import type { PurchaseOrderItem, PurchaseOrder } from '@/lib/db';
+import { redirect } from 'next/navigation';
 
 const purchaseOrderItemSchema = z.object({
   productId: z.string().min(1, "Product is required"),
@@ -145,14 +146,15 @@ export async function updatePurchaseOrderStatus(
   status: PurchaseOrder['status']
 ): Promise<{ message: string }> {
   try {
-    const order = await getPurchaseOrders().then(orders => orders.find(o => o.id === orderId));
+    const orders = await getPurchaseOrders();
+    const order = orders.find(o => o.id === orderId);
     if (!order) {
       return { message: 'Purchase Order not found.' };
     }
     await updateDbPurchaseOrder({ ...order, status });
     revalidatePath('/purchase/orders');
     revalidatePath(`/purchase/orders/${orderId}`);
-    return { message: 'Purchase Order status updated.' };
+    return { message: 'Purchase Order status updated successfully.' };
   } catch (error: any) {
     return { message: `Failed to update status: ${error.message}` };
   }
