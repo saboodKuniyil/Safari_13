@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { PurchaseOrder, Product, Vendor } from "@/lib/db"
 import { Button } from "../ui/button"
-import { Pencil, Trash2, Building, Mail, Phone, MapPin, CheckCircle2 } from "lucide-react"
+import { Pencil, Trash2, Receipt, Building, Mail, Phone, MapPin, CheckCircle2, Redo } from "lucide-react"
 import { useModules } from '@/context/modules-context';
 import { DeletePurchaseOrderDialog } from './delete-purchase-order-dialog';
 import { EditPurchaseOrderDialog } from './edit-purchase-order-dialog';
@@ -25,15 +25,16 @@ const statusColors: Record<PurchaseOrder['status'], string> = {
   canceled: 'bg-red-500/20 text-red-700 dark:text-red-300',
 };
 
-const formatDate = (dateString: string) => {
+const formatDate = (dateString: string | undefined) => {
     if (!dateString) return 'Not set';
     try {
-        const date = parseISO(dateString);
-        // Add timezone offset to display the date as it is in UTC
+        const date = new Date(dateString);
+        // Add timezone offset to 'trick' the formatter into thinking it's UTC
         const utcDate = new Date(date.getTime() + date.getTimezoneOffset() * 60000);
         return format(utcDate, 'MMM dd, yyyy');
     } catch (error) {
-        return 'Invalid Date';
+        console.error("Invalid date string for formatting:", dateString, error);
+        return "Invalid Date";
     }
 };
 
@@ -66,6 +67,16 @@ export function PurchaseOrderDetailView({ purchaseOrder, vendor, products }: Pur
             toast({variant: 'destructive', title: "Error", description: result.message});
         }
     }
+    
+    const handleRedraft = async () => {
+        const result = await updatePurchaseOrderStatus(purchaseOrder.id, 'draft');
+        if(result.message.includes('success')) {
+            toast({title: "Status Updated", description: "Purchase order has been reverted to draft."});
+            router.refresh();
+        } else {
+            toast({variant: 'destructive', title: "Error", description: result.message});
+        }
+    }
 
     return (
          <>
@@ -81,6 +92,12 @@ export function PurchaseOrderDetailView({ purchaseOrder, vendor, products }: Pur
                                 <Button onClick={handleApprove}>
                                     <CheckCircle2 className="mr-2 h-4 w-4"/>
                                     Approve
+                                </Button>
+                             )}
+                             {(purchaseOrder.status === 'approved' || purchaseOrder.status === 'rejected') && (
+                                <Button variant="outline" onClick={handleRedraft}>
+                                    <Redo className="mr-2 h-4 w-4"/>
+                                    Re-draft
                                 </Button>
                              )}
                              <Button variant="outline" size="icon" onClick={() => setIsEditDialogOpen(true)}>
