@@ -20,43 +20,32 @@ import {
   getSortedRowModel,
   useReactTable,
 } from '@tanstack/react-table';
-import { Upload, Download } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
+import { AddProductDialog } from '../purchase/add-product-dialog';
+import { useModules } from '@/context/modules-context';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import Image from 'next/image';
+import { Package, X, LayoutGrid, List, PlusCircle } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
+import { useRouter } from 'next/navigation';
+import { getUnits } from '@/lib/db';
+import type { Unit } from '@/lib/db';
+import Link from 'next/link';
 import { EditProductDialog } from './edit-product-dialog';
 import { DeleteProductDialog } from './delete-product-dialog';
-import type { Unit } from '@/lib/db';
-import { useModules } from '@/context/modules-context';
-import Link from 'next/link';
-import { PlusCircle } from 'lucide-react';
-import Image from 'next/image';
-import { Package, X, LayoutGrid, List } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
-import { AddProductDialog } from './add-product-dialog';
-import { getUnits } from '@/lib/db';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
 
 export type BillOfMaterialItem = {
     productId: string;
@@ -165,7 +154,7 @@ function ProductCard({
                 </div>
             </div>
              <div className="p-2 bg-muted/50 border-t flex justify-end">
-                <Button variant="ghost" size="sm" asChild>
+                <Button size="sm" asChild className="bg-green-500/20 text-green-700 hover:bg-green-500/30">
                     <Link href={`/purchase/products/${product.id}`}>View</Link>
                 </Button>
             </div>
@@ -179,12 +168,12 @@ export function ProductsList({ data }: ProductsListProps) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
 
-  const [isAddDialogOpen, setIsAddDialogOpen] = React.useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
   const [selectedProduct, setSelectedProduct] = React.useState<Product | null>(null);
   
   const [units, setUnits] = React.useState<Unit[]>([]);
+  const router = useRouter();
 
   const { currency } = useModules();
 
@@ -371,7 +360,16 @@ export function ProductsList({ data }: ProductsListProps) {
                         <TabsTrigger value="grid"><LayoutGrid className="h-4 w-4"/></TabsTrigger>
                         <TabsTrigger value="list"><List className="h-4 w-4"/></TabsTrigger>
                     </TabsList>
-                    <AddProductDialog onProductCreated={() => {}} />
+                    <AddProductDialog
+                        onProductCreated={() => {
+                            router.refresh();
+                        }}
+                        trigger={
+                            <Button size="icon" className="bg-green-500/20 text-green-700 hover:bg-green-500/30">
+                                <PlusCircle className="h-5 w-5" />
+                            </Button>
+                        }
+                    />
                  </div>
             </div>
 
