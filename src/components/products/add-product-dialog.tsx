@@ -187,22 +187,22 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
   }, []);
 
   React.useEffect(() => {
-    if (!state.message) return;
-    
-    if (state.errors && Object.keys(state.errors).length > 0) {
-      toast({
-        variant: 'destructive',
-        title: 'Error',
-        description: state.message,
-      });
-    } else {
-      toast({
-        title: 'Success',
-        description: state.message,
-        variant: 'success',
-      });
-      setIsOpen(false);
-      onProductCreated?.();
+    if (state.message) {
+      if (state.errors && Object.keys(state.errors).length > 0) {
+        toast({
+          variant: 'destructive',
+          title: 'Error',
+          description: state.message,
+        });
+      } else {
+        toast({
+          title: 'Success',
+          description: state.message,
+          variant: 'success',
+        });
+        setIsOpen(false);
+        onProductCreated?.();
+      }
     }
   }, [state, toast, onProductCreated]);
 
@@ -417,10 +417,27 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
       reader.readAsDataURL(file);
     }
   };
+  
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+      e.preventDefault();
+      const formData = new FormData(formRef.current!);
+      formData.set('billOfMaterials', JSON.stringify(bom));
+      formData.set('billOfServices', JSON.stringify(bos));
+      formData.set('purchasePrice', String(purchasePrice));
+      formData.set('salesPrice', String(salesPrice));
+      formData.set('imageUrl', imageData || '');
+      dispatch(formData);
+  };
 
   return (
     <>
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
+        <DialogTrigger asChild>
+            <Button>
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Add Product
+            </Button>
+        </DialogTrigger>
         <DialogContent className="sm:max-w-2xl">
             <DialogHeader>
             <DialogTitle>Add New Product</DialogTitle>
@@ -428,13 +445,7 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
                 Fill in the details below to create a new product.
             </DialogDescription>
             </DialogHeader>
-            <form ref={formRef} action={dispatch}>
-              <input type="hidden" name="billOfMaterials" value={JSON.stringify(bom)} />
-              <input type="hidden" name="billOfServices" value={JSON.stringify(bos)} />
-              <input type="hidden" name="purchasePrice" value={purchasePrice} />
-              <input type="hidden" name="salesPrice" value={salesPrice} />
-              <input type="hidden" name="imageUrl" value={imageData || ''} />
-
+            <form ref={formRef} onSubmit={handleSubmit}>
               <ScrollArea className="h-[70vh] pr-4">
                 {isLoading ? (
                     <div className="space-y-4 py-4">
@@ -451,6 +462,7 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
                     </div>
                 ) : (
                   <div className="grid gap-4 py-4">
+                      <input type="hidden" name="id" value={nextId} />
                       <div className="space-y-2">
                           <Label>Type</Label>
                           <RadioGroup name="type" onValueChange={(value) => setSelectedTypeName(value as ProductCategory['productType'])} className="flex gap-2 flex-wrap">
@@ -510,8 +522,8 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
                       </div>
 
                       <div className="space-y-2">
-                          <Label htmlFor="id">Product ID</Label>
-                          <Input id="id" name="id" value={nextId} readOnly className="font-mono bg-muted" />
+                          <Label htmlFor="id-display">Product ID</Label>
+                          <Input id="id-display" value={nextId} readOnly className="font-mono bg-muted" />
                       </div>
                       <div className="grid grid-cols-[120px_1fr] gap-4 items-start">
                         <div className="space-y-2">
@@ -684,7 +696,7 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
                       </div>
                       <div className="grid grid-cols-2 gap-4">
                           <div className="space-y-2">
-                              <Label htmlFor="purchasePrice">Purchase Price</Label>
+                              <Label htmlFor="purchasePriceDisplay">Purchase Price</Label>
                               <Input
                                   id="purchasePriceDisplay"
                                   type="number"
@@ -699,7 +711,7 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
                               )}
                           </div>
                           <div className="space-y-2">
-                              <Label htmlFor="salesPrice">Sales Price</Label>
+                              <Label htmlFor="salesPriceDisplay">Sales Price</Label>
                               <Input
                                   id="salesPriceDisplay"
                                   type="number"
@@ -730,7 +742,7 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
                 )}
               </ScrollArea>
               <DialogFooter>
-                  <DialogClose asChild><Button variant="outline" onClick={resetFormState}>Cancel</Button></DialogClose>
+                  <DialogClose asChild><Button variant="outline" type="button" onClick={resetFormState}>Cancel</Button></DialogClose>
                   <Button type="submit">Create Product</Button>
               </DialogFooter>
             </form>
@@ -753,3 +765,5 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
     </>
   );
 }
+
+    
