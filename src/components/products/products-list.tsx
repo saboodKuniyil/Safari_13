@@ -330,7 +330,7 @@ export function ProductsList({ data }: ProductsListProps) {
           </div>
       )
     }
-  ], [formatCurrency, units]);
+  ], [formatCurrency, units, handleEdit, handleDelete]);
   
    const table = useReactTable({
     data: filteredData,
@@ -380,6 +380,7 @@ export function ProductsList({ data }: ProductsListProps) {
                         <TabsTrigger value="grid"><LayoutGrid className="h-4 w-4"/></TabsTrigger>
                         <TabsTrigger value="list"><List className="h-4 w-4"/></TabsTrigger>
                     </TabsList>
+                    <AddProductDialog onProductCreated={() => {}} />
                  </div>
             </div>
 
@@ -441,6 +442,20 @@ export function ProductsList({ data }: ProductsListProps) {
                     </div>
             </TabsContent>
         </Tabs>
+      {selectedProduct && (
+        <>
+          <EditProductDialog
+            isOpen={isEditDialogOpen}
+            setIsOpen={setIsEditDialogOpen}
+            productToEdit={selectedProduct}
+          />
+          <DeleteProductDialog
+            isOpen={isDeleteDialogOpen}
+            setIsOpen={setIsDeleteDialogOpen}
+            productToDelete={selectedProduct}
+          />
+        </>
+      )}
     </div>
   );
 }

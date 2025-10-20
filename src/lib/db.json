@@ -94,6 +94,21 @@
         "unit": "Grams",
         "billOfMaterials": [],
         "billOfServices": []
+      },
+      {
+        "id": "RM_WD_7002",
+        "name": "6 mm mdf",
+        "description": "",
+        "imageUrl": "",
+        "type": "Raw Material",
+        "category": "Wood",
+        "subcategory": "MDF",
+        "purchasePrice": 18,
+        "salesPrice": 25,
+        "stock": 0,
+        "unit": "Sheets",
+        "billOfMaterials": [],
+        "billOfServices": []
       }
     ],
     "units": [
