@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -16,9 +17,9 @@ import { Package } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { format, parseISO } from 'date-fns';
 
-const getStockColor = (stock: number) => {
+const getStockColor = (stock: number, reorderLevel?: number) => {
     if (stock === 0) return 'bg-red-500/20 text-red-700 dark:text-red-300';
-    if (stock < 10) return 'bg-yellow-500/20 text-yellow-700 dark:text-yellow-300';
+    if (reorderLevel && stock < reorderLevel) return 'bg-yellow-500/20 text-yellow-700 dark:text-yellow-300';
     return 'bg-green-500/20 text-green-700 dark:text-green-300';
 }
 
@@ -159,7 +160,11 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                                     <div>
                                         <p className="font-semibold">Stock Level</p>
-                                        <div><Badge className={getStockColor(product.stock)}>{product.stock} {product.unit}</Badge></div>
+                                        <div><Badge className={getStockColor(product.stock, product.reorderLevel)}>{product.stock} {product.unit}</Badge></div>
+                                    </div>
+                                     <div>
+                                        <p className="font-semibold">Reorder Level</p>
+                                        <p>{product.reorderLevel ?? 'N/A'}</p>
                                     </div>
                                     <div>
                                         <p className="font-semibold">Stock Value</p>
@@ -167,10 +172,6 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                     </div>
                                      <div>
                                         <p className="font-semibold">Last Purchase Cost</p>
-                                        <p>{lastPurchaseItem ? formatCurrency(lastPurchaseItem.unitPrice) : 'N/A'}</p>
-                                    </div>
-                                     <div>
-                                        <p className="font-semibold">Landing Cost</p>
                                         <p>{lastPurchaseItem ? formatCurrency(lastPurchaseItem.unitPrice) : 'N/A'}</p>
                                     </div>
                                 </div>

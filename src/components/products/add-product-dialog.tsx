@@ -123,6 +123,7 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
   const rawMaterials = React.useMemo(() => allProducts.filter(p => p.type === 'Raw Material'), [allProducts]);
   const services = React.useMemo(() => allProducts.filter(p => p.type === 'Service'), [allProducts]);
   const childUnits = React.useMemo(() => {
+    if (!units) return [];
     const parentUnits = new Set(units.map(u => u.parentUnit).filter(Boolean));
     return units.filter(u => !u.isBaseUnit && !parentUnits.has(u.name));
   }, [units]);
@@ -188,24 +189,25 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
   }, []);
 
   React.useEffect(() => {
-    if (state.message) {
-      if (state.errors && Object.keys(state.errors).length > 0) {
-        toast({
-          variant: 'destructive',
-          title: 'Error',
-          description: state.message,
-        });
-      } else {
-        toast({
-          title: 'Success',
-          description: state.message,
-          variant: 'success',
-        });
-        setIsOpen(false);
-        onProductCreated?.();
-      }
+    if (state.message && (state.errors || state.message.includes('Success'))) {
+        if (state.errors && Object.keys(state.errors).length > 0) {
+            toast({
+                variant: 'destructive',
+                title: 'Error',
+                description: state.message,
+            });
+        } else if (state.message) {
+            toast({
+                title: 'Success',
+                description: state.message,
+                variant: 'success',
+            });
+            setIsOpen(false);
+            onProductCreated?.();
+        }
     }
   }, [state, toast, onProductCreated]);
+
 
    React.useEffect(() => {
     if (!isOpen) {
@@ -261,7 +263,9 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
 
   React.useEffect(() => {
     if (childUnits.length > 0 && !selectedUnit) {
-      setSelectedUnit(childUnits[childUnits.length - 1].name);
+      if(childUnits[childUnits.length - 1]){
+        setSelectedUnit(childUnits[childUnits.length - 1].name);
+      }
     }
   }, [units, childUnits, selectedUnit]);
 
@@ -310,7 +314,7 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
 
   React.useEffect(() => {
     const calculatePrices = () => {
-        if (!selectedUnit || purchasePrice === 0 || !units.length) {
+        if (!selectedUnit || purchasePrice === 0 || !units || units.length === 0) {
             setEquivalentPrices([]);
             return;
         }
@@ -422,11 +426,6 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
       e.preventDefault();
       const formData = new FormData(formRef.current!);
-      formData.set('billOfMaterials', JSON.stringify(bom));
-      formData.set('billOfServices', JSON.stringify(bos));
-      formData.set('purchasePrice', String(purchasePrice));
-      formData.set('salesPrice', String(salesPrice));
-      formData.set('imageUrl', imageData || '');
       dispatch(formData);
   };
 
@@ -445,7 +444,14 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
                 Fill in the details below to create a new product.
             </DialogDescription>
             </DialogHeader>
-            <form ref={formRef} onSubmit={handleSubmit}>
+            <form ref={formRef} action={(formData) => {
+              formData.set('billOfMaterials', JSON.stringify(bom));
+              formData.set('billOfServices', JSON.stringify(bos));
+              formData.set('purchasePrice', String(purchasePrice));
+              formData.set('salesPrice', String(salesPrice));
+              formData.set('imageUrl', imageData || '');
+              dispatch(formData);
+            }}>
               <ScrollArea className="h-[70vh] pr-4">
                 {isLoading ? (
                     <div className="space-y-4 py-4">
@@ -664,13 +670,6 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
                       )}
                       <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
-                            <Label htmlFor="stock">Opening Stock</Label>
-                            <Input id="stock" name="stock" type="number" step="1" />
-                            {state.errors?.stock && (
-                            <p className="text-red-500 text-xs">{state.errors.stock[0]}</p>
-                            )}
-                        </div>
-                        <div className="space-y-2">
                             <Label htmlFor="unit">Unit</Label>
                             <div className="flex items-center gap-2">
                                 <Select name="unit" value={selectedUnit} onValueChange={setSelectedUnit}>
@@ -693,7 +692,21 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
                                 <p className="text-red-500 text-xs">{state.errors.unit[0]}</p>
                             )}
                         </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="stock">Opening Stock</Label>
+                          <Input id="stock" name="stock" type="number" step="1" />
+                          {state.errors?.stock && (
+                            <p className="text-red-500 text-xs">{state.errors.stock[0]}</p>
+                          )}
+                        </div>
                       </div>
+                       <div className="space-y-2">
+                          <Label htmlFor="reorderLevel">Reorder Level</Label>
+                          <Input id="reorderLevel" name="reorderLevel" type="number" step="1" placeholder="e.g., 10" />
+                          {state.errors?.reorderLevel && (
+                            <p className="text-red-500 text-xs">{state.errors.reorderLevel[0]}</p>
+                          )}
+                        </div>
                       <div className="grid grid-cols-2 gap-4">
                           <div className="space-y-2">
                               <Label htmlFor="purchasePriceDisplay">Purchase Price</Label>

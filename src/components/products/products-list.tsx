@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -19,16 +20,37 @@ import {
   getSortedRowModel,
   useReactTable,
 } from '@tanstack/react-table';
+import { Upload, Download } from 'lucide-react';
 
 import { Button, buttonVariants } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
-import { AddProductDialog } from './add-product-dialog';
+import { EditProductDialog } from './edit-product-dialog';
+import { DeleteProductDialog } from './delete-product-dialog';
+import { exportCustomersToCsv } from '@/app/customers/actions';
+import { useToast } from '@/hooks/use-toast';
+import { ImportCustomersDialog } from '../customers/import-customers-dialog';
 import { useModules } from '@/context/modules-context';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
-import Image from 'next/image';
-import { Package, X, LayoutGrid, List, PlusCircle } from 'lucide-react';
+import Link from 'next/link';
+import { PlusCircle, X, LayoutGrid, List } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   Tooltip,
@@ -37,14 +59,13 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { useRouter } from 'next/navigation';
 import { getUnits } from '@/lib/db';
 import type { Unit } from '@/lib/db';
-import Link from 'next/link';
-import { EditProductDialog } from './edit-product-dialog';
-import { DeleteProductDialog } from './delete-product-dialog';
-
+import { AddProductDialog } from './add-product-dialog';
+import Image from 'next/image';
+import { Package } from 'lucide-react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 
 export type BillOfMaterialItem = {
     productId: string;
@@ -67,6 +88,7 @@ export type Product = {
   salesPrice: number;
   stock: number;
   unit: string;
+  reorderLevel?: number;
   billOfMaterials?: BillOfMaterialItem[];
   billOfServices?: BillOfServiceItem[];
   imageUrl?: string;
@@ -80,9 +102,9 @@ interface ProductsListProps {
   data: Product[];
 }
 
-const getStockColor = (stock: number) => {
+const getStockColor = (stock: number, reorderLevel?: number) => {
     if (stock === 0) return 'bg-red-500/20 text-red-700 dark:text-red-300';
-    if (stock < 10) return 'bg-yellow-500/20 text-yellow-700 dark:text-yellow-300';
+    if (reorderLevel && stock < reorderLevel) return 'bg-yellow-500/20 text-yellow-700 dark:text-yellow-300';
     return 'bg-green-500/20 text-green-700 dark:text-green-300';
 }
 
@@ -141,7 +163,7 @@ function ProductCard({
                     <p className="text-xs text-muted-foreground">Stock Value</p>
                 </div>
                 <div className="flex justify-between items-center text-sm mt-4">
-                     <Badge variant="outline" className={cn("flex flex-col items-start h-auto", getStockColor(product.stock))}>
+                     <Badge variant="outline" className={cn("flex flex-col items-start h-auto", getStockColor(product.stock, product.reorderLevel))}>
                         <span>Stock: {Number.isInteger(product.stock) ? product.stock : product.stock.toFixed(2)} {product.unit}</span>
                          {parentStockDisplay && <span className="text-xs font-normal">({parentStockDisplay})</span>}
                          {childStockDisplay && <span className="text-xs font-normal">({childStockDisplay})</span>}
@@ -153,7 +175,7 @@ function ProductCard({
                 </div>
             </div>
              <div className="p-2 bg-muted/50 border-t flex justify-end">
-                <Button size="sm" asChild className="bg-green-500/20 text-green-700 hover:bg-green-500/30">
+                <Button size="sm" className="bg-green-500/20 text-green-700 hover:bg-green-500/30" asChild>
                     <Link href={`/purchase/products/${product.id}`}>View</Link>
                 </Button>
             </div>
@@ -193,7 +215,7 @@ export function ProductsList({ data }: ProductsListProps) {
     setSelectedProduct(product);
     setIsDeleteDialogOpen(true);
   };
-
+  
   const formatCurrency = React.useCallback((amount: number) => {
     if (!currency) {
       return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
@@ -261,7 +283,7 @@ export function ProductsList({ data }: ProductsListProps) {
             }
 
             return (
-                 <Badge variant="outline" className={cn("flex flex-col items-start h-auto", getStockColor(product.stock))}>
+                 <Badge variant="outline" className={cn("flex flex-col items-start h-auto", getStockColor(product.stock, product.reorderLevel))}>
                     <span>{Number.isInteger(product.stock) ? product.stock : product.stock.toFixed(2)} {product.unit}</span>
                     {parentStockDisplay && <span className="text-xs font-normal">({parentStockDisplay})</span>}
                     {childStockDisplay && <span className="text-xs font-normal">({childStockDisplay})</span>}
@@ -309,7 +331,7 @@ export function ProductsList({ data }: ProductsListProps) {
           </div>
       )
     }
-  ], [formatCurrency, units, handleEdit, handleDelete]);
+  ], [formatCurrency, units]);
   
    const table = useReactTable({
     data: filteredData,

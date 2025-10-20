@@ -28,6 +28,7 @@ const productSchema = z.object({
   salesPrice: z.coerce.number().min(0, 'Sales price must be a positive number'),
   stock: z.coerce.number().int().min(0, 'Stock must be a positive integer'),
   unit: z.string().min(1, 'Unit is required'),
+  reorderLevel: z.coerce.number().int().min(0, 'Reorder level must be a positive integer').optional(),
   billOfMaterials: z.array(billOfMaterialItemSchema).optional(),
   billOfServices: z.array(billOfServiceItemSchema).optional(),
 });
@@ -75,6 +76,7 @@ export async function createProduct(
     salesPrice: formData.get('salesPrice'),
     stock: formData.get('stock'),
     unit: formData.get('unit'),
+    reorderLevel: formData.get('reorderLevel'),
     billOfMaterials: JSON.parse(formData.get('billOfMaterials') as string || '[]'),
     billOfServices: JSON.parse(formData.get('billOfServices') as string || '[]')
   });
@@ -134,6 +136,7 @@ export async function updateProduct(
     salesPrice: formData.get('salesPrice'),
     stock: formData.get('stock'),
     unit: formData.get('unit'),
+    reorderLevel: formData.get('reorderLevel'),
     billOfMaterials: JSON.parse(formData.get('billOfMaterials') as string || '[]'),
     billOfServices: JSON.parse(formData.get('billOfServices') as string || '[]')
   });
