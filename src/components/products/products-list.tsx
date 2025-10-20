@@ -165,20 +165,9 @@ function ProductCard({
                 </div>
             </div>
              <div className="p-2 bg-muted/50 border-t flex justify-end">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" className="h-8 w-8 p-0">
-                      <span className="sr-only">Open menu</span>
-                      <DotsHorizontalIcon className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                    <DropdownMenuItem onClick={() => onEdit(product)}>Edit Product</DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => onDelete(product)} className="text-red-600">Delete Product</DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                <Button variant="ghost" size="sm" asChild>
+                    <Link href={`/purchase/products/${product.id}`}>View</Link>
+                </Button>
             </div>
         </Card>
     )
@@ -226,6 +215,7 @@ export function ProductsList({ data }: ProductsListProps) {
   
   const filteredData = React.useMemo(() => {
     return data.filter(product => {
+        if(product.id === MISC_STOCK_POOL_ID) return false;
         const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase()) || product.id.toLowerCase().includes(searchTerm.toLowerCase());
         const matchesType = typeFilter === 'all' || product.type === typeFilter;
         return matchesSearch && matchesType;
@@ -322,6 +312,7 @@ export function ProductsList({ data }: ProductsListProps) {
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                    <DropdownMenuItem asChild><Link href={`/purchase/products/${row.original.id}`}>View Product</Link></DropdownMenuItem>
                     <DropdownMenuItem onClick={() => handleEdit(row.original)}>Edit Product</DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={() => handleDelete(row.original)} className="text-red-600">Delete Product</DropdownMenuItem>

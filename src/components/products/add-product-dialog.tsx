@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -433,10 +434,9 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
     <>
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogTrigger asChild>
-            <Button>
-                <PlusCircle className="mr-2 h-4 w-4" />
-                Add Product
-            </Button>
+          <Button variant="ghost" size="icon">
+              <PlusCircle className="h-5 w-5" />
+          </Button>
         </DialogTrigger>
         <DialogContent className="sm:max-w-2xl">
             <DialogHeader>
@@ -765,5 +765,3 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
     </>
   );
 }
-
-    
