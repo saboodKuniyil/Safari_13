@@ -187,22 +187,22 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
   }, []);
 
   React.useEffect(() => {
-    if (state.message) {
-      if (state.errors && Object.keys(state.errors).length > 0) {
-        toast({
-          variant: 'destructive',
-          title: 'Error',
-          description: state.message,
-        });
-      } else {
-        toast({
-          title: 'Success',
-          description: state.message,
-          variant: 'success',
-        });
-        setIsOpen(false);
-        onProductCreated?.();
-      }
+    if (!state.message) return;
+    
+    if (state.errors && Object.keys(state.errors).length > 0) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: state.message,
+      });
+    } else {
+      toast({
+        title: 'Success',
+        description: state.message,
+        variant: 'success',
+      });
+      setIsOpen(false);
+      onProductCreated?.();
     }
   }, [state, toast, onProductCreated]);
 
@@ -265,28 +265,28 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
   }, [units, childUnits, selectedUnit]);
 
   const getFamilyUnits = React.useCallback((unitName: string, allUnits: Unit[]): Unit[] => {
-      let rootUnit : Unit | undefined = undefined;
       let currentUnit = allUnits.find(u => u.name === unitName);
+      if (!currentUnit) return [];
 
-      while(currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit){
-        currentUnit = allUnits.find(u => u.name === currentUnit!.parentUnit);
+      // Find the root/base unit of the family
+      while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
+          currentUnit = allUnits.find(u => u.name === currentUnit!.parentUnit);
       }
-      rootUnit = currentUnit;
-
-      if (!rootUnit) return allUnits.find(u => u.name === unitName) ? [allUnits.find(u => u.name === unitName)!] : [];
       
+      if (!currentUnit) return []; // Should not happen if data is consistent
+
       const family: Unit[] = [];
-      const toProcess: Unit[] = [rootUnit];
+      const toProcess: Unit[] = [currentUnit]; // Start with the root
       const visited = new Set<string>();
 
-      while(toProcess.length > 0) {
-          const current = toProcess.pop()!;
-          if (visited.has(current.name)) continue;
+      while (toProcess.length > 0) {
+          const unit = toProcess.pop()!;
+          if (visited.has(unit.name)) continue;
 
-          visited.add(current.name);
-          family.push(current);
+          visited.add(unit.name);
+          family.push(unit);
           
-          const children = allUnits.filter(u => u.parentUnit === current.name);
+          const children = allUnits.filter(u => u.parentUnit === unit.name);
           toProcess.push(...children);
       }
       
@@ -301,7 +301,7 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
       let basePrice = price;
       let currentUnit = unit;
       while(currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit){
-          basePrice *= (currentUnit.conversionFactor || 1);
+          basePrice /= (currentUnit.conversionFactor || 1);
           currentUnit = allUnits.find(u => u.name === currentUnit!.parentUnit);
       }
       return basePrice;
@@ -314,8 +314,8 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
             return;
         }
 
-        const pricePerBase = getPriceInBase(purchasePrice, selectedUnit, units);
-        const salesPricePerBase = getPriceInBase(salesPrice, selectedUnit, units);
+        const pricePerSelectedUnit = getPriceInBase(purchasePrice, selectedUnit, units);
+        const salesPricePerSelectedUnit = getPriceInBase(salesPrice, selectedUnit, units);
 
         const family = getFamilyUnits(selectedUnit, units);
         const prices: EquivalentPrice[] = [];
@@ -323,18 +323,14 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
         for (const familyUnit of family) {
             if (familyUnit.name === selectedUnit) continue;
             
-            let purchase = pricePerBase;
-            let sales = salesPricePerBase;
+            let purchase = pricePerSelectedUnit;
+            let sales = salesPricePerSelectedUnit;
 
-            if(!familyUnit.isBaseUnit && familyUnit.parentUnit){
-               let currentUnit = familyUnit;
-               let factor = 1;
-                while(currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit){
-                    factor *= (currentUnit.conversionFactor || 1);
-                    currentUnit = units.find(u => u.name === currentUnit!.parentUnit);
-                }
-                purchase /= factor;
-                sales /= factor;
+            let currentUnit = familyUnit;
+            while(currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit){
+                purchase *= (currentUnit.conversionFactor || 1);
+                sales *= (currentUnit.conversionFactor || 1);
+                currentUnit = units.find(u => u.name === currentUnit!.parentUnit)!;
             }
             
             prices.push({
