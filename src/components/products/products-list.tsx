@@ -66,6 +66,7 @@ import { AddProductDialog } from './add-product-dialog';
 import Image from 'next/image';
 import { Package } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 
 export type BillOfMaterialItem = {
     productId: string;
