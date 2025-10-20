@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -21,11 +20,11 @@ import {
   useReactTable,
 } from '@tanstack/react-table';
 
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
-import { AddProductDialog } from '../purchase/add-product-dialog';
+import { AddProductDialog } from './add-product-dialog';
 import { useModules } from '@/context/modules-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import Image from 'next/image';
@@ -364,11 +363,6 @@ export function ProductsList({ data }: ProductsListProps) {
                         onProductCreated={() => {
                             router.refresh();
                         }}
-                        trigger={
-                            <Button size="icon" className="bg-green-500/20 text-green-700 hover:bg-green-500/30">
-                                <PlusCircle className="h-5 w-5" />
-                            </Button>
-                        }
                     />
                  </div>
             </div>
