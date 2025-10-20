@@ -202,11 +202,16 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
         });
         setIsOpen(false);
         onProductCreated?.();
-        resetFormState();
       }
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state]);
+  }, [state, toast, onProductCreated]);
+
+   React.useEffect(() => {
+    if (!isOpen) {
+      resetFormState();
+    }
+  }, [isOpen, resetFormState]);
+
 
   React.useEffect(() => {
     if (selectedTypeName) {
@@ -254,28 +259,10 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
   }, [bom, bos, rawMaterials, services, selectedTypeName]);
 
   React.useEffect(() => {
-    if (childUnits.length > 0) {
+    if (childUnits.length > 0 && !selectedUnit) {
       setSelectedUnit(childUnits[childUnits.length - 1].name);
     }
-  }, [units, childUnits]);
-
-  const getConversionFactorToRoot = React.useCallback((unitName: string, allUnits: Unit[]): { factor: number; root: Unit | undefined } => {
-    let factor = 1;
-    let currentUnit = allUnits.find(u => u.name === unitName);
-    if (!currentUnit) return { factor: 1, root: undefined };
-  
-    // This logic assumes a direct-to-base relationship for simplicity in this example
-    // A recursive function would be needed for multi-level hierarchies
-    if (!currentUnit.isBaseUnit && currentUnit.parentUnit) {
-      const baseUnit = allUnits.find(u => u.name === currentUnit.parentUnit);
-      if(baseUnit) {
-          return { factor: currentUnit.conversionFactor || 1, root: baseUnit };
-      }
-    }
-    
-    // If it's a base unit or has no parent, it's the root of its own tree.
-    return { factor, root: currentUnit };
-  }, []);
+  }, [units, childUnits, selectedUnit]);
 
   const getFamilyUnits = React.useCallback((unitName: string, allUnits: Unit[]): Unit[] => {
       let rootUnit : Unit | undefined = undefined;
@@ -669,6 +656,13 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
                       )}
                       <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
+                            <Label htmlFor="stock">Opening Stock</Label>
+                            <Input id="stock" name="stock" type="number" step="1" />
+                            {state.errors?.stock && (
+                            <p className="text-red-500 text-xs">{state.errors.stock[0]}</p>
+                            )}
+                        </div>
+                        <div className="space-y-2">
                             <Label htmlFor="unit">Unit</Label>
                             <div className="flex items-center gap-2">
                                 <Select name="unit" value={selectedUnit} onValueChange={setSelectedUnit}>
@@ -689,13 +683,6 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
                             </div>
                             {state.errors?.unit && (
                                 <p className="text-red-500 text-xs">{state.errors.unit[0]}</p>
-                            )}
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="stock">Opening Stock</Label>
-                            <Input id="stock" name="stock" type="number" step="1" />
-                            {state.errors?.stock && (
-                            <p className="text-red-500 text-xs">{state.errors.stock[0]}</p>
                             )}
                         </div>
                       </div>
