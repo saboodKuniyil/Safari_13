@@ -193,62 +193,46 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
   
   React.useEffect(() => {
       const product = products.find(p => p.id === selectedProduct);
-      if (product && productUnit && allUnits.length > 0) {
-          const selectedUnitInfo = allUnits.find(u => u.name === productUnit);
-
-          if(selectedUnitInfo?.purchasePrice) {
-            setProductUnitPrice(selectedUnitInfo.purchasePrice);
-            return;
-          }
-          
-          const productUnitInfo = allUnits.find(u => u.name === product.unit);
-          if (!productUnitInfo) {
-              setProductUnitPrice(product.purchasePrice);
-              return;
-          }
-
-          if (productUnit === product.unit) {
-              setProductUnitPrice(product.purchasePrice);
-              return;
-          }
-
-          let basePrice: number;
-          let currentUnitForBase = productUnitInfo;
-          basePrice = product.purchasePrice;
-          
-          while(currentUnitForBase && !currentUnitForBase.isBaseUnit && currentUnitForBase.parentUnit) {
-              basePrice *= (currentUnitForBase.conversionFactor || 1);
-              currentUnitForBase = allUnits.find(u => u.name === currentUnitForBase.parentUnit);
-          }
-
-          let finalPrice = basePrice;
-          let targetUnit = selectedUnitInfo;
-          while(targetUnit && !targetUnit.isBaseUnit && targetUnit.parentUnit) {
-              finalPrice /= (targetUnit.conversionFactor || 1);
-              targetUnit = allUnits.find(u => u.name === targetUnit.parentUnit);
-          }
-
-          setProductUnitPrice(finalPrice);
-
+      if (product) {
+        setProductUnitPrice(product.purchasePrice);
       } else {
           setProductUnitPrice(0);
       }
-  }, [selectedProduct, productUnit, products, allUnits]);
+  }, [selectedProduct, products]);
 
 
   const handleAddProduct = () => {
     const product = products.find(p => p.id === selectedProduct);
-    if (!product || productQuantity <= 0 || !productUnit) return;
+    if (!product || productQuantity <= 0) return;
+
+    const selectedUnitInfo = allUnits.find(u => u.name === productUnit);
+    const isParentUnit = selectedUnitInfo && !selectedUnitInfo.isBaseUnit;
+
+    let finalQuantity = productQuantity;
+    const finalUnit = product.unit; // Always standardize to the product's base unit.
+    const finalRate = product.purchasePrice; // Always use the product's base price.
+
+    if (isParentUnit && selectedUnitInfo.conversionFactor) {
+        finalQuantity = productQuantity * selectedUnitInfo.conversionFactor;
+    }
     
     const newItem: PurchaseOrderItem = {
         productId: product.id,
         name: product.name,
-        quantity: productQuantity,
-        unitPrice: productUnitPrice,
-        unit: productUnit,
+        quantity: finalQuantity,
+        unitPrice: finalRate,
+        unit: finalUnit,
     };
-    
-    setItems(prevItems => [...prevItems, newItem]);
+
+    const existingItemIndex = items.findIndex(i => i.productId === newItem.productId && i.unit === newItem.unit);
+
+    if (existingItemIndex > -1) {
+        const newItems = [...items];
+        newItems[existingItemIndex].quantity += newItem.quantity;
+        setItems(newItems);
+    } else {
+        setItems(prevItems => [...prevItems, newItem]);
+    }
     
     setSelectedProduct('');
     setProductQuantity(1);
