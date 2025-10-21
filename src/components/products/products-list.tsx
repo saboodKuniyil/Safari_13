@@ -228,6 +228,13 @@ export function ProductsList({ data }: ProductsListProps) {
   }, [data, searchTerm, typeFilter]);
   
   const columns: ColumnDef<Product>[] = React.useMemo(() => [
+     {
+        id: 'slNo',
+        header: 'Sl. No.',
+        cell: ({ row }) => <span>{row.index + 1}</span>,
+        enableSorting: false,
+        enableHiding: false,
+    },
     {
         accessorKey: 'name',
         header: 'Product',
@@ -286,6 +293,11 @@ export function ProductsList({ data }: ProductsListProps) {
             )
         }
     },
+    {
+      accessorKey: 'reorderLevel',
+      header: 'Reorder Qty',
+      cell: ({ row }) => <div>{row.original.reorderLevel}</div>,
+    },
      {
         id: 'stockValue',
         header: 'Stock Value',
@@ -297,7 +309,12 @@ export function ProductsList({ data }: ProductsListProps) {
     {
         accessorKey: 'purchasePrice',
         header: 'Purchase Price',
-        cell: ({ row }) => <div className="text-right font-mono">{formatCurrency(row.original.purchasePrice)}</div>
+        cell: ({ row }) => (
+            <div className="text-right font-mono">
+                <span>{formatCurrency(row.original.purchasePrice)}</span>
+                <p className="text-xs text-blue-500">{formatCurrency(row.original.purchasePrice)}</p>
+            </div>
+        )
     },
     {
         accessorKey: 'salesPrice',
@@ -320,7 +337,7 @@ export function ProductsList({ data }: ProductsListProps) {
                     <DropdownMenuItem asChild><Link href={`/purchase/products/${row.original.id}`}>View Product</Link></DropdownMenuItem>
                     <DropdownMenuItem onClick={() => handleEdit(row.original)}>Edit Product</DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => handleDelete(row.original)} className="text-red-600">Delete Product</DropdownMenuItem>
+                    <DropdownMenuItem className="text-red-600" onClick={() => handleDelete(row.original)}>Delete Product</DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
           </div>
@@ -411,7 +428,7 @@ export function ProductsList({ data }: ProductsListProps) {
                         {table.getHeaderGroups().map((headerGroup) => (
                             <TableRow key={headerGroup.id}>
                             {headerGroup.headers.map((header) => (
-                                <TableHead key={header.id} className="h-10">
+                                <TableHead key={header.id} className="p-2 h-10">
                                 {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
                                 </TableHead>
                             ))}
@@ -423,7 +440,7 @@ export function ProductsList({ data }: ProductsListProps) {
                             table.getRowModel().rows.map((row) => (
                             <TableRow key={row.id}>
                                 {row.getVisibleCells().map((cell) => (
-                                <TableCell key={cell.id} className="py-1">
+                                <TableCell key={cell.id} className="py-1 p-2">
                                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                                 </TableCell>
                                 ))}
@@ -466,3 +483,4 @@ export function ProductsList({ data }: ProductsListProps) {
     </div>
   );
 }
+
