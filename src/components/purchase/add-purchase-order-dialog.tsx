@@ -145,63 +145,113 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
   const getBaseUnit = React.useCallback((unitName: string): Unit | undefined => {
     let currentUnit = allUnits.find(u => u.name === unitName);
     if (!currentUnit) return undefined;
-    while(currentUnit && !currentUnit.isBaseUnit) {
-      currentUnit = allUnits.find(u => u.name === currentUnit!.parentUnit);
+
+    while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
+      const parent = allUnits.find(u => u.name === currentUnit!.parentUnit);
+      if (!parent) break; // Should not happen with consistent data
+      currentUnit = parent;
     }
-    return currentUnit;
+    
+    // Now we should be at the top-level parent, but the base unit might be this one or a child.
+    // Let's find the one with isBaseUnit: true in the family.
+    const familyRoot = currentUnit;
+    const toCheck = [familyRoot];
+    const checked = new Set<string>();
+
+    while(toCheck.length > 0) {
+        const unit = toCheck.pop();
+        if(!unit || checked.has(unit.name)) continue;
+        checked.add(unit.name);
+        
+        if (unit.isBaseUnit) return unit;
+        
+        const children = allUnits.filter(u => u.parentUnit === unit.name);
+        toCheck.push(...children);
+    }
+
+    return familyRoot; // Fallback to the top-level unit if no explicit base is found.
   }, [allUnits]);
 
   React.useEffect(() => {
     const product = products.find(p => p.id === selectedProduct);
     if (product && allUnits.length > 0) {
-        const productBaseUnit = getBaseUnit(product.unit);
-        if (productBaseUnit) {
-            const family = allUnits.filter(u => getBaseUnit(u.name)?.name === productBaseUnit.name);
-            setAvailableUnits(family);
+        const baseUnit = getBaseUnit(product.unit);
+        let family: Unit[] = [];
+        if (baseUnit) {
+            const familySet = new Set<Unit>();
+            const toProcess: Unit[] = [baseUnit];
+            const processed = new Set<string>();
+            while(toProcess.length > 0) {
+              const current = toProcess.pop()!;
+              if (processed.has(current.name)) continue;
+              processed.add(current.name);
+              familySet.add(current);
+              const children = allUnits.filter(u => u.parentUnit === current.name);
+              toProcess.push(...children);
+            }
+             family = Array.from(familySet);
         } else {
-            setAvailableUnits(allUnits.filter(u => u.name === product.unit));
+            family = allUnits.filter(u => u.name === product.unit);
         }
+        setAvailableUnits(family);
         setProductUnit(product.unit);
     } else {
         setProductUnit('');
         setAvailableUnits([]);
     }
-  }, [selectedProduct, products, allUnits, getBaseUnit]);
+}, [selectedProduct, products, allUnits, getBaseUnit]);
+
+
+  const calculatePrice = React.useCallback((product: Product, targetUnitName: string) => {
+    const pricingUnit = allUnits.find(u => u.name === product.unit);
+    if (!pricingUnit) return product.purchasePrice;
+
+    // 1. Get price in the absolute base unit of the family
+    let pricePerBase = product.purchasePrice;
+    let currentUnit = pricingUnit;
+    while(currentUnit && !currentUnit.isBaseUnit) {
+        pricePerBase = pricePerBase * (currentUnit.conversionFactor || 1);
+        currentUnit = allUnits.find(u => u.name === currentUnit!.parentUnit);
+        if (!currentUnit) break; // Reached top of this branch
+    }
+    
+    // 2. Calculate price for the target unit from the base unit price
+    const targetUnit = allUnits.find(u => u.name === targetUnitName);
+    if (!targetUnit || targetUnit.isBaseUnit) return pricePerBase;
+
+    let finalPrice = pricePerBase;
+    let tempUnit = targetUnit;
+    let path = [targetUnit];
+    
+    // Build path from target to base
+    while(tempUnit && !tempUnit.isBaseUnit && tempUnit.parentUnit) {
+        const parent = allUnits.find(u => u.name === tempUnit!.parentUnit);
+        if (!parent) break;
+        path.unshift(parent);
+        tempUnit = parent;
+    }
+    
+    // Calculate price along the path from base to target
+    for(const unit of path) {
+       if(!unit.isBaseUnit) {
+           finalPrice = finalPrice / (unit.conversionFactor || 1);
+       }
+    }
+    
+    return finalPrice;
+
+  }, [allUnits]);
 
   React.useEffect(() => {
-    const product = products.find(p => p.id === selectedProduct);
-    if (!product || !productUnit || !allUnits.length) {
-      setProductUnitPrice(0);
-      return;
-    }
+      const product = products.find(p => p.id === selectedProduct);
+      if (product && productUnit) {
+          const price = calculatePrice(product, productUnit);
+          setProductUnitPrice(price);
+      } else {
+          setProductUnitPrice(0);
+      }
+  }, [selectedProduct, productUnit, products, calculatePrice]);
 
-    const productPricingUnit = allUnits.find(u => u.name === product.unit);
-    const selectedUnit = allUnits.find(u => u.name === productUnit);
-
-    if (!productPricingUnit || !selectedUnit) {
-      setProductUnitPrice(0);
-      return;
-    }
-    
-    // 1. Get the price in the absolute base unit for the product's unit family
-    let pricePerAbsoluteBase = product.purchasePrice;
-    let currentUnit = productPricingUnit;
-    while(currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
-        pricePerAbsoluteBase = pricePerAbsoluteBase * (currentUnit.conversionFactor || 1);
-        currentUnit = allUnits.find(u => u.name === currentUnit!.parentUnit);
-    }
-    
-    // 2. Calculate the price for the selected unit based on the absolute base price
-    let finalPrice = pricePerAbsoluteBase;
-    let tempUnit = selectedUnit;
-    while(tempUnit && !tempUnit.isBaseUnit && tempUnit.parentUnit) {
-        finalPrice = finalPrice / (tempUnit.conversionFactor || 1);
-        tempUnit = allUnits.find(u => u.name === tempUnit!.parentUnit);
-    }
-
-    setProductUnitPrice(finalPrice);
-
-  }, [selectedProduct, productUnit, products, allUnits]);
   
   const getQuantityInBaseUnit = React.useCallback((quantity: number, unitName: string): { baseQuantity: number; baseUnit: Unit } => {
     const selectedUnit = allUnits.find(u => u.name === unitName);
@@ -209,9 +259,11 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
 
     let baseQuantity = quantity;
     let currentUnit = selectedUnit;
-    while(currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
+    while(currentUnit && !currentUnit.isBaseUnit) {
         baseQuantity = baseQuantity * (currentUnit.conversionFactor || 1);
-        currentUnit = allUnits.find(u => u.name === currentUnit!.parentUnit);
+        const parent = allUnits.find(u => u.name === currentUnit!.parentUnit);
+        if (!parent) throw new Error("Parent unit not found in hierarchy");
+        currentUnit = parent;
     }
     
     if(!currentUnit || !currentUnit.isBaseUnit) throw new Error("Base unit could not be determined");
@@ -230,15 +282,25 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
 
         if (existingItemIndex > -1) {
             const newItems = [...items];
-            newItems[existingItemIndex].quantity += baseQuantity;
+            const existingItem = newItems[existingItemIndex];
+            
+            const { baseQuantity: existingBaseQuantity } = getQuantityInBaseUnit(existingItem.quantity, existingItem.unit);
+            const newTotalBaseQuantity = existingBaseQuantity + baseQuantity;
+            
+            newItems[existingItemIndex] = {
+              ...existingItem,
+              quantity: newTotalBaseQuantity,
+              unit: baseUnit.name,
+              unitPrice: calculatePrice(product, baseUnit.name),
+            };
             setItems(newItems);
         } else {
             const newItem: PurchaseOrderItem = {
                 productId: product.id,
                 name: product.name,
-                quantity: baseQuantity,
-                unitPrice: product.purchasePrice, // Price should be for the product's own unit
-                unit: product.unit, // Always add in the product's default unit
+                quantity: productQuantity,
+                unitPrice: productUnitPrice,
+                unit: productUnit,
             };
             setItems(prevItems => [...prevItems, newItem]);
         }
@@ -454,7 +516,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
       </DialogContent>
     </Dialog>
     <AddVendorDialog isOpen={isAddVendorOpen} setIsOpen={setIsAddVendorOpen} onVendorCreated={handleVendorCreated} />
-    <AddProductDialog isOpen={isAddProductOpen} setIsOpen={setIsAddProductOpen} onProductCreated={onOrderCreated} />
+    <AddProductDialog onProductCreated={onOrderCreated} />
     </>
   );
 }
