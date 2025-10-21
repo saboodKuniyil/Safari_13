@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -8,12 +7,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { Product, Bill, Invoice, Despatch, Unit } from "@/lib/db"
 import { Button } from "../ui/button"
-import { Pencil, Trash2 } from "lucide-react"
+import { Pencil, Trash2, Package } from "lucide-react"
 import { useModules } from '@/context/modules-context';
 import { DeleteProductDialog } from '../products/delete-product-dialog';
 import { EditProductDialog } from '../products/edit-product-dialog';
 import Image from 'next/image';
-import { Package } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { format, parseISO } from 'date-fns';
 import { getUnits } from '@/lib/db';
