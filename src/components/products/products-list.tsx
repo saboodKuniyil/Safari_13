@@ -437,8 +437,12 @@ export function ProductsList({ data }: ProductsListProps) {
                         </TableHeader>
                         <TableBody>
                         {table.getRowModel().rows?.length ? (
-                            table.getRowModel().rows.map((row) => (
-                            <TableRow key={row.id}>
+                            table.getRowModel().rows.map((row, index) => (
+                            <TableRow
+                                key={row.id}
+                                data-state={row.getIsSelected() && 'selected'}
+                                className={index % 2 === 0 ? 'bg-white' : 'bg-muted/50'}
+                            >
                                 {row.getVisibleCells().map((cell) => (
                                 <TableCell key={cell.id} className="py-1 p-2">
                                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -483,4 +487,3 @@ export function ProductsList({ data }: ProductsListProps) {
     </div>
   );
 }
-
