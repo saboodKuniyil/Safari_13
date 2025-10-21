@@ -141,69 +141,75 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
     const total = items.reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
     setTotalAmount(total);
   }, [items]);
-
-  const getBaseUnit = (unitName: string): Unit | undefined => {
-    const unit = allUnits.find(u => u.name === unitName);
-    if (!unit) return undefined;
-    if (unit.isBaseUnit) return unit;
-    return allUnits.find(u => u.name === unit.parentUnit);
-  };
   
+  const getBaseUnit = (unitName: string, allU: Unit[]): Unit | undefined => {
+    let currentUnit = allU.find(u => u.name === unitName);
+    while (currentUnit && !currentUnit.isBaseUnit) {
+        currentUnit = allU.find(u => u.name === currentUnit!.parentUnit);
+    }
+    return currentUnit;
+  };
+
   React.useEffect(() => {
     const product = products.find(p => p.id === selectedProduct);
-    if (product) {
-        const productBaseUnit = getBaseUnit(product.unit);
+    if (product && allUnits.length > 0) {
+        const productBaseUnit = getBaseUnit(product.unit, allUnits);
         if (productBaseUnit) {
-            const relatedUnits = [productBaseUnit, ...allUnits.filter(u => u.parentUnit === productBaseUnit.name)];
-            setAvailableUnits(relatedUnits);
+            const family = allUnits.filter(u => getBaseUnit(u.name, allUnits)?.name === productBaseUnit.name);
+            setAvailableUnits(family);
         } else {
-            const parentUnitName = allUnits.find(u => u.name === product.unit)?.parentUnit;
-            if(parentUnitName){
-                const base = allUnits.find(u => u.name === parentUnitName);
-                if(base){
-                    const related = [base, ...allUnits.filter(u => u.parentUnit === base.name)];
-                    setAvailableUnits(related);
-                } else {
-                    setAvailableUnits(allUnits.filter(u => u.name === product.unit));
-                }
-            } else {
-                setAvailableUnits(allUnits.filter(u => u.name === product.unit));
-            }
+            setAvailableUnits(allUnits.filter(u => u.name === product.unit));
         }
         setProductUnit(product.unit);
     } else {
         setProductUnit('');
         setAvailableUnits([]);
     }
-  }, [selectedProduct, products, allUnits]);
+}, [selectedProduct, products, allUnits]);
 
-  React.useEffect(() => {
+React.useEffect(() => {
     const product = products.find(p => p.id === selectedProduct);
+    if (!product || !productUnit || allUnits.length === 0) {
+        setProductUnitPrice(0);
+        return;
+    }
+
+    const productPricingUnitInfo = allUnits.find(u => u.name === product.unit);
     const selectedUnitInfo = allUnits.find(u => u.name === productUnit);
 
-    if (product && selectedUnitInfo) {
-        if (selectedUnitInfo.purchasePrice) {
-            setProductUnitPrice(selectedUnitInfo.purchasePrice);
-        } else if (productUnit === product.unit) {
-            setProductUnitPrice(product.purchasePrice);
-        } else if (selectedUnitInfo.isBaseUnit) {
-            const productUnitInfo = allUnits.find(u => u.name === product.unit);
-            if (productUnitInfo && !productUnitInfo.isBaseUnit) { // Product is priced by child, selected parent
-                setProductUnitPrice(product.purchasePrice * (productUnitInfo.conversionFactor || 1));
-            } else {
-                 setProductUnitPrice(product.purchasePrice); // Fallback
-            }
-        } else if (!selectedUnitInfo.isBaseUnit) { // Selected child
-            const productUnitInfo = allUnits.find(u => u.name === product.unit);
-             if (productUnitInfo && productUnitInfo.isBaseUnit) { // Product is priced by parent
-                setProductUnitPrice(product.purchasePrice / (selectedUnitInfo.conversionFactor || 1));
-            } else {
-                 setProductUnitPrice(product.purchasePrice); // Fallback
-            }
-        }
+    if (!productPricingUnitInfo || !selectedUnitInfo) {
+        setProductUnitPrice(product.purchasePrice);
+        return;
     }
-  }, [selectedProduct, productUnit, products, allUnits]);
+    
+    // 1. Find price per base unit for the product
+    let pricePerBaseUnit = product.purchasePrice;
+    let currentUnitForPrice = productPricingUnitInfo;
+    while (currentUnitForPrice && !currentUnitForPrice.isBaseUnit) {
+        pricePerBaseUnit *= (currentUnitForPrice.conversionFactor || 1);
+        currentUnitForPrice = allUnits.find(u => u.name === currentUnitForPrice!.parentUnit);
+    }
 
+    // 2. Calculate price for the selected unit from the base price
+    let finalPrice = pricePerBaseUnit;
+    let tempUnit = selectedUnitInfo;
+    let conversionPath: Unit[] = [];
+
+    // Traverse up to find the full path to the base unit
+    while(tempUnit && !tempUnit.isBaseUnit) {
+        conversionPath.unshift(tempUnit);
+        tempUnit = allUnits.find(u => u.name === tempUnit!.parentUnit);
+    }
+    
+    // Apply conversion factors down the path
+    for (const unit of conversionPath) {
+        finalPrice /= (unit.conversionFactor || 1);
+    }
+
+    setProductUnitPrice(parseFloat(finalPrice.toFixed(4)));
+
+}, [selectedProduct, productUnit, products, allUnits]);
+  
   React.useEffect(() => {
     if (selectedAdhocItemId) {
       const adhocItem = adhocItems.find(item => item.id === selectedAdhocItemId);
@@ -446,3 +452,5 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
     </>
   );
 }
+
+    
