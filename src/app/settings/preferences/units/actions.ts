@@ -21,7 +21,7 @@ const unitSchema = z.object({
     return true;
 }, {
     message: 'Child units must have a parent unit and a conversion factor greater than 0.',
-    path: ['parentUnit'],
+    path: ['parentUnit'], // You can associate the error with a specific field
 });
 
 export type UnitFormState = {
@@ -47,7 +47,7 @@ export async function createUnit(
     conversionFactor: formData.get('conversionFactor') || undefined,
     conversionType: formData.get('conversionType') as 'multiply' | 'divide' | undefined,
   });
-
+  
   if (!validatedFields.success) {
     return {
       message: 'Failed to create unit.',
@@ -127,4 +127,3 @@ export async function deleteUnitAction(unitName: string): Promise<{ message: str
         return { message: 'Failed to delete unit.' };
     }
 }
-
