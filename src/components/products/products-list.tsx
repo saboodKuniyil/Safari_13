@@ -20,8 +20,10 @@ import {
   getSortedRowModel,
   useReactTable,
 } from '@tanstack/react-table';
+import { Upload, Download } from 'lucide-react';
 
 import { Button, buttonVariants } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -170,7 +172,7 @@ function ProductCard({
                 </div>
             </div>
              <div className="p-2 bg-muted/50 border-t flex justify-end">
-                <Button size="sm" className="bg-green-500/20 text-green-700 hover:bg-green-500/30" asChild>
+                 <Button className="bg-green-500/20 text-green-700 hover:bg-green-500/30" asChild>
                     <Link href={`/purchase/products/${product.id}`}>View</Link>
                 </Button>
             </div>
@@ -426,9 +428,9 @@ export function ProductsList({ data }: ProductsListProps) {
                     <Table>
                         <TableHeader>
                         {table.getHeaderGroups().map((headerGroup) => (
-                            <TableRow key={headerGroup.id}>
+                            <TableRow key={headerGroup.id} className="bg-primary hover:bg-primary/90">
                             {headerGroup.headers.map((header) => (
-                                <TableHead key={header.id} className="p-2 h-10">
+                                <TableHead key={header.id} className="p-2 h-10 text-primary-foreground">
                                 {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
                                 </TableHead>
                             ))}
@@ -441,7 +443,7 @@ export function ProductsList({ data }: ProductsListProps) {
                             <TableRow
                                 key={row.id}
                                 data-state={row.getIsSelected() && 'selected'}
-                                className={index % 2 === 0 ? 'bg-white' : 'bg-muted/50'}
+                                className={index % 2 === 0 ? 'bg-green-500/10' : 'bg-muted/50'}
                             >
                                 {row.getVisibleCells().map((cell) => (
                                 <TableCell key={cell.id} className="py-1 p-2">
