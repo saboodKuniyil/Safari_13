@@ -142,89 +142,16 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
     setTotalAmount(total);
   }, [items]);
   
-  const getUnitFamily = React.useCallback((unitName: string): Unit[] => {
-      if (!unitName || !allUnits.length) return [];
-      
-      let currentUnit = allUnits.find(u => u.name === unitName);
-      if (!currentUnit) return [];
-
-      while(currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
-          const parent = allUnits.find(u => u.name === currentUnit!.parentUnit);
-          if (parent) {
-            currentUnit = parent;
-          } else {
-            break; 
-          }
-      }
-      
-      if (!currentUnit) return [];
-      
-      const family: Unit[] = [];
-      const queue: Unit[] = [currentUnit];
-      const visited = new Set<string>();
-
-      while(queue.length > 0) {
-          const unit = queue.shift()!;
-          if (visited.has(unit.name)) continue;
-          
-          visited.add(unit.name);
-          family.push(unit);
-          
-          const children = allUnits.filter(u => u.parentUnit === unit.name);
-          queue.push(...children);
-      }
-      
-      return family;
-  }, [allUnits]);
-
   React.useEffect(() => {
     const product = products.find(p => p.id === selectedProduct);
     if (product) {
-        const family = getUnitFamily(product.unit);
-        setAvailableUnits(family);
-        setProductUnit(product.unit);
-    } else {
-        setProductUnit('');
-        setAvailableUnits([]);
+      setProductUnitPrice(product.purchasePrice);
+      setProductUnit(product.unit);
+      
+      const familyUnits = allUnits.filter(u => u.name === product.unit || u.parentUnit === product.unit);
+      setAvailableUnits(familyUnits);
     }
-  }, [selectedProduct, products, getUnitFamily]);
-  
-  React.useEffect(() => {
-    const product = products.find(p => p.id === selectedProduct);
-    if (!product) return;
-
-    const selectedUnitInfo = allUnits.find(u => u.name === productUnit);
-    if (!selectedUnitInfo) return;
-
-    // Start with the base price of the product
-    let basePrice = product.purchasePrice;
-    let priceIsForUnit = product.unit;
-
-    // Find the ultimate base unit for the product's unit
-    let productBaseUnit = allUnits.find(u => u.name === priceIsForUnit);
-    while (productBaseUnit && !productBaseUnit.isBaseUnit && productBaseUnit.parentUnit) {
-        basePrice = basePrice * (productBaseUnit.conversionFactor || 1);
-        productBaseUnit = allUnits.find(u => u.name === productBaseUnit.parentUnit);
-    }
-
-    if (!productBaseUnit) {
-        setProductUnitPrice(product.purchasePrice);
-        return;
-    }
-    
-    // Now calculate the price for the selected unit based on the ultimate base price
-    if (selectedUnitInfo.name === productBaseUnit.name) {
-        setProductUnitPrice(basePrice);
-    } else {
-        let finalPrice = basePrice;
-        let tempUnit = selectedUnitInfo;
-        while(tempUnit && tempUnit.name !== productBaseUnit.name && tempUnit.parentUnit) {
-            finalPrice = finalPrice * (tempUnit.conversionFactor || 1);
-            tempUnit = allUnits.find(u => u.name === tempUnit.parentUnit);
-        }
-        setProductUnitPrice(finalPrice);
-    }
-  }, [selectedProduct, productUnit, products, allUnits]);
+  }, [selectedProduct, products, allUnits]);
 
 
   const handleAddProduct = () => {
@@ -390,7 +317,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
                                         </div>
                                          <div className="space-y-1">
                                             <Label className="text-xs">Price</Label>
-                                            <Input readOnly type="number" step="0.01" value={productUnitPrice.toFixed(2)} className="w-28 text-right bg-muted"/>
+                                            <Input type="number" step="0.01" value={productUnitPrice} onChange={e => setProductUnitPrice(Number(e.target.value))} className="w-28 text-right"/>
                                         </div>
                                          <div className="space-y-1">
                                     <Label className="text-xs">Subtotal</Label>
@@ -448,5 +375,3 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
     </>
   );
 }
-
-    
