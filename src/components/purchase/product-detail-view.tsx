@@ -119,7 +119,7 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                         <div className="flex items-start gap-4">
                             <div className="relative aspect-square w-24 h-24 rounded-lg overflow-hidden bg-muted">
                                 {product.imageUrl ? (
-                                    <Image src={product.imageUrl} alt={product.name} layout="fill" className="object-cover" />
+                                    <Image src={product.imageUrl} alt={product.name} layout="fill" className="object-cover" data-ai-hint="product image" />
                                 ) : (
                                     <div className="h-full w-full flex items-center justify-center">
                                         <Package className="h-12 w-12 text-muted-foreground/50" />
