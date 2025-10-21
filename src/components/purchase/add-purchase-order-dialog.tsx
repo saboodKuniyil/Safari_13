@@ -142,27 +142,26 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
     setTotalAmount(total);
   }, [items]);
   
-  // New robust unit logic
   const findBaseUnit = React.useCallback((unitName: string): Unit | undefined => {
     let currentUnit = allUnits.find(u => u.name === unitName);
     if (!currentUnit) return undefined;
-    while(currentUnit && !currentUnit.isBaseUnit) {
-      const parent = allUnits.find(u => u.name === currentUnit!.parentUnit);
-      if (!parent) return currentUnit; // It's a top-level unit but not marked as base
-      currentUnit = parent;
+    while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
+        const parent = allUnits.find(u => u.name === currentUnit!.parentUnit);
+        if (!parent) return currentUnit;
+        currentUnit = parent;
     }
     return currentUnit;
   }, [allUnits]);
-
+  
   const convertToBase = React.useCallback((quantity: number, unitName: string): { baseQuantity: number, baseUnit: Unit } => {
     let currentQuantity = quantity;
     let currentUnit = allUnits.find(u => u.name === unitName);
     if (!currentUnit) throw new Error("Unit not found");
 
-    while(currentUnit && !currentUnit.isBaseUnit) {
-        currentQuantity = currentQuantity * (currentUnit.conversionFactor || 1);
+    while(currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit){
         const parent = allUnits.find(u => u.name === currentUnit!.parentUnit);
-        if (!parent) break; // Reached top of hierarchy
+        if (!parent) break;
+        currentQuantity = currentQuantity * (currentUnit.conversionFactor || 1);
         currentUnit = parent;
     }
     if (!currentUnit) throw new Error("Could not determine base unit");
@@ -174,7 +173,8 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
     if (!pricingUnit) return product.purchasePrice;
 
     // 1. Calculate the price of one single base unit.
-    const { baseQuantity: baseUnitsInPricingUnit } = convertToBase(1, pricingUnit.name);
+    const { baseQuantity: baseUnitsInPricingUnit, baseUnit: productBaseUnit } = convertToBase(1, pricingUnit.name);
+    if (!productBaseUnit) return product.purchasePrice;
     const pricePerBaseUnit = product.purchasePrice / baseUnitsInPricingUnit;
     
     // 2. Calculate how many base units are in the target unit.
@@ -184,7 +184,6 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
     return pricePerBaseUnit * baseUnitsInTargetUnit;
 
   }, [allUnits, convertToBase]);
-  // End new robust unit logic
 
   React.useEffect(() => {
     const product = products.find(p => p.id === selectedProduct);
@@ -232,6 +231,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
 
     try {
         const { baseQuantity, baseUnit } = convertToBase(productQuantity, productUnit);
+        const pricePerBase = calculatePrice(product, baseUnit.name);
 
         const existingItemIndex = items.findIndex(i => i.productId === product.id);
 
@@ -246,7 +246,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
               ...existingItem,
               quantity: newTotalBaseQuantity,
               unit: baseUnit.name,
-              unitPrice: calculatePrice(product, baseUnit.name),
+              unitPrice: pricePerBase,
             };
             setItems(newItems);
         } else {
@@ -254,7 +254,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
                 productId: product.id,
                 name: product.name,
                 quantity: baseQuantity,
-                unitPrice: calculatePrice(product, baseUnit.name),
+                unitPrice: pricePerBase,
                 unit: baseUnit.name,
             };
             setItems(prevItems => [...prevItems, newItem]);
