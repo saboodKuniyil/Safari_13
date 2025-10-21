@@ -99,8 +99,9 @@ export function UnitFormDialog({
                         {state.errors?.abbreviation && <p className="text-red-500 text-xs">{state.errors.abbreviation[0]}</p>}
                     </div>
                     <div className="flex items-center space-x-2">
-                        <Checkbox id="isBaseUnit" name="isBaseUnit" checked={isBaseUnit} onCheckedChange={(checked) => setIsBaseUnit(checked as boolean)} value="true" />
-                        <Label htmlFor="isBaseUnit">This is a base unit</Label>
+                        <input type="hidden" name="isBaseUnit" value={String(isBaseUnit)} />
+                        <Checkbox id="isBaseUnitCheckbox" checked={isBaseUnit} onCheckedChange={(checked) => setIsBaseUnit(checked as boolean)} />
+                        <Label htmlFor="isBaseUnitCheckbox">This is a base unit</Label>
                     </div>
 
                     {!isBaseUnit && (
@@ -213,7 +214,8 @@ export function UnitsManagement({ units: initialUnits }: UnitsManagementProps) {
       header: 'Relationship',
       cell: ({ row }) => {
           if (!row.original.isBaseUnit && row.original.parentUnit) {
-              return `1 ${row.original.parentUnit} = ${row.original.conversionFactor} ${row.original.abbreviation}`
+              const operator = row.original.conversionType === 'divide' ? '/' : '*';
+              return `1 ${row.original.parentUnit} ${operator} ${row.original.conversionFactor} = 1 ${row.original.abbreviation}`
           }
           return null;
       },
