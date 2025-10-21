@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -20,12 +19,31 @@ import {
   getSortedRowModel,
   useReactTable,
 } from '@tanstack/react-table';
+import { Upload, Download } from 'lucide-react';
 
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
-import { AddProductDialog } from './add-product-dialog';
+import { AddProductDialog } from '../products/add-product-dialog';
 import { useModules } from '@/context/modules-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import Image from 'next/image';
@@ -38,42 +56,10 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
-
-
-export type BillOfMaterialItem = {
-    productId: string;
-    quantity: number;
-};
-
-export type BillOfServiceItem = {
-    productId: string;
-    quantity: number;
-};
-
-export type Unit = {
-    name: string;
-    abbreviation: string;
-    isBaseUnit: boolean;
-    parentUnit?: string;
-    conversionFactor?: number;
-};
-
-export type Product = {
-  id: string;
-  name: string;
-  description?: string;
-  type: string;
-  category: string;
-  subcategory: string;
-  purchasePrice: number;
-  salesPrice: number;
-  stock: number;
-  unit: string;
-  billOfMaterials?: BillOfMaterialItem[];
-  billOfServices?: BillOfServiceItem[];
-  imageUrl?: string;
-};
+import { useRouter } from 'next/navigation';
+import { getUnits } from '@/lib/db';
+import type { Unit, Product } from '@/lib/db';
+import Link from 'next/link';
 
 const productTypes = ["Raw Material", "Finished Good", "Miscellaneous Product", "Service"];
 const MISC_STOCK_POOL_ID = 'RM_MISC_0001';
@@ -83,17 +69,47 @@ interface ProductsListProps {
   data: Product[];
 }
 
-const getStockColor = (stock: number) => {
+const getStockColor = (stock: number, reorderLevel?: number) => {
     if (stock === 0) return 'bg-red-500/20 text-red-700 dark:text-red-300';
-    if (stock < 10) return 'bg-yellow-500/20 text-yellow-700 dark:text-yellow-300';
+    if (reorderLevel && stock < reorderLevel) return 'bg-yellow-500/20 text-yellow-700 dark:text-yellow-300';
     return 'bg-green-500/20 text-green-700 dark:text-green-300';
 }
 
 
-function ProductCard({ product, formatCurrency }: { product: Product, formatCurrency: (amount: number) => string }) {
+function ProductCard({ 
+    product, 
+    formatCurrency, 
+    onEdit, 
+    onDelete,
+    units,
+}: { 
+    product: Product, 
+    formatCurrency: (amount: number) => string,
+    onEdit: (product: Product) => void;
+    onDelete: (product: Product) => void;
+    units: Unit[];
+}) {
+    const unitInfo = units.find(u => u.name === product.unit);
+    const stockValue = product.stock * product.purchasePrice;
+    
+    let parentStockDisplay: string | null = null;
+    let childStockDisplay: string | null = null;
+
+    if (unitInfo && !unitInfo.isBaseUnit && unitInfo.parentUnit && unitInfo.conversionFactor) {
+        const parentStock = product.stock / unitInfo.conversionFactor;
+        parentStockDisplay = `${parentStock.toFixed(2)} ${unitInfo.parentUnit}`;
+    } else if (unitInfo && unitInfo.isBaseUnit) {
+        const childUnit = units.find(u => u.parentUnit === unitInfo.name);
+        if (childUnit && childUnit.conversionFactor) {
+            const childStock = product.stock * childUnit.conversionFactor;
+            childStockDisplay = `${childStock.toFixed(0)} ${childUnit.name}`;
+        }
+    }
+
+
     return (
         <Card className="flex flex-col overflow-hidden transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
-            <div className="relative aspect-square w-full">
+             <Link href={`/purchase/products/${product.id}`} className="block relative aspect-square w-full">
                 {product.imageUrl ? (
                     <Image src={product.imageUrl} alt={product.name} fill className="object-cover" data-ai-hint="product image" />
                 ) : (
@@ -102,15 +118,22 @@ function ProductCard({ product, formatCurrency }: { product: Product, formatCurr
                     </div>
                 )}
                  <Badge className="absolute top-2 right-2" variant="secondary">{product.type}</Badge>
-            </div>
+            </Link>
             <div className="p-4 flex-1 flex flex-col">
-                <h3 className="font-semibold text-lg leading-tight truncate" title={product.name}>{product.name}</h3>
+                <h3 className="font-semibold text-lg leading-tight truncate" title={product.name}>
+                     <Link href={`/purchase/products/${product.id}`}>{product.name}</Link>
+                </h3>
                 <p className="text-xs text-muted-foreground mt-1">{product.id}</p>
                 <p className="text-sm text-muted-foreground mt-2 flex-1">{product.description}</p>
-                
+                 <div className="text-right mt-2">
+                    <p className="font-mono text-sm font-semibold">{formatCurrency(stockValue)}</p>
+                    <p className="text-xs text-muted-foreground">Stock Value</p>
+                </div>
                 <div className="flex justify-between items-center text-sm mt-4">
-                     <Badge variant="outline" className={getStockColor(product.stock)}>
-                        Stock: {product.stock} {product.unit}
+                     <Badge variant="outline" className={cn("flex flex-col items-start h-auto", getStockColor(product.stock, product.reorderLevel))}>
+                        <span>Stock: {Number.isInteger(product.stock) ? product.stock : product.stock.toFixed(2)} {product.unit}</span>
+                         {parentStockDisplay && <span className="text-xs font-normal">({parentStockDisplay})</span>}
+                         {childStockDisplay && <span className="text-xs font-normal">({childStockDisplay})</span>}
                     </Badge>
                     <div className="text-right">
                         <p className="font-mono text-xs text-muted-foreground">Buy: {formatCurrency(product.purchasePrice)}</p>
@@ -119,7 +142,9 @@ function ProductCard({ product, formatCurrency }: { product: Product, formatCurr
                 </div>
             </div>
              <div className="p-2 bg-muted/50 border-t flex justify-end">
-                <Button variant="ghost" size="sm">Details</Button>
+                 <Button className="bg-green-500/20 text-green-700 hover:bg-green-500/30" asChild>
+                    <Link href={`/purchase/products/${product.id}`}>View</Link>
+                </Button>
             </div>
         </Card>
     )
@@ -130,8 +155,23 @@ export function ProductsList({ data }: ProductsListProps) {
   const [typeFilter, setTypeFilter] = React.useState<string>('all');
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
+  const [columnVisibility, setColumnVisibility] =
+    React.useState<VisibilityState>({
+        reorderLevel: false,
+    });
+  
+  const [units, setUnits] = React.useState<Unit[]>([]);
+  const router = useRouter();
 
   const { currency } = useModules();
+
+   React.useEffect(() => {
+    async function fetchUnits() {
+        const fetchedUnits = await getUnits();
+        setUnits(fetchedUnits);
+    }
+    fetchUnits();
+  }, []);
 
   const formatCurrency = React.useCallback((amount: number) => {
     if (!currency) {
@@ -142,6 +182,7 @@ export function ProductsList({ data }: ProductsListProps) {
   
   const filteredData = React.useMemo(() => {
     return data.filter(product => {
+        if(product.id === MISC_STOCK_POOL_ID) return false;
         const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase()) || product.id.toLowerCase().includes(searchTerm.toLowerCase());
         const matchesType = typeFilter === 'all' || product.type === typeFilter;
         return matchesSearch && matchesType;
@@ -149,14 +190,30 @@ export function ProductsList({ data }: ProductsListProps) {
   }, [data, searchTerm, typeFilter]);
   
   const columns: ColumnDef<Product>[] = React.useMemo(() => [
+     {
+        id: 'slNo',
+        header: 'Sl. No.',
+        cell: ({ row }) => <span>{row.index + 1}</span>,
+        enableSorting: false,
+        enableHiding: false,
+    },
     {
         accessorKey: 'name',
-        header: 'Product',
+        header: ({ column }) => (
+            <Button
+              variant="ghost"
+              onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+              className="p-0 hover:bg-transparent"
+            >
+              Product
+              <CaretSortIcon className="ml-2 h-4 w-4" />
+            </Button>
+        ),
         cell: ({ row }) => (
             <div className="flex items-center gap-4">
                 <div className="relative h-12 w-12 rounded-md overflow-hidden bg-muted">
                     {row.original.imageUrl ? (
-                        <Image src={row.original.imageUrl} alt={row.original.name} fill className="object-cover" />
+                        <Image src={row.original.imageUrl} alt={row.original.name} fill className="object-cover" data-ai-hint="product image" />
                     ) : (
                         <div className="h-full w-full flex items-center justify-center">
                             <Package className="h-6 w-6 text-muted-foreground/50" />
@@ -164,7 +221,9 @@ export function ProductsList({ data }: ProductsListProps) {
                     )}
                 </div>
                 <div>
-                    <div className="font-medium truncate max-w-xs">{row.original.name}</div>
+                    <Link href={`/purchase/products/${row.original.id}`} className="font-medium hover:underline text-primary">
+                      {row.original.name}
+                    </Link>
                     <div className="text-xs text-muted-foreground font-mono">{row.original.id}</div>
                 </div>
             </div>
@@ -172,26 +231,110 @@ export function ProductsList({ data }: ProductsListProps) {
     },
     {
         accessorKey: 'type',
-        header: 'Type',
+        header: ({ column }) => (
+            <Button
+              variant="ghost"
+              onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+              className="p-0 hover:bg-transparent"
+            >
+              Type
+              <CaretSortIcon className="ml-2 h-4 w-4" />
+            </Button>
+        ),
         cell: ({ row }) => <Badge variant="secondary">{row.original.type}</Badge>
     },
     {
         accessorKey: 'stock',
-        header: 'Stock',
-        cell: ({ row }) => (
-            <Badge variant="outline" className={getStockColor(row.original.stock)}>
-                {row.original.stock} {row.original.unit}
-            </Badge>
-        )
+        header: ({ column }) => (
+            <Button
+              variant="ghost"
+              onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+              className="p-0 hover:bg-transparent"
+            >
+              Stock
+              <CaretSortIcon className="ml-2 h-4 w-4" />
+            </Button>
+        ),
+        cell: ({ row }) => {
+            const product = row.original;
+            const unitInfo = units.find(u => u.name === product.unit);
+            
+            let parentStockDisplay: string | null = null;
+            let childStockDisplay: string | null = null;
+
+            if (unitInfo && !unitInfo.isBaseUnit && unitInfo.parentUnit && unitInfo.conversionFactor) {
+                const parentStock = product.stock / unitInfo.conversionFactor;
+                parentStockDisplay = `${parentStock.toFixed(2)} ${unitInfo.parentUnit}`;
+            } else if (unitInfo && unitInfo.isBaseUnit) {
+                const childUnit = units.find(u => u.parentUnit === unitInfo.name);
+                if (childUnit && childUnit.conversionFactor) {
+                    const childStock = product.stock * childUnit.conversionFactor;
+                    childStockDisplay = `${childStock.toFixed(0)} ${childUnit.name}`;
+                }
+            }
+
+            return (
+                 <Badge variant="outline" className={cn("flex flex-col items-start h-auto", getStockColor(product.stock, product.reorderLevel))}>
+                    <span>{Number.isInteger(product.stock) ? product.stock : product.stock.toFixed(2)} {product.unit}</span>
+                    {parentStockDisplay && <span className="text-xs font-normal">({parentStockDisplay})</span>}
+                    {childStockDisplay && <span className="text-xs font-normal">({childStockDisplay})</span>}
+                </Badge>
+            )
+        }
+    },
+    {
+      accessorKey: 'reorderLevel',
+      header: 'Reorder Qty',
+      cell: ({ row }) => <div>{row.original.reorderLevel}</div>,
+    },
+     {
+        id: 'stockValue',
+        header: ({ column }) => (
+            <Button
+              variant="ghost"
+              onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+              className="p-0 hover:bg-transparent text-right w-full justify-end"
+            >
+              Stock Value
+              <CaretSortIcon className="ml-2 h-4 w-4" />
+            </Button>
+        ),
+        cell: ({ row }) => {
+            const stockValue = row.original.stock * row.original.purchasePrice;
+            return <div className="text-right font-mono">{formatCurrency(stockValue)}</div>
+        }
     },
     {
         accessorKey: 'purchasePrice',
-        header: 'Purchase Price',
-        cell: ({ row }) => <div className="text-right font-mono">{formatCurrency(row.original.purchasePrice)}</div>
+        header: ({ column }) => (
+            <Button
+              variant="ghost"
+              onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+              className="p-0 hover:bg-transparent text-right w-full justify-end"
+            >
+              Purchase Price
+              <CaretSortIcon className="ml-2 h-4 w-4" />
+            </Button>
+        ),
+        cell: ({ row }) => (
+            <div className="text-right font-mono">
+                <span>{formatCurrency(row.original.purchasePrice)}</span>
+                <p className="text-xs text-blue-500">{formatCurrency(row.original.purchasePrice)}</p>
+            </div>
+        )
     },
     {
         accessorKey: 'salesPrice',
-        header: 'Sales Price',
+        header: ({ column }) => (
+            <Button
+              variant="ghost"
+              onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+              className="p-0 hover:bg-transparent text-right w-full justify-end"
+            >
+              Sales Price
+              <CaretSortIcon className="ml-2 h-4 w-4" />
+            </Button>
+        ),
         cell: ({ row }) => <div className="text-right font-mono font-semibold">{formatCurrency(row.original.salesPrice)}</div>
     },
     {
@@ -202,26 +345,35 @@ export function ProductsList({ data }: ProductsListProps) {
           </div>
       )
     }
-  ], [formatCurrency]);
+  ], [formatCurrency, units]);
   
+   const [pagination, setPagination] = React.useState({
+    pageIndex: 0,
+    pageSize: 10,
+  });
+
    const table = useReactTable({
     data: filteredData,
     columns,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
+    onPaginationChange: setPagination,
     getCoreRowModel: getCoreRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
+    onColumnVisibilityChange: setColumnVisibility,
     state: {
       sorting,
       columnFilters,
+      columnVisibility,
+      pagination,
     },
   });
 
   return (
     <div className="w-full">
-        <Tabs defaultValue="grid">
+        <Tabs defaultValue="list">
             <div className="flex flex-wrap items-center justify-between gap-4 py-4">
                 <div className="flex items-center gap-2">
                     <Input
@@ -252,14 +404,40 @@ export function ProductsList({ data }: ProductsListProps) {
                         <TabsTrigger value="grid"><LayoutGrid className="h-4 w-4"/></TabsTrigger>
                         <TabsTrigger value="list"><List className="h-4 w-4"/></TabsTrigger>
                     </TabsList>
-                    <AddProductDialog />
+                     <AddProductDialog />
+                     <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="outline" className="ml-auto">
+                          Columns <ChevronDownIcon className="ml-2 h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        {table
+                          .getAllColumns()
+                          .filter((column) => column.getCanHide())
+                          .map((column) => {
+                            return (
+                              <DropdownMenuCheckboxItem
+                                key={column.id}
+                                className="capitalize"
+                                checked={column.getIsVisible()}
+                                onCheckedChange={(value) =>
+                                  column.toggleVisibility(!!value)
+                                }
+                              >
+                                {column.id}
+                              </DropdownMenuCheckboxItem>
+                            );
+                          })}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                  </div>
             </div>
 
             <TabsContent value="grid">
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
                 {filteredData.map(product => (
-                        <ProductCard key={product.id} product={product} formatCurrency={formatCurrency} />
+                        <ProductCard key={product.id} product={product} formatCurrency={formatCurrency} onEdit={() => {}} onDelete={() => {}} units={units} />
                 ))}
                 </div>
                 {filteredData.length === 0 && (
@@ -274,9 +452,9 @@ export function ProductsList({ data }: ProductsListProps) {
                     <Table>
                         <TableHeader>
                         {table.getHeaderGroups().map((headerGroup) => (
-                            <TableRow key={headerGroup.id}>
+                            <TableRow key={headerGroup.id} className="bg-sky-900 hover:bg-sky-800">
                             {headerGroup.headers.map((header) => (
-                                <TableHead key={header.id}>
+                                <TableHead key={header.id} className="p-2 h-10 text-white">
                                 {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
                                 </TableHead>
                             ))}
@@ -285,10 +463,13 @@ export function ProductsList({ data }: ProductsListProps) {
                         </TableHeader>
                         <TableBody>
                         {table.getRowModel().rows?.length ? (
-                            table.getRowModel().rows.map((row) => (
-                            <TableRow key={row.id}>
+                            table.getRowModel().rows.map((row, index) => (
+                            <TableRow
+                                key={row.id}
+                                className={index % 2 === 0 ? 'bg-sky-100/50' : 'bg-gray-100/50'}
+                            >
                                 {row.getVisibleCells().map((cell) => (
-                                <TableCell key={cell.id}>
+                                <TableCell key={cell.id} className="py-1 p-2">
                                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                                 </TableCell>
                                 ))}
