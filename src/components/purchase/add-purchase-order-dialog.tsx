@@ -148,19 +148,17 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
       let currentUnit = allUnits.find(u => u.name === unitName);
       if (!currentUnit) return [];
 
-      // Traverse up to find the ultimate base unit
       while(currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
           const parent = allUnits.find(u => u.name === currentUnit!.parentUnit);
           if (parent) {
             currentUnit = parent;
           } else {
-            break; // Should not happen in consistent data
+            break; 
           }
       }
       
       if (!currentUnit) return [];
       
-      // Now find all descendants of the base unit
       const family: Unit[] = [];
       const queue: Unit[] = [currentUnit];
       const visited = new Set<string>();
@@ -192,13 +190,41 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
   }, [selectedProduct, products, getUnitFamily]);
   
   React.useEffect(() => {
-      const product = products.find(p => p.id === selectedProduct);
-      if (product) {
+    const product = products.find(p => p.id === selectedProduct);
+    if (!product) return;
+
+    const selectedUnitInfo = allUnits.find(u => u.name === productUnit);
+    if (!selectedUnitInfo) return;
+
+    // Start with the base price of the product
+    let basePrice = product.purchasePrice;
+    let priceIsForUnit = product.unit;
+
+    // Find the ultimate base unit for the product's unit
+    let productBaseUnit = allUnits.find(u => u.name === priceIsForUnit);
+    while (productBaseUnit && !productBaseUnit.isBaseUnit && productBaseUnit.parentUnit) {
+        basePrice = basePrice * (productBaseUnit.conversionFactor || 1);
+        productBaseUnit = allUnits.find(u => u.name === productBaseUnit.parentUnit);
+    }
+
+    if (!productBaseUnit) {
         setProductUnitPrice(product.purchasePrice);
-      } else {
-          setProductUnitPrice(0);
-      }
-  }, [selectedProduct, products]);
+        return;
+    }
+    
+    // Now calculate the price for the selected unit based on the ultimate base price
+    if (selectedUnitInfo.name === productBaseUnit.name) {
+        setProductUnitPrice(basePrice);
+    } else {
+        let finalPrice = basePrice;
+        let tempUnit = selectedUnitInfo;
+        while(tempUnit && tempUnit.name !== productBaseUnit.name && tempUnit.parentUnit) {
+            finalPrice = finalPrice * (tempUnit.conversionFactor || 1);
+            tempUnit = allUnits.find(u => u.name === tempUnit.parentUnit);
+        }
+        setProductUnitPrice(finalPrice);
+    }
+  }, [selectedProduct, productUnit, products, allUnits]);
 
 
   const handleAddProduct = () => {
@@ -212,7 +238,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
         unitPrice: productUnitPrice,
         unit: productUnit,
     };
-
+    
     setItems(prevItems => [...prevItems, newItem]);
     
     setSelectedProduct('');
@@ -422,3 +448,5 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
     </>
   );
 }
+
+    
