@@ -142,34 +142,71 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
     setTotalAmount(total);
   }, [items]);
   
+  const getBaseUnit = React.useCallback((unitName: string, allUnits: Unit[]): Unit | undefined => {
+      let currentUnit = allUnits.find(u => u.name === unitName);
+      if (!currentUnit) return undefined;
+      while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
+          currentUnit = allUnits.find(u => u.name === currentUnit!.parentUnit);
+      }
+      return currentUnit;
+  }, []);
+
   React.useEffect(() => {
     const product = products.find(p => p.id === selectedProduct);
     if (product) {
-      setProductUnitPrice(product.purchasePrice);
-      setProductUnit(product.unit);
-      
-      const familyUnits = allUnits.filter(u => u.name === product.unit || u.parentUnit === product.unit);
-      setAvailableUnits(familyUnits);
+        const productBaseUnit = getBaseUnit(product.unit, allUnits);
+        if (productBaseUnit) {
+            const familyUnits = allUnits.filter(u => getBaseUnit(u.name, allUnits)?.name === productBaseUnit.name);
+            setAvailableUnits(familyUnits);
+        } else {
+            setAvailableUnits(allUnits.filter(u => u.name === product.unit));
+        }
+        setProductUnit(product.unit);
     } else {
-      setProductUnit('');
-      setAvailableUnits([]);
+        setProductUnit('');
+        setAvailableUnits([]);
     }
-  }, [selectedProduct, products, allUnits]);
+  }, [selectedProduct, products, allUnits, getBaseUnit]);
+
 
   React.useEffect(() => {
     const product = products.find(p => p.id === selectedProduct);
-    const selectedUnitInfo = allUnits.find(u => u.name === productUnit);
-    if (product && selectedUnitInfo) {
-      if (selectedUnitInfo.purchasePrice) {
-        setProductUnitPrice(selectedUnitInfo.purchasePrice);
-        return;
-      }
+    const unit = allUnits.find(u => u.name === productUnit);
 
-      if (product.unit === productUnit) {
-        setProductUnitPrice(product.purchasePrice);
-      }
+    if (product && unit) {
+        // Direct price for the unit if available
+        if (unit.purchasePrice) {
+            setProductUnitPrice(unit.purchasePrice);
+            return;
+        }
+
+        const productBaseUnit = getBaseUnit(product.unit, allUnits);
+        if (!productBaseUnit) {
+            setProductUnitPrice(product.purchasePrice);
+            return;
+        }
+
+        // Convert from product's base price to selected unit price
+        let price = product.purchasePrice; // price per product.unit
+        const productUnitInfo = allUnits.find(u => u.name === product.unit);
+        
+        // 1. Get price in smallest possible unit of the family
+        let priceInSmallestUnit = price;
+        if(productUnitInfo && !productUnitInfo.isBaseUnit && productUnitInfo.conversionFactor) {
+           priceInSmallestUnit = price / productUnitInfo.conversionFactor;
+        }
+        
+        // 2. Calculate price for the selected unit from the smallest unit price
+        if(unit.isBaseUnit) {
+            setProductUnitPrice(priceInSmallestUnit);
+        } else if (unit.conversionFactor) {
+            setProductUnitPrice(priceInSmallestUnit * unit.conversionFactor);
+        }
+
+    } else {
+        setProductUnitPrice(0);
     }
-  }, [selectedProduct, productUnit, products, allUnits]);
+  }, [selectedProduct, productUnit, products, allUnits, getBaseUnit]);
 
   const handleAddProduct = () => {
     const product = products.find(p => p.id === selectedProduct);
@@ -190,7 +227,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
     setProductUnit('');
     setProductUnitPrice(0);
   };
-
+  
   const handleAddAdhocItem = () => {
     if (!selectedAdhocItemId || adhocQuantity <= 0 || adhocRate < 0) return;
     const adhocItem = adhocItems.find(item => item.id === selectedAdhocItemId);
@@ -327,7 +364,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
                                         </div>
                                         <div className="space-y-1">
                                             <Label className="text-xs">Unit</Label>
-                                            <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length <= 1}>
+                                            <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length === 0}>
                                                 <SelectTrigger className="w-24"><SelectValue placeholder="Unit" /></SelectTrigger>
                                                 <SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.name} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent>
                                             </Select>
@@ -392,3 +429,5 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
     </>
   );
 }
+
+    
