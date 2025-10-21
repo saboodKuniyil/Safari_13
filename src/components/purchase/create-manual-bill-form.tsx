@@ -10,7 +10,7 @@ import { Plus, Trash2, CalendarIcon, PlusCircle } from 'lucide-react';
 import { createManualBill, getNextBillId } from '@/app/purchase/bills/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useModules } from '@/context/modules-context';
-import type { BillItem, Product, Vendor, Unit } from '@/lib/db';
+import type { BillItem, Product, Vendor, Unit, AdhocItem } from '@/lib/db';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../ui/card';
 import { Textarea } from '../ui/textarea';
@@ -24,6 +24,7 @@ import { cn } from '@/lib/utils';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { AddVendorDialog } from './add-vendor-dialog';
 import { AddProductDialog } from '../products/add-product-dialog';
+import { getAdhocItems } from '@/lib/db';
 
 const initialState = { message: '', errors: [], billId: '' };
 
@@ -53,12 +54,10 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
     const [availableUnits, setAvailableUnits] = React.useState<Unit[]>([]);
     const [unitPrice, setUnitPrice] = React.useState(0);
     
-    const [adhocName, setAdhocName] = React.useState('');
+    const [adhocItems, setAdhocItems] = React.useState<AdhocItem[]>([]);
+    const [selectedAdhocItemId, setSelectedAdhocItemId] = React.useState('');
     const [adhocQuantity, setAdhocQuantity] = React.useState(1);
     const [adhocRate, setAdhocRate] = React.useState(0);
-    const [adhocUnit, setAdhocUnit] = React.useState('');
-
-    const [isAddProductOpen, setIsAddProductOpen] = React.useState(false);
     
     const { toast } = useToast();
     const formRef = React.useRef<HTMLFormElement>(null);
@@ -71,6 +70,10 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
         }
         return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
     }, [currency]);
+    
+    React.useEffect(() => {
+        getAdhocItems().then(setAdhocItems);
+    }, []);
 
     React.useEffect(() => {
         if (state.message) {
@@ -94,106 +97,91 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
         setTotalAmount(newTotal);
     }, [items]);
 
+    const getUnitFamily = React.useCallback((unitName: string): Unit[] => {
+        const family: Unit[] = [];
+        let currentUnit = units.find(u => u.name === unitName);
+        
+        while (currentUnit && currentUnit.parentUnit) {
+            currentUnit = units.find(u => u.name === currentUnit!.parentUnit);
+        }
+        
+        if (!currentUnit) return [];
+
+        const toProcess: Unit[] = [currentUnit];
+        const processed = new Set<string>();
+        
+        while (toProcess.length > 0) {
+            const unit = toProcess.pop()!;
+            if (!processed.has(unit.name)) {
+                family.push(unit);
+                processed.add(unit.name);
+                const children = units.filter(u => u.parentUnit === unit.name);
+                toProcess.push(...children);
+            }
+        }
+        return family;
+    }, [units]);
+
     React.useEffect(() => {
         const product = products.find(p => p.id === selectedProduct);
         if (product) {
-            const productUnitInfo = units.find(u => u.name === product.unit);
-            if (productUnitInfo?.isBaseUnit) {
-                const childUnits = units.filter(u => u.parentUnit === product.unit);
-                setAvailableUnits([productUnitInfo, ...childUnits]);
-            } else {
-                 const parentUnit = units.find(u => u.name === productUnitInfo?.parentUnit);
-                 if (parentUnit) setAvailableUnits([parentUnit, productUnitInfo]);
-                 else setAvailableUnits([productUnitInfo]);
-            }
+            const family = getUnitFamily(product.unit);
+            setAvailableUnits(family);
             setProductUnit(product.unit);
         } else {
             setProductUnit('');
             setAvailableUnits([]);
         }
-    }, [selectedProduct, products, units]);
-
-    React.useEffect(() => {
+    }, [selectedProduct, products, getUnitFamily]);
+    
+    const getPriceInBase = React.useCallback((price: number, unitName: string) => {
+      const unit = units.find(u => u.name === unitName);
+      if(!unit) return price;
+      if(unit.isBaseUnit) return price;
+      
+      let basePrice = price;
+      let currentUnit = unit;
+      while(currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit){
+          basePrice /= (currentUnit.conversionFactor || 1);
+          currentUnit = units.find(u => u.name === currentUnit!.parentUnit);
+      }
+      return basePrice;
+    }, [units]);
+    
+     React.useEffect(() => {
         const product = products.find(p => p.id === selectedProduct);
-        const selectedUnitInfo = units.find(u => u.name === productUnit);
-
-        if (product && selectedUnitInfo) {
-             if (selectedUnitInfo.purchasePrice) {
-                setUnitPrice(selectedUnitInfo.purchasePrice);
-                return;
-            }
-
-            const productUnitInfo = units.find(u => u.name === product.unit);
-            if (productUnit === product.unit) {
-                setUnitPrice(product.purchasePrice);
-            } else if (productUnitInfo?.isBaseUnit) {
-                // Product is priced by base unit, selected unit is child
-                setUnitPrice(product.purchasePrice / (selectedUnitInfo.conversionFactor || 1));
-            } else {
-                // Product is priced by child unit, selected unit is parent
-                setUnitPrice(product.purchasePrice * (productUnitInfo?.conversionFactor || 1));
-            }
-        } else {
+        if (!product || !productUnit) {
             setUnitPrice(0);
+            return;
+        };
+        
+        const pricePerBaseUnit = getPriceInBase(product.purchasePrice, product.unit);
+        let currentUnit = units.find(u => u.name === productUnit);
+        let calculatedPrice = pricePerBaseUnit;
+
+        const visited = new Set();
+        while(currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit && !visited.has(currentUnit.name)) {
+            visited.add(currentUnit.name);
+            calculatedPrice *= (currentUnit.conversionFactor || 1);
+            currentUnit = units.find(u => u.name === currentUnit!.parentUnit);
         }
-    }, [selectedProduct, productUnit, products, units]);
+
+        setUnitPrice(calculatedPrice);
+    }, [selectedProduct, productUnit, products, units, getPriceInBase]);
     
     const handleAddProduct = () => {
         const product = products.find(p => p.id === selectedProduct);
         if (!product || productQuantity <= 0) return;
 
-        const productBaseUnit = units.find(u => u.name === product.unit);
-        const selectedUnit = units.find(u => u.name === productUnit);
+        const newItem: BillItem = {
+            productId: product.id,
+            name: product.name,
+            quantity: productQuantity,
+            unitPrice: unitPrice,
+            unit: productUnit,
+        };
 
-        if (!productBaseUnit || !selectedUnit) {
-            toast({ variant: "destructive", title: "Error", description: "Unit definition not found."});
-            return;
-        }
-
-        let quantityInBaseUnit: number;
-        let baseUnitName: string;
-
-        if (selectedUnit.isBaseUnit) {
-            quantityInBaseUnit = productQuantity;
-            baseUnitName = selectedUnit.name;
-        } else {
-            quantityInBaseUnit = productQuantity / (selectedUnit.conversionFactor || 1);
-            baseUnitName = selectedUnit.parentUnit!;
-        }
-
-        let finalUnitName: string;
-        let finalQuantity: number;
-        let finalUnitPrice: number;
-
-        if (productBaseUnit.isBaseUnit) { // Case 1: Product is priced by a parent unit (e.g., Bundle)
-            finalUnitName = productBaseUnit.name;
-            finalQuantity = quantityInBaseUnit;
-            finalUnitPrice = product.purchasePrice;
-        } else { // Case 2: Product is priced by a child unit (e.g., Sheet)
-            finalUnitName = productBaseUnit.name;
-            const parentUnit = units.find(u => u.name === productBaseUnit.parentUnit);
-            const conversion = parentUnit ? productBaseUnit.conversionFactor : 1;
-            finalQuantity = quantityInBaseUnit * (conversion || 1);
-            finalUnitPrice = product.purchasePrice;
-        }
-        
-        const existingItemIndex = items.findIndex(i => i.productId === product.id && i.unit === finalUnitName);
-
-        if (existingItemIndex > -1) {
-            const newItems = [...items];
-            newItems[existingItemIndex].quantity += finalQuantity;
-            setItems(newItems);
-        } else {
-            const newItem: BillItem = {
-                productId: product.id,
-                name: product.name,
-                quantity: finalQuantity,
-                unitPrice: finalUnitPrice,
-                unit: finalUnitName,
-            };
-            setItems([...items, newItem]);
-        }
-
+        setItems([...items, newItem]);
         setSelectedProduct('');
         setProductQuantity(1);
         setProductUnit('');
@@ -201,27 +189,28 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
     };
 
     const handleAddAdhocItem = () => {
-        if (!adhocName || adhocQuantity <= 0 || adhocRate < 0) return;
+        const adhocItem = adhocItems.find(i => i.id === selectedAdhocItemId);
+        if (!adhocItem || adhocQuantity <= 0 || adhocRate < 0) return;
         const newItem: BillItem = {
-            productId: `adhoc-${Date.now()}`,
-            name: adhocName,
+            productId: adhocItem.id,
+            name: adhocItem.name,
             quantity: adhocQuantity,
             unitPrice: adhocRate,
-            unit: adhocUnit || 'unit',
+            unit: 'unit',
         };
         setItems(prevItems => [...prevItems, newItem]);
-        setAdhocName('');
+        setSelectedAdhocItemId('');
         setAdhocQuantity(1);
         setAdhocRate(0);
-        setAdhocUnit('');
     };
-    
-    const handleRemoveItem = (productId: string, unit: string) => {
-        setItems(items.filter(item => !(item.productId === productId && item.unit === unit)));
+
+    const handleRemoveItem = (index: number) => {
+        const newItems = [...items];
+        newItems.splice(index, 1);
+        setItems(newItems);
     };
 
     return (
-        <>
         <form ref={formRef} action={dispatch}>
             <Card>
                 <CardHeader>
@@ -280,11 +269,11 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                         <Label>Bill Items</Label>
                         <div className="rounded-md border p-2 space-y-2">
                             {items.map((item, index) => (
-                                <div key={`${item.productId}-${item.unit}-${index}`} className="flex items-center justify-between p-2 bg-muted/50 rounded-md">
+                                <div key={index} className="flex items-center justify-between p-2 bg-muted/50 rounded-md">
                                     <span>{item.name}</span>
                                     <div className="flex items-center gap-4">
                                         <span>{item.quantity} {item.unit} x {formatCurrency(item.unitPrice)} = {formatCurrency(item.quantity * item.unitPrice)}</span>
-                                        <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveItem(item.productId, item.unit)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                                        <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveItem(index)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                                     </div>
                                 </div>
                             ))}
@@ -299,9 +288,9 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                                 <TabsTrigger value="adhoc">Add Ad-hoc Item</TabsTrigger>
                             </TabsList>
                             <TabsContent value="product" className="pt-4">
-                                <div className="grid grid-cols-[1fr_auto_auto_auto_auto_auto] items-end gap-2">
+                                 <div className="grid grid-cols-[1fr_auto_auto_auto_auto_auto] items-end gap-2">
                                     <div className="space-y-1">
-                                        <Label>Product</Label>
+                                        <Label className="text-xs">Product</Label>
                                         <div className="flex items-center">
                                             <Select onValueChange={setSelectedProduct} value={selectedProduct}>
                                                 <SelectTrigger><SelectValue placeholder="Select a product" /></SelectTrigger>
@@ -309,39 +298,44 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                                                     {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
                                                 </SelectContent>
                                             </Select>
-                                            <Button variant="outline" size="icon" type="button" onClick={() => setIsAddProductOpen(true)} className="ml-2">
-                                                <PlusCircle className="h-4 w-4" />
-                                            </Button>
+                                             <AddProductDialog onProductCreated={onProductCreated} />
                                         </div>
                                     </div>
                                     <div className="space-y-1">
-                                        <Label>Quantity</Label>
+                                        <Label className="text-xs">Quantity</Label>
                                         <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-20" min="1" />
                                     </div>
                                     <div className="space-y-1">
-                                        <Label>Unit</Label>
+                                        <Label className="text-xs">Unit</Label>
                                         <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length === 0}>
                                             <SelectTrigger className="w-24"><SelectValue placeholder="Unit" /></SelectTrigger>
                                             <SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.name} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent>
                                         </Select>
                                     </div>
                                      <div className="space-y-1">
-                                        <Label>Price</Label>
+                                        <Label className="text-xs">Price</Label>
                                         <Input type="number" step="0.01" value={unitPrice} onChange={e => setUnitPrice(Number(e.target.value))} className="w-28"/>
                                     </div>
                                      <div className="space-y-1">
-                                    <Label>Subtotal</Label>
-                                    <Input value={formatCurrency(productQuantity * unitPrice)} readOnly className="font-semibold bg-muted text-right w-32" />
-                                    </div>
+                                <Label className="text-xs">Subtotal</Label>
+                                <Input value={formatCurrency(productQuantity * unitPrice)} readOnly className="font-semibold bg-muted text-right w-32" />
+                                </div>
                                     <Button type="button" onClick={handleAddProduct} size="icon" className="bg-blue-600 hover:bg-blue-700 text-white"><Plus className="h-4 w-4" /></Button>
                                 </div>
                             </TabsContent>
-                            <TabsContent value="adhoc" className="pt-4 space-y-2">
+                             <TabsContent value="adhoc" className="pt-4 space-y-2">
                                 <div className="flex items-end gap-2">
-                                    <div className="flex-1 space-y-1"><Label>Item Name</Label><Input value={adhocName} onChange={e => setAdhocName(e.target.value)} /></div>
-                                    <div className="space-y-1"><Label>Quantity</Label><Input type="number" value={adhocQuantity} onChange={e => setAdhocQuantity(Number(e.target.value))} className="w-24" min="1" /></div>
-                                    <div className="space-y-1"><Label>Unit</Label><Input value={adhocUnit} onChange={e => setAdhocUnit(e.target.value)} className="w-20" placeholder="e.g. pcs" /></div>
-                                    <div className="space-y-1"><Label>Unit Price</Label><Input type="number" value={adhocRate} onChange={e => setAdhocRate(Number(e.target.value))} className="w-28" /></div>
+                                    <div className="flex-1 space-y-1">
+                                        <Label className="text-xs">Item</Label>
+                                        <Select onValueChange={setSelectedAdhocItemId} value={selectedAdhocItemId}>
+                                            <SelectTrigger><SelectValue placeholder="Select an ad-hoc item" /></SelectTrigger>
+                                            <SelectContent>
+                                                {adhocItems.map(item => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div className="space-y-1"><Label className="text-xs">Quantity</Label><Input type="number" value={adhocQuantity} onChange={e => setAdhocQuantity(Number(e.target.value))} className="w-24" min="1" /></div>
+                                    <div className="space-y-1"><Label className="text-xs">Rate</Label><Input type="number" value={adhocRate} onChange={e => setAdhocRate(Number(e.target.value))} className="w-28" /></div>
                                 </div>
                                 <div className="flex justify-end">
                                     <Button type="button" onClick={handleAddAdhocItem}><Plus className="h-4 w-4 mr-2" />Add</Button>
@@ -369,7 +363,5 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                 </CardFooter>
             </Card>
         </form>
-        <AddProductDialog isOpen={isAddProductOpen} setIsOpen={setIsAddProductOpen} onProductCreated={onProductCreated} />
-        </>
-    );
+    )
 }

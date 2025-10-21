@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -37,7 +36,7 @@ import { ScrollArea } from '../ui/scroll-area';
 import { getNextBillId, createBillFromPO } from '@/app/purchase/bills/actions';
 import { Table, TableBody, TableCell, TableHeader, TableHead, TableRow } from '../ui/table';
 
-const initialState = { message: '', errors: [] };
+const initialState = { message: '', errors: [], billId: '' };
 
 interface AddBillDialogProps {
     vendors: Vendor[];
@@ -84,13 +83,16 @@ export function AddBillDialog({ vendors, products, purchaseOrders, accounts }: A
       if (state.errors && state.errors.length > 0) {
         const errorMessages = state.errors.map(e => e.message).join('\n');
         toast({ variant: 'destructive', title: 'Error', description: errorMessages });
-      } else {
+      } else if (state.billId) {
         toast({ title: 'Success', description: state.message });
         setIsOpen(false);
         resetForm();
+      } else {
+        toast({ variant: 'destructive', title: 'Error', description: state.message });
       }
     }
   }, [state, toast, resetForm]);
+
 
   React.useEffect(() => {
     if (isOpen) {
@@ -148,7 +150,6 @@ export function AddBillDialog({ vendors, products, purchaseOrders, accounts }: A
             <input type="hidden" name="purchaseOrderId" value={selectedPO ?? ''} />
             <input type="hidden" name="vendorId" value={purchaseOrders.find(p => p.id === selectedPO)?.vendorId ?? ''} />
 
-
             <ScrollArea className="h-[70vh] pr-4">
             <div className="grid gap-4 py-4">
                 <div className="grid grid-cols-2 gap-4">
@@ -190,7 +191,7 @@ export function AddBillDialog({ vendors, products, purchaseOrders, accounts }: A
                 <div className="space-y-2"><Label htmlFor="notes">Notes (Optional)</Label><Textarea id="notes" name="notes" placeholder="Add any notes for this bill..." /></div>
             </div>
             </ScrollArea>
-            <DialogFooter>
+            <DialogFooter className="mt-4">
                 <DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose>
                 <Button type="submit" disabled={!selectedPO}>Create Bill from PO</Button>
             </DialogFooter>
@@ -199,5 +200,3 @@ export function AddBillDialog({ vendors, products, purchaseOrders, accounts }: A
     </Dialog>
   );
 }
-
-      
