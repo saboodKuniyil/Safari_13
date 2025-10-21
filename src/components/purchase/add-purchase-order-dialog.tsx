@@ -205,34 +205,15 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
     const product = products.find(p => p.id === selectedProduct);
     if (!product || productQuantity <= 0) return;
 
-    const selectedUnitInfo = allUnits.find(u => u.name === productUnit);
-    const isParentUnit = selectedUnitInfo && !selectedUnitInfo.isBaseUnit;
-
-    let finalQuantity = productQuantity;
-    const finalUnit = product.unit; // Always standardize to the product's base unit.
-    const finalRate = product.purchasePrice; // Always use the product's base price.
-
-    if (isParentUnit && selectedUnitInfo.conversionFactor) {
-        finalQuantity = productQuantity * selectedUnitInfo.conversionFactor;
-    }
-    
     const newItem: PurchaseOrderItem = {
         productId: product.id,
         name: product.name,
-        quantity: finalQuantity,
-        unitPrice: finalRate,
-        unit: finalUnit,
+        quantity: productQuantity,
+        unitPrice: productUnitPrice,
+        unit: productUnit,
     };
 
-    const existingItemIndex = items.findIndex(i => i.productId === newItem.productId && i.unit === newItem.unit);
-
-    if (existingItemIndex > -1) {
-        const newItems = [...items];
-        newItems[existingItemIndex].quantity += newItem.quantity;
-        setItems(newItems);
-    } else {
-        setItems(prevItems => [...prevItems, newItem]);
-    }
+    setItems(prevItems => [...prevItems, newItem]);
     
     setSelectedProduct('');
     setProductQuantity(1);
