@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -42,13 +43,11 @@ export function UnitFormDialog({
     isOpen, 
     setIsOpen, 
     unitToEdit,
-    baseUnits,
     onSuccess
 } : {
     isOpen: boolean;
     setIsOpen: (open: boolean) => void;
     unitToEdit?: Unit | null;
-    baseUnits: Unit[];
     onSuccess?: () => void;
 }) {
     const action = unitToEdit ? updateUnit : createUnit;
@@ -102,23 +101,16 @@ export function UnitFormDialog({
 
                     {!isBaseUnit && (
                         <div className="space-y-4 rounded-md border p-4">
-                             <p className="text-sm text-muted-foreground">Define how this unit relates to a base unit. E.g., 1 Box = 12 Pieces.</p>
+                             <p className="text-sm text-muted-foreground">Define how this unit relates to its parent. E.g., for a 'Box' that contains 12 'Pieces'.</p>
                             <div className="space-y-2">
                                 <Label htmlFor="parentUnit">Parent Unit (Base Unit)</Label>
-                                <Select name="parentUnit" defaultValue={unitToEdit?.parentUnit}>
-                                    <SelectTrigger><SelectValue placeholder="Select a base unit" /></SelectTrigger>
-                                    <SelectContent>
-                                        {baseUnits.map(unit => (
-                                            <SelectItem key={unit.name} value={unit.name}>{unit.name} ({unit.abbreviation})</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
+                                <Input id="parentUnit" name="parentUnit" placeholder="e.g. Box" defaultValue={unitToEdit?.parentUnit} />
                                 {state.errors?.parentUnit && <p className="text-red-500 text-xs">{state.errors.parentUnit[0]}</p>}
                             </div>
                              <div className="space-y-2">
                                 <Label htmlFor="conversionFactor">Conversion Factor</Label>
                                 <Input id="conversionFactor" name="conversionFactor" type="number" step="any" placeholder="e.g., 12" defaultValue={unitToEdit?.conversionFactor} />
-                                <p className="text-xs text-muted-foreground">How many child units equal 1 parent unit?</p>
+                                <p className="text-xs text-muted-foreground">How many of THIS unit make up 1 parent unit? (e.g., 12 Pieces per Box)</p>
                                 {state.errors?.conversionFactor && <p className="text-red-500 text-xs">{state.errors.conversionFactor[0]}</p>}
                             </div>
                         </div>
@@ -137,13 +129,17 @@ interface UnitsManagementProps {
   units: Unit[];
 }
 
-export function UnitsManagement({ units }: UnitsManagementProps) {
+export function UnitsManagement({ units: initialUnits }: UnitsManagementProps) {
   const [isAlertOpen, setIsAlertOpen] = React.useState(false);
   const [isFormOpen, setIsFormOpen] = React.useState(false);
   const [unitToAction, setUnitToAction] = React.useState<Unit | null>(null);
+  const [units, setUnits] = React.useState<Unit[]>(initialUnits);
   const { toast } = useToast();
+  
+  React.useEffect(() => {
+    setUnits(initialUnits);
+  }, [initialUnits]);
 
-  const baseUnits = React.useMemo(() => units.filter(u => u.isBaseUnit), [units]);
 
   const handleAddNew = () => {
     setUnitToAction(null);
@@ -272,7 +268,6 @@ export function UnitsManagement({ units }: UnitsManagementProps) {
         isOpen={isFormOpen}
         setIsOpen={setIsFormOpen}
         unitToEdit={unitToAction}
-        baseUnits={baseUnits}
       />
       <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
         <AlertDialogContent>
