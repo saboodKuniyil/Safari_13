@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -44,7 +45,7 @@ import { EditProductDialog } from './edit-product-dialog';
 import { DeleteProductDialog } from './delete-product-dialog';
 import { useModules } from '@/context/modules-context';
 import Link from 'next/link';
-import { PlusCircle, X, LayoutGrid, List } from 'lucide-react';
+import { PlusCircle, X, LayoutGrid, List, Package } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   Tooltip,
@@ -58,7 +59,6 @@ import { getUnits } from '@/lib/db';
 import type { Unit } from '@/lib/db';
 import { AddProductDialog } from './add-product-dialog';
 import Image from 'next/image';
-import { Package } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 
@@ -233,12 +233,12 @@ export function ProductsList({ data }: ProductsListProps) {
         header: 'Product',
         cell: ({ row }) => (
             <div className="flex items-center gap-4">
-                <div className="relative h-12 w-12 rounded-md overflow-hidden bg-muted">
+                <div className="relative h-10 w-10 rounded-md overflow-hidden bg-muted">
                     {row.original.imageUrl ? (
                         <Image src={row.original.imageUrl} alt={row.original.name} fill className="object-cover" />
                     ) : (
                         <div className="h-full w-full flex items-center justify-center">
-                            <Package className="h-6 w-6 text-muted-foreground/50" />
+                            <Package className="h-5 w-5 text-muted-foreground/50" />
                         </div>
                     )}
                 </div>
@@ -327,12 +327,18 @@ export function ProductsList({ data }: ProductsListProps) {
       )
     }
   ], [formatCurrency, units]);
-  
+
+   const [pagination, setPagination] = React.useState({
+    pageIndex: 0,
+    pageSize: 10,
+  });
+
    const table = useReactTable({
     data: filteredData,
     columns,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
+    onPaginationChange: setPagination,
     getCoreRowModel: getCoreRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
@@ -340,6 +346,7 @@ export function ProductsList({ data }: ProductsListProps) {
     state: {
       sorting,
       columnFilters,
+      pagination,
     },
   });
 
@@ -404,7 +411,7 @@ export function ProductsList({ data }: ProductsListProps) {
                         {table.getHeaderGroups().map((headerGroup) => (
                             <TableRow key={headerGroup.id}>
                             {headerGroup.headers.map((header) => (
-                                <TableHead key={header.id}>
+                                <TableHead key={header.id} className="h-10">
                                 {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
                                 </TableHead>
                             ))}
@@ -416,7 +423,7 @@ export function ProductsList({ data }: ProductsListProps) {
                             table.getRowModel().rows.map((row) => (
                             <TableRow key={row.id}>
                                 {row.getVisibleCells().map((cell) => (
-                                <TableCell key={cell.id}>
+                                <TableCell key={cell.id} className="py-1">
                                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                                 </TableCell>
                                 ))}
