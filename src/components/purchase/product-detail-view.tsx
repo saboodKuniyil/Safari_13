@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { Product, Bill, Invoice, Despatch, Unit } from "@/lib/db"
 import { Button } from "../ui/button"
-import { Pencil, Trash2, Package } from "lucide-react"
+import { Pencil, Trash2, Package, DollarSign } from "lucide-react"
 import { useModules } from '@/context/modules-context';
 import { DeleteProductDialog } from '../products/delete-product-dialog';
 import { EditProductDialog } from '../products/edit-product-dialog';
@@ -15,6 +15,7 @@ import Image from 'next/image';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { format, parseISO } from 'date-fns';
 import { getUnits } from '@/lib/db';
+import { cn } from '@/lib/utils';
 
 const getStockColor = (stock: number, reorderLevel?: number) => {
     if (stock === 0) return 'bg-red-500/20 text-red-700 dark:text-red-300';
@@ -66,7 +67,6 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
     const stockTransactions = React.useMemo(() => {
         const transactions: StockTransaction[] = [];
         
-        // Purchases (Bills)
         bills.forEach(bill => {
             bill.items.forEach(item => {
                 if (item.productId === product.id) {
@@ -81,7 +81,6 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
             });
         });
 
-        // Sales (Invoices)
         invoices.forEach(invoice => {
             invoice.items.forEach(item => {
                 if (item.id === product.id) {
@@ -96,7 +95,6 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
             });
         });
 
-        // Despatches
         despatches.forEach(despatch => {
             despatch.items.forEach(item => {
                 if (item.productId === product.id) {
@@ -161,23 +159,29 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                         <TabsContent value="overview" className="pt-4">
                              <div className="space-y-6">
                                 {product.description && <p className="text-muted-foreground mb-4">{product.description}</p>}
-                                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                                    <div>
-                                        <p className="font-semibold">Stock Level</p>
-                                        <div><Badge className={getStockColor(product.stock, product.reorderLevel)}>{product.stock} {product.unit}</Badge></div>
-                                    </div>
-                                     <div>
-                                        <p className="font-semibold">Reorder Level</p>
-                                        <p>{product.reorderLevel ?? 'N/A'}</p>
-                                    </div>
-                                    <div>
-                                        <p className="font-semibold">Stock Value</p>
-                                        <p>{formatCurrency(stockValue)}</p>
-                                    </div>
-                                     <div>
-                                        <p className="font-semibold">Last Purchase Cost</p>
-                                        <p>{lastPurchaseItem ? formatCurrency(lastPurchaseItem.unitPrice) : 'N/A'}</p>
-                                    </div>
+                                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                                     <Card>
+                                        <CardHeader className="pb-2"><CardTitle className="text-sm font-medium">Stock Level</CardTitle></CardHeader>
+                                        <CardContent>
+                                             <div className={cn("text-2xl font-bold", getStockColor(product.stock, product.reorderLevel))}>{product.stock} <span className="text-base font-normal">{product.unit}</span></div>
+                                             <p className="text-xs text-muted-foreground">Reorder at: {product.reorderLevel ?? 'N/A'}</p>
+                                        </CardContent>
+                                    </Card>
+                                     <Card>
+                                        <CardHeader className="pb-2"><CardTitle className="text-sm font-medium">Stock Value</CardTitle></CardHeader>
+                                        <CardContent><div className="text-2xl font-bold">{formatCurrency(stockValue)}</div></CardContent>
+                                    </Card>
+                                     <Card>
+                                        <CardHeader className="pb-2"><CardTitle className="text-sm font-medium">Pricing</CardTitle></CardHeader>
+                                        <CardContent>
+                                            <p className="text-sm"><span className="text-muted-foreground">Buy:</span> {formatCurrency(product.purchasePrice)}</p>
+                                            <p className="text-sm font-semibold"><span className="text-muted-foreground font-normal">Sell:</span> {formatCurrency(product.salesPrice)}</p>
+                                        </CardContent>
+                                    </Card>
+                                     <Card>
+                                        <CardHeader className="pb-2"><CardTitle className="text-sm font-medium">Last Purchase Cost</CardTitle></CardHeader>
+                                        <CardContent><div className="text-2xl font-bold">{lastPurchaseItem ? formatCurrency(lastPurchaseItem.unitPrice) : 'N/A'}</div></CardContent>
+                                    </Card>
                                 </div>
 
                                 {(product.billOfMaterials && product.billOfMaterials.length > 0) && (
