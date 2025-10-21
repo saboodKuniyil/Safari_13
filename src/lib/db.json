@@ -64,207 +64,67 @@
     ]
   },
   "purchase": {
-    "products": [
-      {
-        "id": "RM_WD_7001",
-        "name": "MDF 18mm",
-        "description": "",
-        "imageUrl": "",
-        "type": "Raw Material",
-        "category": "Wood",
-        "subcategory": "MDF",
-        "purchasePrice": 60,
-        "salesPrice": 80,
-        "stock": 0,
-        "unit": "Sheets",
-        "billOfMaterials": [],
-        "billOfServices": []
-      },
-      {
-        "id": "RM_PNT_7001",
-        "name": "Harpic cola paint",
-        "description": "",
-        "imageUrl": "",
-        "type": "Raw Material",
-        "category": "Paint",
-        "subcategory": "PU",
-        "purchasePrice": 0.63,
-        "salesPrice": 0.89,
-        "stock": 0,
-        "unit": "Grams",
-        "billOfMaterials": [],
-        "billOfServices": []
-      },
-      {
-        "id": "RM_WD_7002",
-        "name": "6 mm mdf",
-        "description": "",
-        "imageUrl": "",
-        "type": "Raw Material",
-        "category": "Wood",
-        "subcategory": "MDF",
-        "purchasePrice": 18,
-        "salesPrice": 25,
-        "stock": 0,
-        "unit": "Sheets",
-        "billOfMaterials": [],
-        "billOfServices": []
-      },
-      {
-        "id": "RM_PNT_7002",
-        "name": "Ressillar Paint",
-        "description": "",
-        "imageUrl": "",
-        "type": "Raw Material",
-        "category": "Paint",
-        "subcategory": "PU",
-        "purchasePrice": 0.35,
-        "salesPrice": 0.38,
-        "stock": 0,
-        "unit": "Grams",
-        "reorderLevel": 500,
-        "billOfMaterials": [],
-        "billOfServices": []
-      },
-      {
-        "id": "RM_PNT_7003",
-        "name": "White Paint PU",
-        "description": "",
-        "imageUrl": "",
-        "type": "Raw Material",
-        "category": "Paint",
-        "subcategory": "PU",
-        "purchasePrice": 0.89,
-        "salesPrice": 1.09,
-        "stock": 0,
-        "unit": "Grams",
-        "reorderLevel": 0,
-        "billOfMaterials": [],
-        "billOfServices": []
-      }
-    ],
+    "products": [],
     "units": [
       {
-        "name": "Pieces",
-        "abbreviation": "pcs"
+        "name": "kIlograms",
+        "abbreviation": "Kg",
+        "isBaseUnit": false,
+        "parentUnit": "Drum",
+        "conversionFactor": 18
       },
       {
-        "name": "Kilogram",
-        "abbreviation": "kg"
+        "name": "Grams",
+        "abbreviation": "gms",
+        "isBaseUnit": false,
+        "parentUnit": "kIlograms",
+        "conversionFactor": 1000
       },
       {
-        "name": "Meter",
-        "abbreviation": "m"
+        "name": "Sheets",
+        "abbreviation": "sheet",
+        "isBaseUnit": false,
+        "parentUnit": "Bundle",
+        "conversionFactor": 50
       },
       {
-        "name": "Square Meter",
-        "abbreviation": "sqm"
+        "name": "Bundle",
+        "abbreviation": "BND",
+        "isBaseUnit": false,
+        "parentUnit": "Load ",
+        "conversionFactor": 12
       },
       {
-        "name": "Hour",
-        "abbreviation": "hr"
+        "name": "Load ",
+        "abbreviation": "Load",
+        "isBaseUnit": true
       },
       {
-        "name": "Roll",
-        "abbreviation": "roll"
-      },
-      {
-        "name": "Box",
-        "abbreviation": "box"
-      },
-      {
-        "name": "Set",
-        "abbreviation": "set"
+        "name": "Drum",
+        "abbreviation": "DRM",
+        "isBaseUnit": true
       }
     ],
     "productCategories": [
       {
+        "name": "Paint",
+        "abbreviation": "PNT",
+        "productType": "Raw Material",
+        "subcategories": [
+          {
+            "name": "PU",
+            "abbreviation": "PU"
+          }
+        ]
+      },
+      {
         "name": "Wood",
-        "abbreviation": "WOOD",
+        "abbreviation": "WD",
         "productType": "Raw Material",
         "subcategories": [
           {
-            "name": "Sheets",
-            "abbreviation": "SHT"
-          },
-          {
-            "name": "Beams",
-            "abbreviation": "BMS"
-          }
-        ]
-      },
-      {
-        "name": "Furniture",
-        "abbreviation": "FURN",
-        "productType": "Finished Good",
-        "subcategories": [
-          {
-            "name": "Kitchen",
-            "abbreviation": "KTN"
-          },
-          {
-            "name": "Bedroom",
-            "abbreviation": "BDR"
-          },
-          {
-            "name": "Living Room",
-            "abbreviation": "LVR"
-          }
-        ]
-      },
-      {
-        "name": "Miscellaneous",
-        "abbreviation": "MISC",
-        "productType": "Miscellaneous Product",
-        "subcategories": [
-          {
-            "name": "Fasteners",
-            "abbreviation": "FAS"
-          },
-          {
-            "name": "Adhesives",
-            "abbreviation": "ADH"
-          }
-        ]
-      },
-      {
-        "name": "Labor",
-        "abbreviation": "LABR",
-        "productType": "Service",
-        "subcategories": [
-          {
-            "name": "Skilled",
-            "abbreviation": "SKL"
-          },
-          {
-            "name": "General",
-            "abbreviation": "GEN"
-          }
-        ]
-      },
-      {
-        "name": "Electrical",
-        "abbreviation": "ELEC",
-        "productType": "Raw Material",
-        "subcategories": [
-          {
-            "name": "Wiring",
-            "abbreviation": "WIR"
-          },
-          {
-            "name": "Fixtures",
-            "abbreviation": "FIX"
-          }
-        ]
-      },
-      {
-        "name": "Appliances",
-        "abbreviation": "APPL",
-        "productType": "Finished Good",
-        "subcategories": [
-          {
-            "name": "Kitchen",
-            "abbreviation": "KTN"
+            "name": "MDF",
+            "abbreviation": "MDF"
           }
         ]
       }
@@ -308,40 +168,7 @@
         "openingBalance": 0
       }
     ],
-    "purchaseOrders": [
-      {
-        "id": "PO-1001",
-        "vendorId": "VND-001",
-        "orderDate": "2025-10-21T13:58:18.081Z",
-        "expectedDeliveryDate": "2025-10-21T20:00:00.000Z",
-        "items": [
-          {
-            "productId": "RM_WD_7001",
-            "name": "MDF 18mm",
-            "quantity": 1,
-            "unitPrice": 60,
-            "unit": "Sheets"
-          },
-          {
-            "productId": "RM_WD_7001",
-            "name": "MDF 18mm",
-            "quantity": 1,
-            "unitPrice": 3000,
-            "unit": "Bundle"
-          },
-          {
-            "productId": "RM_WD_7001",
-            "name": "MDF 18mm",
-            "quantity": 1,
-            "unitPrice": 36000,
-            "unit": "Load "
-          }
-        ],
-        "totalAmount": 39060,
-        "status": "received",
-        "notes": ""
-      }
-    ],
+    "purchaseOrders": [],
     "bills": [],
     "payments": [],
     "adhocItems": [

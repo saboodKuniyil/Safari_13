@@ -102,70 +102,8 @@
     "taskBlueprints": []
   },
   "purchase": {
-    "units": [
-      {
-        "name": "kIlograms",
-        "abbreviation": "Kg",
-        "isBaseUnit": false,
-        "parentUnit": "Drum",
-        "conversionFactor": 18
-      },
-      {
-        "name": "Grams",
-        "abbreviation": "gms",
-        "isBaseUnit": false,
-        "parentUnit": "kIlograms",
-        "conversionFactor": 1000
-      },
-      {
-        "name": "Sheets",
-        "abbreviation": "sheet",
-        "isBaseUnit": false,
-        "parentUnit": "Bundle",
-        "conversionFactor": 50
-      },
-      {
-        "name": "Bundle",
-        "abbreviation": "BND",
-        "isBaseUnit": false,
-        "parentUnit": "Load ",
-        "conversionFactor": 12
-      },
-      {
-        "name": "Load ",
-        "abbreviation": "Load",
-        "isBaseUnit": true
-      },
-      {
-        "name": "Drum",
-        "abbreviation": "DRM",
-        "isBaseUnit": true
-      }
-    ],
-    "productCategories": [
-      {
-        "name": "Paint",
-        "abbreviation": "PNT",
-        "productType": "Raw Material",
-        "subcategories": [
-          {
-            "name": "PU",
-            "abbreviation": "PU"
-          }
-        ]
-      },
-      {
-        "name": "Wood",
-        "abbreviation": "WD",
-        "productType": "Raw Material",
-        "subcategories": [
-          {
-            "name": "MDF",
-            "abbreviation": "MDF"
-          }
-        ]
-      }
-    ]
+    "units": [],
+    "productCategories": []
   },
   "payroll": {
     "positions": []
