@@ -75,7 +75,7 @@
         "subcategory": "MDF",
         "purchasePrice": 60,
         "salesPrice": 80,
-        "stock": 0.02,
+        "stock": 0,
         "unit": "Sheets",
         "billOfMaterials": [],
         "billOfServices": []
@@ -342,41 +342,7 @@
         "notes": ""
       }
     ],
-    "bills": [
-      {
-        "id": "BILL-1001",
-        "vendorId": "VND-001",
-        "billDate": "2025-10-21T14:00:23.643Z",
-        "dueDate": "2025-11-20T14:00:23.643Z",
-        "items": [
-          {
-            "productId": "RM_WD_7001",
-            "name": "MDF 18mm",
-            "quantity": 1,
-            "unitPrice": 60,
-            "unit": "Sheets"
-          },
-          {
-            "productId": "RM_WD_7001",
-            "name": "MDF 18mm",
-            "quantity": 1,
-            "unitPrice": 3000,
-            "unit": "Bundle"
-          },
-          {
-            "productId": "RM_WD_7001",
-            "name": "MDF 18mm",
-            "quantity": 1,
-            "unitPrice": 36000,
-            "unit": "Load "
-          }
-        ],
-        "totalAmount": 39060,
-        "status": "open",
-        "purchaseOrderId": "PO-1001",
-        "notes": ""
-      }
-    ],
+    "bills": [],
     "payments": [],
     "adhocItems": [
       {
@@ -431,7 +397,7 @@
         "name": "Inventory",
         "type": "Current Assets",
         "description": "Value of raw materials and finished goods",
-        "balance": 39060
+        "balance": 0
       },
       {
         "id": "ASS-1101",
@@ -459,7 +425,7 @@
         "name": "Accounts Payable",
         "type": "Current Liability",
         "description": "Money owed to suppliers",
-        "balance": 39060
+        "balance": 0
       },
       {
         "id": "CU-LIA-2002",
@@ -577,25 +543,7 @@
         "balance": 0
       }
     ],
-    "journals": [
-      {
-        "id": "JRN-1001",
-        "date": "2025-10-21T14:00:23.643Z",
-        "notes": "Vendor Bill #BILL-1001",
-        "entries": [
-          {
-            "accountId": "CU-LIA-2001",
-            "credit": 39060
-          },
-          {
-            "accountId": "CU-ASS-1003",
-            "debit": 39060
-          }
-        ],
-        "type": "purchase",
-        "relatedDocumentId": "BILL-1001"
-      }
-    ],
+    "journals": [],
     "expenses": [],
     "fixedAssets": [],
     "depreciationEntries": []

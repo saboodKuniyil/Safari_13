@@ -143,12 +143,38 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
   }, [items]);
   
   const getUnitFamily = React.useCallback((unitName: string): Unit[] => {
-      const family = [];
+      const family: Unit[] = [];
       let currentUnit = allUnits.find(u => u.name === unitName);
-      while (currentUnit) {
-          family.unshift(currentUnit);
-          currentUnit = allUnits.find(u => u.name === currentUnit!.parentUnit);
+      // Traverse up to find the base unit
+      while (currentUnit && currentUnit.parentUnit) {
+          const parent = allUnits.find(u => u.name === currentUnit!.parentUnit);
+          if (parent) {
+            family.unshift(currentUnit);
+            currentUnit = parent;
+          } else {
+            break;
+          }
       }
+      if (currentUnit) {
+        family.unshift(currentUnit); // Add the base unit
+      }
+      
+      // Traverse down to find all children
+      const toProcess: Unit[] = [...family];
+      const processed = new Set<string>(family.map(u => u.name));
+      
+      while(toProcess.length > 0) {
+        const parent = toProcess.pop()!;
+        const children = allUnits.filter(u => u.parentUnit === parent.name);
+        for(const child of children) {
+            if (!processed.has(child.name)) {
+                family.push(child);
+                toProcess.push(child);
+                processed.add(child.name);
+            }
+        }
+      }
+
       return family;
   }, [allUnits]);
 
@@ -179,35 +205,33 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
 
     let calculatedPrice = basePrice;
     
-    // If target is parent of base, multiply up
-    if (targetUnitIndex < baseUnitIndex) {
-        for (let i = baseUnitIndex; i > targetUnitIndex; i--) {
-            calculatedPrice *= family[i].conversionFactor || 1;
+    if (targetUnitIndex > baseUnitIndex) { // Target is child
+        for (let i = baseUnitIndex + 1; i <= targetUnitIndex; i++) {
+            calculatedPrice /= (family[i].conversionFactor || 1);
         }
     } 
-    // If target is child of base, divide down
-    else if (targetUnitIndex > baseUnitIndex) {
-        for (let i = baseUnitIndex + 1; i <= targetUnitIndex; i++) {
-            calculatedPrice /= family[i].conversionFactor || 1;
+    else if (targetUnitIndex < baseUnitIndex) { // Target is parent
+        for (let i = baseUnitIndex; i > targetUnitIndex; i--) {
+            calculatedPrice *= (family[i].conversionFactor || 1);
         }
     }
 
     return calculatedPrice;
   }, [getUnitFamily]);
 
-    React.useEffect(() => {
-        const product = products.find(p => p.id === selectedProduct);
-        if (product && productUnit) {
-            const price = calculateUnitPrice(product.purchasePrice, product.unit, productUnit);
-            setProductUnitPrice(price);
-        } else {
-            setProductUnitPrice(0);
-        }
-    }, [selectedProduct, productUnit, products, calculateUnitPrice]);
-  
+  React.useEffect(() => {
+    const product = products.find(p => p.id === selectedProduct);
+    if (product && productUnit) {
+        const price = calculateUnitPrice(product.purchasePrice, product.unit, productUnit);
+        setProductUnitPrice(price);
+    } else {
+        setProductUnitPrice(0);
+    }
+  }, [selectedProduct, productUnit, products, calculateUnitPrice]);
+
   const handleAddProduct = () => {
     const product = products.find(p => p.id === selectedProduct);
-    if (!product || productQuantity <= 0) return;
+    if (!product || productQuantity <= 0 || !productUnit) return;
     
     const newItem: PurchaseOrderItem = {
         productId: product.id,
@@ -426,9 +450,3 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
     </>
   );
 }
-
-    
-
-    
-
-    
