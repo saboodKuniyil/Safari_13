@@ -45,6 +45,10 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { EditProductDialog } from './edit-product-dialog';
 import { DeleteProductDialog } from './delete-product-dialog';
+import type { Invoice, Payment } from '@/lib/db';
+import { exportCustomersToCsv } from '@/app/customers/actions';
+import { useToast } from '@/hooks/use-toast';
+import { ImportCustomersDialog } from '../customers/import-customers-dialog';
 import { useModules } from '@/context/modules-context';
 import Link from 'next/link';
 import { PlusCircle, X, LayoutGrid, List, Package } from 'lucide-react';
@@ -58,38 +62,11 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { useRouter } from 'next/navigation';
 import { getUnits } from '@/lib/db';
-import type { Unit } from '@/lib/db';
+import type { Unit, Product } from '@/lib/db';
 import { AddProductDialog } from './add-product-dialog';
 import Image from 'next/image';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
-
-export type BillOfMaterialItem = {
-    productId: string;
-    quantity: number;
-};
-
-export type BillOfServiceItem = {
-    productId: string;
-    quantity: number;
-};
-
-export type Product = {
-  id: string;
-  name: string;
-  description?: string;
-  type: string;
-  category: string;
-  subcategory: string;
-  purchasePrice: number;
-  salesPrice: number;
-  stock: number;
-  unit: string;
-  reorderLevel?: number;
-  billOfMaterials?: BillOfMaterialItem[];
-  billOfServices?: BillOfServiceItem[];
-  imageUrl?: string;
-};
 
 const productTypes = ["Raw Material", "Finished Good", "Miscellaneous Product", "Service"];
 const MISC_STOCK_POOL_ID = 'RM_MISC_0001';
@@ -402,7 +379,7 @@ export function ProductsList({ data }: ProductsListProps) {
                         <TabsTrigger value="grid"><LayoutGrid className="h-4 w-4"/></TabsTrigger>
                         <TabsTrigger value="list"><List className="h-4 w-4"/></TabsTrigger>
                     </TabsList>
-                     <AddProductDialog
+                    <AddProductDialog
                         onProductCreated={() => {
                             router.refresh();
                         }}
@@ -428,9 +405,9 @@ export function ProductsList({ data }: ProductsListProps) {
                     <Table>
                         <TableHeader>
                         {table.getHeaderGroups().map((headerGroup) => (
-                            <TableRow key={headerGroup.id} className="bg-primary hover:bg-primary/90">
+                            <TableRow key={headerGroup.id} className="bg-sky-900 hover:bg-sky-800">
                             {headerGroup.headers.map((header) => (
-                                <TableHead key={header.id} className="p-2 h-10 text-primary-foreground">
+                                <TableHead key={header.id} className="p-2 h-10 text-white">
                                 {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
                                 </TableHead>
                             ))}
@@ -443,7 +420,7 @@ export function ProductsList({ data }: ProductsListProps) {
                             <TableRow
                                 key={row.id}
                                 data-state={row.getIsSelected() && 'selected'}
-                                className={index % 2 === 0 ? 'bg-green-500/10' : 'bg-muted/50'}
+                                className={index % 2 === 0 ? 'bg-sky-100/50' : 'bg-gray-100/50'}
                             >
                                 {row.getVisibleCells().map((cell) => (
                                 <TableCell key={cell.id} className="py-1 p-2">
