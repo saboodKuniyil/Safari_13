@@ -36,6 +36,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { Checkbox } from '../ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { ColumnDef, flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-table';
+import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 
 const addInitialState = { message: '', errors: {} };
 
@@ -57,6 +58,7 @@ export function UnitFormDialog({
     const { toast } = useToast();
     const formRef = React.useRef<HTMLFormElement>(null);
     const [isBaseUnit, setIsBaseUnit] = React.useState(unitToEdit?.isBaseUnit ?? true);
+    const [conversionType, setConversionType] = React.useState<'multiply' | 'divide'>(unitToEdit?.conversionType ?? 'multiply');
 
     React.useEffect(() => {
         if (state.message) {
@@ -73,6 +75,7 @@ export function UnitFormDialog({
     React.useEffect(() => {
         if (isOpen) {
             setIsBaseUnit(unitToEdit?.isBaseUnit ?? true);
+            setConversionType(unitToEdit?.conversionType ?? 'multiply');
             formRef.current?.reset();
         }
     }, [isOpen, unitToEdit]);
@@ -103,9 +106,9 @@ export function UnitFormDialog({
 
                     {!isBaseUnit && (
                         <div className="space-y-4 rounded-md border p-4">
-                             <p className="text-sm text-muted-foreground">Define how this unit relates to its parent. E.g., for a 'Piece' that belongs to a 'Box'.</p>
+                             <p className="text-sm text-muted-foreground">Define how this unit relates to its parent.</p>
                             <div className="space-y-2">
-                                <Label htmlFor="parentUnit">Parent Unit (Base Unit)</Label>
+                                <Label htmlFor="parentUnit">Parent Unit</Label>
                                 <Select name="parentUnit" defaultValue={unitToEdit?.parentUnit}>
                                     <SelectTrigger><SelectValue placeholder="Select a parent unit"/></SelectTrigger>
                                     <SelectContent>
@@ -116,10 +119,25 @@ export function UnitFormDialog({
                                 </Select>
                                 {state.errors?.parentUnit && <p className="text-red-500 text-xs">{state.errors.parentUnit[0]}</p>}
                             </div>
+                            <div className="space-y-2">
+                                <Label>Conversion Logic</Label>
+                                <RadioGroup name="conversionType" value={conversionType} onValueChange={(v) => setConversionType(v as 'multiply' | 'divide')} className="flex gap-4">
+                                  <div className="flex items-center space-x-2">
+                                    <RadioGroupItem value="multiply" id="multiply" />
+                                    <Label htmlFor="multiply" className="font-normal">Multiply</Label>
+                                  </div>
+                                  <div className="flex items-center space-x-2">
+                                    <RadioGroupItem value="divide" id="divide" />
+                                    <Label htmlFor="divide" className="font-normal">Divide</Label>
+                                  </div>
+                                </RadioGroup>
+                            </div>
                              <div className="space-y-2">
                                 <Label htmlFor="conversionFactor">Conversion Factor</Label>
                                 <Input id="conversionFactor" name="conversionFactor" type="number" step="any" placeholder="e.g., 12" defaultValue={unitToEdit?.conversionFactor} />
-                                <p className="text-xs text-muted-foreground">How many of THIS unit make up 1 parent unit? (e.g., 12 Pieces per Box)</p>
+                                <p className="text-xs text-muted-foreground">
+                                    Example: 1 {baseUnits.find(u => u.name === formRef.current?.parentUnit.value)?.name || 'Parent'} = {formRef.current?.conversionFactor.value || 'X'} {formRef.current?.name.value || 'Child'}.
+                                </p>
                                 {state.errors?.conversionFactor && <p className="text-red-500 text-xs">{state.errors.conversionFactor[0]}</p>}
                             </div>
                         </div>
