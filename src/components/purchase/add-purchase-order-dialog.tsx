@@ -150,9 +150,26 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
       
       const familyUnits = allUnits.filter(u => u.name === product.unit || u.parentUnit === product.unit);
       setAvailableUnits(familyUnits);
+    } else {
+      setProductUnit('');
+      setAvailableUnits([]);
     }
   }, [selectedProduct, products, allUnits]);
 
+  React.useEffect(() => {
+    const product = products.find(p => p.id === selectedProduct);
+    const selectedUnitInfo = allUnits.find(u => u.name === productUnit);
+    if (product && selectedUnitInfo) {
+      if (selectedUnitInfo.purchasePrice) {
+        setProductUnitPrice(selectedUnitInfo.purchasePrice);
+        return;
+      }
+
+      if (product.unit === productUnit) {
+        setProductUnitPrice(product.purchasePrice);
+      }
+    }
+  }, [selectedProduct, productUnit, products, allUnits]);
 
   const handleAddProduct = () => {
     const product = products.find(p => p.id === selectedProduct);
