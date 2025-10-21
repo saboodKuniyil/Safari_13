@@ -13,7 +13,6 @@ const unitSchema = z.object({
   isBaseUnit: z.coerce.boolean(),
   parentUnit: z.string().optional(),
   conversionFactor: z.coerce.number().optional(),
-  purchasePrice: z.coerce.number().optional(),
 }).refine(data => {
     if (!data.isBaseUnit) {
         return !!data.parentUnit && (data.conversionFactor ?? 0) > 0;
@@ -44,7 +43,6 @@ export async function createUnit(
     isBaseUnit: formData.get('isBaseUnit') === 'true',
     parentUnit: formData.get('parentUnit') || undefined,
     conversionFactor: formData.get('conversionFactor') || undefined,
-    purchasePrice: formData.get('purchasePrice') || undefined,
   });
 
   if (!validatedFields.success) {
@@ -88,7 +86,6 @@ export async function updateUnit(
         isBaseUnit: formData.get('isBaseUnit') === 'true',
         parentUnit: formData.get('parentUnit') || undefined,
         conversionFactor: formData.get('conversionFactor') || undefined,
-        purchasePrice: formData.get('purchasePrice') || undefined,
     });
     
     if (!validatedFields.success) {
@@ -126,4 +123,3 @@ export async function deleteUnitAction(unitName: string): Promise<{ message: str
         return { message: 'Failed to delete unit.' };
     }
 }
-

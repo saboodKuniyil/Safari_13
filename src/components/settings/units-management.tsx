@@ -102,9 +102,9 @@ export function UnitFormDialog({
 
                     {!isBaseUnit && (
                         <div className="space-y-4 rounded-md border p-4">
-                             <p className="text-sm text-muted-foreground">Define how this unit relates to a base unit. E.g., a "Box" might contain 12 "Pieces".</p>
+                             <p className="text-sm text-muted-foreground">Define how this unit relates to a base unit. E.g., 1 Box = 12 Pieces.</p>
                             <div className="space-y-2">
-                                <Label htmlFor="parentUnit">Parent Unit</Label>
+                                <Label htmlFor="parentUnit">Parent Unit (Base Unit)</Label>
                                 <Select name="parentUnit" defaultValue={unitToEdit?.parentUnit}>
                                     <SelectTrigger><SelectValue placeholder="Select a base unit" /></SelectTrigger>
                                     <SelectContent>
@@ -118,13 +118,8 @@ export function UnitFormDialog({
                              <div className="space-y-2">
                                 <Label htmlFor="conversionFactor">Conversion Factor</Label>
                                 <Input id="conversionFactor" name="conversionFactor" type="number" step="any" placeholder="e.g., 12" defaultValue={unitToEdit?.conversionFactor} />
-                                <p className="text-xs text-muted-foreground">How many of this unit equal 1 Parent Unit?</p>
+                                <p className="text-xs text-muted-foreground">How many child units equal 1 parent unit?</p>
                                 {state.errors?.conversionFactor && <p className="text-red-500 text-xs">{state.errors.conversionFactor[0]}</p>}
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="purchasePrice">Purchase Price (for this unit)</Label>
-                                <Input id="purchasePrice" name="purchasePrice" type="number" step="0.01" placeholder="Optional" defaultValue={unitToEdit?.purchasePrice} />
-                                <p className="text-xs text-muted-foreground">Set a specific purchase price for this unit (e.g., price per box).</p>
                             </div>
                         </div>
                     )}
@@ -203,13 +198,6 @@ export function UnitsManagement({ units }: UnitsManagementProps) {
           }
           return null;
       },
-    },
-    {
-        accessorKey: 'purchasePrice',
-        header: 'Unit Price',
-        cell: ({ row }) => {
-            return row.original.purchasePrice ? <span>{row.original.purchasePrice}</span> : <span className="text-muted-foreground">-</span>
-        }
     },
     {
       id: 'actions',

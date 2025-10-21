@@ -145,7 +145,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
   const getUnitFamily = React.useCallback((unitName: string): Unit[] => {
       const family: Unit[] = [];
       let currentUnit = allUnits.find(u => u.name === unitName);
-      // Traverse up to find the base unit
+      
       while (currentUnit && currentUnit.parentUnit) {
           const parent = allUnits.find(u => u.name === currentUnit!.parentUnit);
           if (parent) {
@@ -156,10 +156,9 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
           }
       }
       if (currentUnit) {
-        family.unshift(currentUnit); // Add the base unit
+        family.unshift(currentUnit); 
       }
       
-      // Traverse down to find all children
       const toProcess: Unit[] = [...family];
       const processed = new Set<string>(family.map(u => u.name));
       
@@ -191,33 +190,47 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
   }, [selectedProduct, products, getUnitFamily]);
   
   const calculateUnitPrice = React.useCallback((basePrice: number, baseUnitName: string, targetUnitName: string): number => {
-    if (baseUnitName === targetUnitName) {
-        return basePrice;
+    if (baseUnitName === targetUnitName) return basePrice;
+
+    const baseUnit = allUnits.find(u => u.name === baseUnitName);
+    const targetUnit = allUnits.find(u => u.name === targetUnitName);
+    if (!baseUnit || !targetUnit) return basePrice;
+
+    // If target is a child of base
+    if (targetUnit.parentUnit === baseUnitName && targetUnit.conversionFactor) {
+        return basePrice / targetUnit.conversionFactor;
     }
-
-    const family = getUnitFamily(baseUnitName);
-    const baseUnitIndex = family.findIndex(u => u.name === baseUnitName);
-    const targetUnitIndex = family.findIndex(u => u.name === targetUnitName);
-
-    if (baseUnitIndex === -1 || targetUnitIndex === -1) {
-        return basePrice; 
-    }
-
-    let calculatedPrice = basePrice;
     
-    if (targetUnitIndex > baseUnitIndex) { // Target is child
-        for (let i = baseUnitIndex + 1; i <= targetUnitIndex; i++) {
-            calculatedPrice /= (family[i].conversionFactor || 1);
-        }
-    } 
-    else if (targetUnitIndex < baseUnitIndex) { // Target is parent
-        for (let i = baseUnitIndex; i > targetUnitIndex; i--) {
-            calculatedPrice *= (family[i].conversionFactor || 1);
-        }
+    // If target is a parent of base
+    if (baseUnit.parentUnit === targetUnitName && baseUnit.conversionFactor) {
+        return basePrice * baseUnit.conversionFactor;
+    }
+    
+    // Multi-level traversal up
+    let currentUnit = baseUnit;
+    let price = basePrice;
+    while(currentUnit.parentUnit && currentUnit.name !== targetUnitName) {
+        if (!currentUnit.conversionFactor) break;
+        price *= currentUnit.conversionFactor;
+        const nextParent = allUnits.find(u => u.name === currentUnit.parentUnit);
+        if (nextParent?.name === targetUnitName) return price;
+        if (!nextParent) break;
+        currentUnit = nextParent;
     }
 
-    return calculatedPrice;
-  }, [getUnitFamily]);
+    // Multi-level traversal down
+    currentUnit = baseUnit;
+    price = basePrice;
+     while(currentUnit.name !== targetUnitName) {
+        const child = allUnits.find(u => u.parentUnit === currentUnit.name);
+        if(!child || !child.conversionFactor) break;
+        price /= child.conversionFactor;
+        if(child.name === targetUnitName) return price;
+        currentUnit = child;
+    }
+    
+    return basePrice; // Fallback
+  }, [allUnits]);
 
   React.useEffect(() => {
     const product = products.find(p => p.id === selectedProduct);
@@ -231,7 +244,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
 
   const handleAddProduct = () => {
     const product = products.find(p => p.id === selectedProduct);
-    if (!product || productQuantity <= 0 || !productUnit) return;
+    if (!product || productQuantity <= 0) return;
     
     const newItem: PurchaseOrderItem = {
         productId: product.id,
@@ -267,7 +280,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
     setAdhocQuantity(1);
     setAdhocRate(0);
   };
-  
+
   const handleRemoveItem = (index: number) => {
     const newItems = [...items];
     newItems.splice(index, 1);
@@ -321,7 +334,9 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
                                 {vendors.map(v => <SelectItem key={v.id} value={v.id}>{v.displayName || v.name}</SelectItem>)}
                             </SelectContent>
                         </Select>
-                        <AddVendorDialog onVendorCreated={handleVendorCreated} />
+                        <Button type="button" variant="outline" size="icon" onClick={() => setIsAddVendorOpen(true)}>
+                            <PlusCircle className="h-4 w-4" />
+                        </Button>
                     </div>
                     {findError('vendorId') && <p className="text-red-500 text-xs">{findError('vendorId')}</p>}
                 </div>
@@ -392,7 +407,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
                                         </div>
                                          <div className="space-y-1">
                                             <Label className="text-xs">Price</Label>
-                                            <Input type="number" step="0.01" value={productUnitPrice} onChange={e => setProductUnitPrice(Number(e.target.value))} className="w-28 text-right"/>
+                                            <Input type="number" step="0.01" value={productUnitPrice} onChange={e => setProductUnitPrice(Number(e.target.value))} className="w-28"/>
                                         </div>
                                          <div className="space-y-1">
                                     <Label className="text-xs">Subtotal</Label>
@@ -424,14 +439,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
                     </div>
                     {findError('items') && <p className="text-red-500 text-xs text-center pt-2">{findError('items')}</p>}
                 </div>
-              <div className="flex justify-end pt-2">
-                <div className="w-64 space-y-2">
-                    <div className="flex justify-between font-bold text-lg border-t pt-2">
-                        <span>Total Amount:</span>
-                        <span>{formatCurrency(totalAmount)}</span>
-                    </div>
-                </div>
-              </div>
+              <div className="flex justify-end pt-2"><div className="w-64 space-y-2"><div className="flex justify-between font-bold text-lg border-t pt-2"><span>Total Amount:</span><span>{formatCurrency(totalAmount)}</span></div></div></div>
               <div className="space-y-2">
                 <Label htmlFor="notes">Notes (Optional)</Label>
                 <Textarea id="notes" name="notes" placeholder="Add any notes for this purchase order..." />
