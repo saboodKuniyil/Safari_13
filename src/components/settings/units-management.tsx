@@ -43,11 +43,13 @@ export function UnitFormDialog({
     isOpen, 
     setIsOpen, 
     unitToEdit,
+    baseUnits,
     onSuccess
 } : {
     isOpen: boolean;
     setIsOpen: (open: boolean) => void;
     unitToEdit?: Unit | null;
+    baseUnits: Unit[];
     onSuccess?: () => void;
 }) {
     const action = unitToEdit ? updateUnit : createUnit;
@@ -101,10 +103,17 @@ export function UnitFormDialog({
 
                     {!isBaseUnit && (
                         <div className="space-y-4 rounded-md border p-4">
-                             <p className="text-sm text-muted-foreground">Define how this unit relates to its parent. E.g., for a 'Box' that contains 12 'Pieces'.</p>
+                             <p className="text-sm text-muted-foreground">Define how this unit relates to its parent. E.g., for a 'Piece' that belongs to a 'Box'.</p>
                             <div className="space-y-2">
                                 <Label htmlFor="parentUnit">Parent Unit (Base Unit)</Label>
-                                <Input id="parentUnit" name="parentUnit" placeholder="e.g. Box" defaultValue={unitToEdit?.parentUnit} />
+                                <Select name="parentUnit" defaultValue={unitToEdit?.parentUnit}>
+                                    <SelectTrigger><SelectValue placeholder="Select a parent unit"/></SelectTrigger>
+                                    <SelectContent>
+                                        {baseUnits.map(unit => (
+                                            <SelectItem key={unit.name} value={unit.name}>{unit.name}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
                                 {state.errors?.parentUnit && <p className="text-red-500 text-xs">{state.errors.parentUnit[0]}</p>}
                             </div>
                              <div className="space-y-2">
@@ -268,6 +277,7 @@ export function UnitsManagement({ units: initialUnits }: UnitsManagementProps) {
         isOpen={isFormOpen}
         setIsOpen={setIsFormOpen}
         unitToEdit={unitToAction}
+        baseUnits={units.filter(u => u.isBaseUnit)}
       />
       <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
         <AlertDialogContent>

@@ -147,13 +147,12 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
       let currentUnit = allUnits.find(u => u.name === unitName);
       if (!currentUnit) return [];
 
-      // Find the root/base unit of the family
       while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
           const parent = allUnits.find(u => u.name === currentUnit!.parentUnit);
           if (parent) {
             currentUnit = parent;
           } else {
-            break; // Should not happen with consistent data
+            break; 
           }
       }
       
@@ -195,40 +194,61 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
     let targetUnit = allUnits.find(u => u.name === targetUnitName);
     if (!targetUnit) return basePrice;
     
-    // If target is child of base
-    if(targetUnit.parentUnit === baseUnitName && targetUnit.conversionFactor) {
-        return basePrice / targetUnit.conversionFactor;
-    }
-    
-    // If target is parent of base
     let baseUnit = allUnits.find(u => u.name === baseUnitName);
-    if(baseUnit && baseUnit.parentUnit === targetUnitName && baseUnit.conversionFactor) {
+    if (!baseUnit) return basePrice;
+    
+    // Target is a parent of base
+    if (baseUnit.parentUnit === targetUnit.name && baseUnit.conversionFactor) {
         return basePrice * baseUnit.conversionFactor;
     }
     
-    // Traverse up to find common base, then calculate
-    let priceInBase = basePrice;
-    let currentUnit = allUnits.find(u => u.name === baseUnitName);
-    while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
-        priceInBase = priceInBase * (currentUnit.conversionFactor || 1);
-        currentUnit = allUnits.find(u => u.name === currentUnit!.parentUnit);
+    // Target is a child of base
+    if (targetUnit.parentUnit === baseUnit.name && targetUnit.conversionFactor) {
+        return basePrice / targetUnit.conversionFactor;
+    }
+
+    // Traverse up from base to the root
+    let priceAtRoot = basePrice;
+    let currentUnit = baseUnit;
+    while(currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit){
+        priceAtRoot *= (currentUnit.conversionFactor || 1);
+        const parent = allUnits.find(u => u.name === currentUnit.parentUnit);
+        if (parent) {
+            currentUnit = parent;
+        } else {
+            break;
+        }
     }
     
-    // Now calculate from common base to target
-    let finalPrice = priceInBase;
-    let targetBranch: Unit[] = [];
-    currentUnit = allUnits.find(u => u.name === targetUnitName);
-     while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
-        targetBranch.unshift(currentUnit);
-        currentUnit = allUnits.find(u => u.name === currentUnit!.parentUnit);
+    // Traverse down from root to target
+    let finalPrice = priceAtRoot;
+    
+    const findPathToTarget = (startUnit: Unit, endUnitName: string): Unit[] | null => {
+        const queue: Unit[][] = [[startUnit]];
+        while(queue.length > 0) {
+            const path = queue.shift()!;
+            const lastNode = path[path.length - 1];
+            if(lastNode.name === endUnitName) return path;
+
+            const children = allUnits.filter(u => u.parentUnit === lastNode.name);
+            for (const child of children) {
+                const newPath = [...path, child];
+                queue.push(newPath);
+            }
+        }
+        return null;
     }
 
-    for (const unit of targetBranch) {
-        finalPrice = finalPrice / (unit.conversionFactor || 1);
+    if (currentUnit) { // currentUnit is now the root
+        const path = findPathToTarget(currentUnit, targetUnitName);
+        if (path) {
+            for (let i = 1; i < path.length; i++) {
+                finalPrice /= (path[i].conversionFactor || 1);
+            }
+        }
     }
-
+    
     return finalPrice;
-
   }, [allUnits]);
 
   React.useEffect(() => {
