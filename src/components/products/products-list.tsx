@@ -23,7 +23,6 @@ import {
 import { Upload, Download } from 'lucide-react';
 
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -43,15 +42,12 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { EditProductDialog } from './edit-product-dialog';
-import { DeleteProductDialog } from './delete-product-dialog';
-import type { Invoice, Payment } from '@/lib/db';
-import { exportCustomersToCsv } from '@/app/customers/actions';
-import { useToast } from '@/hooks/use-toast';
-import { ImportCustomersDialog } from '../customers/import-customers-dialog';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
+import { AddProductDialog } from './add-product-dialog';
 import { useModules } from '@/context/modules-context';
-import Link from 'next/link';
-import { PlusCircle, X, LayoutGrid, List, Package } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import Image from 'next/image';
+import { Package, X, LayoutGrid, List } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   Tooltip,
@@ -63,10 +59,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { useRouter } from 'next/navigation';
 import { getUnits } from '@/lib/db';
 import type { Unit, Product } from '@/lib/db';
-import { AddProductDialog } from './add-product-dialog';
-import Image from 'next/image';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 
 const productTypes = ["Raw Material", "Finished Good", "Miscellaneous Product", "Service"];
 const MISC_STOCK_POOL_ID = 'RM_MISC_0001';
@@ -162,10 +154,10 @@ export function ProductsList({ data }: ProductsListProps) {
   const [typeFilter, setTypeFilter] = React.useState<string>('all');
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
-
-  const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
-  const [selectedProduct, setSelectedProduct] = React.useState<Product | null>(null);
+  const [columnVisibility, setColumnVisibility] =
+    React.useState<VisibilityState>({
+        reorderLevel: false,
+    });
   
   const [units, setUnits] = React.useState<Unit[]>([]);
   const router = useRouter();
@@ -180,16 +172,6 @@ export function ProductsList({ data }: ProductsListProps) {
     fetchUnits();
   }, []);
 
-  const handleEdit = (product: Product) => {
-    setSelectedProduct(product);
-    setIsEditDialogOpen(true);
-  };
-
-  const handleDelete = (product: Product) => {
-    setSelectedProduct(product);
-    setIsDeleteDialogOpen(true);
-  };
-  
   const formatCurrency = React.useCallback((amount: number) => {
     if (!currency) {
       return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
@@ -216,15 +198,24 @@ export function ProductsList({ data }: ProductsListProps) {
     },
     {
         accessorKey: 'name',
-        header: 'Product',
+        header: ({ column }) => (
+            <Button
+              variant="ghost"
+              onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+              className="p-0 hover:bg-transparent"
+            >
+              Product
+              <CaretSortIcon className="ml-2 h-4 w-4" />
+            </Button>
+        ),
         cell: ({ row }) => (
             <div className="flex items-center gap-4">
-                <div className="relative h-10 w-10 rounded-md overflow-hidden bg-muted">
+                <div className="relative h-12 w-12 rounded-md overflow-hidden bg-muted">
                     {row.original.imageUrl ? (
                         <Image src={row.original.imageUrl} alt={row.original.name} fill className="object-cover" />
                     ) : (
                         <div className="h-full w-full flex items-center justify-center">
-                            <Package className="h-5 w-5 text-muted-foreground/50" />
+                            <Package className="h-6 w-6 text-muted-foreground/50" />
                         </div>
                     )}
                 </div>
@@ -239,12 +230,30 @@ export function ProductsList({ data }: ProductsListProps) {
     },
     {
         accessorKey: 'type',
-        header: 'Type',
+        header: ({ column }) => (
+            <Button
+              variant="ghost"
+              onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+              className="p-0 hover:bg-transparent"
+            >
+              Type
+              <CaretSortIcon className="ml-2 h-4 w-4" />
+            </Button>
+        ),
         cell: ({ row }) => <Badge variant="secondary">{row.original.type}</Badge>
     },
     {
         accessorKey: 'stock',
-        header: 'Stock',
+        header: ({ column }) => (
+            <Button
+              variant="ghost"
+              onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+              className="p-0 hover:bg-transparent"
+            >
+              Stock
+              <CaretSortIcon className="ml-2 h-4 w-4" />
+            </Button>
+        ),
         cell: ({ row }) => {
             const product = row.original;
             const unitInfo = units.find(u => u.name === product.unit);
@@ -279,7 +288,16 @@ export function ProductsList({ data }: ProductsListProps) {
     },
      {
         id: 'stockValue',
-        header: 'Stock Value',
+        header: ({ column }) => (
+            <Button
+              variant="ghost"
+              onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+              className="p-0 hover:bg-transparent text-right w-full justify-end"
+            >
+              Stock Value
+              <CaretSortIcon className="ml-2 h-4 w-4" />
+            </Button>
+        ),
         cell: ({ row }) => {
             const stockValue = row.original.stock * row.original.purchasePrice;
             return <div className="text-right font-mono">{formatCurrency(stockValue)}</div>
@@ -287,7 +305,16 @@ export function ProductsList({ data }: ProductsListProps) {
     },
     {
         accessorKey: 'purchasePrice',
-        header: 'Purchase Price',
+        header: ({ column }) => (
+            <Button
+              variant="ghost"
+              onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+              className="p-0 hover:bg-transparent text-right w-full justify-end"
+            >
+              Purchase Price
+              <CaretSortIcon className="ml-2 h-4 w-4" />
+            </Button>
+        ),
         cell: ({ row }) => (
             <div className="text-right font-mono">
                 <span>{formatCurrency(row.original.purchasePrice)}</span>
@@ -297,33 +324,28 @@ export function ProductsList({ data }: ProductsListProps) {
     },
     {
         accessorKey: 'salesPrice',
-        header: 'Sales Price',
+        header: ({ column }) => (
+            <Button
+              variant="ghost"
+              onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+              className="p-0 hover:bg-transparent text-right w-full justify-end"
+            >
+              Sales Price
+              <CaretSortIcon className="ml-2 h-4 w-4" />
+            </Button>
+        ),
         cell: ({ row }) => <div className="text-right font-mono font-semibold">{formatCurrency(row.original.salesPrice)}</div>
     },
     {
       id: 'actions',
-      cell: ({row}) => (
+      cell: () => (
           <div className="text-right">
-              <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" className="h-8 w-8 p-0">
-                      <span className="sr-only">Open menu</span>
-                      <DotsHorizontalIcon className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                    <DropdownMenuItem asChild><Link href={`/purchase/products/${row.original.id}`}>View Product</Link></DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => handleEdit(row.original)}>Edit Product</DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem className="text-red-600" onClick={() => handleDelete(row.original)}>Delete Product</DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+              <Button variant="ghost" size="icon"><DotsHorizontalIcon className="h-4 w-4" /></Button>
           </div>
       )
     }
   ], [formatCurrency, units]);
-
+  
    const [pagination, setPagination] = React.useState({
     pageIndex: 0,
     pageSize: 10,
@@ -339,9 +361,11 @@ export function ProductsList({ data }: ProductsListProps) {
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
+    onColumnVisibilityChange: setColumnVisibility,
     state: {
       sorting,
       columnFilters,
+      columnVisibility,
       pagination,
     },
   });
@@ -379,18 +403,44 @@ export function ProductsList({ data }: ProductsListProps) {
                         <TabsTrigger value="grid"><LayoutGrid className="h-4 w-4"/></TabsTrigger>
                         <TabsTrigger value="list"><List className="h-4 w-4"/></TabsTrigger>
                     </TabsList>
-                    <AddProductDialog
+                     <AddProductDialog
                         onProductCreated={() => {
                             router.refresh();
                         }}
                     />
+                     <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="outline" className="ml-auto">
+                          Columns <ChevronDownIcon className="ml-2 h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        {table
+                          .getAllColumns()
+                          .filter((column) => column.getCanHide())
+                          .map((column) => {
+                            return (
+                              <DropdownMenuCheckboxItem
+                                key={column.id}
+                                className="capitalize"
+                                checked={column.getIsVisible()}
+                                onCheckedChange={(value) =>
+                                  column.toggleVisibility(!!value)
+                                }
+                              >
+                                {column.id}
+                              </DropdownMenuCheckboxItem>
+                            );
+                          })}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                  </div>
             </div>
 
             <TabsContent value="grid">
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
                 {filteredData.map(product => (
-                        <ProductCard key={product.id} product={product} formatCurrency={formatCurrency} onEdit={handleEdit} onDelete={handleDelete} units={units} />
+                        <ProductCard key={product.id} product={product} formatCurrency={formatCurrency} onEdit={() => {}} onDelete={() => {}} units={units} />
                 ))}
                 </div>
                 {filteredData.length === 0 && (
@@ -419,7 +469,6 @@ export function ProductsList({ data }: ProductsListProps) {
                             table.getRowModel().rows.map((row, index) => (
                             <TableRow
                                 key={row.id}
-                                data-state={row.getIsSelected() && 'selected'}
                                 className={index % 2 === 0 ? 'bg-sky-100/50' : 'bg-gray-100/50'}
                             >
                                 {row.getVisibleCells().map((cell) => (
@@ -449,20 +498,6 @@ export function ProductsList({ data }: ProductsListProps) {
                     </div>
             </TabsContent>
         </Tabs>
-      {selectedProduct && (
-        <>
-          <EditProductDialog
-            isOpen={isEditDialogOpen}
-            setIsOpen={setIsEditDialogOpen}
-            productToEdit={selectedProduct}
-          />
-          <DeleteProductDialog
-            isOpen={isDeleteDialogOpen}
-            setIsOpen={setIsDeleteDialogOpen}
-            productToDelete={selectedProduct}
-          />
-        </>
-      )}
     </div>
   );
 }
