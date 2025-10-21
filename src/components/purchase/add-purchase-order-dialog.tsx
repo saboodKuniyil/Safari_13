@@ -142,71 +142,68 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
     setTotalAmount(total);
   }, [items]);
   
-  const getBaseUnit = React.useCallback((unitName: string): Unit | undefined => {
+  const getUnitFamily = React.useCallback((unitName: string): Unit[] => {
+      const family = [];
       let currentUnit = allUnits.find(u => u.name === unitName);
-      if (!currentUnit) return undefined;
-      while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
+      while (currentUnit) {
+          family.unshift(currentUnit);
           currentUnit = allUnits.find(u => u.name === currentUnit!.parentUnit);
       }
-      return currentUnit;
+      return family;
   }, [allUnits]);
 
   React.useEffect(() => {
     const product = products.find(p => p.id === selectedProduct);
     if (product) {
-        const productBaseUnit = getBaseUnit(product.unit);
-        if (productBaseUnit) {
-            const familyUnits = allUnits.filter(u => getBaseUnit(u.name)?.name === productBaseUnit.name);
-            setAvailableUnits(familyUnits);
-        } else {
-            setAvailableUnits(allUnits.filter(u => u.name === product.unit));
-        }
+        const family = getUnitFamily(product.unit);
+        setAvailableUnits(family);
         setProductUnit(product.unit);
     } else {
         setProductUnit('');
         setAvailableUnits([]);
     }
-  }, [selectedProduct, products, allUnits, getBaseUnit]);
+  }, [selectedProduct, products, getUnitFamily]);
+  
+  const calculateUnitPrice = React.useCallback((basePrice: number, baseUnitName: string, targetUnitName: string): number => {
+    if (baseUnitName === targetUnitName) {
+        return basePrice;
+    }
 
+    const family = getUnitFamily(baseUnitName);
+    const baseUnitIndex = family.findIndex(u => u.name === baseUnitName);
+    const targetUnitIndex = family.findIndex(u => u.name === targetUnitName);
+
+    if (baseUnitIndex === -1 || targetUnitIndex === -1) {
+        return basePrice; 
+    }
+
+    let calculatedPrice = basePrice;
+    
+    // If target is parent of base, multiply up
+    if (targetUnitIndex < baseUnitIndex) {
+        for (let i = baseUnitIndex; i > targetUnitIndex; i--) {
+            calculatedPrice *= family[i].conversionFactor || 1;
+        }
+    } 
+    // If target is child of base, divide down
+    else if (targetUnitIndex > baseUnitIndex) {
+        for (let i = baseUnitIndex + 1; i <= targetUnitIndex; i++) {
+            calculatedPrice /= family[i].conversionFactor || 1;
+        }
+    }
+
+    return calculatedPrice;
+  }, [getUnitFamily]);
 
     React.useEffect(() => {
         const product = products.find(p => p.id === selectedProduct);
-        const unit = allUnits.find(u => u.name === productUnit);
-
-        if (product && unit) {
-            // Use directly defined purchase price for the unit if it exists
-            if (unit.purchasePrice) {
-                setProductUnitPrice(unit.purchasePrice);
-                return;
-            }
-
-            // Otherwise, calculate based on the product's base unit price
-            const productUnitInfo = allUnits.find(u => u.name === product.unit);
-
-            // If selected unit is the same as the product's defined unit, use the product's price
-            if (product.unit === productUnit) {
-                setProductUnitPrice(product.purchasePrice);
-                return;
-            }
-
-            // If the selected unit is a parent unit, multiply
-            if (!unit.isBaseUnit && unit.conversionFactor) {
-                // Assuming product.purchasePrice is for the base unit
-                 setProductUnitPrice(product.purchasePrice * unit.conversionFactor);
-            } 
-            // If the selected unit is the base unit but the product's unit is not
-            else if (unit.isBaseUnit && productUnitInfo && !productUnitInfo.isBaseUnit && productUnitInfo.conversionFactor) {
-                setProductUnitPrice(product.purchasePrice / productUnitInfo.conversionFactor);
-            }
-            // Default to product's price if no other logic matches
-            else {
-                 setProductUnitPrice(product.purchasePrice);
-            }
-
+        if (product && productUnit) {
+            const price = calculateUnitPrice(product.purchasePrice, product.unit, productUnit);
+            setProductUnitPrice(price);
         } else {
             setProductUnitPrice(0);
         }
-    }, [selectedProduct, productUnit, products, allUnits]);
+    }, [selectedProduct, productUnit, products, calculateUnitPrice]);
   
   const handleAddProduct = () => {
     const product = products.find(p => p.id === selectedProduct);
@@ -364,7 +361,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
                                         </div>
                                         <div className="space-y-1">
                                             <Label className="text-xs">Unit</Label>
-                                            <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length === 0}>
+                                            <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length <= 1}>
                                                 <SelectTrigger className="w-24"><SelectValue placeholder="Unit" /></SelectTrigger>
                                                 <SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.name} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent>
                                             </Select>
@@ -429,6 +426,8 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
     </>
   );
 }
+
+    
 
     
 
