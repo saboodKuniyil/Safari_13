@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -20,10 +19,8 @@ import {
   getSortedRowModel,
   useReactTable,
 } from '@tanstack/react-table';
-import { Upload, Download } from 'lucide-react';
 
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -45,9 +42,6 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { EditProductDialog } from './edit-product-dialog';
 import { DeleteProductDialog } from './delete-product-dialog';
-import { exportCustomersToCsv } from '@/app/customers/actions';
-import { useToast } from '@/hooks/use-toast';
-import { ImportCustomersDialog } from '../customers/import-customers-dialog';
 import { useModules } from '@/context/modules-context';
 import Link from 'next/link';
 import { PlusCircle, X, LayoutGrid, List } from 'lucide-react';
@@ -351,7 +345,7 @@ export function ProductsList({ data }: ProductsListProps) {
 
   return (
     <div className="w-full">
-        <Tabs defaultValue="grid">
+        <Tabs defaultValue="list">
             <div className="flex flex-wrap items-center justify-between gap-4 py-4">
                 <div className="flex items-center gap-2">
                     <Input
@@ -382,7 +376,7 @@ export function ProductsList({ data }: ProductsListProps) {
                         <TabsTrigger value="grid"><LayoutGrid className="h-4 w-4"/></TabsTrigger>
                         <TabsTrigger value="list"><List className="h-4 w-4"/></TabsTrigger>
                     </TabsList>
-                    <AddProductDialog
+                     <AddProductDialog
                         onProductCreated={() => {
                             router.refresh();
                         }}

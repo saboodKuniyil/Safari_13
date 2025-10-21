@@ -106,7 +106,9 @@
       {
         "name": "kIlograms",
         "abbreviation": "Kg",
-        "isBaseUnit": true
+        "isBaseUnit": false,
+        "parentUnit": "Drum",
+        "conversionFactor": 18
       },
       {
         "name": "Grams",
@@ -132,6 +134,11 @@
       {
         "name": "Load ",
         "abbreviation": "Load",
+        "isBaseUnit": true
+      },
+      {
+        "name": "Drum",
+        "abbreviation": "DRM",
         "isBaseUnit": true
       }
     ],

@@ -109,6 +109,38 @@
         "unit": "Sheets",
         "billOfMaterials": [],
         "billOfServices": []
+      },
+      {
+        "id": "RM_PNT_7002",
+        "name": "Ressillar Paint",
+        "description": "",
+        "imageUrl": "",
+        "type": "Raw Material",
+        "category": "Paint",
+        "subcategory": "PU",
+        "purchasePrice": 0.35,
+        "salesPrice": 0.38,
+        "stock": 0,
+        "unit": "Grams",
+        "reorderLevel": 500,
+        "billOfMaterials": [],
+        "billOfServices": []
+      },
+      {
+        "id": "RM_PNT_7003",
+        "name": "White Paint PU",
+        "description": "",
+        "imageUrl": "",
+        "type": "Raw Material",
+        "category": "Paint",
+        "subcategory": "PU",
+        "purchasePrice": 0.89,
+        "salesPrice": 1.09,
+        "stock": 0,
+        "unit": "Grams",
+        "reorderLevel": 0,
+        "billOfMaterials": [],
+        "billOfServices": []
       }
     ],
     "units": [
