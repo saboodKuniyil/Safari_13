@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -213,7 +214,7 @@ export function ProductsList({ data }: ProductsListProps) {
             <div className="flex items-center gap-4">
                 <div className="relative h-12 w-12 rounded-md overflow-hidden bg-muted">
                     {row.original.imageUrl ? (
-                        <Image src={row.original.imageUrl} alt={row.original.name} fill className="object-cover" />
+                        <Image src={row.original.imageUrl} alt={row.original.name} fill className="object-cover" data-ai-hint="product image" />
                     ) : (
                         <div className="h-full w-full flex items-center justify-center">
                             <Package className="h-6 w-6 text-muted-foreground/50" />
@@ -404,11 +405,7 @@ export function ProductsList({ data }: ProductsListProps) {
                         <TabsTrigger value="grid"><LayoutGrid className="h-4 w-4"/></TabsTrigger>
                         <TabsTrigger value="list"><List className="h-4 w-4"/></TabsTrigger>
                     </TabsList>
-                     <AddProductDialog
-                        onProductCreated={() => {
-                            router.refresh();
-                        }}
-                    />
+                     <AddProductDialog />
                      <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="outline" className="ml-auto">

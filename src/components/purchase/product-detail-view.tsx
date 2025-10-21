@@ -6,7 +6,7 @@ import * as React from 'react';
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import type { Product, Bill, Invoice, Despatch } from "@/lib/db"
+import type { Product, Bill, Invoice, Despatch, Unit } from "@/lib/db"
 import { Button } from "../ui/button"
 import { Pencil, Trash2 } from "lucide-react"
 import { useModules } from '@/context/modules-context';
@@ -16,6 +16,7 @@ import Image from 'next/image';
 import { Package } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { format, parseISO } from 'date-fns';
+import { getUnits } from '@/lib/db';
 
 const getStockColor = (stock: number, reorderLevel?: number) => {
     if (stock === 0) return 'bg-red-500/20 text-red-700 dark:text-red-300';
@@ -42,7 +43,12 @@ interface ProductDetailViewProps {
 export function ProductDetailView({ product, allProducts, bills, invoices, despatches }: ProductDetailViewProps) {
     const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
+    const [units, setUnits] = React.useState<Unit[]>([]);
     const { currency } = useModules();
+    
+    React.useEffect(() => {
+        getUnits().then(setUnits);
+    }, []);
 
     const formatCurrency = React.useCallback((amount: number) => {
         if (!currency) {
