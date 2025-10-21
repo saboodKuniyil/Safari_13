@@ -111,6 +111,21 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
 
         return transactions.sort((a,b) => a.date.getTime() - b.date.getTime());
     }, [product.id, bills, invoices, despatches]);
+    
+    const unitInfo = units.find(u => u.name === product.unit);
+    let parentStockDisplay: string | null = null;
+    let childStockDisplay: string | null = null;
+
+    if (unitInfo && !unitInfo.isBaseUnit && unitInfo.parentUnit && unitInfo.conversionFactor) {
+        const parentStock = product.stock / unitInfo.conversionFactor;
+        parentStockDisplay = `${parentStock.toFixed(2)} ${unitInfo.parentUnit}`;
+    } else if (unitInfo && unitInfo.isBaseUnit) {
+        const childUnit = units.find(u => u.parentUnit === unitInfo.name);
+        if (childUnit && childUnit.conversionFactor) {
+            const childStock = product.stock * childUnit.conversionFactor;
+            childStockDisplay = `${childStock.toFixed(0)} ${childUnit.name}`;
+        }
+    }
 
 
     return (
@@ -163,8 +178,12 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                      <Card>
                                         <CardHeader className="pb-2"><CardTitle className="text-sm font-medium">Stock Level</CardTitle></CardHeader>
                                         <CardContent>
-                                             <div className={cn("text-2xl font-bold", getStockColor(product.stock, product.reorderLevel))}>{product.stock} <span className="text-base font-normal">{product.unit}</span></div>
-                                             <p className="text-xs text-muted-foreground">Reorder at: {product.reorderLevel ?? 'N/A'}</p>
+                                             <div className={cn("text-2xl font-bold", getStockColor(product.stock, product.reorderLevel))}>
+                                                {Number.isInteger(product.stock) ? product.stock : product.stock.toFixed(2)} <span className="text-base font-normal">{product.unit}</span>
+                                             </div>
+                                             {parentStockDisplay && <p className="text-xs text-muted-foreground">({parentStockDisplay})</p>}
+                                             {childStockDisplay && <p className="text-xs text-muted-foreground">({childStockDisplay})</p>}
+                                             <p className="text-xs text-muted-foreground mt-1">Reorder at: {product.reorderLevel ?? 'N/A'}</p>
                                         </CardContent>
                                     </Card>
                                      <Card>
