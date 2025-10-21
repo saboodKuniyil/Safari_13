@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -135,9 +134,6 @@ export function UnitFormDialog({
                              <div className="space-y-2">
                                 <Label htmlFor="conversionFactor">Conversion Factor</Label>
                                 <Input id="conversionFactor" name="conversionFactor" type="number" step="any" placeholder="e.g., 12" defaultValue={unitToEdit?.conversionFactor} />
-                                <p className="text-xs text-muted-foreground">
-                                    Example: 1 {baseUnits.find(u => u.name === formRef.current?.parentUnit.value)?.name || 'Parent'} = {formRef.current?.conversionFactor.value || 'X'} {formRef.current?.name.value || 'Child'}.
-                                </p>
                                 {state.errors?.conversionFactor && <p className="text-red-500 text-xs">{state.errors.conversionFactor[0]}</p>}
                             </div>
                         </div>
