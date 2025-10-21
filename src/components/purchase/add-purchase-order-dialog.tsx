@@ -142,44 +142,58 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
     setTotalAmount(total);
   }, [items]);
   
-  const getBaseUnit = React.useCallback((unitName: string): Unit | undefined => {
+  // New robust unit logic
+  const findBaseUnit = React.useCallback((unitName: string): Unit | undefined => {
     let currentUnit = allUnits.find(u => u.name === unitName);
     if (!currentUnit) return undefined;
-
-    while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
+    while(currentUnit && !currentUnit.isBaseUnit) {
       const parent = allUnits.find(u => u.name === currentUnit!.parentUnit);
-      if (!parent) break; // Should not happen with consistent data
+      if (!parent) return currentUnit; // It's a top-level unit but not marked as base
       currentUnit = parent;
     }
-    
-    // Now we should be at the top-level parent, but the base unit might be this one or a child.
-    // Let's find the one with isBaseUnit: true in the family.
-    const familyRoot = currentUnit;
-    const toCheck = [familyRoot];
-    const checked = new Set<string>();
-
-    while(toCheck.length > 0) {
-        const unit = toCheck.pop();
-        if(!unit || checked.has(unit.name)) continue;
-        checked.add(unit.name);
-        
-        if (unit.isBaseUnit) return unit;
-        
-        const children = allUnits.filter(u => u.parentUnit === unit.name);
-        toCheck.push(...children);
-    }
-
-    return familyRoot; // Fallback to the top-level unit if no explicit base is found.
+    return currentUnit;
   }, [allUnits]);
+
+  const convertToBase = React.useCallback((quantity: number, unitName: string): { baseQuantity: number, baseUnit: Unit } => {
+    let currentQuantity = quantity;
+    let currentUnit = allUnits.find(u => u.name === unitName);
+    if (!currentUnit) throw new Error("Unit not found");
+
+    while(currentUnit && !currentUnit.isBaseUnit) {
+        currentQuantity = currentQuantity * (currentUnit.conversionFactor || 1);
+        const parent = allUnits.find(u => u.name === currentUnit!.parentUnit);
+        if (!parent) break; // Reached top of hierarchy
+        currentUnit = parent;
+    }
+    if (!currentUnit) throw new Error("Could not determine base unit");
+    return { baseQuantity: currentQuantity, baseUnit: currentUnit };
+  }, [allUnits]);
+
+  const calculatePrice = React.useCallback((product: Product, targetUnitName: string): number => {
+    const pricingUnit = allUnits.find(u => u.name === product.unit);
+    if (!pricingUnit) return product.purchasePrice;
+
+    // 1. Calculate the price of one single base unit.
+    const { baseQuantity: baseUnitsInPricingUnit } = convertToBase(1, pricingUnit.name);
+    const pricePerBaseUnit = product.purchasePrice / baseUnitsInPricingUnit;
+    
+    // 2. Calculate how many base units are in the target unit.
+    const { baseQuantity: baseUnitsInTargetUnit } = convertToBase(1, targetUnitName);
+
+    // 3. The final price is the price per base unit multiplied by how many base units are in the target unit.
+    return pricePerBaseUnit * baseUnitsInTargetUnit;
+
+  }, [allUnits, convertToBase]);
+  // End new robust unit logic
 
   React.useEffect(() => {
     const product = products.find(p => p.id === selectedProduct);
     if (product && allUnits.length > 0) {
-        const baseUnit = getBaseUnit(product.unit);
+        const productBaseUnit = findBaseUnit(product.unit);
         let family: Unit[] = [];
-        if (baseUnit) {
+        if (productBaseUnit) {
             const familySet = new Set<Unit>();
-            const toProcess: Unit[] = [baseUnit];
+            const toProcess: Unit[] = [productBaseUnit];
             const processed = new Set<string>();
             while(toProcess.length > 0) {
               const current = toProcess.pop()!;
@@ -199,48 +213,8 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
         setProductUnit('');
         setAvailableUnits([]);
     }
-}, [selectedProduct, products, allUnits, getBaseUnit]);
+  }, [selectedProduct, products, allUnits, findBaseUnit]);
 
-
-  const calculatePrice = React.useCallback((product: Product, targetUnitName: string) => {
-    const pricingUnit = allUnits.find(u => u.name === product.unit);
-    if (!pricingUnit) return product.purchasePrice;
-
-    // 1. Get price in the absolute base unit of the family
-    let pricePerBase = product.purchasePrice;
-    let currentUnit = pricingUnit;
-    while(currentUnit && !currentUnit.isBaseUnit) {
-        pricePerBase = pricePerBase * (currentUnit.conversionFactor || 1);
-        currentUnit = allUnits.find(u => u.name === currentUnit!.parentUnit);
-        if (!currentUnit) break; // Reached top of this branch
-    }
-    
-    // 2. Calculate price for the target unit from the base unit price
-    const targetUnit = allUnits.find(u => u.name === targetUnitName);
-    if (!targetUnit || targetUnit.isBaseUnit) return pricePerBase;
-
-    let finalPrice = pricePerBase;
-    let tempUnit = targetUnit;
-    let path = [targetUnit];
-    
-    // Build path from target to base
-    while(tempUnit && !tempUnit.isBaseUnit && tempUnit.parentUnit) {
-        const parent = allUnits.find(u => u.name === tempUnit!.parentUnit);
-        if (!parent) break;
-        path.unshift(parent);
-        tempUnit = parent;
-    }
-    
-    // Calculate price along the path from base to target
-    for(const unit of path) {
-       if(!unit.isBaseUnit) {
-           finalPrice = finalPrice / (unit.conversionFactor || 1);
-       }
-    }
-    
-    return finalPrice;
-
-  }, [allUnits]);
 
   React.useEffect(() => {
       const product = products.find(p => p.id === selectedProduct);
@@ -252,39 +226,20 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
       }
   }, [selectedProduct, productUnit, products, calculatePrice]);
 
-  
-  const getQuantityInBaseUnit = React.useCallback((quantity: number, unitName: string): { baseQuantity: number; baseUnit: Unit } => {
-    const selectedUnit = allUnits.find(u => u.name === unitName);
-    if (!selectedUnit) throw new Error("Unit not found");
-
-    let baseQuantity = quantity;
-    let currentUnit = selectedUnit;
-    while(currentUnit && !currentUnit.isBaseUnit) {
-        baseQuantity = baseQuantity * (currentUnit.conversionFactor || 1);
-        const parent = allUnits.find(u => u.name === currentUnit!.parentUnit);
-        if (!parent) throw new Error("Parent unit not found in hierarchy");
-        currentUnit = parent;
-    }
-    
-    if(!currentUnit || !currentUnit.isBaseUnit) throw new Error("Base unit could not be determined");
-
-    return { baseQuantity, baseUnit: currentUnit };
-  }, [allUnits]);
-
   const handleAddProduct = () => {
     const product = products.find(p => p.id === selectedProduct);
-    if (!product || productQuantity <= 0) return;
+    if (!product || productQuantity <= 0 || !productUnit) return;
 
     try {
-        const { baseQuantity, baseUnit } = getQuantityInBaseUnit(productQuantity, productUnit);
-        
+        const { baseQuantity, baseUnit } = convertToBase(productQuantity, productUnit);
+
         const existingItemIndex = items.findIndex(i => i.productId === product.id);
 
         if (existingItemIndex > -1) {
             const newItems = [...items];
             const existingItem = newItems[existingItemIndex];
             
-            const { baseQuantity: existingBaseQuantity } = getQuantityInBaseUnit(existingItem.quantity, existingItem.unit);
+            const { baseQuantity: existingBaseQuantity } = convertToBase(existingItem.quantity, existingItem.unit);
             const newTotalBaseQuantity = existingBaseQuantity + baseQuantity;
             
             newItems[existingItemIndex] = {
@@ -298,9 +253,9 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
             const newItem: PurchaseOrderItem = {
                 productId: product.id,
                 name: product.name,
-                quantity: productQuantity,
-                unitPrice: productUnitPrice,
-                unit: productUnit,
+                quantity: baseQuantity,
+                unitPrice: calculatePrice(product, baseUnit.name),
+                unit: baseUnit.name,
             };
             setItems(prevItems => [...prevItems, newItem]);
         }
@@ -455,7 +410,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
                                         </div>
                                         <div className="space-y-1">
                                             <Label className="text-xs">Unit</Label>
-                                            <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length <= 1}>
+                                            <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length === 0}>
                                                 <SelectTrigger className="w-24"><SelectValue placeholder="Unit" /></SelectTrigger>
                                                 <SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.name} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent>
                                             </Select>
