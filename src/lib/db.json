@@ -75,7 +75,7 @@
         "subcategory": "MDF",
         "purchasePrice": 60,
         "salesPrice": 80,
-        "stock": 0,
+        "stock": 0.02,
         "unit": "Sheets",
         "billOfMaterials": [],
         "billOfServices": []
@@ -308,8 +308,75 @@
         "openingBalance": 0
       }
     ],
-    "purchaseOrders": [],
-    "bills": [],
+    "purchaseOrders": [
+      {
+        "id": "PO-1001",
+        "vendorId": "VND-001",
+        "orderDate": "2025-10-21T13:58:18.081Z",
+        "expectedDeliveryDate": "2025-10-21T20:00:00.000Z",
+        "items": [
+          {
+            "productId": "RM_WD_7001",
+            "name": "MDF 18mm",
+            "quantity": 1,
+            "unitPrice": 60,
+            "unit": "Sheets"
+          },
+          {
+            "productId": "RM_WD_7001",
+            "name": "MDF 18mm",
+            "quantity": 1,
+            "unitPrice": 3000,
+            "unit": "Bundle"
+          },
+          {
+            "productId": "RM_WD_7001",
+            "name": "MDF 18mm",
+            "quantity": 1,
+            "unitPrice": 36000,
+            "unit": "Load "
+          }
+        ],
+        "totalAmount": 39060,
+        "status": "received",
+        "notes": ""
+      }
+    ],
+    "bills": [
+      {
+        "id": "BILL-1001",
+        "vendorId": "VND-001",
+        "billDate": "2025-10-21T14:00:23.643Z",
+        "dueDate": "2025-11-20T14:00:23.643Z",
+        "items": [
+          {
+            "productId": "RM_WD_7001",
+            "name": "MDF 18mm",
+            "quantity": 1,
+            "unitPrice": 60,
+            "unit": "Sheets"
+          },
+          {
+            "productId": "RM_WD_7001",
+            "name": "MDF 18mm",
+            "quantity": 1,
+            "unitPrice": 3000,
+            "unit": "Bundle"
+          },
+          {
+            "productId": "RM_WD_7001",
+            "name": "MDF 18mm",
+            "quantity": 1,
+            "unitPrice": 36000,
+            "unit": "Load "
+          }
+        ],
+        "totalAmount": 39060,
+        "status": "open",
+        "purchaseOrderId": "PO-1001",
+        "notes": ""
+      }
+    ],
     "payments": [],
     "adhocItems": [
       {
@@ -364,7 +431,7 @@
         "name": "Inventory",
         "type": "Current Assets",
         "description": "Value of raw materials and finished goods",
-        "balance": 0
+        "balance": 39060
       },
       {
         "id": "ASS-1101",
@@ -392,7 +459,7 @@
         "name": "Accounts Payable",
         "type": "Current Liability",
         "description": "Money owed to suppliers",
-        "balance": 1.8189894035458565e-12
+        "balance": 39060
       },
       {
         "id": "CU-LIA-2002",
@@ -510,7 +577,25 @@
         "balance": 0
       }
     ],
-    "journals": [],
+    "journals": [
+      {
+        "id": "JRN-1001",
+        "date": "2025-10-21T14:00:23.643Z",
+        "notes": "Vendor Bill #BILL-1001",
+        "entries": [
+          {
+            "accountId": "CU-LIA-2001",
+            "credit": 39060
+          },
+          {
+            "accountId": "CU-ASS-1003",
+            "debit": 39060
+          }
+        ],
+        "type": "purchase",
+        "relatedDocumentId": "BILL-1001"
+      }
+    ],
     "expenses": [],
     "fixedAssets": [],
     "depreciationEntries": []
