@@ -141,143 +141,143 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
     const total = items.reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
     setTotalAmount(total);
   }, [items]);
+  
+  const getUnitFamily = React.useCallback((unitName: string): Unit[] => {
+    if (!unitName || !allUnits.length) return [];
+    
+    let baseUnit = allUnits.find(u => u.name === unitName);
+    if (!baseUnit) return [];
 
-  const findBaseUnit = React.useCallback((unitName: string): Unit | undefined => {
-    if (!allUnits.length) return undefined;
-    const unitMap = new Map(allUnits.map(u => [u.name, u]));
-    let currentUnit = unitMap.get(unitName);
-    
-    if (!currentUnit) return undefined;
-    
-    while (currentUnit && !currentUnit.isBaseUnit) {
-      const parent = unitMap.get(currentUnit.parentUnit!);
-      if (!parent) return currentUnit; 
-      currentUnit = parent;
+    // Traverse up to find the ultimate base unit
+    while(baseUnit && !baseUnit.isBaseUnit && baseUnit.parentUnit) {
+      const parent = allUnits.find(u => u.name === baseUnit!.parentUnit);
+      if (parent) {
+        baseUnit = parent;
+      } else {
+        break; // Should not happen in consistent data
+      }
     }
-    return currentUnit;
+
+    if (!baseUnit) return [];
+    
+    // Now find all descendants of the base unit
+    const family: Unit[] = [];
+    const queue: Unit[] = [baseUnit];
+    const visited = new Set<string>();
+
+    while(queue.length > 0) {
+      const current = queue.shift()!;
+      if (visited.has(current.name)) continue;
+      
+      visited.add(current.name);
+      family.push(current);
+      
+      const children = allUnits.filter(u => u.parentUnit === current.name);
+      queue.push(...children);
+    }
+
+    return family;
   }, [allUnits]);
 
   React.useEffect(() => {
     const product = products.find(p => p.id === selectedProduct);
-    if (product && allUnits.length > 0) {
-        const productBaseUnit = findBaseUnit(product.unit);
-        let family: Unit[] = [];
-        if (productBaseUnit) {
-            const familySet = new Set<Unit>();
-            const toProcess: Unit[] = [productBaseUnit];
-            const processed = new Set<string>();
-            while(toProcess.length > 0) {
-              const current = toProcess.pop()!;
-              if (processed.has(current.name)) continue;
-              processed.add(current.name);
-              familySet.add(current);
-              const children = allUnits.filter(u => u.parentUnit === current.name);
-              toProcess.push(...children);
-            }
-             family = Array.from(familySet);
-        } else {
-            family = allUnits.filter(u => u.name === product.unit);
-        }
+    if (product) {
+        const family = getUnitFamily(product.unit);
         setAvailableUnits(family);
         setProductUnit(product.unit);
     } else {
         setProductUnit('');
         setAvailableUnits([]);
     }
-  }, [selectedProduct, products, allUnits, findBaseUnit]);
-
-  const getPriceInBase = React.useCallback((price: number, unitName: string) => {
-      const unitMap = new Map(allUnits.map(u => [u.name, u]));
-      let currentUnit = unitMap.get(unitName);
-      if(!currentUnit) return price;
-      if(currentUnit.isBaseUnit) return price;
-      
-      let basePrice = price;
-      // This is wrong, it should be division
-      while(currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit){
-          basePrice /= (currentUnit.conversionFactor || 1);
-          currentUnit = unitMap.get(currentUnit!.parentUnit);
-      }
-      return basePrice;
-  }, [allUnits]);
+  }, [selectedProduct, products, getUnitFamily]);
   
-  const calculatePriceForUnit = React.useCallback((pricePerBase: number, targetUnitName: string) => {
-        const unitMap = new Map(allUnits.map(u => [u.name, u]));
-        let currentUnit = unitMap.get(targetUnitName);
-        if (!currentUnit) return pricePerBase;
+  const getPriceInBaseUnit = React.useCallback((price: number, unitName: string): { basePrice: number; baseUnitName: string | undefined } => {
+    const unitMap = new Map(allUnits.map(u => [u.name, u]));
+    let currentUnit = unitMap.get(unitName);
+    let basePrice = price;
 
-        let finalPrice = pricePerBase;
-        
-        let path: Unit[] = [];
-        let tempUnit = currentUnit;
-        while(tempUnit) {
-            path.unshift(tempUnit);
-            tempUnit = unitMap.get(tempUnit.parentUnit!)!;
-        }
+    while(currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
+        basePrice = basePrice / (currentUnit.conversionFactor || 1);
+        currentUnit = unitMap.get(currentUnit.parentUnit);
+    }
 
-        for (const unit of path) {
-            if (!unit.isBaseUnit && unit.conversionFactor) {
-                finalPrice *= unit.conversionFactor;
-            }
-        }
-        
-        return finalPrice;
+    return { basePrice, baseUnitName: currentUnit?.name };
+  }, [allUnits]);
+
+  const calculatePriceForSelectedUnit = React.useCallback((basePrice: number, baseUnitName: string, targetUnitName: string): number => {
+      const unitMap = new Map(allUnits.map(u => [u.name, u]));
+      if (baseUnitName === targetUnitName) {
+          return basePrice;
+      }
+
+      let currentPrice = basePrice;
+      let currentUnit = unitMap.get(targetUnitName);
+      
+      while(currentUnit && currentUnit.name !== baseUnitName) {
+        currentPrice = currentPrice * (currentUnit.conversionFactor || 1);
+        if (!currentUnit.parentUnit) break; // Reached a different base unit family
+        currentUnit = unitMap.get(currentUnit.parentUnit);
+      }
+      return currentPrice;
   }, [allUnits]);
 
   React.useEffect(() => {
       const product = products.find(p => p.id === selectedProduct);
-      if (product && productUnit) {
-          const pricePerBaseUnit = getPriceInBase(product.purchasePrice, product.unit);
-          const priceForSelectedUnit = calculatePriceForUnit(pricePerBaseUnit, productUnit);
-          setProductUnitPrice(priceForSelectedUnit);
+      if (product && productUnit && allUnits.length > 0) {
+          const { basePrice, baseUnitName } = getPriceInBaseUnit(product.purchasePrice, product.unit);
+          if (baseUnitName) {
+              const priceForSelected = calculatePriceForSelectedUnit(basePrice, baseUnitName, productUnit);
+              setProductUnitPrice(priceForSelected);
+          } else {
+              setProductUnitPrice(product.purchasePrice);
+          }
       } else {
           setProductUnitPrice(0);
       }
-  }, [selectedProduct, productUnit, products, getPriceInBase, calculatePriceForUnit]);
-  
-  const convertToBaseUnit = React.useCallback((quantity: number, unitName: string): { baseQuantity: number, baseUnit: Unit | undefined } => {
-    const unitMap = new Map(allUnits.map(u => [u.name, u]));
-    let currentQuantity = quantity;
-    let currentUnit = unitMap.get(unitName);
-    
-    if (!currentUnit) return { baseQuantity: quantity, baseUnit: undefined };
+  }, [selectedProduct, productUnit, products, allUnits, getPriceInBaseUnit, calculatePriceForSelectedUnit]);
 
-    while(currentUnit && !currentUnit.isBaseUnit){
-        if(!currentUnit.parentUnit || !currentUnit.conversionFactor) break;
-        currentQuantity *= currentUnit.conversionFactor;
-        const parentUnit = unitMap.get(currentUnit.parentUnit);
-        if(!parentUnit) break; // Should not happen
-        currentUnit = parentUnit;
+
+  const convertToBase = React.useCallback((quantity: number, unitName: string): { quantity: number; baseUnit: string | undefined } => {
+    const unitMap = new Map(allUnits.map(u => [u.name, u]));
+    let currentUnit = unitMap.get(unitName);
+    let currentQuantity = quantity;
+
+    while(currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
+        currentQuantity = currentQuantity * (currentUnit.conversionFactor || 1);
+        const parent = unitMap.get(currentUnit.parentUnit);
+        if (!parent) break;
+        currentUnit = parent;
     }
-    return { baseQuantity: currentQuantity, baseUnit: currentUnit };
+
+    return { quantity: currentQuantity, baseUnit: currentUnit?.name };
   }, [allUnits]);
 
   const handleAddProduct = () => {
     const product = products.find(p => p.id === selectedProduct);
     if (!product || productQuantity <= 0 || !productUnit) return;
 
-    const { baseQuantity } = convertToBaseUnit(productQuantity, productUnit);
-    const pricePerBaseUnit = getPriceInBase(product.purchasePrice, product.unit);
-    const finalBaseUnit = findBaseUnit(product.unit);
-
-    if(!finalBaseUnit) {
-      toast({ variant: 'destructive', title: 'Error', description: 'Could not determine a base unit for the product.'});
-      return;
+    const { baseUnitName } = getPriceInBaseUnit(product.purchasePrice, product.unit);
+    if (!baseUnitName) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Could not determine base unit for conversion.' });
+        return;
     }
     
+    // Convert entered quantity to the base unit quantity
+    const { quantity: convertedQuantity } = convertToBase(productQuantity, productUnit);
+
     const existingItemIndex = items.findIndex(i => i.productId === product.id);
 
     if (existingItemIndex > -1) {
         const newItems = [...items];
-        newItems[existingItemIndex].quantity += baseQuantity;
+        newItems[existingItemIndex].quantity += convertedQuantity;
         setItems(newItems);
     } else {
         const newItem: PurchaseOrderItem = {
             productId: product.id,
             name: product.name,
-            quantity: baseQuantity,
-            unitPrice: pricePerBaseUnit,
-            unit: finalBaseUnit.name,
+            quantity: convertedQuantity,
+            unitPrice: getPriceInBaseUnit(product.purchasePrice, product.unit).basePrice,
+            unit: baseUnitName,
         };
         setItems(prevItems => [...prevItems, newItem]);
     }
@@ -360,9 +360,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
                                 {vendors.map(v => <SelectItem key={v.id} value={v.id}>{v.displayName || v.name}</SelectItem>)}
                             </SelectContent>
                         </Select>
-                        <Button type="button" variant="outline" size="icon" onClick={() => setIsAddVendorOpen(true)}>
-                            <PlusCircle className="h-4 w-4" />
-                        </Button>
+                        <AddVendorDialog onVendorCreated={handleVendorCreated} />
                     </div>
                     {findError('vendorId') && <p className="text-red-500 text-xs">{findError('vendorId')}</p>}
                 </div>
@@ -407,7 +405,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
                                     <TabsTrigger value="adhoc">Add Ad-hoc Item</TabsTrigger>
                                 </TabsList>
                                 <TabsContent value="product" className="pt-4">
-                                     <div className="grid grid-cols-[1fr_auto_auto_auto_auto_auto] items-end gap-2">
+                                     <div className="grid grid-cols-[1fr_auto_auto_auto_auto] items-end gap-2">
                                         <div className="space-y-1">
                                             <Label className="text-xs">Product</Label>
                                             <div className="flex items-center">
@@ -417,9 +415,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
                                                         {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
                                                     </SelectContent>
                                                 </Select>
-                                                 <Button variant="outline" size="icon" type="button" onClick={() => setIsAddProductOpen(true)} className="ml-2">
-                                                    <PlusCircle className="h-4 w-4" />
-                                                </Button>
+                                                 <AddProductDialog onProductCreated={onOrderCreated} />
                                             </div>
                                         </div>
                                         <div className="space-y-1">
@@ -435,11 +431,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
                                         </div>
                                          <div className="space-y-1">
                                             <Label className="text-xs">Price</Label>
-                                            <Input type="number" step="0.01" value={productUnitPrice} onChange={e => setProductUnitPrice(Number(e.target.value))} className="w-28"/>
-                                        </div>
-                                         <div className="space-y-1">
-                                            <Label className="text-xs">Subtotal</Label>
-                                            <Input value={formatCurrency(productQuantity * productUnitPrice)} readOnly className="font-semibold bg-muted text-right w-32" />
+                                            <Input readOnly type="number" step="0.01" value={productUnitPrice.toFixed(2)} className="w-28 text-right bg-muted"/>
                                         </div>
                                         <Button type="button" onClick={handleAddProduct} size="icon" className="bg-blue-600 hover:bg-blue-700 text-white"><Plus className="h-4 w-4" /></Button>
                                     </div>
@@ -465,7 +457,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
                             </Tabs>
                         </Card>
                     </div>
-                    {findError('items') && <p className="text-red-500 text-xs">{findError('items')}</p>}
+                    {findError('items') && <p className="text-red-500 text-xs text-center pt-2">{findError('items')}</p>}
                 </div>
               <div className="flex justify-end pt-2">
                 <div className="w-64 space-y-2">
@@ -493,5 +485,3 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
     </>
   );
 }
-
-    
