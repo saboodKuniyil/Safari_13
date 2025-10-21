@@ -39,14 +39,22 @@ export async function createUnit(
   prevState: UnitFormState,
   formData: FormData
 ): Promise<UnitFormState> {
-  const validatedFields = unitSchema.safeParse({
-    name: formData.get('name'),
-    abbreviation: formData.get('abbreviation'),
-    isBaseUnit: formData.get('isBaseUnit') === 'true',
-    parentUnit: formData.get('parentUnit') || undefined,
-    conversionFactor: formData.get('conversionFactor') || undefined,
-    conversionType: formData.get('conversionType') as 'multiply' | 'divide' | undefined,
-  });
+    const rawData = {
+        name: formData.get('name'),
+        abbreviation: formData.get('abbreviation'),
+        isBaseUnit: formData.get('isBaseUnit'),
+        parentUnit: formData.get('parentUnit') || undefined,
+        conversionFactor: formData.get('conversionFactor') || undefined,
+        conversionType: formData.get('conversionType') as 'multiply' | 'divide' | undefined,
+    };
+
+    // Correctly interpret the boolean value from the form
+    const dataToValidate = {
+        ...rawData,
+        isBaseUnit: rawData.isBaseUnit === 'true',
+    };
+
+  const validatedFields = unitSchema.safeParse(dataToValidate);
   
   if (!validatedFields.success) {
     return {
@@ -83,14 +91,19 @@ export async function updateUnit(
   formData: FormData
 ): Promise<UnitFormState> {
     const originalName = formData.get('originalName') as string;
-    const validatedFields = unitSchema.safeParse({
+    const rawData = {
         name: formData.get('name'),
         abbreviation: formData.get('abbreviation'),
-        isBaseUnit: formData.get('isBaseUnit') === 'true',
+        isBaseUnit: formData.get('isBaseUnit'),
         parentUnit: formData.get('parentUnit') || undefined,
         conversionFactor: formData.get('conversionFactor') || undefined,
         conversionType: formData.get('conversionType') as 'multiply' | 'divide' | undefined,
-    });
+    };
+     const dataToValidate = {
+        ...rawData,
+        isBaseUnit: rawData.isBaseUnit === 'true',
+    };
+    const validatedFields = unitSchema.safeParse(dataToValidate);
     
     if (!validatedFields.success) {
         return {
