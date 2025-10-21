@@ -142,21 +142,21 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
     setTotalAmount(total);
   }, [items]);
   
-  const getBaseUnit = React.useCallback((unitName: string, allUnits: Unit[]): Unit | undefined => {
+  const getBaseUnit = React.useCallback((unitName: string): Unit | undefined => {
       let currentUnit = allUnits.find(u => u.name === unitName);
       if (!currentUnit) return undefined;
       while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
           currentUnit = allUnits.find(u => u.name === currentUnit!.parentUnit);
       }
       return currentUnit;
-  }, []);
+  }, [allUnits]);
 
   React.useEffect(() => {
     const product = products.find(p => p.id === selectedProduct);
     if (product) {
-        const productBaseUnit = getBaseUnit(product.unit, allUnits);
+        const productBaseUnit = getBaseUnit(product.unit);
         if (productBaseUnit) {
-            const familyUnits = allUnits.filter(u => getBaseUnit(u.name, allUnits)?.name === productBaseUnit.name);
+            const familyUnits = allUnits.filter(u => getBaseUnit(u.name)?.name === productBaseUnit.name);
             setAvailableUnits(familyUnits);
         } else {
             setAvailableUnits(allUnits.filter(u => u.name === product.unit));
@@ -169,49 +169,49 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
   }, [selectedProduct, products, allUnits, getBaseUnit]);
 
 
-  React.useEffect(() => {
-    const product = products.find(p => p.id === selectedProduct);
-    const unit = allUnits.find(u => u.name === productUnit);
+    React.useEffect(() => {
+        const product = products.find(p => p.id === selectedProduct);
+        const unit = allUnits.find(u => u.name === productUnit);
 
-    if (product && unit) {
-        // Direct price for the unit if available
-        if (unit.purchasePrice) {
-            setProductUnitPrice(unit.purchasePrice);
-            return;
+        if (product && unit) {
+            // Use directly defined purchase price for the unit if it exists
+            if (unit.purchasePrice) {
+                setProductUnitPrice(unit.purchasePrice);
+                return;
+            }
+
+            // Otherwise, calculate based on the product's base unit price
+            const productUnitInfo = allUnits.find(u => u.name === product.unit);
+
+            // If selected unit is the same as the product's defined unit, use the product's price
+            if (product.unit === productUnit) {
+                setProductUnitPrice(product.purchasePrice);
+                return;
+            }
+
+            // If the selected unit is a parent unit, multiply
+            if (!unit.isBaseUnit && unit.conversionFactor) {
+                // Assuming product.purchasePrice is for the base unit
+                 setProductUnitPrice(product.purchasePrice * unit.conversionFactor);
+            } 
+            // If the selected unit is the base unit but the product's unit is not
+            else if (unit.isBaseUnit && productUnitInfo && !productUnitInfo.isBaseUnit && productUnitInfo.conversionFactor) {
+                setProductUnitPrice(product.purchasePrice / productUnitInfo.conversionFactor);
+            }
+            // Default to product's price if no other logic matches
+            else {
+                 setProductUnitPrice(product.purchasePrice);
+            }
+
+        } else {
+            setProductUnitPrice(0);
         }
-
-        const productBaseUnit = getBaseUnit(product.unit, allUnits);
-        if (!productBaseUnit) {
-            setProductUnitPrice(product.purchasePrice);
-            return;
-        }
-
-        // Convert from product's base price to selected unit price
-        let price = product.purchasePrice; // price per product.unit
-        const productUnitInfo = allUnits.find(u => u.name === product.unit);
-        
-        // 1. Get price in smallest possible unit of the family
-        let priceInSmallestUnit = price;
-        if(productUnitInfo && !productUnitInfo.isBaseUnit && productUnitInfo.conversionFactor) {
-           priceInSmallestUnit = price / productUnitInfo.conversionFactor;
-        }
-        
-        // 2. Calculate price for the selected unit from the smallest unit price
-        if(unit.isBaseUnit) {
-            setProductUnitPrice(priceInSmallestUnit);
-        } else if (unit.conversionFactor) {
-            setProductUnitPrice(priceInSmallestUnit * unit.conversionFactor);
-        }
-
-    } else {
-        setProductUnitPrice(0);
-    }
-  }, [selectedProduct, productUnit, products, allUnits, getBaseUnit]);
-
+    }, [selectedProduct, productUnit, products, allUnits]);
+  
   const handleAddProduct = () => {
     const product = products.find(p => p.id === selectedProduct);
     if (!product || productQuantity <= 0) return;
-
+    
     const newItem: PurchaseOrderItem = {
         productId: product.id,
         name: product.name,
@@ -429,5 +429,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
     </>
   );
 }
+
+    
 
     
