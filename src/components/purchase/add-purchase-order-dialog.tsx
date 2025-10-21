@@ -143,12 +143,18 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
   }, [items]);
   
   const getBaseUnit = (unitName: string, allU: Unit[]): Unit | undefined => {
+    if (!unitName) return undefined;
     let currentUnit = allU.find(u => u.name === unitName);
-    while (currentUnit && !currentUnit.isBaseUnit) {
-        currentUnit = allU.find(u => u.name === currentUnit!.parentUnit);
+    if (!currentUnit) return undefined;
+
+    while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
+        const parent = allU.find(u => u.name === currentUnit!.parentUnit);
+        if (!parent) break; // Should not happen if data is consistent
+        currentUnit = parent;
     }
     return currentUnit;
-  };
+};
+
 
   React.useEffect(() => {
     const product = products.find(p => p.id === selectedProduct);
@@ -167,7 +173,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
     }
 }, [selectedProduct, products, allUnits]);
 
-React.useEffect(() => {
+  React.useEffect(() => {
     const product = products.find(p => p.id === selectedProduct);
     if (!product || !productUnit || allUnits.length === 0) {
         setProductUnitPrice(0);
@@ -181,31 +187,42 @@ React.useEffect(() => {
         setProductUnitPrice(product.purchasePrice);
         return;
     }
+
+    if (selectedUnitInfo.purchasePrice) {
+        setProductUnitPrice(selectedUnitInfo.purchasePrice);
+        return;
+    }
     
-    // 1. Find price per base unit for the product
+    // 1. Find price per absolute base unit for the product
     let pricePerBaseUnit = product.purchasePrice;
     let currentUnitForPrice = productPricingUnitInfo;
     while (currentUnitForPrice && !currentUnitForPrice.isBaseUnit) {
         pricePerBaseUnit *= (currentUnitForPrice.conversionFactor || 1);
         currentUnitForPrice = allUnits.find(u => u.name === currentUnitForPrice!.parentUnit);
     }
-
+    
     // 2. Calculate price for the selected unit from the base price
     let finalPrice = pricePerBaseUnit;
-    let tempUnit = selectedUnitInfo;
-    let conversionPath: Unit[] = [];
+    if (selectedUnitInfo.name !== currentUnitForPrice?.name) { // if selected unit is not the absolute base
+      let tempUnit: Unit | undefined = selectedUnitInfo;
+      let conversionToSelected = 1;
+      
+      const path: Unit[] = [];
+      let u = allUnits.find(u => u.name === selectedUnitInfo.name);
+      while(u && !u.isBaseUnit) {
+          path.unshift(u);
+          u = allUnits.find(parent => parent.name === u!.parentUnit);
+      }
 
-    // Traverse up to find the full path to the base unit
-    while(tempUnit && !tempUnit.isBaseUnit) {
-        conversionPath.unshift(tempUnit);
-        tempUnit = allUnits.find(u => u.name === tempUnit!.parentUnit);
+      for (const p of path) {
+        conversionToSelected *= p.conversionFactor || 1;
+      }
+      
+      if (conversionToSelected > 0) {
+        finalPrice /= conversionToSelected;
+      }
     }
     
-    // Apply conversion factors down the path
-    for (const unit of conversionPath) {
-        finalPrice /= (unit.conversionFactor || 1);
-    }
-
     setProductUnitPrice(parseFloat(finalPrice.toFixed(4)));
 
 }, [selectedProduct, productUnit, products, allUnits]);
@@ -222,7 +239,7 @@ React.useEffect(() => {
   const handleAddProduct = () => {
     const product = products.find(p => p.id === selectedProduct);
     if (!product || productQuantity <= 0) return;
-    
+
     const newItem: PurchaseOrderItem = {
         productId: product.id,
         name: product.name,
@@ -452,5 +469,7 @@ React.useEffect(() => {
     </>
   );
 }
+
+    
 
     
