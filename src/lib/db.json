@@ -75,7 +75,9 @@
             "name": "PU",
             "abbreviation": "PU"
           }
-        ]
+        ],
+        "baseUnit": "Liter",
+        "units": ["Can", "Gallon"]
       },
       {
         "name": "Wood",
@@ -86,7 +88,9 @@
             "name": "MDF",
             "abbreviation": "MDF"
           }
-        ]
+        ],
+        "baseUnit": "Square Meter",
+        "units": ["Sheet"]
       }
     ],
     "vendors": [
@@ -146,6 +150,30 @@
         "id": "ADHOC-3",
         "name": "Loading and Unloading Charges",
         "defaultCost": 200
+      }
+    ],
+    "units": [
+      {
+        "name": "Piece",
+        "abbreviation": "pc",
+        "isBaseUnit": true
+      },
+      {
+        "name": "Dozen",
+        "abbreviation": "dz",
+        "parentUnit": "Piece",
+        "conversionFactor": 12
+      },
+      {
+        "name": "Liter",
+        "abbreviation": "L",
+        "isBaseUnit": true
+      },
+       {
+        "name": "Milliliter",
+        "abbreviation": "ml",
+        "parentUnit": "Liter",
+        "conversionFactor": 1000
       }
     ]
   },

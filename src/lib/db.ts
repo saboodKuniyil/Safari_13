@@ -396,7 +396,6 @@ export type Unit = {
     isBaseUnit?: boolean;
     parentUnit?: string;
     conversionFactor?: number;
-    conversionType?: 'multiply' | 'divide';
 };
 
 export type ProductCategory = {
@@ -404,7 +403,7 @@ export type ProductCategory = {
   abbreviation: string;
   productType: 'Raw Material' | 'Miscellaneous Product' | 'Finished Good' | 'Service';
   baseUnit: string;
-  units: Unit[];
+  units: string[]; // List of unit names
   subcategories: Subcategory[];
 };
 
@@ -487,6 +486,7 @@ type PurchaseDb = {
     bills: Bill[];
     payments: PurchasePayment[];
     adhocItems: AdhocItem[];
+    units: Unit[];
 };
 
 type SalesDb = {
@@ -536,7 +536,7 @@ type Database = {
 // Default Database State
 const defaultDb: Database = {
     projectManagement: { projects: [], tasks: [], issues: [], taskBlueprints: [] },
-    purchase: { products: [], productCategories: [], vendors: [], purchaseOrders: [], bills: [], payments: [], adhocItems: [] },
+    purchase: { products: [], productCategories: [], vendors: [], purchaseOrders: [], bills: [], payments: [], adhocItems: [], units: [] },
     sales: { estimations: [], quotations: [], salesOrders: [], payments: [], invoices: [] },
     crm: { customers: [] },
     payroll: { employees: [], positions: [] },
@@ -949,6 +949,31 @@ export async function deleteProductCategory(categoryName: string): Promise<void>
     const settingsDb = await readSettings();
     settingsDb.purchase.productCategories = settingsDb.purchase.productCategories.filter((c: any) => c.name !== categoryName);
     await writeSettings(settingsDb);
+}
+
+export async function getUnits(): Promise<Unit[]> {
+    const db = await readDb();
+    return db.purchase.units || [];
+}
+
+export async function saveUnit(unit: Unit): Promise<void> {
+    const db = await readDb();
+    if (!db.purchase.units) {
+        db.purchase.units = [];
+    }
+    const index = db.purchase.units.findIndex(u => u.name === unit.name);
+    if (index !== -1) {
+        db.purchase.units[index] = unit;
+    } else {
+        db.purchase.units.push(unit);
+    }
+    await writeDb(db);
+}
+
+export async function deleteUnit(unitName: string): Promise<void> {
+    const db = await readDb();
+    db.purchase.units = db.purchase.units.filter(u => u.name !== unitName);
+    await writeDb(db);
 }
 
 export async function getVendors(): Promise<Vendor[]> {
