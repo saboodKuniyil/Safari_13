@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import { z } from 'zod';
@@ -42,6 +41,7 @@ export type CategoryFormState = {
     productType?: string[];
     baseUnit?: string[];
     subcategories?: string[];
+    units?: string[];
   };
 };
 
@@ -78,7 +78,7 @@ export async function createProductCategory(
         return { message: 'A category with this abbreviation already exists.' };
     }
 
-    await createDbProductCategory({ name, abbreviation, productType, subcategories, baseUnit, units });
+    await createDbProductCategory({ name, abbreviation, productType, subcategories, baseUnit, units: units || [] });
     revalidatePath('/settings/preferences/product');
     revalidatePath('/settings/preferences/purchase');
     return { message: 'Category created successfully.' };
@@ -110,7 +110,8 @@ export async function updateProductCategory(
   }
   
   try {
-    await updateDbProductCategory(originalName, validatedFields.data);
+    const { name, abbreviation, productType, subcategories, baseUnit, units } = validatedFields.data;
+    await updateDbProductCategory(originalName, { name, abbreviation, productType, subcategories, baseUnit, units: units || [] });
     revalidatePath('/settings/preferences/product');
     revalidatePath('/settings/preferences/purchase');
     return { message: 'Category updated successfully.' };

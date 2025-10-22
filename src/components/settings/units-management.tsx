@@ -39,11 +39,13 @@ function UnitFormDialog({
     setIsOpen, 
     category,
     unitToEdit,
+    onSuccess,
 } : {
     isOpen: boolean;
     setIsOpen: (open: boolean) => void;
     category: ProductCategory;
     unitToEdit?: Unit | null;
+    onSuccess?: () => void;
 }) {
     const [state, dispatch] = useActionState(saveUnit, formInitialState);
     const { toast } = useToast();
@@ -56,9 +58,10 @@ function UnitFormDialog({
             } else {
                 toast({ title: 'Success', description: state.message });
                 setIsOpen(false);
+                onSuccess?.();
             }
         }
-    }, [state, toast, setIsOpen]);
+    }, [state, toast, setIsOpen, onSuccess]);
 
     React.useEffect(() => {
         if (!isOpen) {
@@ -88,8 +91,8 @@ function UnitFormDialog({
                          <Label>Conversion from Base Unit ({category.baseUnit})</Label>
                          <div className="flex items-center gap-2">
                             <RadioGroup name="conversionType" defaultValue={unitToEdit?.conversionType || "multiply"} className="flex gap-4">
-                                <div className="flex items-center space-x-2"><RadioGroupItem value="multiply" id="multiply" /><Label htmlFor="multiply">Multiply</Label></div>
-                                <div className="flex items-center space-x-2"><RadioGroupItem value="divide" id="divide" /><Label htmlFor="divide">Divide</Label></div>
+                                <div className="flex items-center space-x-2"><RadioGroupItem value="multiply" id="multiply" /><Label htmlFor="multiply">Multiply By</Label></div>
+                                <div className="flex items-center space-x-2"><RadioGroupItem value="divide" id="divide" /><Label htmlFor="divide">Divide By</Label></div>
                             </RadioGroup>
                             <Input id="conversionFactor" name="conversionFactor" type="number" step="any" placeholder="e.g., 12" defaultValue={unitToEdit?.conversionFactor} />
                          </div>
@@ -168,7 +171,7 @@ export function UnitsManagement({ categories }: UnitsManagementProps) {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {category.units.map(unit => (
+                            {(category.units || []).map(unit => (
                                 <TableRow key={unit.name}>
                                     <TableCell className="font-medium">{unit.name}</TableCell>
                                     <TableCell>{unit.abbreviation}</TableCell>
@@ -179,7 +182,7 @@ export function UnitsManagement({ categories }: UnitsManagementProps) {
                                     </TableCell>
                                 </TableRow>
                             ))}
-                             {category.units.length === 0 && (
+                             {(!category.units || category.units.length === 0) && (
                                 <TableRow>
                                     <TableCell colSpan={4} className="h-24 text-center">No sub-units defined for this category.</TableCell>
                                 </TableRow>
@@ -196,6 +199,7 @@ export function UnitsManagement({ categories }: UnitsManagementProps) {
             setIsOpen={setIsFormOpen}
             category={selectedCategory}
             unitToEdit={unitToAction?.unit}
+            onSuccess={() => { /* In a real app, you would re-fetch the categories here */ }}
         />
        )}
        <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
