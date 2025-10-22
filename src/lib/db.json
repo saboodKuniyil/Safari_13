@@ -177,12 +177,13 @@
         "isBaseUnit": true
       },
       {
+        "id": "",
         "name": "Milliliter",
         "abbreviation": "ml",
         "isBaseUnit": false,
         "parentUnit": "Liter",
         "conversionFactor": 1000,
-        "conversionType": "multiply"
+        "conversionType": "divide"
       }
     ]
   },

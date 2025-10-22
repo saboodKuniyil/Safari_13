@@ -43,9 +43,9 @@ export const ModulesProvider: React.FC<ModulesProviderProps> = ({
   serverCompanyProfile,
   serverWorkHoursPreferences
 }) => {
-  const [appSettings, setAppSettings] = useState<AppSettings | null>(null);
-  const [allCurrencies, setAllCurrencies] = useState<Currency[]>([]);
-  const [companyProfile, setCompanyProfile] = useState<CompanyProfile | null>(null);
+  const [appSettings, setAppSettings] = useState<AppSettings>(serverAppSettings);
+  const [allCurrencies, setAllCurrencies] = useState<Currency[]>(serverCurrencies);
+  const [companyProfile, setCompanyProfile] = useState<CompanyProfile>(serverCompanyProfile);
   const [currency, setCurrency] = useState<Currency | null>(null);
   const [workHoursSettings, setWorkHoursSettings] = useState<WorkHoursSettings | null>(null);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
@@ -54,7 +54,9 @@ export const ModulesProvider: React.FC<ModulesProviderProps> = ({
     setAppSettings(serverAppSettings);
     setAllCurrencies(serverCurrencies);
     setCompanyProfile(serverCompanyProfile);
-    setCurrency(serverCurrencies.find(c => c.code === serverAppSettings.currency) || null);
+    
+    const defaultCurrency = serverCurrencies.find(c => c.code === serverAppSettings.currency) || null;
+    setCurrency(defaultCurrency);
     
     const defaultWorkHours = serverWorkHoursPreferences.find(p => p.id === serverAppSettings.defaultWorkHoursPreferenceId) || serverWorkHoursPreferences[0] || null;
     setWorkHoursSettings(defaultWorkHours);
@@ -78,13 +80,6 @@ export const ModulesProvider: React.FC<ModulesProviderProps> = ({
   const handleSetCurrency = (newCurrency: Currency | null) => {
     setCurrency(newCurrency);
   };
-  
-  useEffect(() => {
-    if (appSettings) {
-        const newCurrency = allCurrencies.find(c => c.code === appSettings.currency) || null;
-        setCurrency(newCurrency);
-    }
-  }, [appSettings, allCurrencies]);
 
   const isProjectManagementEnabled = appSettings?.enabled_modules?.project_management ?? false;
   const isPurchaseModuleEnabled = appSettings?.enabled_modules?.purchase ?? false;
@@ -129,5 +124,3 @@ export const useModules = () => {
   }
   return context;
 };
-
-    
