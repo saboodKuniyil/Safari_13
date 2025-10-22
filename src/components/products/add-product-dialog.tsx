@@ -32,7 +32,7 @@ import type { ProductCategory, Subcategory, Unit } from '@/lib/db';
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '../ui/scroll-area';
-import { getProductCategories, getProducts as fetchProducts } from '@/lib/db';
+import { getProductCategories, getProducts as fetchProducts, getUnits } from '@/lib/db';
 import { Skeleton } from '../ui/skeleton';
 import type { Product } from './products-list';
 import { Card } from '../ui/card';
@@ -89,6 +89,7 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
   
   const [categories, setCategories] = React.useState<ProductCategory[]>([]);
   const [allProducts, setAllProducts] = React.useState<Product[]>([]);
+  const [allUnits, setAllUnits] = React.useState<Unit[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
   const { currency } = useModules();
 
@@ -118,13 +119,6 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
 
   const rawMaterials = React.useMemo(() => allProducts.filter(p => p.type === 'Raw Material'), [allProducts]);
   const services = React.useMemo(() => allProducts.filter(p => p.type === 'Service'), [allProducts]);
-  const currentUnits = React.useMemo(() => {
-    const category = categories.find(c => c.name === selectedCategoryName);
-    if (!category) return [];
-    const baseUnit: Unit = { name: category.baseUnit, abbreviation: category.baseUnit, isBaseUnit: true };
-    return [baseUnit, ...(category.units || [])];
-  }, [categories, selectedCategoryName]);
-
   
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
@@ -146,12 +140,14 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
   const fetchData = React.useCallback(async () => {
     setIsLoading(true);
     try {
-        const [fetchedCategories, fetchedProducts] = await Promise.all([
+        const [fetchedCategories, fetchedProducts, fetchedUnits] = await Promise.all([
             getProductCategories(),
-            fetchProducts()
+            fetchProducts(),
+            getUnits()
         ]);
         setCategories(fetchedCategories);
         setAllProducts(fetchedProducts);
+        setAllUnits(fetchedUnits);
     } catch (error) {
         console.error("Failed to fetch product data", error);
         toast({ variant: "destructive", title: "Error", description: "Could not load data for products."})
@@ -227,7 +223,6 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
   React.useEffect(() => {
     const category = availableCategories.find(c => c.name === selectedCategoryName);
     setSubcategories(category?.subcategories || []);
-    setSelectedUnit(category?.baseUnit || '');
     setNextId(''); // Reset ID when category changes
   }, [selectedCategoryName, availableCategories]);
 
@@ -257,20 +252,6 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
         setPurchasePrice(totalCost);
     }
   }, [bom, bos, rawMaterials, services, selectedTypeName]);
-
-  const getPriceInBase = React.useCallback((price: number, unitName: string, allUnits: Unit[]) => {
-      const unit = allUnits.find(u => u.name === unitName);
-      if(!unit) return price;
-      if(unit.isBaseUnit) return price;
-      
-      let basePrice = price;
-      let currentUnit = unit;
-      while(currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit){
-          basePrice /= (currentUnit.conversionFactor || 1);
-          currentUnit = allUnits.find(u => u.name === currentUnit!.parentUnit);
-      }
-      return basePrice;
-  }, []);
 
   const handleAddBomItem = () => {
     if (selectedBomProduct && selectedBomQuantity > 0 && !bom.find(item => item.productId === selectedBomProduct)) {
@@ -592,12 +573,12 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
                       <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
                             <Label htmlFor="unit">Unit</Label>
-                            <Select name="unit" value={selectedUnit} onValueChange={setSelectedUnit} disabled={currentUnits.length === 0}>
+                            <Select name="unit" value={selectedUnit} onValueChange={setSelectedUnit}>
                                 <SelectTrigger>
                                     <SelectValue placeholder="Select a unit" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    {currentUnits.map((unit) => (
+                                    {allUnits.map((unit) => (
                                         <SelectItem key={unit.name} value={unit.name}>
                                             {unit.name} ({unit.abbreviation})
                                         </SelectItem>
@@ -653,20 +634,6 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
                               )}
                           </div>
                       </div>
-                       {equivalentPrices.length > 0 && (
-                        <div className="space-y-2 rounded-md border p-3 bg-green-500/10 text-green-900 dark:text-green-200">
-                            <h4 className="font-semibold text-sm">Equivalent Prices</h4>
-                            {equivalentPrices.map(ep => (
-                                <div key={ep.unit} className="flex justify-between text-xs">
-                                    <span>Per {ep.unit}:</span>
-                                    <div className="font-mono flex gap-4">
-                                        <span>Buy: {formatCurrency(ep.purchasePrice)}</span>
-                                        <span>Sell: {formatCurrency(ep.salesPrice)}</span>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    )}
                   </div>
                 )}
               </ScrollArea>

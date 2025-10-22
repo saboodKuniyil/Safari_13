@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -25,7 +26,7 @@ import {
 import { CalendarIcon, Plus, Trash2, PlusCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '../ui/textarea';
-import type { Vendor, Product, PurchaseOrderItem, PurchaseOrder, Unit, AdhocItem, ProductCategory } from '@/lib/db';
+import type { Vendor, Product, PurchaseOrderItem, Unit, AdhocItem, ProductCategory } from '@/lib/db';
 import { useModules } from '@/context/modules-context';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
@@ -132,11 +133,12 @@ export function EditPurchaseOrderDialog({ orderToEdit, vendors: initialVendors, 
   }, [items]);
   
     const getUnitFamily = React.useCallback((categoryName: string): Unit[] => {
-      const category = productCategories.find(c => c.name === categoryName);
-      if (!category) return [];
-      const baseUnit: Unit = { name: category.baseUnit, abbreviation: category.baseUnit, isBaseUnit: true };
-      return [baseUnit, ...(category.units || [])];
-  }, [productCategories]);
+        const category = productCategories.find(c => c.name === categoryName);
+        if (!category) return [];
+        // The base unit is not stored in the units array, so we must construct it.
+        const baseUnit: Unit = { name: category.name, abbreviation: category.abbreviation, isBaseUnit: true };
+        return [baseUnit, ...(category.units || [])];
+    }, [productCategories]);
 
   React.useEffect(() => {
     const product = products.find(p => p.id === selectedProduct);
@@ -153,7 +155,7 @@ export function EditPurchaseOrderDialog({ orderToEdit, vendors: initialVendors, 
   const getPriceInBase = React.useCallback((price: number, unitName: string, categoryName: string) => {
     const category = productCategories.find(c => c.name === categoryName);
     if (!category) return price;
-    const allUnits = [{name: category.baseUnit, abbreviation: category.baseUnit, isBaseUnit: true}, ...category.units];
+    const allUnits = [{name: category.name, abbreviation: category.abbreviation, isBaseUnit: true}, ...(category.units || [])];
 
     const unit = allUnits.find(u => u.name === unitName);
     if(!unit) return price;
@@ -177,7 +179,7 @@ export function EditPurchaseOrderDialog({ orderToEdit, vendors: initialVendors, 
         setProductUnitPrice(product.purchasePrice);
         return;
     }
-    const allUnits = [{name: category.baseUnit, abbreviation: category.baseUnit, isBaseUnit: true}, ...category.units];
+    const allUnits = [{name: category.name, abbreviation: category.abbreviation, isBaseUnit: true}, ...(category.units || [])];
 
     const pricePerBaseUnit = getPriceInBase(product.purchasePrice, product.unit, product.category);
     

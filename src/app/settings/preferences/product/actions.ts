@@ -12,26 +12,13 @@ const subcategorySchema = z.object({
   abbreviation: z.string().min(1, 'Subcategory abbreviation cannot be empty').max(3, 'Abbreviation cannot exceed 3 characters'),
 });
 
-const unitSchema = z.object({
-    name: z.string().min(1, 'Unit name cannot be empty'),
-    abbreviation: z.string().min(1, 'Abbreviation cannot be empty'),
-    conversionFactor: z.coerce.number().optional(),
-    conversionType: z.enum(['multiply', 'divide']).optional(),
-    isBaseUnit: z.boolean().optional(),
-    parentUnit: z.string().optional(),
-});
-
 const categorySchema = z.object({
   name: z.string().min(1, 'Category name is required'),
   abbreviation: z.string().min(1, 'Abbreviation is required').max(3, 'Abbreviation cannot exceed 3 characters'),
   productType: z.enum(['Raw Material', 'Miscellaneous Product', 'Finished Good', 'Service']),
-  baseUnit: z.string().min(1, "Base unit is required."),
   subcategories: z.string()
     .transform((val) => val ? JSON.parse(val) : [])
     .pipe(z.array(subcategorySchema)),
-  units: z.string()
-    .transform((val) => val ? JSON.parse(val) : [])
-    .pipe(z.array(unitSchema)),
 });
 
 export type CategoryFormState = {
@@ -54,9 +41,7 @@ export async function createProductCategory(
     name: formData.get('name'),
     abbreviation: formData.get('abbreviation'),
     productType: formData.get('productType'),
-    baseUnit: formData.get('baseUnit'),
     subcategories: formData.get('subcategories'),
-    units: formData.get('units'),
   });
 
   if (!validatedFields.success) {
@@ -66,7 +51,7 @@ export async function createProductCategory(
     };
   }
 
-  const { name, abbreviation, productType, subcategories, baseUnit, units } = validatedFields.data;
+  const { name, abbreviation, productType, subcategories } = validatedFields.data;
 
   try {
     const categories = await getProductCategories();
@@ -79,7 +64,7 @@ export async function createProductCategory(
         return { message: 'A category with this abbreviation already exists.' };
     }
 
-    await createDbProductCategory({ name, abbreviation, productType, subcategories, baseUnit, units: units || [] });
+    await createDbProductCategory({ name, abbreviation, productType, subcategories });
     revalidatePath('/settings/preferences/product');
     revalidatePath('/settings/preferences/purchase');
     return { message: 'Category created successfully.' };
@@ -98,9 +83,7 @@ export async function updateProductCategory(
     name: formData.get('name'),
     abbreviation: formData.get('abbreviation'),
     productType: formData.get('productType'),
-    baseUnit: formData.get('baseUnit'),
     subcategories: formData.get('subcategories'),
-    units: formData.get('units'),
   });
 
   if (!validatedFields.success) {
@@ -111,8 +94,8 @@ export async function updateProductCategory(
   }
   
   try {
-    const { name, abbreviation, productType, subcategories, baseUnit, units } = validatedFields.data;
-    await updateDbProductCategory(originalName, { name, abbreviation, productType, subcategories, baseUnit, units: units || [] });
+    const { name, abbreviation, productType, subcategories } = validatedFields.data;
+    await updateDbProductCategory(originalName, { name, abbreviation, productType, subcategories });
     revalidatePath('/settings/preferences/product');
     revalidatePath('/settings/preferences/purchase');
     return { message: 'Category updated successfully.' };
