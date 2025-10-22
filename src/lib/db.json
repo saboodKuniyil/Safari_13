@@ -182,7 +182,7 @@
         "isBaseUnit": false,
         "parentUnit": "Liter",
         "conversionFactor": 1000,
-        "conversionType": "divide"
+        "conversionType": "multiply"
       }
     ]
   },

@@ -1,12 +1,12 @@
 
-
 'use server';
 
 import { z } from 'zod';
-import { saveUnit as dbSaveUnit, deleteUnit as dbDeleteUnit } from '@/lib/db';
+import { saveUnit as dbSaveUnit, deleteUnit as dbDeleteUnit, getUnits } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 
 const unitSchema = z.object({
+  id: z.string(),
   originalName: z.string().optional(),
   name: z.string().min(1, 'Unit name is required'),
   abbreviation: z.string().min(1, 'Abbreviation is required'),
@@ -25,8 +25,23 @@ export type UnitFormState = {
   errors?: z.ZodIssue[];
 };
 
+export async function getNextUnitId(): Promise<string> {
+    const units = await getUnits();
+    if (!units || units.length === 0) {
+        return 'UNIT-1';
+    }
+    const ids = units.map(u => parseInt(u.id.replace('UNIT-', ''))).filter(num => !isNaN(num));
+    if (ids.length === 0) {
+        return 'UNIT-1';
+    }
+    const lastId = Math.max(...ids);
+    return `UNIT-${lastId + 1}`;
+}
+
+
 export async function saveUnit(prevState: UnitFormState, formData: FormData): Promise<UnitFormState> {
   const validatedFields = unitSchema.safeParse({
+    id: formData.get('id'),
     originalName: formData.get('originalName'),
     name: formData.get('name'),
     abbreviation: formData.get('abbreviation'),
@@ -54,9 +69,9 @@ export async function saveUnit(prevState: UnitFormState, formData: FormData): Pr
 }
 
 
-export async function deleteUnit(unitName: string): Promise<{ message: string }> {
+export async function deleteUnit(unitId: string): Promise<{ message: string }> {
     try {
-        const result = await dbDeleteUnit(unitName);
+        const result = await dbDeleteUnit(unitId);
         if (!result.success) {
             return { message: result.message };
         }

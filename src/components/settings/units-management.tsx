@@ -29,7 +29,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { saveUnit, deleteUnit } from '@/app/settings/preferences/units/actions';
+import { saveUnit, deleteUnit, getNextUnitId } from '@/app/settings/preferences/units/actions';
 import type { ProductCategory, Unit } from '@/lib/db';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
@@ -42,22 +42,23 @@ const formInitialState = { message: '', errors: [] };
 function UnitFormDialog({ 
     isOpen, 
     setIsOpen, 
-    unitToEdit,
+    itemToEdit,
     allUnits,
     onSuccess,
 } : {
     isOpen: boolean;
     setIsOpen: (open: boolean) => void;
-    unitToEdit?: Unit | null;
+    itemToEdit?: Unit | null;
     allUnits: Unit[];
     onSuccess?: () => void;
 }) {
-    const action = unitToEdit ? saveUnit : saveUnit;
-    const [state, dispatch, isPending] = useActionState(action, formInitialState);
+    const action = itemToEdit ? saveUnit : saveUnit;
+    const [state, dispatch] = useActionState(action, formInitialState);
     const { toast } = useToast();
     const formRef = React.useRef<HTMLFormElement>(null);
     
-    const [isBase, setIsBase] = React.useState(unitToEdit ? unitToEdit.isBaseUnit : true);
+    const [isBase, setIsBase] = React.useState(itemToEdit ? itemToEdit.isBaseUnit : true);
+    const [nextId, setNextId] = React.useState('');
 
     React.useEffect(() => {
         if (state.message) {
@@ -68,39 +69,40 @@ function UnitFormDialog({
                 setIsOpen(false);
                 onSuccess?.();
             }
-             // Reset the state after handling the message
-            formRef.current?.reset();
-            // This is a way to reset the action state. A more official API may come later.
-            (dispatch as any)({ type: 'RESET' });
         }
     }, [state, toast, setIsOpen, onSuccess, dispatch]);
 
     React.useEffect(() => {
         if (isOpen) {
-          setIsBase(unitToEdit ? unitToEdit.isBaseUnit ?? false : true);
-        } else {
-          formRef.current?.reset();
+          if (!itemToEdit) {
+            getNextUnitId().then(setNextId);
+            setIsBase(true);
+            formRef.current?.reset();
+          } else {
+            setIsBase(itemToEdit.isBaseUnit ?? false);
+          }
         }
-    }, [isOpen, unitToEdit]);
+    }, [isOpen, itemToEdit]);
 
     return (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogContent className="sm:max-w-md">
                 <DialogHeader>
-                    <DialogTitle>{unitToEdit ? 'Edit' : 'Create'} Unit</DialogTitle>
+                    <DialogTitle>{itemToEdit ? 'Edit' : 'Create'} Unit</DialogTitle>
                 </DialogHeader>
                 <form ref={formRef} action={dispatch} className="space-y-4">
+                    <input type="hidden" name="id" value={itemToEdit?.id || nextId} />
                     <input type="hidden" name="isBaseUnit" value={String(isBase)} />
-                     {unitToEdit && <input type="hidden" name="originalName" value={unitToEdit.name} />}
+                     {itemToEdit && <input type="hidden" name="originalName" value={itemToEdit.name} />}
                     
                     <div className="space-y-2">
                         <Label htmlFor="name">Unit Name</Label>
-                        <Input id="name" name="name" defaultValue={unitToEdit?.name} placeholder="e.g., Piece, Dozen, Kilogram" />
+                        <Input id="name" name="name" defaultValue={itemToEdit?.name} placeholder="e.g., Piece, Dozen, Kilogram" />
                          {state.errors?.find(e => e.path.includes('name')) && <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('name'))?.message}</p>}
                     </div>
                      <div className="space-y-2">
                         <Label htmlFor="abbreviation">Abbreviation</Label>
-                        <Input id="abbreviation" name="abbreviation" defaultValue={unitToEdit?.abbreviation} placeholder="e.g., pc, dz, kg" />
+                        <Input id="abbreviation" name="abbreviation" defaultValue={itemToEdit?.abbreviation} placeholder="e.g., pc, dz, kg" />
                          {state.errors?.find(e => e.path.includes('abbreviation')) && <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('abbreviation'))?.message}</p>}
                     </div>
                     
@@ -113,14 +115,14 @@ function UnitFormDialog({
                          <div className="space-y-2">
                             <Label>Conversion to Base Unit</Label>
                              <div className="flex items-center gap-2">
-                                <p className="text-sm">1 {unitToEdit?.name || 'Unit'}</p>
+                                <p className="text-sm">1 {itemToEdit?.name || 'Unit'}</p>
                                 <span>=</span>
-                                <Input id="conversionFactor" name="conversionFactor" type="number" step="any" placeholder="Factor" defaultValue={unitToEdit?.conversionFactor} className="w-24" />
-                                <RadioGroup name="conversionType" defaultValue={unitToEdit?.conversionType || 'multiply'} className="flex gap-2">
+                                <Input id="conversionFactor" name="conversionFactor" type="number" step="any" placeholder="Factor" defaultValue={itemToEdit?.conversionFactor} className="w-24" />
+                                <RadioGroup name="conversionType" defaultValue={itemToEdit?.conversionType || 'multiply'} className="flex gap-2">
                                     <div className="flex items-center space-x-1"><RadioGroupItem value="multiply" id="multiply" /><Label htmlFor="multiply" className="font-normal">x</Label></div>
                                     <div className="flex items-center space-x-1"><RadioGroupItem value="divide" id="divide" /><Label htmlFor="divide" className="font-normal">/</Label></div>
                                 </RadioGroup>
-                                <Select name="parentUnit" defaultValue={unitToEdit?.parentUnit}>
+                                <Select name="parentUnit" defaultValue={itemToEdit?.parentUnit}>
                                     <SelectTrigger className="w-48"><SelectValue placeholder="Select Base Unit" /></SelectTrigger>
                                     <SelectContent>
                                         {allUnits.filter(u => u.isBaseUnit).map(u => (
@@ -135,7 +137,7 @@ function UnitFormDialog({
 
                     <DialogFooter>
                         <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
-                        <Button type="submit" disabled={isPending}>{unitToEdit ? 'Save Changes' : 'Create Unit'}</Button>
+                        <Button type="submit">{itemToEdit ? 'Save Changes' : 'Create Unit'}</Button>
                     </DialogFooter>
                 </form>
             </DialogContent>
@@ -181,7 +183,7 @@ export function UnitsManagement({ categories, units: initialUnits }: UnitsManage
   
   const confirmDelete = async () => {
       if (unitToAction) {
-        const result = await deleteUnit(unitToAction.name);
+        const result = await deleteUnit(unitToAction.id);
         if (result.message.includes('success')) {
           toast({ title: 'Success', description: result.message });
         } else {
@@ -218,7 +220,7 @@ export function UnitsManagement({ categories, units: initialUnits }: UnitsManage
                     <TableBody>
                         {units.length > 0 ? (
                             units.map(unit => (
-                                <TableRow key={unit.name}>
+                                <TableRow key={unit.id}>
                                     <TableCell className="font-medium">{unit.name}</TableCell>
                                     <TableCell>{unit.abbreviation}</TableCell>
                                     <TableCell>
@@ -248,7 +250,7 @@ export function UnitsManagement({ categories, units: initialUnits }: UnitsManage
        <UnitFormDialog 
             isOpen={isFormOpen}
             setIsOpen={setIsFormOpen}
-            unitToEdit={unitToAction}
+            itemToEdit={unitToAction}
             allUnits={units}
             onSuccess={handleSuccess}
         />
