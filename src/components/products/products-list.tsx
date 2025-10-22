@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -59,8 +58,9 @@ import {
 } from "@/components/ui/tooltip"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { useRouter } from 'next/navigation';
-import { getUnits } from '@/lib/db';
-import type { Unit, Product } from '@/lib/db';
+import type { Unit, Product, ProductCategory } from '@/lib/db';
+import { EditProductDialog } from './edit-product-dialog';
+import { DeleteProductDialog } from './delete-product-dialog';
 
 const productTypes = ["Raw Material", "Finished Good", "Miscellaneous Product", "Service"];
 const MISC_STOCK_POOL_ID = 'RM_MISC_0001';
@@ -68,6 +68,7 @@ const MISC_STOCK_POOL_ID = 'RM_MISC_0001';
 
 interface ProductsListProps {
   data: Product[];
+  categories: ProductCategory[];
 }
 
 const getStockColor = (stock: number, reorderLevel?: number) => {
@@ -178,7 +179,7 @@ function ProductCard({
     )
 }
 
-export function ProductsList({ data }: ProductsListProps) {
+export function ProductsList({ data, categories }: ProductsListProps) {
   const [searchTerm, setSearchTerm] = React.useState('');
   const [typeFilter, setTypeFilter] = React.useState<string>('all');
   const [sorting, setSorting] = React.useState<SortingState>([]);
@@ -194,12 +195,13 @@ export function ProductsList({ data }: ProductsListProps) {
   const { currency } = useModules();
 
    React.useEffect(() => {
-    async function fetchUnits() {
-        const fetchedUnits = await getUnits();
-        setUnits(fetchedUnits);
-    }
-    fetchUnits();
-  }, []);
+    const allUnits = categories.flatMap(cat => [
+        { name: cat.baseUnit, abbreviation: cat.baseUnit, isBaseUnit: true },
+        ...cat.units,
+    ]);
+    const uniqueUnits = Array.from(new Map(allUnits.map(item => [item['name'], item])).values());
+    setUnits(uniqueUnits);
+  }, [categories]);
 
   const formatCurrency = React.useCallback((amount: number) => {
     if (!currency) {

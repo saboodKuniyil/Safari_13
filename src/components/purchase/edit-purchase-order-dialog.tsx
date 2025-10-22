@@ -25,7 +25,7 @@ import {
 import { CalendarIcon, Plus, Trash2, PlusCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '../ui/textarea';
-import type { Vendor, Product, PurchaseOrderItem, PurchaseOrder, Unit, AdhocItem } from '@/lib/db';
+import type { Vendor, Product, PurchaseOrderItem, PurchaseOrder, Unit, AdhocItem, ProductCategory } from '@/lib/db';
 import { useModules } from '@/context/modules-context';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
@@ -34,8 +34,8 @@ import { cn } from '@/lib/utils';
 import { ScrollArea } from '../ui/scroll-area';
 import { updatePurchaseOrder } from '@/app/purchase/orders/actions';
 import { Table, TableBody, TableCell, TableHeader, TableHead, TableRow } from '../ui/table';
-import { getUnits, getAdhocItems, getVendors as fetchVendors } from '@/lib/db';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '../ui/tabs';
+import { getProductCategories, getAdhocItems, getVendors as fetchVendors } from '@/lib/db';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { Card } from '../ui/card';
 import { AddVendorDialog } from './add-vendor-dialog';
 import { AddProductDialog } from '../products/add-product-dialog';
@@ -64,7 +64,7 @@ export function EditPurchaseOrderDialog({ orderToEdit, vendors: initialVendors, 
   const [selectedProduct, setSelectedProduct] = React.useState('');
   const [productQuantity, setProductQuantity] = React.useState(1);
   const [productUnitPrice, setProductUnitPrice] = React.useState(0);
-  const [allUnits, setAllUnits] = React.useState<Unit[]>([]);
+  const [productCategories, setProductCategories] = React.useState<ProductCategory[]>([]);
   const [productUnit, setProductUnit] = React.useState('');
   const [availableUnits, setAvailableUnits] = React.useState<Unit[]>([]);
   
@@ -93,7 +93,7 @@ export function EditPurchaseOrderDialog({ orderToEdit, vendors: initialVendors, 
   
   React.useEffect(() => {
       if (isOpen) {
-          getUnits().then(setAllUnits);
+          getProductCategories().then(setProductCategories);
           getAdhocItems().then(setAdhocItems);
           setVendors(initialVendors);
       }
@@ -131,67 +131,68 @@ export function EditPurchaseOrderDialog({ orderToEdit, vendors: initialVendors, 
     setTotalAmount(total);
   }, [items]);
   
-    const getBaseUnit = (unitName: string): Unit | undefined => {
-        const unit = allUnits.find(u => u.name === unitName);
-        if (!unit) return undefined;
-        if (unit.isBaseUnit) return unit;
-        return allUnits.find(u => u.name === unit.parentUnit);
-    };
+    const getUnitFamily = React.useCallback((categoryName: string): Unit[] => {
+      const category = productCategories.find(c => c.name === categoryName);
+      if (!category) return [];
+      const baseUnit: Unit = { name: category.baseUnit, abbreviation: category.baseUnit, isBaseUnit: true };
+      return [baseUnit, ...(category.units || [])];
+  }, [productCategories]);
 
   React.useEffect(() => {
     const product = products.find(p => p.id === selectedProduct);
     if (product) {
-        const productBaseUnit = getBaseUnit(product.unit);
-        if (productBaseUnit) {
-            const relatedUnits = [productBaseUnit, ...allUnits.filter(u => u.parentUnit === productBaseUnit.name)];
-            setAvailableUnits(relatedUnits);
-        } else {
-             const parentUnitName = allUnits.find(u => u.name === product.unit)?.parentUnit;
-             if(parentUnitName){
-                const base = allUnits.find(u => u.name === parentUnitName);
-                if(base){
-                    const related = [base, ...allUnits.filter(u => u.parentUnit === base.name)];
-                    setAvailableUnits(related);
-                } else {
-                     setAvailableUnits(allUnits.filter(u => u.name === product.unit));
-                }
-             } else {
-                setAvailableUnits(allUnits.filter(u => u.name === product.unit));
-             }
-        }
+        const family = getUnitFamily(product.category);
+        setAvailableUnits(family);
         setProductUnit(product.unit);
     } else {
         setProductUnit('');
         setAvailableUnits([]);
     }
-  }, [selectedProduct, products, allUnits]);
+  }, [selectedProduct, products, getUnitFamily]);
+  
+  const getPriceInBase = React.useCallback((price: number, unitName: string, categoryName: string) => {
+    const category = productCategories.find(c => c.name === categoryName);
+    if (!category) return price;
+    const allUnits = [{name: category.baseUnit, abbreviation: category.baseUnit, isBaseUnit: true}, ...category.units];
+
+    const unit = allUnits.find(u => u.name === unitName);
+    if(!unit) return price;
+    if(unit.isBaseUnit) return price;
+    
+    if (unit.conversionType === 'divide') {
+        return price * (unit.conversionFactor || 1);
+    } else { // multiply or undefined
+        return price / (unit.conversionFactor || 1);
+    }
+  }, [productCategories]);
 
   React.useEffect(() => {
     const product = products.find(p => p.id === selectedProduct);
-    const selectedUnitInfo = allUnits.find(u => u.name === productUnit);
-
-    if (product && selectedUnitInfo) {
-        if (selectedUnitInfo.purchasePrice) {
-            setProductUnitPrice(selectedUnitInfo.purchasePrice);
-        } else if (productUnit === product.unit) {
-            setProductUnitPrice(product.purchasePrice);
-        } else if (selectedUnitInfo.isBaseUnit) {
-            const productUnitInfo = allUnits.find(u => u.name === product.unit);
-            if (productUnitInfo && !productUnitInfo.isBaseUnit) {
-                setProductUnitPrice(product.purchasePrice * (productUnitInfo.conversionFactor || 1));
-            } else {
-                 setProductUnitPrice(product.purchasePrice);
-            }
-        } else if (!selectedUnitInfo.isBaseUnit) {
-            const productUnitInfo = allUnits.find(u => u.name === product.unit);
-             if (productUnitInfo && productUnitInfo.isBaseUnit) {
-                setProductUnitPrice(product.purchasePrice / (selectedUnitInfo.conversionFactor || 1));
-            } else {
-                 setProductUnitPrice(product.purchasePrice);
-            }
-        }
+    if (!product || !productUnit) {
+        setProductUnitPrice(0);
+        return;
+    };
+    const category = productCategories.find(c => c.name === product.category);
+    if (!category) {
+        setProductUnitPrice(product.purchasePrice);
+        return;
     }
-  }, [selectedProduct, productUnit, products, allUnits]);
+    const allUnits = [{name: category.baseUnit, abbreviation: category.baseUnit, isBaseUnit: true}, ...category.units];
+
+    const pricePerBaseUnit = getPriceInBase(product.purchasePrice, product.unit, product.category);
+    
+    const selectedUnit = allUnits.find(u => u.name === productUnit);
+    if (!selectedUnit) {
+        setProductUnitPrice(product.purchasePrice);
+        return;
+    }
+
+    if (selectedUnit.conversionType === 'multiply') {
+        setProductUnitPrice(pricePerBaseUnit * (selectedUnit.conversionFactor || 1));
+    } else { // divide or undefined
+        setProductUnitPrice(pricePerBaseUnit / (selectedUnit.conversionFactor || 1));
+    }
+  }, [selectedProduct, productUnit, products, productCategories, getPriceInBase]);
   
   React.useEffect(() => {
     if (selectedAdhocItemId) {
@@ -326,9 +327,7 @@ export function EditPurchaseOrderDialog({ orderToEdit, vendors: initialVendors, 
                                                         {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
                                                     </SelectContent>
                                                 </Select>
-                                                 <Button variant="outline" size="icon" type="button" onClick={() => setIsAddProductOpen(true)} className="ml-2">
-                                                    <PlusCircle className="h-4 w-4" />
-                                                </Button>
+                                                 <AddProductDialog onProductCreated={onOrderUpdated} />
                                             </div>
                                         </div>
                                         <div className="space-y-1">
@@ -347,9 +346,9 @@ export function EditPurchaseOrderDialog({ orderToEdit, vendors: initialVendors, 
                                             <Input type="number" step="0.01" value={productUnitPrice} onChange={e => setProductUnitPrice(Number(e.target.value))} className="w-28"/>
                                         </div>
                                          <div className="space-y-1">
-                                            <Label className="text-xs">Subtotal</Label>
-                                            <Input value={formatCurrency(productQuantity * productUnitPrice)} readOnly className="font-semibold bg-muted text-right w-32" />
-                                        </div>
+                                    <Label className="text-xs">Subtotal</Label>
+                                    <Input value={formatCurrency(productQuantity * productUnitPrice)} readOnly className="font-semibold bg-muted text-right w-32" />
+                                    </div>
                                         <Button type="button" onClick={handleAddProduct} size="icon" className="bg-blue-600 hover:bg-blue-700 text-white"><Plus className="h-4 w-4" /></Button>
                                     </div>
                                 </TabsContent>
@@ -387,7 +386,7 @@ export function EditPurchaseOrderDialog({ orderToEdit, vendors: initialVendors, 
       </DialogContent>
     </Dialog>
      <AddVendorDialog isOpen={isAddVendorOpen} setIsOpen={setIsAddVendorOpen} onVendorCreated={handleVendorCreated} />
-     <AddProductDialog isOpen={isAddProductOpen} setIsOpen={setIsAddProductOpen} onProductCreated={onOrderUpdated} />
+     <AddProductDialog onProductCreated={onOrderUpdated} />
     </>
   );
 }
