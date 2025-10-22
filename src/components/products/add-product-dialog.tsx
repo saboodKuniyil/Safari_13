@@ -335,8 +335,9 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
     <>
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogTrigger asChild>
-          <Button variant="ghost" size="icon">
-              <PlusCircle className="h-5 w-5" />
+          <Button>
+              <PlusCircle className="h-5 w-5 mr-2" />
+              Add Product
           </Button>
         </DialogTrigger>
         <DialogContent className="sm:max-w-2xl">

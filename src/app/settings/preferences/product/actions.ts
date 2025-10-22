@@ -5,7 +5,6 @@
 import { z } from 'zod';
 import { getProductCategories, createProductCategory as createDbProductCategory, updateProductCategory as updateDbProductCategory, deleteProductCategory as deleteDbProductCategory } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
-import type { Unit } from '@/lib/db';
 
 const subcategorySchema = z.object({
   name: z.string().min(1, 'Subcategory name cannot be empty'),
@@ -27,9 +26,7 @@ export type CategoryFormState = {
     name?: string[];
     abbreviation?: string[];
     productType?: string[];
-    baseUnit?: string[];
     subcategories?: string[];
-    units?: string[];
   };
 };
 

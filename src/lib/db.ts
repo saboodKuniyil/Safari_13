@@ -403,8 +403,6 @@ export type ProductCategory = {
   name: string;
   abbreviation: string;
   productType: 'Raw Material' | 'Miscellaneous Product' | 'Finished Good' | 'Service';
-  baseUnit: string;
-  units: Unit[]; 
   subcategories: Subcategory[];
 };
 
@@ -977,9 +975,9 @@ export async function deleteUnit(unitName: string): Promise<{ success: boolean; 
     const db = await readDb();
     const settingsDb = await readSettings();
     
-    const isUsed = settingsDb.purchase.productCategories.some(c => c.baseUnit === unitName || c.units?.some(u => u.name === unitName));
+    const isUsed = db.purchase.products.some(p => p.unit === unitName);
     if(isUsed) {
-        return { success: false, message: 'Cannot delete unit. It is currently in use by a product category.' };
+        return { success: false, message: 'Cannot delete unit. It is currently in use by a product.' };
     }
     
     db.purchase.units = db.purchase.units.filter(u => u.name !== unitName);
@@ -1645,5 +1643,3 @@ export async function restoreDbFromJsonContent(content: string): Promise<{ succe
     return { success: false, error: `Failed to restore database: ${error.message}` };
   }
 }
-
-
