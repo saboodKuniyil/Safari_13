@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { z } from 'zod';
@@ -16,6 +17,8 @@ const unitSchema = z.object({
     abbreviation: z.string().min(1, 'Abbreviation cannot be empty'),
     conversionFactor: z.coerce.number().optional(),
     conversionType: z.enum(['multiply', 'divide']).optional(),
+    isBaseUnit: z.boolean().optional(),
+    parentUnit: z.string().optional(),
 });
 
 const categorySchema = z.object({

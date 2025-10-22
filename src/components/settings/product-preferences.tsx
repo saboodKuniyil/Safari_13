@@ -39,18 +39,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-
-export type Subcategory = {
-  name: string;
-  abbreviation: string;
-};
-
-export type ProductCategory = {
-  name: string;
-  abbreviation: string;
-  productType: 'Raw Material' | 'Miscellaneous Product' | 'Finished Good' | 'Service';
-  subcategories: Subcategory[];
-};
+import type { ProductCategory, Subcategory } from '@/lib/db';
 
 const productTypes: ProductCategory['productType'][] = [
   'Raw Material',
@@ -128,6 +117,7 @@ export function CategoryDialog({
                     {categoryToEdit && <input type="hidden" name="originalName" value={categoryToEdit.name} />}
                     <input type="hidden" name="productType" value={productType} />
                     <input type="hidden" name="subcategories" value={JSON.stringify(subcategories)} />
+                    <input type="hidden" name="units" value={JSON.stringify(categoryToEdit?.units || [])} />
                     
                     <div className="grid grid-cols-2 gap-4">
                          <div className="space-y-2">
@@ -140,6 +130,12 @@ export function CategoryDialog({
                             <Input id="abbreviation" name="abbreviation" defaultValue={categoryToEdit?.abbreviation} maxLength={3} />
                              {state.errors?.abbreviation && <p className="text-red-500 text-xs">{state.errors.abbreviation[0]}</p>}
                         </div>
+                    </div>
+
+                     <div className="space-y-2">
+                        <Label htmlFor="baseUnit">Base Unit</Label>
+                        <Input id="baseUnit" name="baseUnit" defaultValue={categoryToEdit?.baseUnit} placeholder="e.g. Piece, Meter, Kg" />
+                        {state.errors?.baseUnit && <p className="text-red-500 text-xs">{state.errors.baseUnit[0]}</p>}
                     </div>
                    
                     <div className="space-y-2">
@@ -237,6 +233,7 @@ function CategoryCard({ title, categories }: { title: ProductCategory['productTy
             <div key={cat.name} className="flex items-start justify-between rounded-lg border p-3">
               <div className="flex-1">
                 <h4 className="font-semibold">{cat.name} ({cat.abbreviation})</h4>
+                 <p className="text-sm text-muted-foreground">Base Unit: <Badge variant="outline">{cat.baseUnit}</Badge></p>
                 <div className="flex flex-wrap gap-1 mt-1">
                   {cat.subcategories.map(sub => (
                     <Badge key={sub.name} variant="secondary">{sub.name} ({sub.abbreviation})</Badge>
