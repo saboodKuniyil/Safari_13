@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -14,6 +13,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
   DialogFooter,
   DialogClose,
 } from '@/components/ui/dialog';
@@ -92,10 +92,12 @@ function UnitFormDialog({
                     <div className="space-y-2">
                         <Label htmlFor="name">Unit Name</Label>
                         <Input id="name" name="name" defaultValue={unitToEdit?.name} placeholder="e.g., Piece, Dozen, Kilogram" />
+                         {state.errors?.find(e => e.path.includes('name')) && <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('name'))?.message}</p>}
                     </div>
                      <div className="space-y-2">
                         <Label htmlFor="abbreviation">Abbreviation</Label>
                         <Input id="abbreviation" name="abbreviation" defaultValue={unitToEdit?.abbreviation} placeholder="e.g., pc, dz, kg" />
+                         {state.errors?.find(e => e.path.includes('abbreviation')) && <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('abbreviation'))?.message}</p>}
                     </div>
                     
                     <div className="flex items-center space-x-2">
@@ -123,6 +125,7 @@ function UnitFormDialog({
                                     </SelectContent>
                                 </Select>
                              </div>
+                             {state.errors?.find(e => e.path.includes('parentUnit')) && <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('parentUnit'))?.message}</p>}
                         </div>
                     )}
 
@@ -220,7 +223,7 @@ export function UnitsManagement({ categories, units: initialUnits }: UnitsManage
                                         </Badge>
                                     </TableCell>
                                     <TableCell>
-                                        {unit.isBaseUnit ? '-' : `1 ${unit.name} = ${unit.conversionFactor} ${unit.conversionType === 'divide' ? '/' : 'x'} ${unit.parentUnit}`}
+                                        {!unit.isBaseUnit ? `1 ${unit.name} = ${unit.conversionFactor} ${unit.conversionType === 'divide' ? '/' : 'x'} ${unit.parentUnit}` : '-'}
                                     </TableCell>
                                     <TableCell className="text-right">
                                         <Button variant="ghost" size="icon" onClick={() => handleEdit(unit)}><Edit className="h-4 w-4" /></Button>

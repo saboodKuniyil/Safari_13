@@ -77,7 +77,10 @@
           }
         ],
         "baseUnit": "Liter",
-        "units": ["Can", "Gallon"]
+        "units": [
+          "Can",
+          "Gallon"
+        ]
       },
       {
         "name": "Wood",
@@ -90,7 +93,9 @@
           }
         ],
         "baseUnit": "Square Meter",
-        "units": ["Sheet"]
+        "units": [
+          "Sheet"
+        ]
       }
     ],
     "vendors": [
@@ -169,11 +174,13 @@
         "abbreviation": "L",
         "isBaseUnit": true
       },
-       {
+      {
         "name": "Milliliter",
         "abbreviation": "ml",
+        "isBaseUnit": false,
         "parentUnit": "Liter",
-        "conversionFactor": 1000
+        "conversionFactor": 1000,
+        "conversionType": "divide"
       }
     ]
   },
