@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import fs from 'fs/promises';
@@ -384,9 +385,16 @@ export type BudgetItem = {
     description?: string;
 };
 
+export type Subcategory = {
+    name: string;
+    abbreviation: string;
+};
+
 export type Unit = {
     name: string;
     abbreviation: string;
+    isBaseUnit?: boolean;
+    parentUnit?: string;
     conversionFactor?: number;
     conversionType?: 'multiply' | 'divide';
 };
@@ -397,8 +405,8 @@ export type ProductCategory = {
   productType: 'Raw Material' | 'Miscellaneous Product' | 'Finished Good' | 'Service';
   baseUnit: string;
   units: Unit[];
-  subcategories: { name: string; abbreviation: string }[];
-}
+  subcategories: Subcategory[];
+};
 
 export type PurchaseOrderItem = {
     productId: string;

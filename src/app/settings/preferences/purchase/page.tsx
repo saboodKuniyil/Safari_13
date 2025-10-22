@@ -7,7 +7,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import type { AdhocItem } from "@/lib/db";
 import { AdhocItemPreferences } from "@/components/settings/adhoc-item-preferences";
-import { UnitsManagement } from "@/components/settings/units-management";
 
 async function fetchData() {
   const [categories, adhocItems] = await Promise.all([
@@ -28,20 +27,12 @@ export default async function PurchaseSettingsPage() {
         <Tabs defaultValue="product" className="space-y-4">
           <TabsList>
             <TabsTrigger value="product">Product Categories</TabsTrigger>
-            <TabsTrigger value="units">Units</TabsTrigger>
             <TabsTrigger value="adhoc">Ad-hoc Items</TabsTrigger>
           </TabsList>
           <TabsContent value="product">
             <Card>
                 <CardContent className="pt-6">
                     <ProductPreferences categories={categories} />
-                </CardContent>
-            </Card>
-          </TabsContent>
-           <TabsContent value="units">
-            <Card>
-                <CardContent className="pt-6">
-                    <UnitsManagement categories={categories} />
                 </CardContent>
             </Card>
           </TabsContent>

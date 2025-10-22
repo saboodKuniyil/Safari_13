@@ -18,8 +18,6 @@ import {
   DialogFooter,
   DialogClose,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -30,7 +28,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Badge } from '../ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { createProductCategory, updateProductCategory, deleteProductCategory } from '@/app/settings/preferences/product/actions';
 import {
   Select,
@@ -39,7 +38,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import type { ProductCategory, Subcategory } from '@/lib/db';
+import type { ProductCategory, Subcategory, Unit } from '@/lib/db';
+import { Badge } from '../ui/badge';
+import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 
 const productTypes: ProductCategory['productType'][] = [
   'Raw Material',
@@ -68,9 +69,15 @@ export function CategoryDialog({
     const { toast } = useToast();
     const formRef = React.useRef<HTMLFormElement>(null);
     
-    const [subcategories, setSubcategories] = React.useState<Subcategory[]>(categoryToEdit?.subcategories || []);
+    const [subcategories, setSubcategories] = React.useState<Subcategory[]>([]);
     const [newSubcatName, setNewSubcatName] = React.useState('');
     const [newSubcatAbbr, setNewSubcatAbbr] = React.useState('');
+    
+    const [units, setUnits] = React.useState<Unit[]>([]);
+    const [newUnitName, setNewUnitName] = React.useState('');
+    const [newUnitAbbr, setNewUnitAbbr] = React.useState('');
+    const [newUnitConversionFactor, setNewUnitConversionFactor] = React.useState<number | ''>('');
+    const [newUnitConversionType, setNewUnitConversionType] = React.useState<'multiply' | 'divide'>('multiply');
 
     React.useEffect(() => {
         if (state.message) {
@@ -86,8 +93,8 @@ export function CategoryDialog({
 
     React.useEffect(() => {
         if (isOpen) {
-            // Reset state when dialog opens
             setSubcategories(categoryToEdit?.subcategories || []);
+            setUnits(categoryToEdit?.units || []);
             formRef.current?.reset();
         }
     }, [isOpen, categoryToEdit]);
@@ -104,6 +111,25 @@ export function CategoryDialog({
         setSubcategories(subcategories.filter(sub => sub.name !== subcatToRemove));
     };
 
+    const handleAddUnit = () => {
+        if (newUnitName.trim() && newUnitAbbr.trim() && newUnitConversionFactor) {
+            const newUnit: Unit = {
+                name: newUnitName.trim(),
+                abbreviation: newUnitAbbr.trim(),
+                conversionFactor: newUnitConversionFactor,
+                conversionType: newUnitConversionType,
+            };
+            setUnits([...units, newUnit]);
+            setNewUnitName('');
+            setNewUnitAbbr('');
+            setNewUnitConversionFactor('');
+        }
+    };
+
+    const handleRemoveUnit = (unitToRemove: string) => {
+        setUnits(units.filter(unit => unit.name !== unitToRemove));
+    };
+
     return (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogContent className="sm:max-w-md">
@@ -117,7 +143,7 @@ export function CategoryDialog({
                     {categoryToEdit && <input type="hidden" name="originalName" value={categoryToEdit.name} />}
                     <input type="hidden" name="productType" value={productType} />
                     <input type="hidden" name="subcategories" value={JSON.stringify(subcategories)} />
-                    <input type="hidden" name="units" value={JSON.stringify(categoryToEdit?.units || [])} />
+                    <input type="hidden" name="units" value={JSON.stringify(units)} />
                     
                     <div className="grid grid-cols-2 gap-4">
                          <div className="space-y-2">
@@ -132,8 +158,8 @@ export function CategoryDialog({
                         </div>
                     </div>
 
-                     <div className="space-y-2">
-                        <Label htmlFor="baseUnit">Base Unit</Label>
+                    <div className="space-y-2">
+                        <Label htmlFor="baseUnit">Base Unit Name*</Label>
                         <Input id="baseUnit" name="baseUnit" defaultValue={categoryToEdit?.baseUnit} placeholder="e.g. Piece, Meter, Kg" />
                         {state.errors?.baseUnit && <p className="text-red-500 text-xs">{state.errors.baseUnit[0]}</p>}
                     </div>
@@ -167,6 +193,34 @@ export function CategoryDialog({
                         </div>
                         {state.errors?.subcategories && <p className="text-red-500 text-xs">{state.errors.subcategories[0]}</p>}
                     </div>
+
+                    <div className="space-y-2">
+                        <Label>Sub Units</Label>
+                        <div className="space-y-2 rounded-md border p-2">
+                            {units.map(unit => (
+                                <div key={unit.name} className="flex items-center justify-between p-1 bg-muted/50 rounded-md">
+                                    <span>1 {unit.name} ({unit.abbreviation}) = {unit.conversionFactor} {unit.conversionType === 'multiply' ? 'x' : '/'} Base Unit</span>
+                                    <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveUnit(unit.name)}>
+                                        <X className="h-4 w-4"/>
+                                    </Button>
+                                </div>
+                            ))}
+                            <div className="grid grid-cols-2 gap-2">
+                                <Input placeholder="Unit Name (e.g. Dozen)" value={newUnitName} onChange={e => setNewUnitName(e.target.value)} />
+                                <Input placeholder="Abbr. (e.g. dz)" value={newUnitAbbr} onChange={e => setNewUnitAbbr(e.target.value)} />
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <p className="text-sm">1 {newUnitName || 'Unit'} = </p>
+                                <Input placeholder="Factor" type="number" value={newUnitConversionFactor} onChange={e => setNewUnitConversionFactor(Number(e.target.value))} className="w-24" />
+                                <RadioGroup name="conversionType" value={newUnitConversionType} onValueChange={(v) => setNewUnitConversionType(v as 'multiply' | 'divide')} className="flex gap-2">
+                                    <div className="flex items-center space-x-1"><RadioGroupItem value="multiply" id="multiply" /><Label htmlFor="multiply">Multiply</Label></div>
+                                    <div className="flex items-center space-x-1"><RadioGroupItem value="divide" id="divide" /><Label htmlFor="divide">Divide</Label></div>
+                                </RadioGroup>
+                                <Button type="button" onClick={handleAddUnit}>Add</Button>
+                            </div>
+                        </div>
+                    </div>
+
 
                     <DialogFooter>
                         <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
