@@ -1,3 +1,4 @@
+
 {
   "appSettings": {
     "currency": "USD",
@@ -102,7 +103,6 @@
     "taskBlueprints": []
   },
   "purchase": {
-    "units": [],
     "productCategories": []
   },
   "payroll": {

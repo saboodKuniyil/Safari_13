@@ -1,5 +1,4 @@
 
-
 import { ProductPreferences } from "@/components/settings/product-preferences";
 import { getProductCategories, getAdhocItems } from '@/lib/db';
 import type { ProductCategory } from "@/components/settings/product-preferences";
@@ -26,7 +25,7 @@ export default async function PurchaseSettingsPage() {
         </div>
         <Tabs defaultValue="product" className="space-y-4">
           <TabsList>
-            <TabsTrigger value="product">Product Preferences</TabsTrigger>
+            <TabsTrigger value="product">Product Categories & Units</TabsTrigger>
             <TabsTrigger value="adhoc">Ad-hoc Items</TabsTrigger>
           </TabsList>
           <TabsContent value="product">

@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import fs from 'fs/promises';
@@ -388,8 +387,6 @@ export type BudgetItem = {
 export type Unit = {
     name: string;
     abbreviation: string;
-    isBaseUnit: boolean;
-    parentUnit?: string;
     conversionFactor?: number;
     conversionType?: 'multiply' | 'divide';
 };
@@ -398,6 +395,8 @@ export type ProductCategory = {
   name: string;
   abbreviation: string;
   productType: 'Raw Material' | 'Miscellaneous Product' | 'Finished Good' | 'Service';
+  baseUnit: string;
+  units: Unit[];
   subcategories: { name: string; abbreviation: string }[];
 }
 
@@ -474,7 +473,6 @@ type ProjectManagementDb = {
 
 type PurchaseDb = {
     products: Product[];
-    units: Unit[];
     productCategories: ProductCategory[];
     vendors: Vendor[];
     purchaseOrders: PurchaseOrder[];
@@ -530,7 +528,7 @@ type Database = {
 // Default Database State
 const defaultDb: Database = {
     projectManagement: { projects: [], tasks: [], issues: [], taskBlueprints: [] },
-    purchase: { products: [], units: [], productCategories: [], vendors: [], purchaseOrders: [], bills: [], payments: [], adhocItems: [] },
+    purchase: { products: [], productCategories: [], vendors: [], purchaseOrders: [], bills: [], payments: [], adhocItems: [] },
     sales: { estimations: [], quotations: [], salesOrders: [], payments: [], invoices: [] },
     crm: { customers: [] },
     payroll: { employees: [], positions: [] },
@@ -551,8 +549,7 @@ type SettingsDb = {
         taskBlueprints: TaskBlueprint[];
     };
     purchase: {
-        units: Unit[];
-        productCategories: any[];
+        productCategories: ProductCategory[];
     };
     payroll: {
         positions: Position[];
@@ -601,7 +598,7 @@ const defaultSettings: SettingsDb = {
     }],
     departments: [{name: "Administration"}, {name: "Finance"}, {name: "Human Resources"}, {name: "IT"}, {name: "Labour"}, {name: "Management"}, {name: "Operations"}, {name: "Sales"}, {name: "Marketing"}],
     projectManagement: { taskBlueprints: [] },
-    purchase: { units: [], productCategories: [] },
+    purchase: { productCategories: [] },
     payroll: { positions: [] },
 };
 
@@ -916,41 +913,6 @@ export async function createPurchasePayment(newPayment: PurchasePayment): Promis
     }
     db.purchase.payments.push(newPayment);
     await writeDb(db);
-}
-
-
-export async function getUnits(): Promise<Unit[]> {
-    const settingsDb = await readSettings();
-    return settingsDb.purchase.units;
-}
-
-export async function createUnit(newUnit: Unit): Promise<void> {
-    const settingsDb = await readSettings();
-    settingsDb.purchase.units.push(newUnit);
-    await writeSettings(settingsDb);
-}
-
-export async function updateUnit(originalName: string, updatedUnit: Unit): Promise<void> {
-    const settingsDb = await readSettings();
-    const index = settingsDb.purchase.units.findIndex(u => u.name === originalName);
-    if (index !== -1) {
-        settingsDb.purchase.units[index] = updatedUnit;
-        await writeSettings(settingsDb);
-    } else {
-        throw new Error(`Unit with name ${originalName} not found.`);
-    }
-}
-
-export async function deleteUnit(unitName: string): Promise<void> {
-    const products = await getProducts();
-    const isUnitInUse = products.some(p => p.unit === unitName);
-
-    if (isUnitInUse) {
-        throw new Error('Cannot delete unit. It is currently in use by one or more products.');
-    }
-    const settingsDb = await readSettings();
-    settingsDb.purchase.units = settingsDb.purchase.units.filter(u => u.name !== unitName);
-    await writeSettings(settingsDb);
 }
 
 export async function getProductCategories(): Promise<ProductCategory[]> {
