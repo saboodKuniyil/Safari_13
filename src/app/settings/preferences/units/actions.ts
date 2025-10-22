@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { z } from 'zod';
@@ -40,7 +41,7 @@ export async function getNextUnitId(): Promise<string> {
 
 
 export async function saveUnit(prevState: UnitFormState, formData: FormData): Promise<UnitFormState> {
-  const validatedFields = unitSchema.safeParse({
+  const rawData = {
     id: formData.get('id'),
     originalName: formData.get('originalName'),
     name: formData.get('name'),
@@ -49,7 +50,9 @@ export async function saveUnit(prevState: UnitFormState, formData: FormData): Pr
     parentUnit: formData.get('parentUnit'),
     conversionFactor: formData.get('conversionFactor'),
     conversionType: formData.get('conversionType'),
-  });
+  };
+  
+  const validatedFields = unitSchema.safeParse(rawData);
 
   if (!validatedFields.success) {
     return {
@@ -60,7 +63,7 @@ export async function saveUnit(prevState: UnitFormState, formData: FormData): Pr
 
   try {
     const { originalName, ...unitData } = validatedFields.data;
-    await dbSaveUnit(unitData, originalName);
+    await dbSaveUnit(unitData, originalName || undefined);
     revalidatePath('/settings/preferences/purchase');
     return { message: 'Unit saved successfully.' };
   } catch (error: any) {
