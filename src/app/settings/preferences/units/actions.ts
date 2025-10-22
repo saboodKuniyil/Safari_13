@@ -2,10 +2,11 @@
 'use server';
 
 import { z } from 'zod';
-import { saveUnit as dbSaveUnit, deleteUnit as dbDeleteUnit, getUnits as dbGetUnits } from '@/lib/db';
+import { saveUnit as dbSaveUnit, deleteUnit as dbDeleteUnit } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 
 const unitSchema = z.object({
+  originalName: z.string().optional(),
   name: z.string().min(1, 'Unit name is required'),
   abbreviation: z.string().min(1, 'Abbreviation is required'),
   isBaseUnit: z.boolean(),
@@ -24,6 +25,7 @@ export type UnitFormState = {
 
 export async function saveUnit(prevState: UnitFormState, formData: FormData): Promise<UnitFormState> {
   const validatedFields = unitSchema.safeParse({
+    originalName: formData.get('originalName'),
     name: formData.get('name'),
     abbreviation: formData.get('abbreviation'),
     isBaseUnit: formData.get('isBaseUnit') === 'true',
@@ -39,7 +41,8 @@ export async function saveUnit(prevState: UnitFormState, formData: FormData): Pr
   }
 
   try {
-    await dbSaveUnit(validatedFields.data);
+    const { originalName, ...unitData } = validatedFields.data;
+    await dbSaveUnit(unitData, originalName);
     revalidatePath('/settings/preferences/purchase');
     return { message: 'Unit saved successfully.' };
   } catch (error: any) {
@@ -49,9 +52,11 @@ export async function saveUnit(prevState: UnitFormState, formData: FormData): Pr
 
 
 export async function deleteUnit(unitName: string): Promise<{ message: string }> {
-    // In a real app, you might check if the unit is in use before deleting.
     try {
-        await dbDeleteUnit(unitName);
+        const result = await dbDeleteUnit(unitName);
+        if (!result.success) {
+            return { message: result.message };
+        }
         revalidatePath('/settings/preferences/purchase');
         return { message: 'Unit deleted successfully.' };
     } catch (error: any) {

@@ -10,6 +10,7 @@ import { useActionState } from 'react';
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -31,25 +32,30 @@ import { saveUnit, deleteUnit } from '@/app/settings/preferences/units/actions';
 import type { ProductCategory, Unit } from '@/lib/db';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
+import { Checkbox } from '../ui/checkbox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 
 const formInitialState = { message: '', errors: [] };
 
 function UnitFormDialog({ 
     isOpen, 
     setIsOpen, 
-    category,
     unitToEdit,
+    allUnits,
     onSuccess,
 } : {
     isOpen: boolean;
     setIsOpen: (open: boolean) => void;
-    category: ProductCategory;
     unitToEdit?: Unit | null;
+    allUnits: Unit[];
     onSuccess?: () => void;
 }) {
-    const [state, dispatch] = useActionState(saveUnit, formInitialState);
+    const action = saveUnit;
+    const [state, dispatch] = useActionState(action, formInitialState);
     const { toast } = useToast();
     const formRef = React.useRef<HTMLFormElement>(null);
+    
+    const [isBase, setIsBase] = React.useState(unitToEdit ? unitToEdit.isBaseUnit : true);
 
     React.useEffect(() => {
         if (state.message) {
@@ -64,39 +70,56 @@ function UnitFormDialog({
     }, [state, toast, setIsOpen, onSuccess]);
 
     React.useEffect(() => {
-        if (!isOpen) {
-            formRef.current?.reset();
+        if (isOpen) {
+          setIsBase(unitToEdit ? unitToEdit.isBaseUnit ?? false : true);
+        } else {
+          formRef.current?.reset();
         }
-    }, [isOpen]);
+    }, [isOpen, unitToEdit]);
 
     return (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogContent className="sm:max-w-md">
                 <DialogHeader>
-                    <DialogTitle>{unitToEdit ? 'Edit' : 'Create'} Unit for {category.name}</DialogTitle>
+                    <DialogTitle>{unitToEdit ? 'Edit' : 'Create'} Unit</DialogTitle>
                 </DialogHeader>
                 <form ref={formRef} action={dispatch} className="space-y-4">
-                    <input type="hidden" name="categoryName" value={category.name} />
+                    <input type="hidden" name="isBaseUnit" value={String(isBase)} />
+                     {unitToEdit && <input type="hidden" name="originalName" value={unitToEdit.name} />}
                     
                     <div className="space-y-2">
                         <Label htmlFor="name">Unit Name</Label>
-                        <Input id="name" name="name" defaultValue={unitToEdit?.name} placeholder="e.g., Box, Dozen" />
+                        <Input id="name" name="name" defaultValue={unitToEdit?.name} placeholder="e.g., Piece, Dozen, Kilogram" />
                     </div>
                      <div className="space-y-2">
                         <Label htmlFor="abbreviation">Abbreviation</Label>
-                        <Input id="abbreviation" name="abbreviation" defaultValue={unitToEdit?.abbreviation} placeholder="e.g., box, dz" />
+                        <Input id="abbreviation" name="abbreviation" defaultValue={unitToEdit?.abbreviation} placeholder="e.g., pc, dz, kg" />
                     </div>
                     
-                    <div className="space-y-2">
-                         <Label>Conversion from Base Unit ({category.baseUnit})</Label>
-                         <div className="flex items-center gap-2">
-                            <RadioGroup name="conversionType" defaultValue={unitToEdit?.conversionType || "multiply"} className="flex gap-4">
-                                <div className="flex items-center space-x-2"><RadioGroupItem value="multiply" id="multiply" /><Label htmlFor="multiply">Multiply By</Label></div>
-                                <div className="flex items-center space-x-2"><RadioGroupItem value="divide" id="divide" /><Label htmlFor="divide">Divide By</Label></div>
-                            </RadioGroup>
-                            <Input id="conversionFactor" name="conversionFactor" type="number" step="any" placeholder="e.g., 12" defaultValue={unitToEdit?.conversionFactor} />
-                         </div>
+                    <div className="flex items-center space-x-2">
+                      <Checkbox id="isBaseUnitCheck" checked={isBase} onCheckedChange={(checked) => setIsBase(checked as boolean)} />
+                      <Label htmlFor="isBaseUnitCheck">This is a base unit</Label>
                     </div>
+
+                    {!isBase && (
+                         <div className="space-y-2">
+                            <Label>Conversion to Base Unit</Label>
+                             <div className="flex items-center gap-2">
+                                <p className="text-sm">1 {unitToEdit?.name || 'Unit'}</p>
+                                <span>=</span>
+                                <Input id="conversionFactor" name="conversionFactor" type="number" step="any" placeholder="Factor" defaultValue={unitToEdit?.conversionFactor} className="w-24" />
+                                <span>x</span>
+                                <Select name="parentUnit" defaultValue={unitToEdit?.parentUnit}>
+                                    <SelectTrigger className="w-48"><SelectValue placeholder="Select Base Unit" /></SelectTrigger>
+                                    <SelectContent>
+                                        {allUnits.filter(u => u.isBaseUnit).map(u => (
+                                            <SelectItem key={u.name} value={u.name}>{u.name}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                             </div>
+                        </div>
+                    )}
 
                     <DialogFooter>
                         <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
@@ -110,36 +133,43 @@ function UnitFormDialog({
 
 interface UnitsManagementProps {
   categories: ProductCategory[];
+  units: Unit[];
 }
 
-export function UnitsManagement({ categories }: UnitsManagementProps) {
+export function UnitsManagement({ categories, units: initialUnits }: UnitsManagementProps) {
     const [isFormOpen, setIsFormOpen] = React.useState(false);
     const [isAlertOpen, setIsAlertOpen] = React.useState(false);
-    const [unitToAction, setUnitToAction] = React.useState<{unit: Unit, category: ProductCategory} | null>(null);
-    const [selectedCategory, setSelectedCategory] = React.useState<ProductCategory | null>(null);
-
+    const [unitToAction, setUnitToAction] = React.useState<Unit | null>(null);
+    const [units, setUnits] = React.useState(initialUnits);
     const { toast } = useToast();
 
-    const handleAddNew = (category: ProductCategory) => {
-        setSelectedCategory(category);
+    React.useEffect(() => {
+        setUnits(initialUnits);
+    }, [initialUnits]);
+    
+    const handleSuccess = () => {
+        // In a real app, you would re-fetch the data here.
+        // For now, we assume the action will trigger a page reload via `revalidatePath`.
+    }
+
+    const handleAddNew = () => {
         setUnitToAction(null);
         setIsFormOpen(true);
     };
     
-    const handleEdit = (unit: Unit, category: ProductCategory) => {
-        setSelectedCategory(category);
-        setUnitToAction({unit, category});
+    const handleEdit = (unit: Unit) => {
+        setUnitToAction(unit);
         setIsFormOpen(true);
     };
 
-    const handleDelete = (unit: Unit, category: ProductCategory) => {
-        setUnitToAction({unit, category});
+    const handleDelete = (unit: Unit) => {
+        setUnitToAction(unit);
         setIsAlertOpen(true);
     };
     
     const confirmDelete = async () => {
         if (unitToAction) {
-          const result = await deleteUnit(unitToAction.category.name, unitToAction.unit.name);
+          const result = await deleteUnit(unitToAction.name);
           if (result.message.includes('success')) {
             toast({ title: 'Success', description: result.message });
           } else {
@@ -153,62 +183,70 @@ export function UnitsManagement({ categories }: UnitsManagementProps) {
 
   return (
     <>
-      <div className="space-y-4">
-        {categories.map(category => (
-             <Card key={category.name}>
-                <CardHeader className="flex flex-row items-center justify-between">
-                    <CardTitle>{category.name} <span className="text-muted-foreground text-sm font-normal">(Base Unit: {category.baseUnit})</span></CardTitle>
-                    <Button variant="outline" size="sm" onClick={() => handleAddNew(category)}><PlusCircle className="h-4 w-4 mr-2" />Add Unit</Button>
-                </CardHeader>
-                <CardContent>
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Unit Name</TableHead>
-                                <TableHead>Abbreviation</TableHead>
-                                <TableHead>Conversion</TableHead>
-                                <TableHead className="text-right">Actions</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {(category.units || []).map(unit => (
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+                <CardTitle>Units of Measure</CardTitle>
+                <CardDescription>Manage all measurement units available in the system.</CardDescription>
+            </div>
+            <Button variant="outline" size="sm" onClick={handleAddNew}><PlusCircle className="h-4 w-4 mr-2" />Add Unit</Button>
+        </CardHeader>
+        <CardContent>
+            <div className="rounded-md border">
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Unit Name</TableHead>
+                            <TableHead>Abbreviation</TableHead>
+                            <TableHead>Type</TableHead>
+                            <TableHead>Conversion</TableHead>
+                            <TableHead className="text-right">Actions</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {units.length > 0 ? (
+                            units.map(unit => (
                                 <TableRow key={unit.name}>
                                     <TableCell className="font-medium">{unit.name}</TableCell>
                                     <TableCell>{unit.abbreviation}</TableCell>
-                                    <TableCell>1 {unit.name} = {unit.conversionFactor} {unit.conversionType === 'multiply' ? `x ${category.baseUnit}` : `/ ${category.baseUnit}`}</TableCell>
+                                    <TableCell>
+                                        <Badge variant={unit.isBaseUnit ? 'default' : 'secondary'}>
+                                            {unit.isBaseUnit ? 'Base Unit' : 'Sub Unit'}
+                                        </Badge>
+                                    </TableCell>
+                                    <TableCell>
+                                        {unit.isBaseUnit ? '-' : `1 ${unit.name} = ${unit.conversionFactor} x ${unit.parentUnit}`}
+                                    </TableCell>
                                     <TableCell className="text-right">
-                                        <Button variant="ghost" size="icon" onClick={() => handleEdit(unit, category)}><Edit className="h-4 w-4" /></Button>
-                                        <Button variant="ghost" size="icon" onClick={() => handleDelete(unit, category)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                                        <Button variant="ghost" size="icon" onClick={() => handleEdit(unit)}><Edit className="h-4 w-4" /></Button>
+                                        <Button variant="ghost" size="icon" onClick={() => handleDelete(unit)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                                     </TableCell>
                                 </TableRow>
-                            ))}
-                             {(!category.units || category.units.length === 0) && (
-                                <TableRow>
-                                    <TableCell colSpan={4} className="h-24 text-center">No sub-units defined for this category.</TableCell>
-                                </TableRow>
-                            )}
-                        </TableBody>
-                    </Table>
-                </CardContent>
-            </Card>
-        ))}
-      </div>
-       {selectedCategory && (
-        <UnitFormDialog 
+                            ))
+                        ) : (
+                             <TableRow>
+                                <TableCell colSpan={5} className="h-24 text-center">No units defined.</TableCell>
+                            </TableRow>
+                        )}
+                    </TableBody>
+                </Table>
+            </div>
+        </CardContent>
+    </Card>
+       <UnitFormDialog 
             isOpen={isFormOpen}
             setIsOpen={setIsFormOpen}
-            category={selectedCategory}
-            unitToEdit={unitToAction?.unit}
-            onSuccess={() => { /* In a real app, you would re-fetch the categories here */ }}
+            unitToEdit={unitToAction}
+            allUnits={units}
+            onSuccess={handleSuccess}
         />
-       )}
        <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
             <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                     <AlertDialogDescription>
                         This action cannot be undone. This will permanently delete the 
-                        <span className="font-bold"> "{unitToAction?.unit.name}"</span> unit.
+                        <span className="font-bold"> "{unitToAction?.name}"</span> unit.
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>

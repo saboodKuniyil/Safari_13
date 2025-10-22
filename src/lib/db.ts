@@ -396,6 +396,7 @@ export type Unit = {
     isBaseUnit?: boolean;
     parentUnit?: string;
     conversionFactor?: number;
+    conversionType?: 'multiply' | 'divide';
 };
 
 export type ProductCategory = {
@@ -403,7 +404,7 @@ export type ProductCategory = {
   abbreviation: string;
   productType: 'Raw Material' | 'Miscellaneous Product' | 'Finished Good' | 'Service';
   baseUnit: string;
-  units: string[]; // List of unit names
+  units: Unit[]; 
   subcategories: Subcategory[];
 };
 
@@ -970,10 +971,18 @@ export async function saveUnit(unit: Unit): Promise<void> {
     await writeDb(db);
 }
 
-export async function deleteUnit(unitName: string): Promise<void> {
+export async function deleteUnit(unitName: string): Promise<{ success: boolean; message: string }> {
     const db = await readDb();
+    const settingsDb = await readSettings();
+    
+    const isUsed = settingsDb.purchase.productCategories.some(c => c.baseUnit === unitName);
+    if(isUsed) {
+        return { success: false, message: 'Cannot delete unit. It is currently in use as a base unit in a product category.' };
+    }
+    
     db.purchase.units = db.purchase.units.filter(u => u.name !== unitName);
     await writeDb(db);
+    return { success: true, message: 'Unit deleted successfully.' };
 }
 
 export async function getVendors(): Promise<Vendor[]> {
@@ -1634,3 +1643,4 @@ export async function restoreDbFromJsonContent(content: string): Promise<{ succe
     return { success: false, error: `Failed to restore database: ${error.message}` };
   }
 }
+

@@ -41,7 +41,7 @@ export default async function PurchaseSettingsPage() {
             </Card>
           </TabsContent>
           <TabsContent value="units">
-             <UnitsManagement units={units} categories={categories} />
+             <UnitsManagement categories={categories} units={units} />
           </TabsContent>
            <TabsContent value="adhoc">
             <Card>
