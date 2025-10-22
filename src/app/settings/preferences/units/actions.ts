@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { z } from 'zod';
@@ -12,6 +13,7 @@ const unitSchema = z.object({
   isBaseUnit: z.boolean(),
   parentUnit: z.string().optional(),
   conversionFactor: z.coerce.number().optional(),
+  conversionType: z.enum(['multiply', 'divide']).optional(),
 }).refine(data => data.isBaseUnit || (data.parentUnit && data.conversionFactor), {
     message: 'Child units must have a parent unit and conversion factor.',
     path: ['parentUnit'],
@@ -31,6 +33,7 @@ export async function saveUnit(prevState: UnitFormState, formData: FormData): Pr
     isBaseUnit: formData.get('isBaseUnit') === 'true',
     parentUnit: formData.get('parentUnit'),
     conversionFactor: formData.get('conversionFactor'),
+    conversionType: formData.get('conversionType'),
   });
 
   if (!validatedFields.success) {

@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -109,7 +110,10 @@ function UnitFormDialog({
                                 <p className="text-sm">1 {unitToEdit?.name || 'Unit'}</p>
                                 <span>=</span>
                                 <Input id="conversionFactor" name="conversionFactor" type="number" step="any" placeholder="Factor" defaultValue={unitToEdit?.conversionFactor} className="w-24" />
-                                <span>x</span>
+                                <RadioGroup name="conversionType" defaultValue={unitToEdit?.conversionType || 'multiply'} className="flex gap-2">
+                                    <div className="flex items-center space-x-1"><RadioGroupItem value="multiply" id="multiply" /><Label htmlFor="multiply" className="font-normal">x</Label></div>
+                                    <div className="flex items-center space-x-1"><RadioGroupItem value="divide" id="divide" /><Label htmlFor="divide" className="font-normal">/</Label></div>
+                                </RadioGroup>
                                 <Select name="parentUnit" defaultValue={unitToEdit?.parentUnit}>
                                     <SelectTrigger className="w-48"><SelectValue placeholder="Select Base Unit" /></SelectTrigger>
                                     <SelectContent>
@@ -216,7 +220,7 @@ export function UnitsManagement({ categories, units: initialUnits }: UnitsManage
                                         </Badge>
                                     </TableCell>
                                     <TableCell>
-                                        {unit.isBaseUnit ? '-' : `1 ${unit.name} = ${unit.conversionFactor} x ${unit.parentUnit}`}
+                                        {unit.isBaseUnit ? '-' : `1 ${unit.name} = ${unit.conversionFactor} ${unit.conversionType === 'divide' ? '/' : 'x'} ${unit.parentUnit}`}
                                     </TableCell>
                                     <TableCell className="text-right">
                                         <Button variant="ghost" size="icon" onClick={() => handleEdit(unit)}><Edit className="h-4 w-4" /></Button>

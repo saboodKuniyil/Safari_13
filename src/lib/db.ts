@@ -957,12 +957,14 @@ export async function getUnits(): Promise<Unit[]> {
     return db.purchase.units || [];
 }
 
-export async function saveUnit(unit: Unit): Promise<void> {
+export async function saveUnit(unit: Unit, originalName?: string): Promise<void> {
     const db = await readDb();
     if (!db.purchase.units) {
         db.purchase.units = [];
     }
-    const index = db.purchase.units.findIndex(u => u.name === unit.name);
+    const nameToFind = originalName || unit.name;
+    const index = db.purchase.units.findIndex(u => u.name === nameToFind);
+    
     if (index !== -1) {
         db.purchase.units[index] = unit;
     } else {
@@ -975,9 +977,9 @@ export async function deleteUnit(unitName: string): Promise<{ success: boolean; 
     const db = await readDb();
     const settingsDb = await readSettings();
     
-    const isUsed = settingsDb.purchase.productCategories.some(c => c.baseUnit === unitName);
+    const isUsed = settingsDb.purchase.productCategories.some(c => c.baseUnit === unitName || c.units?.some(u => u.name === unitName));
     if(isUsed) {
-        return { success: false, message: 'Cannot delete unit. It is currently in use as a base unit in a product category.' };
+        return { success: false, message: 'Cannot delete unit. It is currently in use by a product category.' };
     }
     
     db.purchase.units = db.purchase.units.filter(u => u.name !== unitName);
@@ -1643,4 +1645,5 @@ export async function restoreDbFromJsonContent(content: string): Promise<{ succe
     return { success: false, error: `Failed to restore database: ${error.message}` };
   }
 }
+
 

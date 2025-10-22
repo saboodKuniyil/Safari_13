@@ -74,28 +74,24 @@ export async function getNextBillId(): Promise<string> {
     return `${prefix}${nextNumber}`;
 }
 
-const convert_to_base_unit = (itemUnitName: string, itemQuantity: number, productBaseUnitName: string, allUnits: Unit[]): number => {
-    if (itemUnitName === productBaseUnitName) {
+const convert_to_base_unit = (itemUnitName: string, itemQuantity: number, product: Product, allUnits: Unit[]): number => {
+    if (itemUnitName === product.unit) {
         return itemQuantity;
     }
+
     const itemUnit = allUnits.find(u => u.name === itemUnitName);
-    const productBaseUnit = allUnits.find(u => u.name === productBaseUnitName);
+    const productBaseUnit = allUnits.find(u => u.name === product.unit);
+
     if (!itemUnit || !productBaseUnit) {
-        console.warn(`Unit conversion failed: Could not find unit definitions for ${itemUnitName} or ${productBaseUnitName}`);
+        console.warn(`Unit conversion failed: Could not find unit definitions for ${itemUnitName} or ${product.unit}`);
         return itemQuantity;
     }
-    if (productBaseUnit.isBaseUnit) {
-        return itemQuantity * (itemUnit.conversionFactor || 1);
+    
+    if (itemUnit.conversionType === 'divide') {
+        return itemQuantity / (itemUnit.conversionFactor || 1);
     }
-    if (itemUnit.isBaseUnit) {
-        return itemQuantity / (productBaseUnit.conversionFactor || 1);
-    }
-    if (itemUnit.parentUnit === productBaseUnit.parentUnit) {
-        const qtyInBase = itemQuantity * (itemUnit.conversionFactor || 1);
-        return qtyInBase / (productBaseUnit.conversionFactor || 1);
-    }
-    console.warn(`Unit conversion not supported between ${itemUnitName} and ${productBaseUnitName}`);
-    return itemQuantity;
+    // Default to multiplication
+    return itemQuantity * (itemUnit.conversionFactor || 1);
 };
 
 async function processBillJournalAndStock(bill: Bill, operation: 'create' | 'update' | 'delete') {
@@ -182,7 +178,7 @@ async function adjustStockLevels(items: BillItem[], operation: 'add' | 'subtract
     for (const item of items) {
         const product = allProducts.find(p => p.id === item.productId);
         if (product && product.type !== 'Service') {
-            const quantityInBaseUnit = convert_to_base_unit(item.unit, item.quantity, product.unit, allUnits);
+            const quantityInBaseUnit = convert_to_base_unit(item.unit, item.quantity, product, allUnits);
             const change = operation === 'add' ? quantityInBaseUnit : -quantityInBaseUnit;
             const newStock = (product.stock || 0) + change;
             await updateProductStock(product.id, newStock);
