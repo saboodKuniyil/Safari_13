@@ -34,6 +34,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 import { Checkbox } from '../ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { Badge } from '@/components/ui/badge';
 
 const formInitialState = { message: '', errors: [] };
 
@@ -137,48 +138,48 @@ interface UnitsManagementProps {
 }
 
 export function UnitsManagement({ categories, units: initialUnits }: UnitsManagementProps) {
-    const [isFormOpen, setIsFormOpen] = React.useState(false);
-    const [isAlertOpen, setIsAlertOpen] = React.useState(false);
-    const [unitToAction, setUnitToAction] = React.useState<Unit | null>(null);
-    const [units, setUnits] = React.useState(initialUnits);
-    const { toast } = useToast();
+  const [isFormOpen, setIsFormOpen] = React.useState(false);
+  const [isAlertOpen, setIsAlertOpen] = React.useState(false);
+  const [unitToAction, setUnitToAction] = React.useState<Unit | null>(null);
+  const [units, setUnits] = React.useState(initialUnits);
+  const { toast } = useToast();
 
-    React.useEffect(() => {
-        setUnits(initialUnits);
-    }, [initialUnits]);
-    
-    const handleSuccess = () => {
-        // In a real app, you would re-fetch the data here.
-        // For now, we assume the action will trigger a page reload via `revalidatePath`.
-    }
+  React.useEffect(() => {
+      setUnits(initialUnits);
+  }, [initialUnits]);
+  
+  const handleSuccess = () => {
+      // In a real app, you would re-fetch the data here.
+      // For now, we assume the action will trigger a page reload via `revalidatePath`.
+  }
 
-    const handleAddNew = () => {
-        setUnitToAction(null);
-        setIsFormOpen(true);
-    };
-    
-    const handleEdit = (unit: Unit) => {
-        setUnitToAction(unit);
-        setIsFormOpen(true);
-    };
+  const handleAddNew = () => {
+      setUnitToAction(null);
+      setIsFormOpen(true);
+  };
+  
+  const handleEdit = (unit: Unit) => {
+      setUnitToAction(unit);
+      setIsFormOpen(true);
+  };
 
-    const handleDelete = (unit: Unit) => {
-        setUnitToAction(unit);
-        setIsAlertOpen(true);
-    };
-    
-    const confirmDelete = async () => {
-        if (unitToAction) {
-          const result = await deleteUnit(unitToAction.name);
-          if (result.message.includes('success')) {
-            toast({ title: 'Success', description: result.message });
-          } else {
-            toast({ variant: 'destructive', title: 'Error', description: result.message });
-          }
-          setIsAlertOpen(false);
-          setUnitToAction(null);
+  const handleDelete = (unit: Unit) => {
+      setUnitToAction(unit);
+      setIsAlertOpen(true);
+  };
+  
+  const confirmDelete = async () => {
+      if (unitToAction) {
+        const result = await deleteUnit(unitToAction.name);
+        if (result.message.includes('success')) {
+          toast({ title: 'Success', description: result.message });
+        } else {
+          toast({ variant: 'destructive', title: 'Error', description: result.message });
         }
-      };
+        setIsAlertOpen(false);
+        setUnitToAction(null);
+      }
+    };
 
 
   return (
