@@ -166,8 +166,10 @@
       {
         "name": "Dozen",
         "abbreviation": "dz",
+        "isBaseUnit": false,
         "parentUnit": "Piece",
-        "conversionFactor": 12
+        "conversionFactor": 121,
+        "conversionType": "multiply"
       },
       {
         "name": "Liter",

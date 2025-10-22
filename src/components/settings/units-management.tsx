@@ -52,8 +52,8 @@ function UnitFormDialog({
     allUnits: Unit[];
     onSuccess?: () => void;
 }) {
-    const action = saveUnit;
-    const [state, dispatch] = useActionState(action, formInitialState);
+    const action = unitToEdit ? saveUnit : saveUnit;
+    const [state, dispatch, isPending] = useActionState(action, formInitialState);
     const { toast } = useToast();
     const formRef = React.useRef<HTMLFormElement>(null);
     
@@ -68,8 +68,12 @@ function UnitFormDialog({
                 setIsOpen(false);
                 onSuccess?.();
             }
+             // Reset the state after handling the message
+            formRef.current?.reset();
+            // This is a way to reset the action state. A more official API may come later.
+            (dispatch as any)({ type: 'RESET' });
         }
-    }, [state, toast, setIsOpen, onSuccess]);
+    }, [state, toast, setIsOpen, onSuccess, dispatch]);
 
     React.useEffect(() => {
         if (isOpen) {
@@ -131,7 +135,7 @@ function UnitFormDialog({
 
                     <DialogFooter>
                         <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
-                        <Button type="submit">{unitToEdit ? 'Save Changes' : 'Create Unit'}</Button>
+                        <Button type="submit" disabled={isPending}>{unitToEdit ? 'Save Changes' : 'Create Unit'}</Button>
                     </DialogFooter>
                 </form>
             </DialogContent>
