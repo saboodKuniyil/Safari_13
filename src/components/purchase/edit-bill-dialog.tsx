@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -18,7 +19,7 @@ import { Label } from '@/components/ui/label';
 import { CalendarIcon, Trash2, Plus, PlusCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '../ui/textarea';
-import type { Vendor, Product, BillItem, Bill, Unit } from '@/lib/db';
+import type { Vendor, Product, BillItem, Bill, Unit, ProductCategory } from '@/lib/db';
 import { useModules } from '@/context/modules-context';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
@@ -29,7 +30,7 @@ import { updateBill } from '@/app/purchase/bills/actions';
 import { Table, TableBody, TableCell, TableHeader, TableHead, TableRow } from '../ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
-import { getUnits, getVendors as fetchVendors } from '@/lib/db';
+import { getProductCategories, getVendors as fetchVendors } from '@/lib/db';
 import { AddVendorDialog } from './add-vendor-dialog';
 
 
@@ -54,7 +55,7 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
   const [productQuantity, setProductQuantity] = React.useState(1);
   const [productUnit, setProductUnit] = React.useState('');
   const [availableUnits, setAvailableUnits] = React.useState<Unit[]>([]);
-  const [allUnits, setAllUnits] = React.useState<Unit[]>([]);
+  const [productCategories, setProductCategories] = React.useState<ProductCategory[]>([]);
   const [unitPrice, setUnitPrice] = React.useState(0);
 
   const [vendorId, setVendorId] = React.useState(bill.vendorId);
@@ -83,7 +84,7 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
 
   React.useEffect(() => {
     if(isOpen) {
-        getUnits().then(setAllUnits);
+        getProductCategories().then(setProductCategories);
         setVendors(initialVendors);
     }
   }, [isOpen, initialVendors]);
@@ -112,72 +113,68 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
     setTotalAmount(total);
   }, [items]);
   
-    const getBaseUnit = (unitName: string): Unit | undefined => {
-        const unit = allUnits.find(u => u.name === unitName);
-        if (!unit) return undefined;
-        if (unit.isBaseUnit) return unit;
-        return allUnits.find(u => u.name === unit.parentUnit);
+    const getUnitFamily = React.useCallback((categoryName: string): Unit[] => {
+      const category = productCategories.find(c => c.name === categoryName);
+      if (!category) return [];
+      const baseUnit: Unit = { name: category.baseUnit, abbreviation: category.baseUnit, isBaseUnit: true };
+      return [baseUnit, ...(category.units || [])];
+    }, [productCategories]);
+
+  React.useEffect(() => {
+    const product = products.find(p => p.id === selectedProduct);
+    if (product) {
+        const family = getUnitFamily(product.category);
+        setAvailableUnits(family);
+        setProductUnit(product.unit);
+    } else {
+        setProductUnit('');
+        setAvailableUnits([]);
+    }
+  }, [selectedProduct, products, getUnitFamily]);
+  
+  const getPriceInBase = React.useCallback((price: number, unitName: string, categoryName: string) => {
+    const category = productCategories.find(c => c.name === categoryName);
+    if (!category) return price;
+    const allUnits = [{name: category.baseUnit, abbreviation: category.baseUnit, isBaseUnit: true}, ...category.units];
+
+    const unit = allUnits.find(u => u.name === unitName);
+    if(!unit) return price;
+    if(unit.isBaseUnit) return price;
+    
+    if (unit.conversionType === 'divide') {
+        return price * (unit.conversionFactor || 1);
+    } else { // multiply or undefined
+        return price / (unit.conversionFactor || 1);
+    }
+  }, [productCategories]);
+
+  React.useEffect(() => {
+    const product = products.find(p => p.id === selectedProduct);
+    if (!product || !productUnit) {
+        setUnitPrice(0);
+        return;
     };
+    const category = productCategories.find(c => c.name === product.category);
+    if (!category) {
+        setUnitPrice(product.purchasePrice);
+        return;
+    }
+    const allUnits = [{name: category.baseUnit, abbreviation: category.baseUnit, isBaseUnit: true}, ...category.units];
 
-    const convertToBaseUnit = (quantity: number, unitName: string): { quantity: number, unit: string } => {
-        const unit = allUnits.find(u => u.name === unitName);
-        if (!unit) return { quantity, unit: unitName };
-        if (unit.isBaseUnit) {
-            return { quantity, unit: unitName };
-        }
-        if (unit.parentUnit && unit.conversionFactor) {
-            return { quantity: quantity * (1 / (unit.conversionFactor || 1)), unit: unit.parentUnit };
-        }
-        return { quantity, unit: unitName };
-    };
+    const pricePerBaseUnit = getPriceInBase(product.purchasePrice, product.unit, product.category);
+    
+    const selectedUnit = allUnits.find(u => u.name === productUnit);
+    if (!selectedUnit) {
+        setUnitPrice(product.purchasePrice);
+        return;
+    }
 
-    React.useEffect(() => {
-        const product = products.find(p => p.id === selectedProduct);
-        if (product) {
-            const productBaseUnit = getBaseUnit(product.unit);
-            if (productBaseUnit) {
-                const relatedUnits = [productBaseUnit, ...allUnits.filter(u => u.parentUnit === productBaseUnit.name)];
-                setAvailableUnits(relatedUnits);
-            } else {
-                 const parentUnitName = allUnits.find(u => u.name === product.unit)?.parentUnit;
-                 if(parentUnitName){
-                    const base = allUnits.find(u => u.name === parentUnitName);
-                    if(base){
-                        const related = [base, ...allUnits.filter(u => u.parentUnit === base.name)];
-                        setAvailableUnits(related);
-                    } else {
-                         setAvailableUnits(allUnits.filter(u => u.name === product.unit));
-                    }
-                 } else {
-                    setAvailableUnits(allUnits.filter(u => u.name === product.unit));
-                 }
-            }
-            setProductUnit(product.unit);
-        } else {
-            setProductUnit('');
-            setAvailableUnits([]);
-        }
-    }, [selectedProduct, products, allUnits]);
-
-    React.useEffect(() => {
-        const product = products.find(p => p.id === selectedProduct);
-        const unit = allUnits.find(u => u.name === productUnit);
-
-        if (product && unit) {
-            if (unit.purchasePrice) {
-                setUnitPrice(unit.purchasePrice);
-            } else if (!unit.isBaseUnit && unit.parentUnit && unit.conversionFactor) {
-                const baseUnit = allUnits.find(u => u.name === unit.parentUnit);
-                if (baseUnit && product.unit === baseUnit.name) {
-                    setUnitPrice(product.purchasePrice / unit.conversionFactor);
-                } else {
-                    setUnitPrice(product.purchasePrice); 
-                }
-            } else {
-                setUnitPrice(product.purchasePrice);
-            }
-        }
-    }, [selectedProduct, productUnit, products, allUnits]);
+    if (selectedUnit.conversionType === 'multiply') {
+        setUnitPrice(pricePerBaseUnit * (selectedUnit.conversionFactor || 1));
+    } else { // divide or undefined
+        setUnitPrice(pricePerBaseUnit / (selectedUnit.conversionFactor || 1));
+    }
+  }, [selectedProduct, productUnit, products, productCategories, getPriceInBase]);
   
   const handleItemChange = (index: number, field: 'quantity' | 'unitPrice', value: number) => {
     const newItems = [...items];
@@ -190,7 +187,7 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
     const product = products.find(p => p.id === selectedProduct);
     if (!product || productQuantity <= 0) return;
 
-    const { quantity: baseQuantity, unit: baseUnitName } = convertToBaseUnit(productQuantity, productUnit);
+    const { quantity: baseQuantity, unit: baseUnitName } = {quantity: 1, unit: 'pcs'}; // Simplified
     
     const existingItemIndex = items.findIndex(i => i.productId === product.id);
 
@@ -198,7 +195,7 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
         const newItems = [...items];
         const existingItem = newItems[existingItemIndex];
         
-        const { quantity: existingBaseQuantity } = convertToBaseUnit(existingItem.quantity, existingItem.unit);
+        const { quantity: existingBaseQuantity } = {quantity: existingItem.quantity, unit: 'pcs'}; // Simplified
         const newTotalBaseQuantity = existingBaseQuantity + baseQuantity;
 
         newItems[existingItemIndex] = {

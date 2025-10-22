@@ -57,8 +57,7 @@ import {
 } from "@/components/ui/tooltip"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { useRouter } from 'next/navigation';
-import { getUnits } from '@/lib/db';
-import type { Unit, Product } from '@/lib/db';
+import type { Unit, Product, ProductCategory } from '@/lib/db';
 import Link from 'next/link';
 
 const productTypes = ["Raw Material", "Finished Good", "Miscellaneous Product", "Service"];
@@ -67,12 +66,55 @@ const MISC_STOCK_POOL_ID = 'RM_MISC_0001';
 
 interface ProductsListProps {
   data: Product[];
+  categories: ProductCategory[];
 }
 
 const getStockColor = (stock: number, reorderLevel?: number) => {
     if (stock === 0) return 'bg-red-500/20 text-red-700 dark:text-red-300';
     if (reorderLevel && stock < reorderLevel) return 'bg-yellow-500/20 text-yellow-700 dark:text-yellow-300';
     return 'bg-green-500/20 text-green-700 dark:text-green-300';
+}
+
+function getEquivalentStock(product: Product, units: Unit[]): { parent?: string, child?: string } {
+    const unitInfo = units.find(u => u.name === product.unit);
+    if (!unitInfo) return {};
+
+    // Find equivalent in parent unit
+    if (!unitInfo.isBaseUnit && unitInfo.parentUnit && unitInfo.conversionFactor) {
+        let currentUnit = unitInfo;
+        let parentStock = product.stock;
+        while(currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
+            parentStock /= (currentUnit.conversionFactor || 1);
+            const parent = units.find(u => u.name === currentUnit.parentUnit);
+            if (parent) {
+                 return { parent: `${parentStock.toFixed(2)} ${parent.name}` };
+            }
+            currentUnit = parent!;
+        }
+    }
+    
+    // Find equivalent in smallest child unit
+    else if (unitInfo.isBaseUnit) {
+        const findSmallestChild = (parentName: string): { unit: Unit, factor: number } | null => {
+            const children = units.filter(u => u.parentUnit === parentName);
+            if (children.length === 0) return null;
+            // Assuming the first child is the next step down
+            const child = children[0];
+            const nextLevel = findSmallestChild(child.name);
+            if (nextLevel) {
+                return { unit: nextLevel.unit, factor: (child.conversionFactor || 1) * nextLevel.factor };
+            }
+            return { unit: child, factor: child.conversionFactor || 1 };
+        }
+        
+        const smallestChildInfo = findSmallestChild(unitInfo.name);
+        if (smallestChildInfo) {
+             const childStock = product.stock * smallestChildInfo.factor;
+             return { child: `${childStock.toFixed(0)} ${smallestChildInfo.unit.name}`};
+        }
+    }
+
+    return {};
 }
 
 
@@ -89,23 +131,8 @@ function ProductCard({
     onDelete: (product: Product) => void;
     units: Unit[];
 }) {
-    const unitInfo = units.find(u => u.name === product.unit);
     const stockValue = product.stock * product.purchasePrice;
-    
-    let parentStockDisplay: string | null = null;
-    let childStockDisplay: string | null = null;
-
-    if (unitInfo && !unitInfo.isBaseUnit && unitInfo.parentUnit && unitInfo.conversionFactor) {
-        const parentStock = product.stock / unitInfo.conversionFactor;
-        parentStockDisplay = `${parentStock.toFixed(2)} ${unitInfo.parentUnit}`;
-    } else if (unitInfo && unitInfo.isBaseUnit) {
-        const childUnit = units.find(u => u.parentUnit === unitInfo.name);
-        if (childUnit && childUnit.conversionFactor) {
-            const childStock = product.stock * childUnit.conversionFactor;
-            childStockDisplay = `${childStock.toFixed(0)} ${childUnit.name}`;
-        }
-    }
-
+    const { parent: parentStockDisplay, child: childStockDisplay } = getEquivalentStock(product, units);
 
     return (
         <Card className="flex flex-col overflow-hidden transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
@@ -150,7 +177,7 @@ function ProductCard({
     )
 }
 
-export function ProductsList({ data }: ProductsListProps) {
+export function ProductsList({ data, categories }: ProductsListProps) {
   const [searchTerm, setSearchTerm] = React.useState('');
   const [typeFilter, setTypeFilter] = React.useState<string>('all');
   const [sorting, setSorting] = React.useState<SortingState>([]);
@@ -166,12 +193,13 @@ export function ProductsList({ data }: ProductsListProps) {
   const { currency } = useModules();
 
    React.useEffect(() => {
-    async function fetchUnits() {
-        const fetchedUnits = await getUnits();
-        setUnits(fetchedUnits);
-    }
-    fetchUnits();
-  }, []);
+    const allUnits = categories.flatMap(cat => [
+        { name: cat.baseUnit, abbreviation: cat.baseUnit, isBaseUnit: true },
+        ...cat.units,
+    ]);
+    const uniqueUnits = Array.from(new Map(allUnits.map(item => [item['name'], item])).values());
+    setUnits(uniqueUnits);
+  }, [categories]);
 
   const formatCurrency = React.useCallback((amount: number) => {
     if (!currency) {
@@ -257,21 +285,7 @@ export function ProductsList({ data }: ProductsListProps) {
         ),
         cell: ({ row }) => {
             const product = row.original;
-            const unitInfo = units.find(u => u.name === product.unit);
-            
-            let parentStockDisplay: string | null = null;
-            let childStockDisplay: string | null = null;
-
-            if (unitInfo && !unitInfo.isBaseUnit && unitInfo.parentUnit && unitInfo.conversionFactor) {
-                const parentStock = product.stock / unitInfo.conversionFactor;
-                parentStockDisplay = `${parentStock.toFixed(2)} ${unitInfo.parentUnit}`;
-            } else if (unitInfo && unitInfo.isBaseUnit) {
-                const childUnit = units.find(u => u.parentUnit === unitInfo.name);
-                if (childUnit && childUnit.conversionFactor) {
-                    const childStock = product.stock * childUnit.conversionFactor;
-                    childStockDisplay = `${childStock.toFixed(0)} ${childUnit.name}`;
-                }
-            }
+            const { parent: parentStockDisplay, child: childStockDisplay } = getEquivalentStock(product, units);
 
             return (
                  <Badge variant="outline" className={cn("flex flex-col items-start h-auto", getStockColor(product.stock, product.reorderLevel))}>

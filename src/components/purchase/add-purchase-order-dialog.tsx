@@ -27,7 +27,7 @@ import {
 import { CalendarIcon, PlusCircle, Plus, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '../ui/textarea';
-import type { Vendor, Product, PurchaseOrderItem, Unit, AdhocItem } from '@/lib/db';
+import type { Vendor, Product, PurchaseOrderItem, Unit, AdhocItem, ProductCategory } from '@/lib/db';
 import { useModules } from '@/context/modules-context';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
@@ -36,13 +36,13 @@ import { cn } from '@/lib/utils';
 import { ScrollArea } from '../ui/scroll-area';
 import { getNextPurchaseOrderId, createPurchaseOrder } from '@/app/purchase/orders/actions';
 import { Table, TableBody, TableCell, TableHeader, TableHead, TableRow } from '../ui/table';
-import { getUnits, getVendors, getAdhocItems } from '@/lib/db';
+import { getProductCategories, getVendors as fetchVendors, getAdhocItems } from '@/lib/db';
 import { AddVendorDialog } from './add-vendor-dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { AddProductDialog } from '../products/add-product-dialog';
 import { Card } from '../ui/card';
 
-const initialState = { message: '', errors: [] };
+const initialState = { message: '', errors: [], purchaseOrderId: '' };
 
 interface AddPurchaseOrderDialogProps {
     vendors: Vendor[];
@@ -62,7 +62,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
   const [selectedProduct, setSelectedProduct] = React.useState('');
   const [productQuantity, setProductQuantity] = React.useState(1);
   const [productUnitPrice, setProductUnitPrice] = React.useState(0);
-  const [allUnits, setAllUnits] = React.useState<Unit[]>([]);
+  const [productCategories, setProductCategories] = React.useState<ProductCategory[]>([]);
   const [productUnit, setProductUnit] = React.useState('');
   const [availableUnits, setAvailableUnits] = React.useState<Unit[]>([]);
   
@@ -81,7 +81,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
   const { currency } = useModules();
 
   const handleVendorCreated = async () => {
-    const updatedVendors = await getVendors();
+    const updatedVendors = await fetchVendors();
     setVendors(updatedVendors);
     const newVendor = updatedVendors[updatedVendors.length - 1];
     if (newVendor) {
@@ -91,7 +91,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
   
   React.useEffect(() => {
       if (isOpen) {
-          getUnits().then(setAllUnits);
+          getProductCategories().then(setProductCategories);
           getAdhocItems().then(setAdhocItems);
       }
   }, [isOpen]);
@@ -143,43 +143,17 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
     setTotalAmount(total);
   }, [items]);
   
-  const getUnitFamily = React.useCallback((unitName: string): Unit[] => {
-      let currentUnit = allUnits.find(u => u.name === unitName);
-      if (!currentUnit) return [];
-
-      while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
-          const parent = allUnits.find(u => u.name === currentUnit!.parentUnit);
-          if (parent) {
-            currentUnit = parent;
-          } else {
-            break; 
-          }
-      }
-      
-      if (!currentUnit) return [];
-
-      const family: Unit[] = [];
-      const toProcess: Unit[] = [currentUnit];
-      const visited = new Set<string>();
-
-      while (toProcess.length > 0) {
-          const unit = toProcess.pop()!;
-          if (visited.has(unit.name)) continue;
-
-          visited.add(unit.name);
-          family.push(unit);
-          
-          const children = allUnits.filter(u => u.parentUnit === unit.name);
-          toProcess.push(...children);
-      }
-      
-      return family;
-  }, [allUnits]);
+  const getUnitFamily = React.useCallback((categoryName: string): Unit[] => {
+      const category = productCategories.find(c => c.name === categoryName);
+      if (!category) return [];
+      const baseUnit: Unit = { name: category.baseUnit, abbreviation: category.baseUnit, isBaseUnit: true };
+      return [baseUnit, ...(category.units || [])];
+  }, [productCategories]);
 
   React.useEffect(() => {
     const product = products.find(p => p.id === selectedProduct);
     if (product) {
-        const family = getUnitFamily(product.unit);
+        const family = getUnitFamily(product.category);
         setAvailableUnits(family);
         setProductUnit(product.unit);
     } else {
@@ -188,78 +162,49 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
     }
   }, [selectedProduct, products, getUnitFamily]);
   
-  const calculateUnitPrice = React.useCallback((basePrice: number, baseUnitName: string, targetUnitName: string): number => {
-    if (baseUnitName === targetUnitName) return basePrice;
-    
-    let targetUnit = allUnits.find(u => u.name === targetUnitName);
-    if (!targetUnit) return basePrice;
-    
-    let baseUnit = allUnits.find(u => u.name === baseUnitName);
-    if (!baseUnit) return basePrice;
-    
-    // Target is a parent of base
-    if (baseUnit.parentUnit === targetUnit.name && baseUnit.conversionFactor) {
-        return basePrice * baseUnit.conversionFactor;
-    }
-    
-    // Target is a child of base
-    if (targetUnit.parentUnit === baseUnit.name && targetUnit.conversionFactor) {
-        return basePrice / targetUnit.conversionFactor;
-    }
+  const getPriceInBase = React.useCallback((price: number, unitName: string, categoryName: string) => {
+    const category = productCategories.find(c => c.name === categoryName);
+    if (!category) return price;
+    const allUnits = [{name: category.baseUnit, abbreviation: category.baseUnit, isBaseUnit: true}, ...category.units];
 
-    // Traverse up from base to the root
-    let priceAtRoot = basePrice;
-    let currentUnit = baseUnit;
-    while(currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit){
-        priceAtRoot *= (currentUnit.conversionFactor || 1);
-        const parent = allUnits.find(u => u.name === currentUnit.parentUnit);
-        if (parent) {
-            currentUnit = parent;
-        } else {
-            break;
-        }
-    }
+    const unit = allUnits.find(u => u.name === unitName);
+    if(!unit) return price;
+    if(unit.isBaseUnit) return price;
     
-    // Traverse down from root to target
-    let finalPrice = priceAtRoot;
-    
-    const findPathToTarget = (startUnit: Unit, endUnitName: string): Unit[] | null => {
-        const queue: Unit[][] = [[startUnit]];
-        while(queue.length > 0) {
-            const path = queue.shift()!;
-            const lastNode = path[path.length - 1];
-            if(lastNode.name === endUnitName) return path;
-
-            const children = allUnits.filter(u => u.parentUnit === lastNode.name);
-            for (const child of children) {
-                const newPath = [...path, child];
-                queue.push(newPath);
-            }
-        }
-        return null;
+    if (unit.conversionType === 'divide') {
+        return price * (unit.conversionFactor || 1);
+    } else { // multiply or undefined
+        return price / (unit.conversionFactor || 1);
     }
-
-    if (currentUnit) { // currentUnit is now the root
-        const path = findPathToTarget(currentUnit, targetUnitName);
-        if (path) {
-            for (let i = 1; i < path.length; i++) {
-                finalPrice /= (path[i].conversionFactor || 1);
-            }
-        }
-    }
-    
-    return finalPrice;
-  }, [allUnits]);
-
-  React.useEffect(() => {
+  }, [productCategories]);
+  
+   React.useEffect(() => {
     const product = products.find(p => p.id === selectedProduct);
-    if (product && productUnit) {
-        const price = calculateUnitPrice(product.purchasePrice, product.unit, productUnit);
-        setProductUnitPrice(price);
-    } else {
+    if (!product || !productUnit) {
         setProductUnitPrice(0);
+        return;
+    };
+    const category = productCategories.find(c => c.name === product.category);
+    if (!category) {
+        setProductUnitPrice(product.purchasePrice);
+        return;
     }
-  }, [selectedProduct, productUnit, products, calculateUnitPrice]);
+    const allUnits = [{name: category.baseUnit, abbreviation: category.baseUnit, isBaseUnit: true}, ...category.units];
+
+    const pricePerBaseUnit = getPriceInBase(product.purchasePrice, product.unit, product.category);
+    
+    const selectedUnit = allUnits.find(u => u.name === productUnit);
+    if (!selectedUnit) {
+        setProductUnitPrice(product.purchasePrice);
+        return;
+    }
+
+    if (selectedUnit.conversionType === 'multiply') {
+        setProductUnitPrice(pricePerBaseUnit * (selectedUnit.conversionFactor || 1));
+    } else { // divide or undefined
+        setProductUnitPrice(pricePerBaseUnit / (selectedUnit.conversionFactor || 1));
+    }
+  }, [selectedProduct, productUnit, products, productCategories, getPriceInBase]);
 
   const handleAddProduct = () => {
     const product = products.find(p => p.id === selectedProduct);

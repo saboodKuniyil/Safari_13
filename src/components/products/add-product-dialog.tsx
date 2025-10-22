@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -28,19 +27,17 @@ import { PlusCircle, Plus, X, Trash2, Upload } from 'lucide-react';
 import { createProduct, getNextProductId } from '@/app/products/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '../ui/textarea';
-import type { ProductCategory, Subcategory } from '../settings/product-preferences';
-import type { Unit } from './products-list';
+import type { ProductCategory, Subcategory, Unit } from '@/lib/db';
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '../ui/scroll-area';
-import { getProductCategories, getUnits, getProducts as fetchProducts } from '@/lib/db';
+import { getProductCategories, getProducts as fetchProducts } from '@/lib/db';
 import { Skeleton } from '../ui/skeleton';
 import type { Product } from './products-list';
 import { Card } from '../ui/card';
 import { useModules } from '@/context/modules-context';
 import Image from 'next/image';
 import { CategoryDialog } from '../settings/product-preferences';
-import { UnitFormDialog } from '../settings/units-management';
 
 const initialState = { message: '', errors: {} };
 
@@ -90,13 +87,11 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
   const [subcategories, setSubcategories] = React.useState<Subcategory[]>([]);
   
   const [categories, setCategories] = React.useState<ProductCategory[]>([]);
-  const [units, setUnits] = React.useState<Unit[]>([]);
   const [allProducts, setAllProducts] = React.useState<Product[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
   const { currency } = useModules();
 
   const [isCategoryDialogOpen, setIsCategoryDialogOpen] = React.useState(false);
-  const [isUnitDialogOpen, setIsUnitDialogOpen] = React.useState(false);
 
   // Image state
   const [imagePreview, setImagePreview] = React.useState<string | null>(null);
@@ -122,11 +117,13 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
 
   const rawMaterials = React.useMemo(() => allProducts.filter(p => p.type === 'Raw Material'), [allProducts]);
   const services = React.useMemo(() => allProducts.filter(p => p.type === 'Service'), [allProducts]);
-  const childUnits = React.useMemo(() => {
-    if (!units) return [];
-    const parentUnits = new Set(units.map(u => u.parentUnit).filter(Boolean));
-    return units.filter(u => !u.isBaseUnit && !parentUnits.has(u.name));
-  }, [units]);
+  const currentUnits = React.useMemo(() => {
+    const category = categories.find(c => c.name === selectedCategoryName);
+    if (!category) return [];
+    const baseUnit: Unit = { name: category.baseUnit, abbreviation: category.baseUnit, isBaseUnit: true };
+    return [baseUnit, ...(category.units || [])];
+  }, [categories, selectedCategoryName]);
+
   
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
@@ -148,13 +145,11 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
   const fetchData = React.useCallback(async () => {
     setIsLoading(true);
     try {
-        const [fetchedCategories, fetchedUnits, fetchedProducts] = await Promise.all([
+        const [fetchedCategories, fetchedProducts] = await Promise.all([
             getProductCategories(),
-            getUnits(),
             fetchProducts()
         ]);
         setCategories(fetchedCategories);
-        setUnits(fetchedUnits);
         setAllProducts(fetchedProducts);
     } catch (error) {
         console.error("Failed to fetch product data", error);
@@ -230,7 +225,8 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
   
   React.useEffect(() => {
     const category = availableCategories.find(c => c.name === selectedCategoryName);
-    setSubcategories(category ? category.subcategories : []);
+    setSubcategories(category?.subcategories || []);
+    setSelectedUnit(category?.baseUnit || '');
     setNextId(''); // Reset ID when category changes
   }, [selectedCategoryName, availableCategories]);
 
@@ -261,43 +257,6 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
     }
   }, [bom, bos, rawMaterials, services, selectedTypeName]);
 
-  React.useEffect(() => {
-    if (childUnits.length > 0 && !selectedUnit) {
-      if(childUnits[childUnits.length - 1]){
-        setSelectedUnit(childUnits[childUnits.length - 1].name);
-      }
-    }
-  }, [units, childUnits, selectedUnit]);
-
-  const getFamilyUnits = React.useCallback((unitName: string, allUnits: Unit[]): Unit[] => {
-      let currentUnit = allUnits.find(u => u.name === unitName);
-      if (!currentUnit) return [];
-
-      // Find the root/base unit of the family
-      while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
-          currentUnit = allUnits.find(u => u.name === currentUnit!.parentUnit);
-      }
-      
-      if (!currentUnit) return []; // Should not happen if data is consistent
-
-      const family: Unit[] = [];
-      const toProcess: Unit[] = [currentUnit]; // Start with the root
-      const visited = new Set<string>();
-
-      while (toProcess.length > 0) {
-          const unit = toProcess.pop()!;
-          if (visited.has(unit.name)) continue;
-
-          visited.add(unit.name);
-          family.push(unit);
-          
-          const children = allUnits.filter(u => u.parentUnit === unit.name);
-          toProcess.push(...children);
-      }
-      
-      return family;
-  }, []);
-  
   const getPriceInBase = React.useCallback((price: number, unitName: string, allUnits: Unit[]) => {
       const unit = allUnits.find(u => u.name === unitName);
       if(!unit) return price;
@@ -311,45 +270,6 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
       }
       return basePrice;
   }, []);
-
-  React.useEffect(() => {
-    const calculatePrices = () => {
-        if (!selectedUnit || purchasePrice === 0 || !units || units.length === 0) {
-            setEquivalentPrices([]);
-            return;
-        }
-
-        const pricePerSelectedUnit = getPriceInBase(purchasePrice, selectedUnit, units);
-        const salesPricePerSelectedUnit = getPriceInBase(salesPrice, selectedUnit, units);
-
-        const family = getFamilyUnits(selectedUnit, units);
-        const prices: EquivalentPrice[] = [];
-        
-        for (const familyUnit of family) {
-            if (familyUnit.name === selectedUnit) continue;
-            
-            let purchase = pricePerSelectedUnit;
-            let sales = salesPricePerSelectedUnit;
-
-            let currentUnit = familyUnit;
-            while(currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit){
-                purchase *= (currentUnit.conversionFactor || 1);
-                sales *= (currentUnit.conversionFactor || 1);
-                currentUnit = units.find(u => u.name === currentUnit!.parentUnit)!;
-            }
-            
-            prices.push({
-                unit: familyUnit.name,
-                purchasePrice: purchase,
-                salesPrice: sales,
-            });
-        }
-        setEquivalentPrices(prices);
-    };
-
-    calculatePrices();
-  }, [selectedUnit, purchasePrice, salesPrice, units, getFamilyUnits, getPriceInBase]);
-
 
   const handleAddBomItem = () => {
     if (selectedBomProduct && selectedBomQuantity > 0 && !bom.find(item => item.productId === selectedBomProduct)) {
@@ -671,23 +591,18 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
                       <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
                             <Label htmlFor="unit">Unit</Label>
-                            <div className="flex items-center gap-2">
-                                <Select name="unit" value={selectedUnit} onValueChange={setSelectedUnit}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Select a unit" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {childUnits.map((unit) => (
-                                            <SelectItem key={unit.name} value={unit.name}>
-                                                {unit.name} ({unit.abbreviation})
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                 <Button variant="outline" size="icon" type="button" onClick={() => setIsUnitDialogOpen(true)}>
-                                    <PlusCircle className="h-4 w-4" />
-                                </Button>
-                            </div>
+                            <Select name="unit" value={selectedUnit} onValueChange={setSelectedUnit} disabled={currentUnits.length === 0}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select a unit" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {currentUnits.map((unit) => (
+                                        <SelectItem key={unit.name} value={unit.name}>
+                                            {unit.name} ({unit.abbreviation})
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
                             {state.errors?.unit && (
                                 <p className="text-red-500 text-xs">{state.errors.unit[0]}</p>
                             )}
@@ -769,12 +684,6 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
             onSuccess={fetchData}
         />
       )}
-       <UnitFormDialog
-        isOpen={isUnitDialogOpen}
-        setIsOpen={setIsUnitDialogOpen}
-        baseUnits={units.filter(u => u.isBaseUnit)}
-        onSuccess={fetchData}
-      />
     </>
   );
 }
