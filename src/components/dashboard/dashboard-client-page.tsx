@@ -3,12 +3,12 @@
 
 import dynamic from 'next/dynamic';
 import { Skeleton } from '@/components/ui/skeleton';
+import type { AppSettings, Project, Task, Issue, Product } from '@/lib/db';
 import { FinancialStats } from '@/components/dashboard/financial-stats';
 import { SalesAnalysis } from '@/components/dashboard/sales-analysis';
 import { ProjectManagementStats } from '@/components/dashboard/project-management-stats';
 import { CrmStats } from '@/components/dashboard/crm-stats';
 import { PurchaseStats } from '@/components/dashboard/purchase-stats';
-import type { AppSettings, Project, Task, Issue, Product } from '@/lib/db';
 
 const RevenueChart = dynamic(() => import('@/components/dashboard/revenue-chart').then(mod => mod.RevenueChart), {
   ssr: false,
