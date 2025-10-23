@@ -64,7 +64,24 @@
     ]
   },
   "purchase": {
-    "products": [],
+    "products": [
+      {
+        "id": "RM_MDF_7001",
+        "name": "Mdf 18 mm plain",
+        "description": "",
+        "imageUrl": "",
+        "type": "Raw Material",
+        "category": "MDF",
+        "subcategory": "Plain",
+        "purchasePrice": 48,
+        "salesPrice": 75,
+        "stock": 0,
+        "unit": "Pieces",
+        "reorderLevel": 10,
+        "billOfMaterials": [],
+        "billOfServices": []
+      }
+    ],
     "productCategories": [
       {
         "name": "Paint",
@@ -128,7 +145,33 @@
         "openingBalance": 0
       }
     ],
-    "purchaseOrders": [],
+    "purchaseOrders": [
+      {
+        "id": "PO-1001",
+        "vendorId": "VND-001",
+        "orderDate": "2025-10-23T14:11:15.744Z",
+        "expectedDeliveryDate": "2025-10-23T20:00:00.000Z",
+        "items": [
+          {
+            "productId": "RM_MDF_7001",
+            "name": "Mdf 18 mm plain",
+            "quantity": 1,
+            "unitPrice": 48,
+            "unit": "Pieces"
+          },
+          {
+            "productId": "RM_MDF_7001",
+            "name": "Mdf 18 mm plain",
+            "quantity": 1,
+            "unitPrice": 576,
+            "unit": "Box"
+          }
+        ],
+        "totalAmount": 624,
+        "status": "draft",
+        "notes": ""
+      }
+    ],
     "bills": [],
     "payments": [],
     "adhocItems": [

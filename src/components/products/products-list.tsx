@@ -172,23 +172,9 @@ function ProductCard({
                 </div>
             </div>
              <div className="p-2 bg-muted/50 border-t flex justify-end">
-                 <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="h-8 w-8 p-0">
-                        <span className="sr-only">Open menu</span>
-                        <DotsHorizontalIcon className="h-4 w-4" />
-                        </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                        <DropdownMenuItem asChild>
-                            <Link href={`/purchase/products/${product.id}`}>View Details</Link>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => onEdit(product)}>Edit Product</DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem className="text-red-600" onClick={() => onDelete(product)}>Delete Product</DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
+                 <Button className="bg-green-500/20 text-green-700 hover:bg-green-500/30" asChild>
+                    <Link href={`/purchase/products/${product.id}`}>View</Link>
+                </Button>
             </div>
         </Card>
     )
@@ -360,7 +346,11 @@ export function ProductsList({ data, categories }: ProductsListProps) {
               <CaretSortIcon className="ml-2 h-4 w-4" />
             </Button>
         ),
-        cell: ({ row }) => <div className="text-right font-mono">{formatCurrency(row.original.purchasePrice)}</div>
+        cell: ({ row }) => (
+            <div className="text-right font-mono">
+                <span>{formatCurrency(row.original.purchasePrice)}</span>
+            </div>
+        )
     },
     {
         accessorKey: 'salesPrice',
@@ -378,29 +368,13 @@ export function ProductsList({ data, categories }: ProductsListProps) {
     },
     {
       id: 'actions',
-      cell: ({ row }) => {
-        const product = row.original;
-        return (
-            <div className="text-right">
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="h-8 w-8 p-0">
-                        <span className="sr-only">Open menu</span>
-                        <DotsHorizontalIcon className="h-4 w-4" />
-                        </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                        <DropdownMenuItem onClick={() => handleEdit(product)}>Edit Product</DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem className="text-red-600" onClick={() => handleDelete(product)}>Delete Product</DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
-            </div>
-        )
-      }
+      cell: () => (
+          <div className="text-right">
+              <Button variant="ghost" size="icon"><DotsHorizontalIcon className="h-4 w-4" /></Button>
+          </div>
+      )
     }
-  ], [formatCurrency, units, handleEdit, handleDelete]);
+  ], [formatCurrency, units]);
   
    const [pagination, setPagination] = React.useState({
     pageIndex: 0,
@@ -428,144 +402,144 @@ export function ProductsList({ data, categories }: ProductsListProps) {
 
   return (
     <>
-    <div className="w-full">
-        <Tabs defaultValue="grid">
-            <div className="flex flex-wrap items-center justify-between gap-4 py-4">
-                <div className="flex items-center gap-2">
-                    <Input
-                        placeholder="Filter products by name or ID..."
-                        value={searchTerm}
-                        onChange={(event) => setSearchTerm(event.target.value)}
-                        className="max-w-sm h-9"
-                    />
-                    <Select value={typeFilter} onValueChange={setTypeFilter}>
-                        <SelectTrigger className="w-[180px] h-9">
-                            <SelectValue placeholder="Filter by type" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">All Types</SelectItem>
-                            {productTypes.map((type) => (
-                                <SelectItem key={type} value={type}>{type}</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                     {(searchTerm || typeFilter !== 'all') && (
-                        <Button variant="ghost" size="sm" onClick={() => { setSearchTerm(''); setTypeFilter('all'); }}>
-                            <X className="mr-2 h-4 w-4" /> Clear
-                        </Button>
-                    )}
-                </div>
-                 <div className="flex items-center gap-2">
-                    <TabsList>
-                        <TabsTrigger value="grid"><LayoutGrid className="h-4 w-4"/></TabsTrigger>
-                        <TabsTrigger value="list"><List className="h-4 w-4"/></TabsTrigger>
-                    </TabsList>
-                     <AddProductDialog />
-                     <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="outline" className="ml-auto">
-                          Columns <ChevronDownIcon className="ml-2 h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        {table
-                          .getAllColumns()
-                          .filter((column) => column.getCanHide())
-                          .map((column) => {
-                            return (
-                              <DropdownMenuCheckboxItem
-                                key={column.id}
-                                className="capitalize"
-                                checked={column.getIsVisible()}
-                                onCheckedChange={(value) =>
-                                  column.toggleVisibility(!!value)
-                                }
+      <div className="w-full">
+          <Tabs defaultValue="grid">
+              <div className="flex flex-wrap items-center justify-between gap-4 py-4">
+                  <div className="flex items-center gap-2">
+                      <Input
+                          placeholder="Filter products by name or ID..."
+                          value={searchTerm}
+                          onChange={(event) => setSearchTerm(event.target.value)}
+                          className="max-w-sm h-9"
+                      />
+                      <Select value={typeFilter} onValueChange={setTypeFilter}>
+                          <SelectTrigger className="w-[180px] h-9">
+                              <SelectValue placeholder="Filter by type" />
+                          </SelectTrigger>
+                          <SelectContent>
+                              <SelectItem value="all">All Types</SelectItem>
+                              {productTypes.map((type) => (
+                                  <SelectItem key={type} value={type}>{type}</SelectItem>
+                              ))}
+                          </SelectContent>
+                      </Select>
+                       {(searchTerm || typeFilter !== 'all') && (
+                          <Button variant="ghost" size="sm" onClick={() => { setSearchTerm(''); setTypeFilter('all'); }}>
+                              <X className="mr-2 h-4 w-4" /> Clear
+                          </Button>
+                      )}
+                  </div>
+                   <div className="flex items-center gap-2">
+                      <TabsList>
+                          <TabsTrigger value="grid"><LayoutGrid className="h-4 w-4"/></TabsTrigger>
+                          <TabsTrigger value="list"><List className="h-4 w-4"/></TabsTrigger>
+                      </TabsList>
+                       <AddProductDialog />
+                       <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="outline" className="ml-auto">
+                            Columns <ChevronDownIcon className="ml-2 h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          {table
+                            .getAllColumns()
+                            .filter((column) => column.getCanHide())
+                            .map((column) => {
+                              return (
+                                <DropdownMenuCheckboxItem
+                                  key={column.id}
+                                  className="capitalize"
+                                  checked={column.getIsVisible()}
+                                  onCheckedChange={(value) =>
+                                    column.toggleVisibility(!!value)
+                                  }
+                                >
+                                  {column.id}
+                                </DropdownMenuCheckboxItem>
+                              );
+                            })}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                   </div>
+              </div>
+
+              <TabsContent value="grid">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                  {filteredData.map(product => (
+                          <ProductCard key={product.id} product={product} formatCurrency={formatCurrency} onEdit={handleEdit} onDelete={handleDelete} units={units} />
+                  ))}
+                  </div>
+                  {filteredData.length === 0 && (
+                      <div className="text-center text-muted-foreground py-20">
+                          <p>No products found.</p>
+                      </div>
+                  )}
+              </TabsContent>
+
+              <TabsContent value="list">
+                   <div className="rounded-md border">
+                      <Table>
+                          <TableHeader>
+                          {table.getHeaderGroups().map((headerGroup) => (
+                              <TableRow key={headerGroup.id} className="bg-sky-900 hover:bg-sky-800">
+                              {headerGroup.headers.map((header) => (
+                                  <TableHead key={header.id} className="p-2 h-10 text-white">
+                                  {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                                  </TableHead>
+                              ))}
+                              </TableRow>
+                          ))}
+                          </TableHeader>
+                          <TableBody>
+                          {table.getRowModel().rows?.length ? (
+                              table.getRowModel().rows.map((row, index) => (
+                              <TableRow
+                                  key={row.id}
+                                  className={index % 2 === 0 ? 'bg-sky-100/50' : 'bg-gray-100/50'}
                               >
-                                {column.id}
-                              </DropdownMenuCheckboxItem>
-                            );
-                          })}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                 </div>
-            </div>
-
-            <TabsContent value="grid">
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-                {filteredData.map(product => (
-                        <ProductCard key={product.id} product={product} formatCurrency={formatCurrency} onEdit={handleEdit} onDelete={handleDelete} units={units} />
-                ))}
-                </div>
-                {filteredData.length === 0 && (
-                    <div className="text-center text-muted-foreground py-20">
-                        <p>No products found.</p>
-                    </div>
-                )}
-            </TabsContent>
-
-            <TabsContent value="list">
-                 <div className="rounded-md border">
-                    <Table>
-                        <TableHeader>
-                        {table.getHeaderGroups().map((headerGroup) => (
-                            <TableRow key={headerGroup.id} className="bg-sky-900 hover:bg-sky-800">
-                            {headerGroup.headers.map((header) => (
-                                <TableHead key={header.id} className="p-2 h-10 text-white">
-                                {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-                                </TableHead>
-                            ))}
-                            </TableRow>
-                        ))}
-                        </TableHeader>
-                        <TableBody>
-                        {table.getRowModel().rows?.length ? (
-                            table.getRowModel().rows.map((row, index) => (
-                            <TableRow
-                                key={row.id}
-                                className={index % 2 === 0 ? 'bg-sky-100/50' : 'bg-gray-100/50'}
-                            >
-                                {row.getVisibleCells().map((cell) => (
-                                <TableCell key={cell.id} className="py-1 p-2">
-                                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                                </TableCell>
-                                ))}
-                            </TableRow>
-                            ))
-                        ) : (
-                            <TableRow>
-                            <TableCell colSpan={columns.length} className="h-24 text-center">
-                                No products found.
-                            </TableCell>
-                            </TableRow>
-                        )}
-                        </TableBody>
-                    </Table>
-                    </div>
-                    <div className="flex items-center justify-end space-x-2 py-4">
-                    <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>
-                        Previous
-                    </Button>
-                    <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>
-                        Next
-                    </Button>
-                    </div>
-            </TabsContent>
-        </Tabs>
-    </div>
-    {selectedProduct && (
-        <>
-            <EditProductDialog
-                isOpen={isEditDialogOpen}
-                setIsOpen={setIsEditDialogOpen}
-                productToEdit={selectedProduct}
-            />
-            <DeleteProductDialog
-                isOpen={isDeleteDialogOpen}
-                setIsOpen={setIsDeleteDialogOpen}
-                productToDelete={selectedProduct}
-            />
-        </>
-    )}
+                                  {row.getVisibleCells().map((cell) => (
+                                  <TableCell key={cell.id} className="py-1 p-2">
+                                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                                  </TableCell>
+                                  ))}
+                              </TableRow>
+                              ))
+                          ) : (
+                              <TableRow>
+                              <TableCell colSpan={columns.length} className="h-24 text-center">
+                                  No products found.
+                              </TableCell>
+                              </TableRow>
+                          )}
+                          </TableBody>
+                      </Table>
+                      </div>
+                      <div className="flex items-center justify-end space-x-2 py-4">
+                      <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>
+                          Previous
+                      </Button>
+                      <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>
+                          Next
+                      </Button>
+                      </div>
+              </TabsContent>
+          </Tabs>
+      </div>
+      {selectedProduct && (
+          <>
+              <EditProductDialog
+                  isOpen={isEditDialogOpen}
+                  setIsOpen={setIsEditDialogOpen}
+                  productToEdit={selectedProduct}
+              />
+              <DeleteProductDialog
+                  isOpen={isDeleteDialogOpen}
+                  setIsOpen={setIsDeleteDialogOpen}
+                  productToDelete={selectedProduct}
+              />
+          </>
+      )}
     </>
   );
 }
