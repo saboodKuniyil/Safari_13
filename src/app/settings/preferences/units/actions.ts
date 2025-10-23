@@ -2,7 +2,7 @@
 'use server';
 
 import { z } from 'zod';
-import { saveUnit as dbSaveUnit, deleteUnit as dbDeleteUnit, getNextUnitId } from '@/lib/db';
+import { saveUnit as dbSaveUnit, deleteUnit as dbDeleteUnit } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 
 const unitSchema = z.object({
@@ -27,8 +27,8 @@ export type UnitFormState = {
 
 export async function saveUnit(prevState: UnitFormState, formData: FormData): Promise<UnitFormState> {
   const rawData = {
-    id: formData.get('id'),
-    originalName: formData.get('originalName'),
+    id: formData.get('id') as string || undefined,
+    originalName: formData.get('originalName') as string || undefined,
     name: formData.get('name'),
     abbreviation: formData.get('abbreviation'),
     isBaseUnit: formData.get('isBaseUnit') === 'true',
@@ -49,7 +49,7 @@ export async function saveUnit(prevState: UnitFormState, formData: FormData): Pr
   try {
     const { originalName, ...unitData } = validatedFields.data;
     
-    await dbSaveUnit(unitData, originalName || undefined);
+    await dbSaveUnit(unitData, originalName);
     revalidatePath('/settings/preferences/purchase');
     return { message: 'Unit saved successfully.' };
   } catch (error: any) {
@@ -70,5 +70,3 @@ export async function deleteUnitAction(unitId: string): Promise<{ message: strin
         return { message: `Failed to delete unit: ${error.message}` };
     }
 }
-
-    

@@ -35,8 +35,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { Checkbox } from '../ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Badge } from '@/components/ui/badge';
-import { getNextUnitId } from '@/lib/db';
-
 
 const formInitialState = { message: '', errors: [] };
 
@@ -59,7 +57,6 @@ function UnitFormDialog({
     const formRef = React.useRef<HTMLFormElement>(null);
     
     const [isBase, setIsBase] = React.useState(itemToEdit ? itemToEdit.isBaseUnit : true);
-    const [nextId, setNextId] = React.useState('');
 
     React.useEffect(() => {
         if (state.message) {
@@ -76,7 +73,6 @@ function UnitFormDialog({
     React.useEffect(() => {
         if (isOpen) {
             if (!itemToEdit) {
-                getNextUnitId().then(setNextId);
                 setIsBase(true);
                 formRef.current?.reset();
             } else {
@@ -92,9 +88,10 @@ function UnitFormDialog({
                     <DialogTitle>{itemToEdit ? 'Edit' : 'Create'} Unit</DialogTitle>
                 </DialogHeader>
                 <form ref={formRef} action={dispatch} className="space-y-4">
-                    <input type="hidden" name="id" value={itemToEdit?.id || nextId} />
+                    {/* For updates, we send both id and originalName. For creates, both are undefined. */}
+                    <input type="hidden" name="id" value={itemToEdit?.id || ''} />
+                    <input type="hidden" name="originalName" value={itemToEdit?.name || ''} />
                     <input type="hidden" name="isBaseUnit" value={String(isBase)} />
-                    {itemToEdit && <input type="hidden" name="originalName" value={itemToEdit.name} />}
                     
                     <div className="space-y-2">
                         <Label htmlFor="name">Unit Name</Label>
@@ -120,7 +117,7 @@ function UnitFormDialog({
                                 <span>=</span>
                                 <Input id="conversionFactor" name="conversionFactor" type="number" step="any" placeholder="Factor" defaultValue={itemToEdit?.conversionFactor} className="w-24" />
                                 <div className="flex gap-2">
-                                    <div className="flex items-center space-x-1"><Checkbox name="conversionType" value="multiply" checked={true} /> <Label htmlFor="multiply" className="font-normal">x</Label></div>
+                                    <div className="flex items-center space-x-1"><Checkbox name="conversionType" value="multiply" defaultChecked={itemToEdit?.conversionType !== 'divide'} /> <Label htmlFor="multiply" className="font-normal">x</Label></div>
                                 </div>
                                 <Select name="parentUnit" defaultValue={itemToEdit?.parentUnit}>
                                     <SelectTrigger className="w-48"><SelectValue placeholder="Select Base Unit" /></SelectTrigger>
@@ -162,8 +159,7 @@ export function UnitsManagement({ categories, units: initialUnits }: UnitsManage
   }, [initialUnits]);
   
   const handleSuccess = () => {
-      // In a real app, you would re-fetch the data here.
-      // For now, we assume the action will trigger a page reload via `revalidatePath`.
+      // Re-fetching would be ideal, but for now we trust the revalidation
   }
 
   const handleAddNew = () => {
@@ -274,7 +270,3 @@ export function UnitsManagement({ categories, units: initialUnits }: UnitsManage
     </>
   );
 }
-
-    
-
-    
