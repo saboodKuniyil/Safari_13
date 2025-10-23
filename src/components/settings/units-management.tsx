@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -218,7 +217,7 @@ export function UnitsManagement({ categories, units: initialUnits }: UnitsManage
                     </TableHeader>
                     <TableBody>
                         {units.length > 0 ? (
-                            units.map(unit => (
+                            units.map((unit) => (
                                 <TableRow key={unit.id}>
                                     <TableCell className="font-medium">{unit.name}</TableCell>
                                     <TableCell>{unit.abbreviation}</TableCell>
