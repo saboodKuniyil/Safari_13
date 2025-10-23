@@ -1,9 +1,10 @@
+
 'use client';
 
 import * as React from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Edit, PlusCircle, Trash2, X } from 'lucide-react';
+import { PlusCircle, Trash2, Edit } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useActionState } from 'react';
 import {
@@ -12,7 +13,6 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
   DialogFooter,
   DialogClose,
 } from '@/components/ui/dialog';
@@ -28,52 +28,37 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { createProductCategory, updateProductCategory, deleteProductCategory } from '@/app/settings/preferences/product/actions';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import type { Subcategory } from '@/lib/db';
-import { Badge } from '../ui/badge';
-import type { Unit, ProductCategory } from '@/lib/db';
+import { createOrUpdateUnit, deleteUnit } from '@/app/settings/preferences/units/actions';
+import type { Unit } from '@/lib/db';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
+import { Checkbox } from '../ui/checkbox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 
-const productTypes: ProductCategory['productType'][] = [
-  'Raw Material',
-  'Finished Good',
-  'Miscellaneous Product',
-  'Service',
-];
+const formInitialState = { message: '', errors: [] };
 
-const formInitialState = { message: '', errors: {} };
-
-export function CategoryDialog({ 
+function UnitFormDialog({ 
     isOpen, 
     setIsOpen, 
-    categoryToEdit,
-    productType,
+    unitToEdit,
+    allUnits,
     onSuccess,
 } : {
     isOpen: boolean;
     setIsOpen: (open: boolean) => void;
-    categoryToEdit?: ProductCategory | null;
-    productType: ProductCategory['productType'];
+    unitToEdit?: Unit | null;
+    allUnits: Unit[];
     onSuccess?: () => void;
 }) {
-    const action = categoryToEdit ? updateProductCategory : createProductCategory;
+    const action = createOrUpdateUnit;
     const [state, dispatch] = useActionState(action, formInitialState);
     const { toast } = useToast();
     const formRef = React.useRef<HTMLFormElement>(null);
-    
-    const [subcategories, setSubcategories] = React.useState<Subcategory[]>([]);
-    const [newSubcatName, setNewSubcatName] = React.useState('');
-    const [newSubcatAbbr, setNewSubcatAbbr] = React.useState('');
 
+    const [isBaseUnit, setIsBaseUnit] = React.useState(unitToEdit?.isBaseUnit ?? true);
+    
     React.useEffect(() => {
         if (state.message) {
-            if (state.errors && Object.keys(state.errors).length > 0) {
+            if (state.errors && state.errors.length > 0) {
                 toast({ variant: 'destructive', title: 'Error', description: state.message });
             } else {
                 toast({ title: 'Success', description: state.message });
@@ -82,87 +67,73 @@ export function CategoryDialog({
             }
         }
     }, [state, toast, setIsOpen, onSuccess]);
-
+    
     React.useEffect(() => {
-        if (isOpen) {
-            setSubcategories(categoryToEdit?.subcategories || []);
-            formRef.current?.reset();
+        if(isOpen && unitToEdit) {
+            setIsBaseUnit(unitToEdit.isBaseUnit ?? false);
+        } else if (isOpen && !unitToEdit) {
+            setIsBaseUnit(true);
         }
-    }, [isOpen, categoryToEdit]);
-
-    const handleAddSubcategory = () => {
-        if (newSubcatName.trim() && newSubcatAbbr.trim() && !subcategories.some(s => s.name === newSubcatName.trim())) {
-            setSubcategories([...subcategories, { name: newSubcatName.trim(), abbreviation: newSubcatAbbr.trim().toUpperCase() }]);
-            setNewSubcatName('');
-            setNewSubcatAbbr('');
-        }
-    };
-
-    const handleRemoveSubcategory = (subcatToRemove: string) => {
-        setSubcategories(subcategories.filter(sub => sub.name !== subcatToRemove));
-    };
-
+    }, [isOpen, unitToEdit]);
 
     return (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogContent className="sm:max-w-md">
                 <DialogHeader>
-                    <DialogTitle>{categoryToEdit ? 'Edit' : 'Create'} Category</DialogTitle>
-                    <DialogDescription>
-                        {categoryToEdit ? 'Update the details for this category.' : `Add a new category for ${productType.toLowerCase()} products.`}
-                    </DialogDescription>
+                    <DialogTitle>{unitToEdit ? 'Edit' : 'Create'} Unit</DialogTitle>
                 </DialogHeader>
                 <form ref={formRef} action={dispatch} className="space-y-4">
-                    {categoryToEdit && <input type="hidden" name="originalName" value={categoryToEdit.name} />}
-                    <input type="hidden" name="productType" value={productType} />
-                    <input type="hidden" name="subcategories" value={JSON.stringify(subcategories)} />
+                    {unitToEdit && <input type="hidden" name="originalName" value={unitToEdit.name} />}
+                    {unitToEdit && <input type="hidden" name="id" value={unitToEdit.id} />}
                     
-                    <div className="grid grid-cols-2 gap-4">
-                         <div className="space-y-2">
-                            <Label htmlFor="name">Category Name</Label>
-                            <Input id="name" name="name" defaultValue={categoryToEdit?.name} />
-                            {state.errors?.name && <p className="text-red-500 text-xs">{state.errors.name[0]}</p>}
-                        </div>
-                         <div className="space-y-2">
-                            <Label htmlFor="abbreviation">Abbreviation (3 letters)</Label>
-                            <Input id="abbreviation" name="abbreviation" defaultValue={categoryToEdit?.abbreviation} maxLength={3} />
-                             {state.errors?.abbreviation && <p className="text-red-500 text-xs">{state.errors.abbreviation[0]}</p>}
-                        </div>
-                    </div>
-                   
                     <div className="space-y-2">
-                        <Label>Subcategories</Label>
-                        <div className="space-y-2 rounded-md border p-2">
-                             {subcategories.map(sub => (
-                                <div key={sub.name} className="flex items-center justify-between p-1 bg-muted/50 rounded-md">
-                                    <span>{sub.name} ({sub.abbreviation})</span>
-                                    <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveSubcategory(sub.name)}>
-                                        <X className="h-4 w-4"/>
-                                    </Button>
-                                </div>
-                            ))}
-                            <div className="flex gap-2">
-                                <Input 
-                                    placeholder="Subcategory Name" 
-                                    value={newSubcatName} 
-                                    onChange={(e) => setNewSubcatName(e.target.value)} 
-                                />
-                                <Input 
-                                    placeholder="Abbr." 
-                                    value={newSubcatAbbr} 
-                                    onChange={(e) => setNewSubcatAbbr(e.target.value)}
-                                    maxLength={3}
-                                    className="w-20"
-                                />
-                                <Button type="button" onClick={handleAddSubcategory}>Add</Button>
-                            </div>
-                        </div>
-                        {state.errors?.subcategories && <p className="text-red-500 text-xs">{state.errors.subcategories[0]}</p>}
+                        <Label htmlFor="name">Unit Name</Label>
+                        <Input id="name" name="name" defaultValue={unitToEdit?.name} />
                     </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="abbreviation">Abbreviation</Label>
+                        <Input id="abbreviation" name="abbreviation" defaultValue={unitToEdit?.abbreviation} />
+                    </div>
+
+                    <div className="flex items-center space-x-2">
+                        <Checkbox id="isBaseUnit" name="isBaseUnit" checked={isBaseUnit} onCheckedChange={(checked) => setIsBaseUnit(checked as boolean)} />
+                        <Label htmlFor="isBaseUnit">Is Base Unit</Label>
+                    </div>
+
+                    {!isBaseUnit && (
+                        <>
+                             <div className="space-y-2">
+                                <Label htmlFor="parentUnit">Parent Unit</Label>
+                                <Select name="parentUnit" defaultValue={unitToEdit?.parentUnit}>
+                                    <SelectTrigger><SelectValue placeholder="Select a parent unit" /></SelectTrigger>
+                                    <SelectContent>
+                                        {allUnits.filter(u => u.isBaseUnit).map(u => <SelectItem key={u.id} value={u.name}>{u.name}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div className="space-y-2">
+                                    <Label htmlFor="conversionFactor">Conversion Factor</Label>
+                                    <Input id="conversionFactor" name="conversionFactor" type="number" step="any" defaultValue={unitToEdit?.conversionFactor} />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="conversionType">Conversion Type</Label>
+                                    <Select name="conversionType" defaultValue={unitToEdit?.conversionType}>
+                                        <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="multiply">Multiply (Parent)</SelectItem>
+                                            <SelectItem value="divide">Divide (Parent)</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                            </div>
+                            <p className="text-xs text-muted-foreground">E.g., 1 Box = 10 Pcs. Parent: Pcs, Factor: 10, Type: Multiply.</p>
+                        </>
+                    )}
 
                     <DialogFooter>
                         <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
-                        <Button type="submit">{categoryToEdit ? 'Save Changes' : 'Create'}</Button>
+                        <Button type="submit">{unitToEdit ? 'Save Changes' : 'Create Unit'}</Button>
                     </DialogFooter>
                 </form>
             </DialogContent>
@@ -170,125 +141,127 @@ export function CategoryDialog({
     )
 }
 
+interface UnitsManagementProps {
+  units: Unit[];
+}
 
-function CategoryCard({ title, categories }: { title: ProductCategory['productType'], categories: ProductCategory[] }) {
-    const [isDialogOpen, setIsDialogOpen] = React.useState(false);
-    const [isAlertOpen, setIsAlertOpen] = React.useState(false);
-    const [categoryToEdit, setCategoryToEdit] = React.useState<ProductCategory | null>(null);
-    const [categoryToDelete, setCategoryToDelete] = React.useState<ProductCategory | null>(null);
-    const { toast } = useToast();
+export function UnitsManagement({ units: initialUnits }: UnitsManagementProps) {
+  const [units, setUnits] = React.useState(initialUnits);
+  const [isAlertOpen, setIsAlertOpen] = React.useState(false);
+  const [isFormOpen, setIsFormOpen] = React.useState(false);
+  const [unitToAction, setUnitToAction] = React.useState<Unit | null>(null);
+  const { toast } = useToast();
 
-    const handleEdit = (category: ProductCategory) => {
-        setCategoryToEdit(category);
-        setIsDialogOpen(true);
-    };
+   React.useEffect(() => {
+    setUnits(initialUnits);
+  }, [initialUnits]);
 
-    const handleAddNew = () => {
-        setCategoryToEdit(null);
-        setIsDialogOpen(true);
-    };
-    
-    const handleDelete = (category: ProductCategory) => {
-        setCategoryToDelete(category);
-        setIsAlertOpen(true);
-    };
 
-    const confirmDelete = async () => {
-        if (categoryToDelete) {
-            const result = await deleteProductCategory(categoryToDelete.name);
-            if (result.message.includes('success')) {
-                toast({ title: 'Success', description: result.message });
-            } else {
-                toast({ variant: 'destructive', title: 'Error', description: result.message });
-            }
-            setIsAlertOpen(false);
-            setCategoryToDelete(null);
-        }
-    };
+  const handleAddNew = () => {
+    setUnitToAction(null);
+    setIsFormOpen(true);
+  }
 
+  const handleEdit = (unit: Unit) => {
+    setUnitToAction(unit);
+    setIsFormOpen(true);
+  };
+
+  const handleDelete = (unit: Unit) => {
+    setUnitToAction(unit);
+    setIsAlertOpen(true);
+  };
+
+  const confirmDelete = async () => {
+    if (unitToAction) {
+      const result = await deleteUnit(unitToAction.id);
+      if (result.success) {
+        toast({ title: 'Success', description: result.message });
+        setUnits(units.filter(u => u.id !== unitToAction.id));
+      } else {
+        toast({ variant: 'destructive', title: 'Error', description: result.message });
+      }
+      setIsAlertOpen(false);
+      setUnitToAction(null);
+    }
+  };
 
   return (
     <>
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between p-4">
-        <div>
-          <CardTitle>{title}</CardTitle>
-          <CardDescription>Manage categories and subcategories for {title.toLowerCase()} products.</CardDescription>
-        </div>
-        <Button onClick={handleAddNew}>
-            <PlusCircle className="h-4 w-4 mr-2" /> Add Category
-        </Button>
-      </CardHeader>
-      <CardContent className="p-4 pt-0">
-        <div className="space-y-2">
-          {categories.map((cat) => (
-            <div key={cat.name} className="flex items-start justify-between rounded-lg border p-3">
-              <div className="flex-1">
-                <h4 className="font-semibold">{cat.name} ({cat.abbreviation})</h4>
-                <div className="flex flex-wrap gap-1 mt-1">
-                  {cat.subcategories.map(sub => (
-                    <Badge key={sub.name} variant="secondary">{sub.name} ({sub.abbreviation})</Badge>
-                  ))}
-                </div>
-              </div>
-              <div className="flex gap-1">
-                 <Button variant="ghost" size="icon" onClick={() => handleEdit(cat)}>
-                    <Edit className="h-4 w-4" />
-                </Button>
-                 <Button variant="ghost" size="icon" onClick={() => handleDelete(cat)}>
-                    <Trash2 className="h-4 w-4 text-destructive" />
-                </Button>
-              </div>
-            </div>
-          ))}
-          {categories.length === 0 && (
-            <div className="text-center text-muted-foreground py-4">No categories created yet.</div>
-          )}
-        </div>
-      </CardContent>
-    </Card>
-    <CategoryDialog 
-        isOpen={isDialogOpen}
-        setIsOpen={setIsDialogOpen}
-        categoryToEdit={categoryToEdit}
-        productType={title}
-    />
-     <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <div>
+            <CardTitle>Units of Measure</CardTitle>
+            <CardDescription>Define base units and their conversions for products.</CardDescription>
+          </div>
+          <Button onClick={handleAddNew}><PlusCircle className="h-4 w-4 mr-2" /> Add Unit</Button>
+        </CardHeader>
+        <CardContent>
+          <div className="rounded-md border">
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Unit Name</TableHead>
+                        <TableHead>Abbreviation</TableHead>
+                        <TableHead>Type</TableHead>
+                        <TableHead>Conversion</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {units.length > 0 ? (
+                        units.map((unit) => (
+                            <TableRow key={unit.id}>
+                                <TableCell className="font-medium">{unit.name}</TableCell>
+                                <TableCell>{unit.abbreviation}</TableCell>
+                                <TableCell>{unit.isBaseUnit ? 'Base Unit' : 'Sub-Unit'}</TableCell>
+                                <TableCell>{!unit.isBaseUnit ? `${unit.conversionFactor || 1} -> ${unit.parentUnit}` : '-'}</TableCell>
+                                <TableCell className="text-right">
+                                     <Button variant="ghost" size="icon" onClick={() => handleEdit(unit)}>
+                                        <Edit className="h-4 w-4" />
+                                    </Button>
+                                    <Button variant="ghost" size="icon" onClick={() => handleDelete(unit)}>
+                                        <Trash2 className="h-4 w-4 text-destructive" />
+                                    </Button>
+                                </TableCell>
+                            </TableRow>
+                        ))
+                    ) : (
+                        <TableRow>
+                            <TableCell colSpan={5} className="h-24 text-center">
+                                No units found.
+                            </TableCell>
+                        </TableRow>
+                    )}
+                </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+      <UnitFormDialog
+        isOpen={isFormOpen}
+        setIsOpen={setIsFormOpen}
+        unitToEdit={unitToAction}
+        allUnits={units}
+        onSuccess={() => {}}
+      />
+      <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
         <AlertDialogContent>
             <AlertDialogHeader>
             <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
             <AlertDialogDescription>
                 This action cannot be undone. This will permanently delete the 
-                <span className="font-bold"> "{categoryToDelete?.name}"</span> category and all its subcategories.
+                <span className="font-bold"> "{unitToAction?.name}"</span> unit.
             </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDelete} className="bg-destructive hover:bg-destructive/90">
-                Delete
-            </AlertDialogAction>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={confirmDelete} className="bg-destructive hover:bg-destructive/90">
+                    Delete
+                </AlertDialogAction>
             </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
     </>
-  );
-}
-
-interface ProductPreferencesProps {
-    categories: ProductCategory[];
-    units?: Unit[];
-}
-
-export function ProductPreferences({ categories }: ProductPreferencesProps) {
-  return (
-    <div className="space-y-6">
-        {productTypes.map(type => (
-            <CategoryCard 
-                key={type}
-                title={type}
-                categories={categories.filter(c => c.productType === type)}
-            />
-        ))}
-    </div>
   );
 }

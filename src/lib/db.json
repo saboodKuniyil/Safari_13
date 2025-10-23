@@ -76,11 +76,6 @@
             "name": "PU",
             "abbreviation": "PU"
           }
-        ],
-        "baseUnit": "Liter",
-        "units": [
-          "Can",
-          "Gallon"
         ]
       },
       {
@@ -92,10 +87,6 @@
             "name": "MDF",
             "abbreviation": "MDF"
           }
-        ],
-        "baseUnit": "Square Meter",
-        "units": [
-          "Sheet"
         ]
       }
     ],
@@ -157,7 +148,8 @@
         "name": "Loading and Unloading Charges",
         "defaultCost": 200
       }
-    ]
+    ],
+    "units": []
   },
   "sales": {
     "estimations": [],
