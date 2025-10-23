@@ -397,7 +397,6 @@ export type Unit = {
     isBaseUnit?: boolean;
     parentUnit?: string;
     conversionFactor?: number;
-    conversionType?: 'multiply' | 'divide';
 };
 
 export type ProductCategory = {
@@ -950,65 +949,6 @@ export async function deleteProductCategory(categoryName: string): Promise<void>
     settingsDb.purchase.productCategories = settingsDb.purchase.productCategories.filter((c: any) => c.name !== categoryName);
     await writeSettings(settingsDb);
 }
-
-export async function getUnits(): Promise<Unit[]> {
-    const db = await readDb();
-    return db.purchase.units || [];
-}
-
-export async function saveUnit(unitData: Omit<Unit, 'id'>, originalName?: string): Promise<void> {
-    const db = await readDb();
-    if (!db.purchase.units) {
-        db.purchase.units = [];
-    }
-
-    const isUpdate = !!originalName;
-
-    if (isUpdate) {
-        const index = db.purchase.units.findIndex(u => u.name === originalName);
-        if (index !== -1) {
-            db.purchase.units[index] = { ...db.purchase.units[index], ...unitData };
-            await writeDb(db);
-        } else {
-            throw new Error(`Unit with original name "${originalName}" not found for update.`);
-        }
-    } else {
-        const units = db.purchase.units || [];
-        if (units.length === 0) {
-            // @ts-ignore
-            unitData.id = 'UNIT-1';
-        } else {
-            const ids = units.map(u => u.id ? parseInt(u.id.replace('UNIT-', '')) : 0).filter(num => !isNaN(num));
-            if (ids.length === 0) {
-                // @ts-ignore
-                unitData.id = 'UNIT-1';
-            } else {
-                const lastId = Math.max(...ids);
-                // @ts-ignore
-                unitData.id = `UNIT-${lastId + 1}`;
-            }
-        }
-        db.purchase.units.push(unitData as Unit);
-        await writeDb(db);
-    }
-}
-
-export async function deleteUnit(unitId: string): Promise<{ success: boolean; message: string }> {
-    const db = await readDb();
-    const unitToDelete = db.purchase.units.find(u => u.id === unitId);
-    if(!unitToDelete) {
-        return { success: false, message: "Unit not found." };
-    }
-    const isUsed = db.purchase.products.some(p => p.unit === unitToDelete.name);
-    if(isUsed) {
-        return { success: false, message: 'Cannot delete unit. It is currently in use by a product.' };
-    }
-    
-    db.purchase.units = db.purchase.units.filter(u => u.id !== unitId);
-    await writeDb(db);
-    return { success: true, message: 'Unit deleted successfully.' };
-}
-
 
 export async function getAdhocItems(): Promise<AdhocItem[]> {
     const db = await readDb();
@@ -1639,4 +1579,82 @@ export async function restoreDbFromJsonContent(content: string): Promise<{ succe
     }
     return { success: false, error: `Failed to restore database: ${error.message}` };
   }
+}
+
+// Get vendors
+export async function getVendors(): Promise<Vendor[]> {
+    const db = await readDb();
+    return db.purchase.vendors;
+}
+
+// Create vendor
+export async function createVendor(newVendor: Vendor): Promise<void> {
+    const db = await readDb();
+    db.purchase.vendors.push(newVendor);
+    await writeDb(db);
+}
+
+// Update vendor
+export async function updateVendor(updatedVendor: Vendor): Promise<void> {
+    const db = await readDb();
+    const index = db.purchase.vendors.findIndex(v => v.id === updatedVendor.id);
+    if (index !== -1) {
+        db.purchase.vendors[index] = updatedVendor;
+        await writeDb(db);
+    } else {
+        throw new Error(`Vendor with id ${updatedVendor.id} not found.`);
+    }
+}
+
+// Delete vendor
+export async function deleteVendor(vendorId: string): Promise<void> {
+    const db = await readDb();
+    db.purchase.vendors = db.purchase.vendors.filter(v => v.id !== vendorId);
+    await writeDb(db);
+}
+
+
+// Unit Functions
+export async function createUnit(unitData: Unit): Promise<void> {
+    const db = await readDb();
+    if (!db.purchase.units) {
+        db.purchase.units = [];
+    }
+    const newId = `unit-${Date.now()}`;
+    db.purchase.units.push({ ...unitData, id: newId });
+    await writeDb(db);
+}
+
+export async function updateUnit(updatedUnit: Unit): Promise<void> {
+    const db = await readDb();
+    if (!db.purchase.units) return;
+    const index = db.purchase.units.findIndex(u => u.id === updatedUnit.id);
+    if (index !== -1) {
+        db.purchase.units[index] = updatedUnit;
+        await writeDb(db);
+    } else {
+        throw new Error(`Unit with id ${updatedUnit.id} not found.`);
+    }
+}
+
+export async function deleteUnit(unitId: string): Promise<{ success: boolean; message: string }> {
+    const db = await readDb();
+    // Check if the unit is being used as a parent unit
+    const isParent = db.purchase.units.some(u => u.parentUnit === units.find(x => x.id === unitId)?.name);
+    if (isParent) {
+        return { success: false, message: "Cannot delete a unit that is used as a base unit for other sub-units." };
+    }
+    // Check if the unit is used in any product
+    const isInUse = db.purchase.products.some(p => p.unit === units.find(x => x.id === unitId)?.name);
+    if (isInUse) {
+        return { success: false, message: "Cannot delete a unit that is currently assigned to a product." };
+    }
+    db.purchase.units = db.purchase.units.filter(u => u.id !== unitId);
+    await writeDb(db);
+    return { success: true, message: "Unit deleted." };
+}
+
+export async function getUnits(): Promise<Unit[]> {
+    const db = await readDb();
+    return db.purchase.units || [];
 }

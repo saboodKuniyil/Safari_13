@@ -4,10 +4,12 @@
 import { z } from 'zod';
 import { 
     getUnits,
-    saveUnit,
+    createUnit,
+    updateUnit,
     deleteUnit as deleteDbUnit,
 } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
+import type { Unit } from '@/lib/db';
 
 const unitSchema = z.object({
   id: z.string().optional(),
@@ -53,7 +55,11 @@ export async function createOrUpdateUnit(
   }
 
   try {
-    await saveUnit(validatedFields.data);
+    if (validatedFields.data.id) {
+        await updateUnit(validatedFields.data as any);
+    } else {
+        await createUnit(validatedFields.data as any);
+    }
     revalidatePath('/settings/preferences/purchase');
     return { message: `Unit saved successfully.` };
   } catch (error) {
