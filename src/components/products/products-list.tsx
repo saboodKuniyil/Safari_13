@@ -78,51 +78,69 @@ const getStockColor = (stock: number, reorderLevel?: number) => {
     return 'bg-green-500/20 text-green-700 dark:text-green-300';
 }
 
+// Function to convert a quantity to its base unit equivalent.
+const convertToBase = (fromUnitName: string, quantity: number, allUnits: Unit[]): { baseUnitName: string | null, baseQuantity: number } => {
+    let currentUnit = allUnits.find(u => u.name === fromUnitName);
+    let convertedQuantity = quantity;
+
+    if (!currentUnit) {
+        return { baseUnitName: null, baseQuantity: quantity };
+    }
+
+    while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
+        convertedQuantity *= (currentUnit.conversionFactor || 1);
+        const parent = allUnits.find(u => u.name === currentUnit!.parentUnit);
+        if (!parent) {
+          // Reached the top of this branch without finding a base unit.
+          return { baseUnitName: currentUnit.name, baseQuantity: convertedQuantity };
+        }
+        currentUnit = parent;
+    }
+
+    return { baseUnitName: currentUnit?.name ?? null, baseQuantity: convertedQuantity };
+};
+
+// Function to find the smallest sub-unit and its conversion factor from the base.
+const findSmallestSubUnit = (baseUnitName: string, allUnits: Unit[]): { unit: Unit, factor: number } | null => {
+    const directChildren = allUnits.filter(u => u.parentUnit === baseUnitName);
+    if (directChildren.length === 0) return null;
+
+    let smallestSubUnit: { unit: Unit, factor: number } | null = null;
+
+    for (const child of directChildren) {
+        const smallestOfChild = findSmallestSubUnit(child.name, allUnits);
+        
+        let currentSmallestFactor = child.conversionFactor || 1;
+        let currentSmallestUnit = child;
+
+        if (smallestOfChild) {
+            currentSmallestFactor *= smallestOfChild.factor;
+            currentSmallestUnit = smallestOfChild.unit;
+        }
+
+        if (!smallestSubUnit || currentSmallestFactor > smallestSubUnit.factor) {
+            smallestSubUnit = { unit: currentSmallestUnit, factor: currentSmallestFactor };
+        }
+    }
+    return smallestSubUnit;
+};
+
+
 function getEquivalentStock(product: Product, units: Unit[]): { parent?: string, child?: string } {
     const unitInfo = units.find(u => u.name === product.unit);
     if (!unitInfo) return {};
 
-    const convertToBase = (fromUnit: Unit, quantity: number): { baseUnitName: string, baseQuantity: number } | null => {
-        let currentUnit = fromUnit;
-        let convertedQuantity = quantity;
-        while(currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
-            convertedQuantity *= (currentUnit.conversionFactor || 1);
-            const parent = units.find(u => u.name === currentUnit.parentUnit);
-            if (!parent) return null;
-            currentUnit = parent;
+    // Find equivalent in parent unit if the current unit is a sub-unit
+    if (!unitInfo.isBaseUnit) {
+        const { baseUnitName, baseQuantity } = convertToBase(product.unit, 1, units);
+        if (baseUnitName && baseUnitName !== product.unit) {
+             const stockInBase = product.stock / baseQuantity;
+             return { parent: `${stockInBase.toFixed(2)} ${baseUnitName}` };
         }
-        return { baseUnitName: currentUnit.name, baseQuantity: convertedQuantity };
-    };
-    
-    const baseEquiv = convertToBase(unitInfo, product.stock);
-    if (baseEquiv && baseEquiv.baseUnitName !== product.unit) {
-        return { parent: `${baseEquiv.baseQuantity.toFixed(2)} ${baseEquiv.baseUnitName}` };
-    }
-
-    if (unitInfo.isBaseUnit) {
-        const findSmallestChild = (parentName: string): { unit: Unit, factor: number } | null => {
-            const children = units.filter(u => u.parentUnit === parentName);
-            if (children.length === 0) return null;
-            
-            let smallestChild: { unit: Unit, factor: number } | null = null;
-            
-            for(const child of children) {
-                const subChildInfo = findSmallestChild(child.name);
-                if (subChildInfo) {
-                    const combinedFactor = (child.conversionFactor || 1) * subChildInfo.factor;
-                    if (!smallestChild || combinedFactor > smallestChild.factor) {
-                         smallestChild = { unit: subChildInfo.unit, factor: combinedFactor };
-                    }
-                } else {
-                     if (!smallestChild || (child.conversionFactor || 1) > smallestChild.factor) {
-                        smallestChild = { unit: child, factor: (child.conversionFactor || 1) };
-                    }
-                }
-            }
-            return smallestChild;
-        }
-        
-        const smallestChildInfo = findSmallestChild(unitInfo.name);
+    } 
+    // Find equivalent in smallest child unit if the current unit is a base unit
+    else if (unitInfo.isBaseUnit) {
+        const smallestChildInfo = findSmallestSubUnit(unitInfo.name, units);
         if (smallestChildInfo) {
              const childStock = product.stock * smallestChildInfo.factor;
              return { child: `${childStock.toFixed(0)} ${smallestChildInfo.unit.name}`};
@@ -131,7 +149,6 @@ function getEquivalentStock(product: Product, units: Unit[]): { parent?: string,
 
     return {};
 }
-
 
 function ProductCard({ 
     product, 
@@ -397,6 +414,10 @@ export function ProductsList({ data, categories }: ProductsListProps) {
       pagination,
     },
   });
+  
+  const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
+  const [selectedProduct, setSelectedProduct] = React.useState<Product | null>(null);
 
   return (
     <div className="w-full">

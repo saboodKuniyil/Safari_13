@@ -98,30 +98,32 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
     }, [items]);
 
     const getUnitFamily = React.useCallback((productUnitName: string): Unit[] => {
-        const family: Unit[] = [];
-        let currentUnit = units.find(u => u.name === productUnitName);
+        if (!productUnitName || units.length === 0) return [];
         
-        while (currentUnit && currentUnit.parentUnit) {
-            const parent = units.find(u => u.name === currentUnit!.parentUnit);
+        let baseUnit: Unit | undefined = units.find(u => u.name === productUnitName);
+        
+        while (baseUnit && !baseUnit.isBaseUnit && baseUnit.parentUnit) {
+            const parent = units.find(u => u.name === baseUnit!.parentUnit);
             if (parent) {
-                currentUnit = parent;
+                baseUnit = parent;
             } else {
                 break;
             }
         }
         
-        if (!currentUnit) return [];
+        if (!baseUnit) return [];
 
-        const toProcess: Unit[] = [currentUnit];
+        const family: Unit[] = [];
+        const queue: Unit[] = [baseUnit];
         const processed = new Set<string>();
         
-        while (toProcess.length > 0) {
-            const unit = toProcess.pop()!;
-            if (!processed.has(unit.name)) {
-                family.push(unit);
-                processed.add(unit.name);
-                const children = units.filter(u => u.parentUnit === unit.name);
-                toProcess.push(...children);
+        while (queue.length > 0) {
+            const current = queue.shift();
+            if (current && !processed.has(current.name)) {
+                family.push(current);
+                processed.add(current.name);
+                const children = units.filter(u => u.parentUnit === current.name);
+                queue.push(...children);
             }
         }
         return family;
