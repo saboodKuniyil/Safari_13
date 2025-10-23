@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import { z } from 'zod';
@@ -7,7 +6,7 @@ import { saveUnit as dbSaveUnit, deleteUnit as dbDeleteUnit, getUnits } from '@/
 import { revalidatePath } from 'next/cache';
 
 const unitSchema = z.object({
-  id: z.string(),
+  id: z.string().optional(),
   originalName: z.string().optional(),
   name: z.string().min(1, 'Unit name is required'),
   abbreviation: z.string().min(1, 'Abbreviation is required'),
@@ -63,7 +62,13 @@ export async function saveUnit(prevState: UnitFormState, formData: FormData): Pr
 
   try {
     const { originalName, ...unitData } = validatedFields.data;
-    await dbSaveUnit(unitData, originalName || undefined);
+    let finalUnitData = { ...unitData };
+
+    if (!finalUnitData.id) {
+        finalUnitData.id = await getNextUnitId();
+    }
+    
+    await dbSaveUnit(finalUnitData, originalName || undefined);
     revalidatePath('/settings/preferences/purchase');
     return { message: 'Unit saved successfully.' };
   } catch (error: any) {

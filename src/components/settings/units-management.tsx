@@ -4,7 +4,7 @@
 import * as React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Edit, PlusCircle, Trash2 } from 'lucide-react';
+import { Edit, PlusCircle, Trash2, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useActionState } from 'react';
 import {
@@ -29,10 +29,9 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { saveUnit, deleteUnit, getNextUnitId } from '@/app/settings/preferences/units/actions';
+import { saveUnit, deleteUnit } from '@/app/settings/preferences/units/actions';
 import type { ProductCategory, Unit } from '@/lib/db';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
-import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 import { Checkbox } from '../ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Badge } from '@/components/ui/badge';
@@ -52,13 +51,12 @@ function UnitFormDialog({
     allUnits: Unit[];
     onSuccess?: () => void;
 }) {
-    const action = itemToEdit ? saveUnit : saveUnit;
+    const action = saveUnit;
     const [state, dispatch] = useActionState(action, formInitialState);
     const { toast } = useToast();
     const formRef = React.useRef<HTMLFormElement>(null);
     
     const [isBase, setIsBase] = React.useState(itemToEdit ? itemToEdit.isBaseUnit : true);
-    const [nextId, setNextId] = React.useState('');
 
     React.useEffect(() => {
         if (state.message) {
@@ -74,7 +72,6 @@ function UnitFormDialog({
 
     React.useEffect(() => {
         if (isOpen && !itemToEdit) {
-            getNextUnitId().then(setNextId);
             setIsBase(true);
             formRef.current?.reset();
         } else if (itemToEdit) {
@@ -89,9 +86,9 @@ function UnitFormDialog({
                     <DialogTitle>{itemToEdit ? 'Edit' : 'Create'} Unit</DialogTitle>
                 </DialogHeader>
                 <form ref={formRef} action={dispatch} className="space-y-4">
-                    <input type="hidden" name="id" value={itemToEdit?.id || nextId} />
+                    <input type="hidden" name="id" value={itemToEdit?.id || ''} />
                     <input type="hidden" name="isBaseUnit" value={String(isBase)} />
-                     {itemToEdit && <input type="hidden" name="originalName" value={itemToEdit.name} />}
+                    {itemToEdit && <input type="hidden" name="originalName" value={itemToEdit.name} />}
                     
                     <div className="space-y-2">
                         <Label htmlFor="name">Unit Name</Label>
@@ -116,10 +113,9 @@ function UnitFormDialog({
                                 <p className="text-sm">1 {itemToEdit?.name || 'Unit'}</p>
                                 <span>=</span>
                                 <Input id="conversionFactor" name="conversionFactor" type="number" step="any" placeholder="Factor" defaultValue={itemToEdit?.conversionFactor} className="w-24" />
-                                <RadioGroup name="conversionType" defaultValue={itemToEdit?.conversionType || 'multiply'} className="flex gap-2">
-                                    <div className="flex items-center space-x-1"><RadioGroupItem value="multiply" id="multiply" /><Label htmlFor="multiply" className="font-normal">x</Label></div>
-                                    <div className="flex items-center space-x-1"><RadioGroupItem value="divide" id="divide" /><Label htmlFor="divide" className="font-normal">/</Label></div>
-                                </RadioGroup>
+                                <div className="flex gap-2">
+                                    <div className="flex items-center space-x-1"><Checkbox name="conversionType" value="multiply" checked={true} /> <Label htmlFor="multiply" className="font-normal">x</Label></div>
+                                </div>
                                 <Select name="parentUnit" defaultValue={itemToEdit?.parentUnit}>
                                     <SelectTrigger className="w-48"><SelectValue placeholder="Select Base Unit" /></SelectTrigger>
                                     <SelectContent>
@@ -218,7 +214,7 @@ export function UnitsManagement({ categories, units: initialUnits }: UnitsManage
                     <TableBody>
                         {units.length > 0 ? (
                             units.map((unit) => (
-                                <TableRow key={unit.id}>
+                                <TableRow key={unit.id || unit.name}>
                                     <TableCell className="font-medium">{unit.name}</TableCell>
                                     <TableCell>{unit.abbreviation}</TableCell>
                                     <TableCell>
