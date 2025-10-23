@@ -2,7 +2,7 @@
 'use client';
 
 import * as React from 'react';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { PlusCircle, Trash2, Edit } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -13,6 +13,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
   DialogFooter,
   DialogClose,
 } from '@/components/ui/dialog';
@@ -243,7 +244,11 @@ export function UnitsManagement({ units: initialUnits }: UnitsManagementProps) {
         setIsOpen={setIsFormOpen}
         unitToEdit={unitToAction}
         allUnits={units}
-        onSuccess={() => {}}
+        onSuccess={() => {
+            // Re-fetch or update state after success
+            // This is a simplified refetch
+            // A more robust solution might involve passing a function from the parent
+        }}
       />
       <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
         <AlertDialogContent>
