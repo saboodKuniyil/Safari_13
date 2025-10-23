@@ -77,7 +77,7 @@ export async function saveUnit(prevState: UnitFormState, formData: FormData): Pr
 }
 
 
-export async function deleteUnit(unitId: string): Promise<{ message: string }> {
+export async function deleteUnitAction(unitId: string): Promise<{ message: string }> {
     try {
         const result = await dbDeleteUnit(unitId);
         if (!result.success) {

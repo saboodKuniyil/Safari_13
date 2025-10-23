@@ -64,40 +64,7 @@
     ]
   },
   "purchase": {
-    "products": [
-      {
-        "id": "RM_MDF_7002",
-        "name": "MDF White melamine 18 mm",
-        "description": "",
-        "imageUrl": "",
-        "type": "Raw Material",
-        "category": "MDF",
-        "subcategory": "Melamine",
-        "purchasePrice": 68,
-        "salesPrice": 85,
-        "stock": 0,
-        "unit": "Piece",
-        "reorderLevel": 15,
-        "billOfMaterials": [],
-        "billOfServices": []
-      },
-      {
-        "id": "RM_MDF_7003",
-        "name": "MDF plain 12 mm",
-        "description": "",
-        "imageUrl": "",
-        "type": "Raw Material",
-        "category": "MDF",
-        "subcategory": "Plain",
-        "purchasePrice": 40,
-        "salesPrice": 48,
-        "stock": 0,
-        "unit": "Piece",
-        "reorderLevel": 15,
-        "billOfMaterials": [],
-        "billOfServices": []
-      }
-    ],
+    "products": [],
     "productCategories": [
       {
         "name": "Paint",

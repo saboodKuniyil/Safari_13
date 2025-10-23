@@ -29,7 +29,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { saveUnit, deleteUnit } from '@/app/settings/preferences/units/actions';
+import { saveUnit, deleteUnitAction, getNextUnitId } from '@/app/settings/preferences/units/actions';
 import type { ProductCategory, Unit } from '@/lib/db';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { Checkbox } from '../ui/checkbox';
@@ -57,6 +57,7 @@ function UnitFormDialog({
     const formRef = React.useRef<HTMLFormElement>(null);
     
     const [isBase, setIsBase] = React.useState(itemToEdit ? itemToEdit.isBaseUnit : true);
+    const [nextId, setNextId] = React.useState('');
 
     React.useEffect(() => {
         if (state.message) {
@@ -72,6 +73,7 @@ function UnitFormDialog({
 
     React.useEffect(() => {
         if (isOpen && !itemToEdit) {
+            getNextUnitId().then(setNextId);
             setIsBase(true);
             formRef.current?.reset();
         } else if (itemToEdit) {
@@ -86,7 +88,7 @@ function UnitFormDialog({
                     <DialogTitle>{itemToEdit ? 'Edit' : 'Create'} Unit</DialogTitle>
                 </DialogHeader>
                 <form ref={formRef} action={dispatch} className="space-y-4">
-                    <input type="hidden" name="id" value={itemToEdit?.id || ''} />
+                    <input type="hidden" name="id" value={itemToEdit?.id || nextId} />
                     <input type="hidden" name="isBaseUnit" value={String(isBase)} />
                     {itemToEdit && <input type="hidden" name="originalName" value={itemToEdit.name} />}
                     
@@ -177,9 +179,9 @@ export function UnitsManagement({ categories, units: initialUnits }: UnitsManage
   
   const confirmDelete = async () => {
       if (unitToAction) {
-        const result = await deleteUnit(unitToAction.id);
+        const result = await deleteUnitAction(unitToAction.id);
         if (result.message.includes('success')) {
-          toast({ title: 'Success', description: result.message });
+          toast({ title: 'Success', description: result.message, variant: 'success' });
         } else {
           toast({ variant: 'destructive', title: 'Error', description: result.message });
         }
@@ -214,7 +216,7 @@ export function UnitsManagement({ categories, units: initialUnits }: UnitsManage
                     <TableBody>
                         {units.length > 0 ? (
                             units.map((unit) => (
-                                <TableRow key={unit.id || unit.name}>
+                                <TableRow key={unit.id}>
                                     <TableCell className="font-medium">{unit.name}</TableCell>
                                     <TableCell>{unit.abbreviation}</TableCell>
                                     <TableCell>
