@@ -1,12 +1,13 @@
 
 
 import { ProductPreferences } from "@/components/settings/product-preferences";
-import { getProductCategories, getAdhocItems } from '@/lib/db';
+import { getProductCategories } from '@/lib/db';
 import type { ProductCategory } from "@/components/settings/product-preferences";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import type { AdhocItem } from "@/lib/db";
 import { AdhocItemPreferences } from "@/components/settings/adhoc-item-preferences";
+import { getAdhocItems } from "@/lib/db";
 
 async function fetchData() {
   const [categories, adhocItems] = await Promise.all([
@@ -26,7 +27,7 @@ export default async function PurchaseSettingsPage() {
         </div>
         <Tabs defaultValue="product" className="space-y-4">
           <TabsList>
-            <TabsTrigger value="product">Product Preferences</TabsTrigger>
+            <TabsTrigger value="product">Product Categories</TabsTrigger>
             <TabsTrigger value="adhoc">Ad-hoc Items</TabsTrigger>
           </TabsList>
           <TabsContent value="product">

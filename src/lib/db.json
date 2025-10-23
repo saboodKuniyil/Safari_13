@@ -157,8 +157,7 @@
         "name": "Loading and Unloading Charges",
         "defaultCost": 200
       }
-    ],
-    "units": []
+    ]
   },
   "sales": {
     "estimations": [],

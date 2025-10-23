@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -37,8 +38,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import type { ProductCategory, Subcategory } from '@/lib/db';
+import type { Subcategory } from '@/lib/db';
 import { Badge } from '../ui/badge';
+import type { Unit, ProductCategory } from '@/lib/db';
 
 const productTypes: ProductCategory['productType'][] = [
   'Raw Material',
@@ -276,6 +278,7 @@ function CategoryCard({ title, categories }: { title: ProductCategory['productTy
 
 interface ProductPreferencesProps {
     categories: ProductCategory[];
+    units?: Unit[];
 }
 
 export function ProductPreferences({ categories }: ProductPreferencesProps) {

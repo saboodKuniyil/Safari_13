@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import fs from 'fs/promises';
@@ -955,21 +956,6 @@ export async function getUnits(): Promise<Unit[]> {
     return db.purchase.units || [];
 }
 
-async function getNextUnitId(): Promise<string> {
-    const db = await readDb();
-    const units = db.purchase.units || [];
-    if (units.length === 0) {
-        return 'UNIT-1';
-    }
-    const ids = units.map(u => u.id ? parseInt(u.id.replace('UNIT-', '')) : 0).filter(num => !isNaN(num));
-    if (ids.length === 0) {
-        return 'UNIT-1';
-    }
-    const lastId = Math.max(...ids);
-    return `UNIT-${lastId + 1}`;
-}
-
-
 export async function saveUnit(unitData: Omit<Unit, 'id'>, originalName?: string): Promise<void> {
     const db = await readDb();
     if (!db.purchase.units) {
@@ -987,9 +973,22 @@ export async function saveUnit(unitData: Omit<Unit, 'id'>, originalName?: string
             throw new Error(`Unit with original name "${originalName}" not found for update.`);
         }
     } else {
-        const newId = await getNextUnitId();
-        const newUnit: Unit = { ...unitData, id: newId };
-        db.purchase.units.push(newUnit);
+        const units = db.purchase.units || [];
+        if (units.length === 0) {
+            // @ts-ignore
+            unitData.id = 'UNIT-1';
+        } else {
+            const ids = units.map(u => u.id ? parseInt(u.id.replace('UNIT-', '')) : 0).filter(num => !isNaN(num));
+            if (ids.length === 0) {
+                // @ts-ignore
+                unitData.id = 'UNIT-1';
+            } else {
+                const lastId = Math.max(...ids);
+                // @ts-ignore
+                unitData.id = `UNIT-${lastId + 1}`;
+            }
+        }
+        db.purchase.units.push(unitData as Unit);
         await writeDb(db);
     }
 }
@@ -1009,6 +1008,7 @@ export async function deleteUnit(unitId: string): Promise<{ success: boolean; me
     await writeDb(db);
     return { success: true, message: 'Unit deleted successfully.' };
 }
+
 
 export async function getAdhocItems(): Promise<AdhocItem[]> {
     const db = await readDb();
