@@ -14,9 +14,16 @@ const unitSchema = z.object({
   name: z.string().min(1, 'Unit name is required'),
   abbreviation: z.string().min(1, 'Abbreviation is required'),
   isBaseUnit: z.preprocess((val) => val === 'on' || val === true, z.boolean()),
-  parentUnit: z.string().optional(),
+  baseUnit: z.string().optional(),
   conversionFactor: z.coerce.number().optional(),
-  conversionType: z.enum(['multiply', 'divide']).optional(),
+}).refine(data => {
+    if (!data.isBaseUnit) {
+        return !!data.baseUnit && !!data.conversionFactor && data.conversionFactor > 0;
+    }
+    return true;
+}, {
+    message: "Sub-units must have a base unit and a positive conversion factor.",
+    path: ["baseUnit"], 
 });
 
 export type UnitFormState = {
@@ -28,19 +35,15 @@ export async function createOrUpdateUnit(
   prevState: UnitFormState,
   formData: FormData
 ): Promise<UnitFormState> {
-  const originalName = formData.get('originalName') as string | null;
-
-  const dataToValidate = {
+  
+  const validatedFields = unitSchema.safeParse({
     id: formData.get('id'),
     name: formData.get('name'),
     abbreviation: formData.get('abbreviation'),
     isBaseUnit: formData.get('isBaseUnit'),
-    parentUnit: formData.get('isBaseUnit') ? undefined : formData.get('parentUnit'),
-    conversionFactor: formData.get('isBaseUnit') ? undefined : formData.get('conversionFactor'),
-    conversionType: formData.get('isBaseUnit') ? undefined : formData.get('conversionType'),
-  };
-
-  const validatedFields = unitSchema.safeParse(dataToValidate);
+    baseUnit: formData.get('isBaseUnit') === 'on' ? undefined : formData.get('baseUnit'),
+    conversionFactor: formData.get('isBaseUnit') === 'on' ? undefined : formData.get('conversionFactor'),
+  });
 
   if (!validatedFields.success) {
     return {
@@ -50,9 +53,9 @@ export async function createOrUpdateUnit(
   }
 
   try {
-    await saveUnit(validatedFields.data, originalName || undefined);
+    await saveUnit(validatedFields.data);
     revalidatePath('/settings/preferences/purchase');
-    return { message: `Unit ${originalName ? 'updated' : 'created'} successfully.` };
+    return { message: `Unit saved successfully.` };
   } catch (error) {
     console.error('Database Error:', error);
     return { message: 'Failed to save unit.' };

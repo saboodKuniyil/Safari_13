@@ -84,12 +84,12 @@ function UnitFormDialog({
                     <DialogTitle>{unitToEdit ? 'Edit' : 'Create'} Unit</DialogTitle>
                 </DialogHeader>
                 <form ref={formRef} action={dispatch} className="space-y-4">
-                    {unitToEdit && <input type="hidden" name="originalName" value={unitToEdit.name} />}
                     {unitToEdit && <input type="hidden" name="id" value={unitToEdit.id} />}
                     
                     <div className="space-y-2">
                         <Label htmlFor="name">Unit Name</Label>
                         <Input id="name" name="name" defaultValue={unitToEdit?.name} />
+                        {state.errors?.find(e => e.path.includes('name')) && <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('name'))?.message}</p>}
                     </div>
                      <div className="space-y-2">
                         <Label htmlFor="abbreviation">Abbreviation</Label>
@@ -98,38 +98,26 @@ function UnitFormDialog({
 
                     <div className="flex items-center space-x-2">
                         <Checkbox id="isBaseUnit" name="isBaseUnit" checked={isBaseUnit} onCheckedChange={(checked) => setIsBaseUnit(checked as boolean)} />
-                        <Label htmlFor="isBaseUnit">Is Base Unit</Label>
+                        <Label htmlFor="isBaseUnit">This is a base unit (e.g., Pcs, g, ml)</Label>
                     </div>
 
                     {!isBaseUnit && (
-                        <>
-                             <div className="space-y-2">
-                                <Label htmlFor="parentUnit">Parent Unit</Label>
-                                <Select name="parentUnit" defaultValue={unitToEdit?.parentUnit}>
-                                    <SelectTrigger><SelectValue placeholder="Select a parent unit" /></SelectTrigger>
+                        <div className="space-y-2 p-4 border rounded-md">
+                            <Label>Equivalence</Label>
+                            <div className="flex items-center gap-2">
+                                <span>1</span>
+                                <Input value={unitToEdit?.name || 'New Unit'} readOnly className="w-24 bg-muted" />
+                                <span>=</span>
+                                <Input id="conversionFactor" name="conversionFactor" type="number" step="any" defaultValue={unitToEdit?.conversionFactor} className="w-24"/>
+                                <Select name="baseUnit" defaultValue={unitToEdit?.baseUnit}>
+                                    <SelectTrigger><SelectValue placeholder="Select Base Unit" /></SelectTrigger>
                                     <SelectContent>
                                         {allUnits.filter(u => u.isBaseUnit).map(u => <SelectItem key={u.id} value={u.name}>{u.name}</SelectItem>)}
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <div className="grid grid-cols-2 gap-4">
-                                <div className="space-y-2">
-                                    <Label htmlFor="conversionFactor">Conversion Factor</Label>
-                                    <Input id="conversionFactor" name="conversionFactor" type="number" step="any" defaultValue={unitToEdit?.conversionFactor} />
-                                </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="conversionType">Conversion Type</Label>
-                                    <Select name="conversionType" defaultValue={unitToEdit?.conversionType}>
-                                        <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="multiply">Multiply (Parent)</SelectItem>
-                                            <SelectItem value="divide">Divide (Parent)</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                            </div>
-                            <p className="text-xs text-muted-foreground">E.g., 1 Box = 10 Pcs. Parent: Pcs, Factor: 10, Type: Multiply.</p>
-                        </>
+                            <p className="text-xs text-muted-foreground">E.g., 1 Box = 10 Pcs</p>
+                        </div>
                     )}
 
                     <DialogFooter>
@@ -167,7 +155,7 @@ export function UnitsManagement({ units: initialUnits }: UnitsManagementProps) {
     setUnitToAction(unit);
     setIsFormOpen(true);
   };
-
+  
   const handleDelete = (unit: Unit) => {
     setUnitToAction(unit);
     setIsAlertOpen(true);
@@ -216,7 +204,7 @@ export function UnitsManagement({ units: initialUnits }: UnitsManagementProps) {
                                 <TableCell className="font-medium">{unit.name}</TableCell>
                                 <TableCell>{unit.abbreviation}</TableCell>
                                 <TableCell>{unit.isBaseUnit ? 'Base Unit' : 'Sub-Unit'}</TableCell>
-                                <TableCell>{!unit.isBaseUnit ? `${unit.conversionFactor || 1} -> ${unit.parentUnit}` : '-'}</TableCell>
+                                <TableCell>{!unit.isBaseUnit ? `1 ${unit.name} = ${unit.conversionFactor || 1} ${unit.baseUnit}` : '-'}</TableCell>
                                 <TableCell className="text-right">
                                      <Button variant="ghost" size="icon" onClick={() => handleEdit(unit)}>
                                         <Edit className="h-4 w-4" />
@@ -245,9 +233,8 @@ export function UnitsManagement({ units: initialUnits }: UnitsManagementProps) {
         unitToEdit={unitToAction}
         allUnits={units}
         onSuccess={() => {
-            // Re-fetch or update state after success
-            // This is a simplified refetch
-            // A more robust solution might involve passing a function from the parent
+            // A more robust solution would be to update the state with the server response,
+            // but for now, we can just re-fetch, which is handled by page revalidation.
         }}
       />
       <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
