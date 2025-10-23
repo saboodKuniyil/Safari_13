@@ -157,36 +157,7 @@
         "defaultCost": 200
       }
     ],
-    "units": [
-      {
-        "name": "Piece",
-        "abbreviation": "pc",
-        "isBaseUnit": true
-      },
-      {
-        "id": "",
-        "name": "Dozen",
-        "abbreviation": "dz",
-        "isBaseUnit": false,
-        "parentUnit": "Piece",
-        "conversionFactor": 12,
-        "conversionType": "multiply"
-      },
-      {
-        "name": "Liter",
-        "abbreviation": "L",
-        "isBaseUnit": true
-      },
-      {
-        "id": "",
-        "name": "Milliliter",
-        "abbreviation": "ml",
-        "isBaseUnit": false,
-        "parentUnit": "Liter",
-        "conversionFactor": 1000,
-        "conversionType": "multiply"
-      }
-    ]
+    "units": []
   },
   "sales": {
     "estimations": [],
