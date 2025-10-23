@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -56,6 +55,7 @@ function UnitFormDialog({
     const [state, dispatch] = useActionState(action, formInitialState);
     const { toast } = useToast();
     const formRef = React.useRef<HTMLFormElement>(null);
+    const [nextId, setNextId] = React.useState('');
 
     const [isBaseUnit, setIsBaseUnit] = React.useState(unitToEdit?.isBaseUnit ?? true);
     
@@ -71,11 +71,9 @@ function UnitFormDialog({
         }
     }, [state, toast, setIsOpen, onSuccess]);
     
-    React.useEffect(() => {
-        if(isOpen && unitToEdit) {
-            setIsBaseUnit(unitToEdit.isBaseUnit);
-        } else if (isOpen && !unitToEdit) {
-            setIsBaseUnit(true);
+     React.useEffect(() => {
+        if (isOpen && !unitToEdit) {
+            getNextUnitId().then(setNextId);
         }
     }, [isOpen, unitToEdit]);
 
@@ -108,17 +106,29 @@ function UnitFormDialog({
                             <Label>Equivalence</Label>
                             <div className="flex items-center gap-2">
                                 <span>1</span>
-                                <Input defaultValue={unitToEdit?.parentUnit || 'New Unit'} readOnly className="w-24 bg-muted" />
-                                <span>=</span>
-                                <Input id="conversionFactor" name="conversionFactor" type="number" step="any" defaultValue={unitToEdit?.conversionFactor} className="w-24"/>
                                  <Select name="parentUnit" defaultValue={unitToEdit?.parentUnit}>
-                                    <SelectTrigger><SelectValue placeholder="Select Base Unit" /></SelectTrigger>
+                                    <SelectTrigger className="w-32"><SelectValue placeholder="Base Unit" /></SelectTrigger>
                                     <SelectContent>
                                         {allUnits.filter(u => u.isBaseUnit).map(u => <SelectItem key={u.id} value={u.name}>{u.name}</SelectItem>)}
                                     </SelectContent>
                                 </Select>
+                                <span>=</span>
+                                <Input id="conversionFactor" name="conversionFactor" type="number" step="any" defaultValue={unitToEdit?.conversionFactor} className="w-24"/>
+                                <Input defaultValue={unitToEdit?.name || 'New Unit'} readOnly className="w-24 bg-muted" />
                             </div>
-                            <p className="text-xs text-muted-foreground">E.g., 1 Box = 12 Pcs</p>
+                            <div className="space-y-2">
+                                <Label>Conversion Type</Label>
+                                <Select name="conversionType" defaultValue={unitToEdit?.conversionType || 'multiply'}>
+                                    <SelectTrigger>
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="multiply">Multiply (e.g., 1 Kg = 1000 g)</SelectItem>
+                                        <SelectItem value="divide">Divide (e.g., 1 cm = 0.01 m)</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <p className="text-xs text-muted-foreground">E.g., 1 Box = 12 Pcs (Select "multiply") or 1 cm = 0.01 m (Select "divide")</p>
                         </div>
                     )}
 

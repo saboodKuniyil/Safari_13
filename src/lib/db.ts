@@ -397,6 +397,7 @@ export type Unit = {
     isBaseUnit: boolean;
     parentUnit?: string;
     conversionFactor?: number;
+    conversionType?: 'multiply' | 'divide';
 };
 
 export type ProductCategory = {

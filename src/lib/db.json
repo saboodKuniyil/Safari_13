@@ -75,7 +75,7 @@
         "subcategory": "Plain",
         "purchasePrice": 48,
         "salesPrice": 75,
-        "stock": 13,
+        "stock": 0,
         "unit": "Pieces",
         "reorderLevel": 10,
         "billOfMaterials": [],
@@ -145,65 +145,8 @@
         "openingBalance": 0
       }
     ],
-    "purchaseOrders": [
-      {
-        "id": "PO-1001",
-        "vendorId": "VND-001",
-        "orderDate": "2025-10-23T14:21:01.284Z",
-        "expectedDeliveryDate": "2025-10-28T20:00:00.000Z",
-        "items": [
-          {
-            "productId": "RM_MDF_7001",
-            "name": "Mdf 18 mm plain",
-            "quantity": 1,
-            "unitPrice": 48,
-            "unit": "Pieces"
-          }
-        ],
-        "totalAmount": 48,
-        "status": "received",
-        "notes": ""
-      }
-    ],
-    "bills": [
-      {
-        "id": "BILL-1001",
-        "vendorId": "VND-001",
-        "billDate": "2025-10-23T14:21:46.776Z",
-        "dueDate": "2025-11-22T14:21:46.776Z",
-        "items": [
-          {
-            "productId": "RM_MDF_7001",
-            "name": "Mdf 18 mm plain",
-            "quantity": 1,
-            "unitPrice": 48,
-            "unit": "Pieces"
-          }
-        ],
-        "totalAmount": 48,
-        "status": "open",
-        "purchaseOrderId": "PO-1001",
-        "notes": ""
-      },
-      {
-        "id": "BILL-1002",
-        "vendorId": "VND-001",
-        "billDate": "2025-10-23",
-        "dueDate": "2025-11-22",
-        "items": [
-          {
-            "productId": "RM_MDF_7001",
-            "name": "Mdf 18 mm plain",
-            "quantity": 1,
-            "unitPrice": 576,
-            "unit": "Box"
-          }
-        ],
-        "totalAmount": 576,
-        "notes": "",
-        "status": "open"
-      }
-    ],
+    "purchaseOrders": [],
+    "bills": [],
     "payments": [],
     "adhocItems": [
       {
@@ -316,7 +259,7 @@
         "name": "Inventory",
         "type": "Current Assets",
         "description": "Value of raw materials and finished goods",
-        "balance": 624
+        "balance": 0
       },
       {
         "id": "ASS-1101",
@@ -344,7 +287,7 @@
         "name": "Accounts Payable",
         "type": "Current Liability",
         "description": "Money owed to suppliers",
-        "balance": 624
+        "balance": 0
       },
       {
         "id": "CU-LIA-2002",
@@ -462,42 +405,7 @@
         "balance": 0
       }
     ],
-    "journals": [
-      {
-        "id": "JRN-1001",
-        "date": "2025-10-23T14:21:46.776Z",
-        "notes": "Vendor Bill #BILL-1001",
-        "entries": [
-          {
-            "accountId": "CU-LIA-2001",
-            "credit": 48
-          },
-          {
-            "accountId": "CU-ASS-1003",
-            "debit": 48
-          }
-        ],
-        "type": "purchase",
-        "relatedDocumentId": "BILL-1001"
-      },
-      {
-        "id": "JRN-1002",
-        "date": "2025-10-23",
-        "notes": "Vendor Bill #BILL-1002",
-        "entries": [
-          {
-            "accountId": "CU-LIA-2001",
-            "credit": 576
-          },
-          {
-            "accountId": "CU-ASS-1003",
-            "debit": 576
-          }
-        ],
-        "type": "purchase",
-        "relatedDocumentId": "BILL-1002"
-      }
-    ],
+    "journals": [],
     "expenses": [],
     "fixedAssets": [],
     "depreciationEntries": []
