@@ -142,18 +142,18 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
     }, [selectedProduct, products, getUnitFamily]);
     
     const getPriceInBase = React.useCallback((price: number, unitName: string) => {
-      const unit = units.find(u => u.name === unitName);
-      if(!unit || unit.isBaseUnit) return price;
-      
-      let basePrice = price;
-      let currentUnit = unit;
-      while(currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit){
-          basePrice /= (currentUnit.conversionFactor || 1);
-          const parent = units.find(u => u.name === currentUnit!.parentUnit);
-          if (!parent) break;
-          currentUnit = parent;
-      }
-      return basePrice;
+        const unit = units.find(u => u.name === unitName);
+        if(!unit || unit.isBaseUnit) return price;
+        
+        let basePrice = price;
+        let currentUnit = unit;
+        while(currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit){
+            basePrice /= (currentUnit.conversionFactor || 1);
+            const parent = units.find(u => u.name === currentUnit!.parentUnit);
+            if (!parent) break;
+            currentUnit = parent;
+        }
+        return basePrice;
     }, [units]);
     
      React.useEffect(() => {
@@ -168,15 +168,11 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
         let calculatedPrice = pricePerBaseUnit;
 
         const visited = new Set<string>();
-        if (currentUnit && !currentUnit.isBaseUnit) {
-            while(currentUnit && !visited.has(currentUnit.name)) {
-                 visited.add(currentUnit.name);
-                 calculatedPrice *= (currentUnit.conversionFactor || 1);
-                 if (currentUnit.parentUnit === product.unit) break;
-                 const parent = units.find(u => u.name === currentUnit.parentUnit);
-                 if (!parent) break;
-                 currentUnit = parent;
-            }
+        while(currentUnit && currentUnit.name !== product.unit && !visited.has(currentUnit.name)) {
+            visited.add(currentUnit.name);
+            calculatedPrice *= (currentUnit.conversionFactor || 1);
+            const parent = units.find(u => u.name === currentUnit!.parentUnit);
+            currentUnit = parent;
         }
         
         setUnitPrice(calculatedPrice);
@@ -376,5 +372,5 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                 </CardFooter>
             </Card>
         </form>
-    )
+    );
 }

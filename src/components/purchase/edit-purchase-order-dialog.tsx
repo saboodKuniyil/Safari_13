@@ -175,8 +175,7 @@ export function EditPurchaseOrderDialog({ orderToEdit, vendors: initialVendors, 
   
   const getPriceInBase = React.useCallback((price: number, unitName: string) => {
       const unit = allUnits.find(u => u.name === unitName);
-      if(!unit) return price;
-      if(unit.isBaseUnit) return price;
+      if(!unit || unit.isBaseUnit) return price;
       
       let basePrice = price;
       let currentUnit = unit;
@@ -199,11 +198,10 @@ export function EditPurchaseOrderDialog({ orderToEdit, vendors: initialVendors, 
     let calculatedPrice = pricePerBaseUnit;
 
     const visited = new Set<string>();
-    while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit && !visited.has(currentUnit.name)) {
+    while(currentUnit && currentUnit.name !== product.unit && !visited.has(currentUnit.name)) {
         visited.add(currentUnit.name);
         calculatedPrice *= (currentUnit.conversionFactor || 1);
         const parent = allUnits.find(u => u.name === currentUnit!.parentUnit);
-        if (parent?.name === product.unit) break;
         currentUnit = parent;
     }
     
