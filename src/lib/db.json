@@ -150,13 +150,13 @@
     ],
     "units": [
       {
-        "id": "unit-1",
+        "id": "unit-1658423631580",
         "name": "Pieces",
         "abbreviation": "Pcs",
         "isBaseUnit": true
       },
       {
-        "id": "unit-2",
+        "id": "unit-1658423642345",
         "name": "Box",
         "abbreviation": "Box",
         "isBaseUnit": false,
@@ -164,13 +164,13 @@
         "conversionFactor": 12
       },
       {
-        "id": "unit-3",
+        "id": "unit-1658423651234",
         "name": "Gram",
         "abbreviation": "g",
         "isBaseUnit": true
       },
       {
-        "id": "unit-4",
+        "id": "unit-1658423662345",
         "name": "Kilogram",
         "abbreviation": "Kg",
         "isBaseUnit": false,
@@ -178,18 +178,32 @@
         "conversionFactor": 1000
       },
       {
-        "id": "unit-5",
+        "id": "unit-1658423671234",
         "name": "Meter",
         "abbreviation": "m",
         "isBaseUnit": true
       },
       {
-        "id": "unit-6",
+        "id": "unit-1658423682345",
         "name": "Centimeter",
         "abbreviation": "cm",
         "isBaseUnit": false,
         "parentUnit": "Meter",
         "conversionFactor": 0.01
+      },
+      {
+        "id": "unit-1721242351",
+        "name": "Liter",
+        "abbreviation": "L",
+        "isBaseUnit": true
+      },
+      {
+        "id": "unit-1721242352",
+        "name": "Milliliter",
+        "abbreviation": "mL",
+        "isBaseUnit": false,
+        "parentUnit": "Liter",
+        "conversionFactor": 0.001
       }
     ]
   },
