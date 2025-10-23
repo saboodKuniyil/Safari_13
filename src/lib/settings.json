@@ -1,4 +1,3 @@
-
 {
   "appSettings": {
     "currency": "USD",
@@ -103,7 +102,27 @@
     "taskBlueprints": []
   },
   "purchase": {
-    "productCategories": []
+    "productCategories": [
+      {
+        "name": "MDF",
+        "abbreviation": "MDF",
+        "productType": "Raw Material",
+        "subcategories": [
+          {
+            "name": "Plain",
+            "abbreviation": "PLN"
+          },
+          {
+            "name": "Melamine",
+            "abbreviation": "MLN"
+          },
+          {
+            "name": "Veneer",
+            "abbreviation": "VNR"
+          }
+        ]
+      }
+    ]
   },
   "payroll": {
     "positions": []

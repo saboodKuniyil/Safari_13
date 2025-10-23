@@ -59,6 +59,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { useRouter } from 'next/navigation';
 import type { Unit, Product, ProductCategory } from '@/lib/db';
+import { getUnits } from '@/lib/db';
 import { EditProductDialog } from './edit-product-dialog';
 import { DeleteProductDialog } from './delete-product-dialog';
 
@@ -195,13 +196,12 @@ export function ProductsList({ data, categories }: ProductsListProps) {
   const { currency } = useModules();
 
    React.useEffect(() => {
-    const allUnits = categories.flatMap(cat => [
-        { name: cat.baseUnit, abbreviation: cat.baseUnit, isBaseUnit: true },
-        ...cat.units,
-    ]);
-    const uniqueUnits = Array.from(new Map(allUnits.map(item => [item['name'], item])).values());
-    setUnits(uniqueUnits);
-  }, [categories]);
+    async function fetchUnits() {
+        const fetchedUnits = await getUnits();
+        setUnits(fetchedUnits);
+    }
+    fetchUnits();
+  }, []);
 
   const formatCurrency = React.useCallback((amount: number) => {
     if (!currency) {
