@@ -1,30 +1,47 @@
-
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { DepartmentPreferences } from "@/components/settings/department-preferences";
 import { WorkHoursPreferences } from "@/components/settings/work-hours-preferences";
-import { getAppSettings, getWorkHoursPreferences } from '@/lib/db';
-import type { AppSettings, WorkHoursSettings } from "@/lib/db";
+import { getDepartments, getAppSettings, getWorkHoursPreferences } from '@/lib/db';
+import type { Department, AppSettings, WorkHoursSettings } from "@/lib/db";
+import { Card, CardContent } from "@/components/ui/card";
 
-async function fetchWorkHoursData() {
-  const [appSettings, workHoursPreferences] = await Promise.all([
+async function fetchData() {
+  const [departments, appSettings, workHoursPreferences] = await Promise.all([
+    getDepartments(),
     getAppSettings(),
     getWorkHoursPreferences(),
   ]);
-  return { appSettings, workHoursPreferences };
+  return { departments, appSettings, workHoursPreferences };
 }
 
-export default async function WorkHoursPreferencePage() {
-  const { appSettings, workHoursPreferences } = await fetchWorkHoursData();
+export default async function HumanResourcesPreferencesPage() {
+  const { departments, appSettings, workHoursPreferences } = await fetchData();
   
   return (
     <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
       <div className="flex items-center justify-between space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight font-headline">Work & Leave Preferences</h1>
+        <h1 className="text-3xl font-bold tracking-tight font-headline">Human Resources Preferences</h1>
       </div>
-      <div className="grid gap-6 lg:grid-cols-1">
-        <WorkHoursPreferences 
-          settings={appSettings} 
-          preferences={workHoursPreferences} 
-        />
-      </div>
+      <Tabs defaultValue="departments" className="space-y-4">
+          <TabsList>
+            <TabsTrigger value="departments">Departments</TabsTrigger>
+            <TabsTrigger value="work_leave">Work & Leave</TabsTrigger>
+          </TabsList>
+          <TabsContent value="departments">
+            <Card>
+                <CardContent className="pt-6">
+                    <DepartmentPreferences departments={departments} />
+                </CardContent>
+            </Card>
+          </TabsContent>
+           <TabsContent value="work_leave">
+            <Card>
+                <CardContent className="pt-6">
+                    <WorkHoursPreferences settings={appSettings} preferences={workHoursPreferences} />
+                </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
     </main>
   );
 }
