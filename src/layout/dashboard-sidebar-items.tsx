@@ -369,11 +369,6 @@ export function DashboardSidebarItems() {
                             </SidebarMenuSubButton>
                         </SidebarMenuItem>
                         <SidebarMenuItem>
-                            <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/currency'}>
-                                <Link href="/settings/preferences/currency"><CircleDollarSign />Currency</Link>
-                            </SidebarMenuSubButton>
-                        </SidebarMenuItem>
-                            <SidebarMenuItem>
                             <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/department'}>
                                 <Link href="/settings/preferences/department"><Building2 />Department</Link>
                             </SidebarMenuSubButton>
