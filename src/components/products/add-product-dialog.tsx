@@ -40,7 +40,7 @@ import { useModules } from '@/context/modules-context';
 import Image from 'next/image';
 import { CategoryDialog } from '../settings/product-preferences';
 
-const initialState = { message: '', errors: {} };
+const initialState = { message: '', errors: [] };
 
 const productTypes: { name: ProductCategory['productType']; abbreviation: string }[] = [
     { name: 'Raw Material', abbreviation: 'RM' },
@@ -181,14 +181,14 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
   }, []);
 
   React.useEffect(() => {
-    if (state.message && (state.errors || state.message.includes('Success'))) {
+    if (state.message) {
         if (state.errors && Object.keys(state.errors).length > 0) {
             toast({
                 variant: 'destructive',
                 title: 'Error',
                 description: state.message,
             });
-        } else if (state.message) {
+        } else if (state.message.includes('success')) {
             toast({
                 title: 'Success',
                 description: state.message,
