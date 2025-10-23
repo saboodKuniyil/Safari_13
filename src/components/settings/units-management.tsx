@@ -34,6 +34,7 @@ import type { Unit } from '@/lib/db';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { Checkbox } from '../ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { getUnits } from '@/lib/db';
 
 const formInitialState = { message: '', errors: [] };
 
@@ -109,7 +110,7 @@ function UnitFormDialog({
                                 <Input value={unitToEdit?.name || 'New Unit'} readOnly className="w-24 bg-muted" />
                                 <span>=</span>
                                 <Input id="conversionFactor" name="conversionFactor" type="number" step="any" defaultValue={unitToEdit?.conversionFactor} className="w-24"/>
-                                <Select name="baseUnit" defaultValue={unitToEdit?.baseUnit}>
+                                <Select name="baseUnit" defaultValue={unitToEdit?.parentUnit}>
                                     <SelectTrigger><SelectValue placeholder="Select Base Unit" /></SelectTrigger>
                                     <SelectContent>
                                         {allUnits.filter(u => u.isBaseUnit).map(u => <SelectItem key={u.id} value={u.name}>{u.name}</SelectItem>)}
@@ -140,6 +141,11 @@ export function UnitsManagement({ units: initialUnits }: UnitsManagementProps) {
   const [isFormOpen, setIsFormOpen] = React.useState(false);
   const [unitToAction, setUnitToAction] = React.useState<Unit | null>(null);
   const { toast } = useToast();
+
+   const fetchUnitsData = React.useCallback(async () => {
+    const freshUnits = await getUnits();
+    setUnits(freshUnits);
+  }, []);
 
    React.useEffect(() => {
     setUnits(initialUnits);
@@ -204,7 +210,7 @@ export function UnitsManagement({ units: initialUnits }: UnitsManagementProps) {
                                 <TableCell className="font-medium">{unit.name}</TableCell>
                                 <TableCell>{unit.abbreviation}</TableCell>
                                 <TableCell>{unit.isBaseUnit ? 'Base Unit' : 'Sub-Unit'}</TableCell>
-                                <TableCell>{!unit.isBaseUnit ? `1 ${unit.name} = ${unit.conversionFactor || 1} ${unit.baseUnit}` : '-'}</TableCell>
+                                <TableCell>{!unit.isBaseUnit ? `1 ${unit.name} = ${unit.conversionFactor || 1} ${unit.parentUnit}` : '-'}</TableCell>
                                 <TableCell className="text-right">
                                      <Button variant="ghost" size="icon" onClick={() => handleEdit(unit)}>
                                         <Edit className="h-4 w-4" />
@@ -232,10 +238,7 @@ export function UnitsManagement({ units: initialUnits }: UnitsManagementProps) {
         setIsOpen={setIsFormOpen}
         unitToEdit={unitToAction}
         allUnits={units}
-        onSuccess={() => {
-            // A more robust solution would be to update the state with the server response,
-            // but for now, we can just re-fetch, which is handled by page revalidation.
-        }}
+        onSuccess={fetchUnitsData}
       />
       <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
         <AlertDialogContent>

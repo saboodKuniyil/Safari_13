@@ -121,6 +121,21 @@
             "abbreviation": "VNR"
           }
         ]
+      },
+      {
+        "name": "Bed",
+        "abbreviation": "BED",
+        "productType": "Finished Good",
+        "subcategories": [
+          {
+            "name": "Pu Painted",
+            "abbreviation": "PU"
+          },
+          {
+            "name": "Malamine",
+            "abbreviation": "MLN"
+          }
+        ]
       }
     ]
   },
