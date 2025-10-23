@@ -399,8 +399,8 @@ export function DashboardSidebarItems() {
                             </SidebarMenuSubButton>
                         </SidebarMenuItem>
                         <SidebarMenuItem>
-                            <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/quotation'}>
-                                <Link href="/settings/preferences/quotation"><ClipboardList />Quotation</Link>
+                            <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/sales'}>
+                                <Link href="/settings/preferences/sales"><DollarSign />Sales</Link>
                             </SidebarMenuSubButton>
                         </SidebarMenuItem>
                     </CollapsibleSidebarSection>
