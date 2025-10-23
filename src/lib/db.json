@@ -149,7 +149,28 @@
         "defaultCost": 200
       }
     ],
-    "units": []
+    "units": [
+      {
+        "id": "unit-1",
+        "name": "Pieces",
+        "abbreviation": "Pcs",
+        "isBaseUnit": true
+      },
+      {
+        "id": "unit-2",
+        "name": "Box",
+        "abbreviation": "Box",
+        "isBaseUnit": false,
+        "parentUnit": "Pieces",
+        "conversionFactor": 12
+      },
+      {
+        "id": "unit-3",
+        "name": "Kilogram",
+        "abbreviation": "Kg",
+        "isBaseUnit": true
+      }
+    ]
   },
   "sales": {
     "estimations": [],
