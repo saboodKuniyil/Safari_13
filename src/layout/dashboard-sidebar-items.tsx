@@ -368,12 +368,7 @@ export function DashboardSidebarItems() {
                                 <Link href="/settings/preferences/dashboard"><LayoutDashboard />Dashboard</Link>
                             </SidebarMenuSubButton>
                         </SidebarMenuItem>
-                        <SidebarMenuItem>
-                            <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/department'}>
-                                <Link href="/settings/preferences/department"><Building2 />Department</Link>
-                            </SidebarMenuSubButton>
-                        </SidebarMenuItem>
-                         {isUserManagementEnabled && (
+                        {isUserManagementEnabled && (
                           <SidebarMenuItem>
                             <SidebarMenuSubButton asChild isActive={pathname.startsWith('/settings/preferences/user-management')}>
                                 <Link href="/settings/preferences/user-management">
@@ -383,10 +378,10 @@ export function DashboardSidebarItems() {
                             </SidebarMenuSubButton>
                           </SidebarMenuItem>
                         )}
-                            <SidebarMenuItem>
-                            <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/purchase'}>
-                                <Link href="/settings/preferences/purchase"><ShoppingCart />Purchase</Link>
-                            </SidebarMenuSubButton>
+                        <SidebarMenuItem>
+                        <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/purchase'}>
+                            <Link href="/settings/preferences/purchase"><ShoppingCart />Purchase</Link>
+                        </SidebarMenuSubButton>
                         </SidebarMenuItem>
                         <SidebarMenuItem>
                             <SidebarMenuSubButton asChild isActive={pathname.startsWith('/settings/preferences/project-management')}>
@@ -406,11 +401,6 @@ export function DashboardSidebarItems() {
                         <SidebarMenuItem>
                             <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/quotation'}>
                                 <Link href="/settings/preferences/quotation"><ClipboardList />Quotation</Link>
-                            </SidebarMenuSubButton>
-                        </SidebarMenuItem>
-                        <SidebarMenuItem>
-                            <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/work-hours'}>
-                                <Link href="/settings/preferences/work-hours"><Timer />Work & Leave</Link>
                             </SidebarMenuSubButton>
                         </SidebarMenuItem>
                     </CollapsibleSidebarSection>
