@@ -172,9 +172,23 @@ function ProductCard({
                 </div>
             </div>
              <div className="p-2 bg-muted/50 border-t flex justify-end">
-                 <Button className="bg-green-500/20 text-green-700 hover:bg-green-500/30" asChild>
-                    <Link href={`/purchase/products/${product.id}`}>View</Link>
-                </Button>
+                 <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" className="h-8 w-8 p-0">
+                        <span className="sr-only">Open menu</span>
+                        <DotsHorizontalIcon className="h-4 w-4" />
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                        <DropdownMenuItem asChild>
+                            <Link href={`/purchase/products/${product.id}`}>View Details</Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => onEdit(product)}>Edit Product</DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem className="text-red-600" onClick={() => onDelete(product)}>Delete Product</DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
             </div>
         </Card>
     )
@@ -192,6 +206,10 @@ export function ProductsList({ data, categories }: ProductsListProps) {
   
   const [units, setUnits] = React.useState<Unit[]>([]);
   const router = useRouter();
+
+  const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
+  const [selectedProduct, setSelectedProduct] = React.useState<Product | null>(null);
 
   const { currency } = useModules();
 
@@ -218,6 +236,16 @@ export function ProductsList({ data, categories }: ProductsListProps) {
         return matchesSearch && matchesType;
     });
   }, [data, searchTerm, typeFilter]);
+
+  const handleEdit = (product: Product) => {
+    setSelectedProduct(product);
+    setIsEditDialogOpen(true);
+  };
+
+  const handleDelete = (product: Product) => {
+    setSelectedProduct(product);
+    setIsDeleteDialogOpen(true);
+  };
   
   const columns: ColumnDef<Product>[] = React.useMemo(() => [
      {
@@ -332,12 +360,7 @@ export function ProductsList({ data, categories }: ProductsListProps) {
               <CaretSortIcon className="ml-2 h-4 w-4" />
             </Button>
         ),
-        cell: ({ row }) => (
-            <div className="text-right font-mono">
-                <span>{formatCurrency(row.original.purchasePrice)}</span>
-                <p className="text-xs text-blue-500">{formatCurrency(row.original.purchasePrice)}</p>
-            </div>
-        )
+        cell: ({ row }) => <div className="text-right font-mono">{formatCurrency(row.original.purchasePrice)}</div>
     },
     {
         accessorKey: 'salesPrice',
@@ -355,13 +378,29 @@ export function ProductsList({ data, categories }: ProductsListProps) {
     },
     {
       id: 'actions',
-      cell: () => (
-          <div className="text-right">
-              <Button variant="ghost" size="icon"><DotsHorizontalIcon className="h-4 w-4" /></Button>
-          </div>
-      )
+      cell: ({ row }) => {
+        const product = row.original;
+        return (
+            <div className="text-right">
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" className="h-8 w-8 p-0">
+                        <span className="sr-only">Open menu</span>
+                        <DotsHorizontalIcon className="h-4 w-4" />
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                        <DropdownMenuItem onClick={() => handleEdit(product)}>Edit Product</DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem className="text-red-600" onClick={() => handleDelete(product)}>Delete Product</DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            </div>
+        )
+      }
     }
-  ], [formatCurrency, units]);
+  ], [formatCurrency, units, handleEdit, handleDelete]);
   
    const [pagination, setPagination] = React.useState({
     pageIndex: 0,
@@ -388,8 +427,9 @@ export function ProductsList({ data, categories }: ProductsListProps) {
   });
 
   return (
+    <>
     <div className="w-full">
-        <Tabs defaultValue="list">
+        <Tabs defaultValue="grid">
             <div className="flex flex-wrap items-center justify-between gap-4 py-4">
                 <div className="flex items-center gap-2">
                     <Input
@@ -453,7 +493,7 @@ export function ProductsList({ data, categories }: ProductsListProps) {
             <TabsContent value="grid">
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
                 {filteredData.map(product => (
-                        <ProductCard key={product.id} product={product} formatCurrency={formatCurrency} onEdit={() => {}} onDelete={() => {}} units={units} />
+                        <ProductCard key={product.id} product={product} formatCurrency={formatCurrency} onEdit={handleEdit} onDelete={handleDelete} units={units} />
                 ))}
                 </div>
                 {filteredData.length === 0 && (
@@ -512,5 +552,20 @@ export function ProductsList({ data, categories }: ProductsListProps) {
             </TabsContent>
         </Tabs>
     </div>
+    {selectedProduct && (
+        <>
+            <EditProductDialog
+                isOpen={isEditDialogOpen}
+                setIsOpen={setIsEditDialogOpen}
+                productToEdit={selectedProduct}
+            />
+            <DeleteProductDialog
+                isOpen={isDeleteDialogOpen}
+                setIsOpen={setIsDeleteDialogOpen}
+                productToDelete={selectedProduct}
+            />
+        </>
+    )}
+    </>
   );
 }

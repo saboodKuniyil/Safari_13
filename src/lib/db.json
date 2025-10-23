@@ -66,22 +66,6 @@
   "purchase": {
     "products": [
       {
-        "id": "RM_MDF_7001",
-        "name": "MDF plain 18 mm ",
-        "description": "",
-        "imageUrl": "",
-        "type": "Raw Material",
-        "category": "MDF",
-        "subcategory": "Plain",
-        "purchasePrice": 60,
-        "salesPrice": 75,
-        "stock": 0,
-        "unit": "Piece",
-        "reorderLevel": 15,
-        "billOfMaterials": [],
-        "billOfServices": []
-      },
-      {
         "id": "RM_MDF_7002",
         "name": "MDF White melamine 18 mm",
         "description": "",
