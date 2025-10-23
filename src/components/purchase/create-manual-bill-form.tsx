@@ -10,7 +10,7 @@ import { Plus, Trash2, CalendarIcon, PlusCircle } from 'lucide-react';
 import { createManualBill, getNextBillId } from '@/app/purchase/bills/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useModules } from '@/context/modules-context';
-import type { BillItem, Product, Vendor, Unit, AdhocItem } from '@/lib/db';
+import type { BillItem, Product, Vendor, Unit, AdhocItem, ProductCategory } from '@/lib/db';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../ui/card';
 import { Textarea } from '../ui/textarea';
@@ -97,12 +97,17 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
         setTotalAmount(newTotal);
     }, [items]);
 
-    const getUnitFamily = React.useCallback((unitName: string): Unit[] => {
+    const getUnitFamily = React.useCallback((productUnitName: string): Unit[] => {
         const family: Unit[] = [];
-        let currentUnit = units.find(u => u.name === unitName);
+        let currentUnit = units.find(u => u.name === productUnitName);
         
         while (currentUnit && currentUnit.parentUnit) {
-            currentUnit = units.find(u => u.name === currentUnit!.parentUnit);
+            const parent = units.find(u => u.name === currentUnit!.parentUnit);
+            if (parent) {
+                currentUnit = parent;
+            } else {
+                break;
+            }
         }
         
         if (!currentUnit) return [];
@@ -136,14 +141,15 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
     
     const getPriceInBase = React.useCallback((price: number, unitName: string) => {
       const unit = units.find(u => u.name === unitName);
-      if(!unit) return price;
-      if(unit.isBaseUnit) return price;
+      if(!unit || unit.isBaseUnit) return price;
       
       let basePrice = price;
       let currentUnit = unit;
       while(currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit){
           basePrice /= (currentUnit.conversionFactor || 1);
-          currentUnit = units.find(u => u.name === currentUnit!.parentUnit);
+          const parent = units.find(u => u.name === currentUnit!.parentUnit);
+          if (!parent) break;
+          currentUnit = parent;
       }
       return basePrice;
     }, [units]);
@@ -159,13 +165,18 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
         let currentUnit = units.find(u => u.name === productUnit);
         let calculatedPrice = pricePerBaseUnit;
 
-        const visited = new Set();
-        while(currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit && !visited.has(currentUnit.name)) {
-            visited.add(currentUnit.name);
-            calculatedPrice *= (currentUnit.conversionFactor || 1);
-            currentUnit = units.find(u => u.name === currentUnit!.parentUnit);
+        const visited = new Set<string>();
+        if (currentUnit && !currentUnit.isBaseUnit) {
+            while(currentUnit && !visited.has(currentUnit.name)) {
+                 visited.add(currentUnit.name);
+                 calculatedPrice *= (currentUnit.conversionFactor || 1);
+                 if (currentUnit.parentUnit === product.unit) break;
+                 const parent = units.find(u => u.name === currentUnit.parentUnit);
+                 if (!parent) break;
+                 currentUnit = parent;
+            }
         }
-
+        
         setUnitPrice(calculatedPrice);
     }, [selectedProduct, productUnit, products, units, getPriceInBase]);
     
@@ -307,7 +318,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                                     </div>
                                     <div className="space-y-1">
                                         <Label className="text-xs">Unit</Label>
-                                        <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length === 0}>
+                                        <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length <= 1}>
                                             <SelectTrigger className="w-24"><SelectValue placeholder="Unit" /></SelectTrigger>
                                             <SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.name} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent>
                                         </Select>
