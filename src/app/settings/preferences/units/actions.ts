@@ -31,7 +31,7 @@ export async function getNextUnitId(): Promise<string> {
     if (!units || units.length === 0) {
         return 'UNIT-1';
     }
-    const ids = units.map(u => parseInt(u.id.replace('UNIT-', ''))).filter(num => !isNaN(num));
+    const ids = units.map(u => u.id ? parseInt(u.id.replace('UNIT-', '')) : 0).filter(num => !isNaN(num));
     if (ids.length === 0) {
         return 'UNIT-1';
     }

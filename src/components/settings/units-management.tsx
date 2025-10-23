@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -124,7 +125,7 @@ function UnitFormDialog({
                                     <SelectTrigger className="w-48"><SelectValue placeholder="Select Base Unit" /></SelectTrigger>
                                     <SelectContent>
                                         {allUnits.filter(u => u.isBaseUnit).map(u => (
-                                            <SelectItem key={u.name} value={u.name}>{u.name}</SelectItem>
+                                            <SelectItem key={u.id} value={u.name}>{u.name}</SelectItem>
                                         ))}
                                     </SelectContent>
                                 </Select>
@@ -272,5 +273,3 @@ export function UnitsManagement({ categories, units: initialUnits }: UnitsManage
     </>
   );
 }
-
-    
