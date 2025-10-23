@@ -955,7 +955,7 @@ export async function getUnits(): Promise<Unit[]> {
     return db.purchase.units || [];
 }
 
-export async function getNextUnitId(): Promise<string> {
+async function getNextUnitId(): Promise<string> {
     const db = await readDb();
     const units = db.purchase.units || [];
     if (units.length === 0) {
@@ -970,7 +970,7 @@ export async function getNextUnitId(): Promise<string> {
 }
 
 
-export async function saveUnit(unitData: Omit<Unit, 'id'> & { id?: string }, originalName?: string): Promise<void> {
+export async function saveUnit(unitData: Omit<Unit, 'id'>, originalName?: string): Promise<void> {
     const db = await readDb();
     if (!db.purchase.units) {
         db.purchase.units = [];
@@ -981,7 +981,7 @@ export async function saveUnit(unitData: Omit<Unit, 'id'> & { id?: string }, ori
     if (isUpdate) {
         const index = db.purchase.units.findIndex(u => u.name === originalName);
         if (index !== -1) {
-            db.purchase.units[index] = { ...db.purchase.units[index], ...unitData, id: db.purchase.units[index].id };
+            db.purchase.units[index] = { ...db.purchase.units[index], ...unitData };
             await writeDb(db);
         } else {
             throw new Error(`Unit with original name "${originalName}" not found for update.`);

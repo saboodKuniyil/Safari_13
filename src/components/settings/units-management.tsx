@@ -13,7 +13,6 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
   DialogFooter,
   DialogClose,
 } from '@/components/ui/dialog';
@@ -88,8 +87,6 @@ function UnitFormDialog({
                     <DialogTitle>{itemToEdit ? 'Edit' : 'Create'} Unit</DialogTitle>
                 </DialogHeader>
                 <form ref={formRef} action={dispatch} className="space-y-4">
-                    {/* For updates, we send both id and originalName. For creates, both are undefined. */}
-                    <input type="hidden" name="id" value={itemToEdit?.id || ''} />
                     <input type="hidden" name="originalName" value={itemToEdit?.name || ''} />
                     <input type="hidden" name="isBaseUnit" value={String(isBase)} />
                     
@@ -116,9 +113,6 @@ function UnitFormDialog({
                                 <p className="text-sm">1 {itemToEdit?.name || 'Unit'}</p>
                                 <span>=</span>
                                 <Input id="conversionFactor" name="conversionFactor" type="number" step="any" placeholder="Factor" defaultValue={itemToEdit?.conversionFactor} className="w-24" />
-                                <div className="flex gap-2">
-                                    <div className="flex items-center space-x-1"><Checkbox name="conversionType" value="multiply" defaultChecked={itemToEdit?.conversionType !== 'divide'} /> <Label htmlFor="multiply" className="font-normal">x</Label></div>
-                                </div>
                                 <Select name="parentUnit" defaultValue={itemToEdit?.parentUnit}>
                                     <SelectTrigger className="w-48"><SelectValue placeholder="Select Base Unit" /></SelectTrigger>
                                     <SelectContent>

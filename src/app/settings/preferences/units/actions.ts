@@ -6,7 +6,6 @@ import { saveUnit as dbSaveUnit, deleteUnit as dbDeleteUnit } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 
 const unitSchema = z.object({
-  id: z.string().optional(),
   originalName: z.string().optional(),
   name: z.string().min(1, 'Unit name is required'),
   abbreviation: z.string().min(1, 'Abbreviation is required'),
@@ -27,7 +26,6 @@ export type UnitFormState = {
 
 export async function saveUnit(prevState: UnitFormState, formData: FormData): Promise<UnitFormState> {
   const rawData = {
-    id: formData.get('id') as string || undefined,
     originalName: formData.get('originalName') as string || undefined,
     name: formData.get('name'),
     abbreviation: formData.get('abbreviation'),
