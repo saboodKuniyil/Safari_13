@@ -337,7 +337,7 @@ export function DashboardSidebarItems() {
 
        <SidebarMenuItem>
             <CollapsibleSidebarSection title="Settings" icon={<Settings />} pathPrefix="/settings">
-                <SidebarMenuItem>
+                 <SidebarMenuItem>
                     <SidebarMenuSubButton asChild isActive={pathname === '/modules'}>
                     <Link href="/modules">
                         <Box />
@@ -353,22 +353,6 @@ export function DashboardSidebarItems() {
                         </Link>
                     </SidebarMenuSubButton>
                 </SidebarMenuItem>
-                {isUserManagementEnabled && (
-                <SidebarMenuItem>
-                    <CollapsibleSidebarSection title="User Management" icon={<UsersIcon />} pathPrefix="/settings/user-management">
-                        <SidebarMenuItem>
-                            <SidebarMenuSubButton asChild isActive={pathname.startsWith('/settings/user-management') && !pathname.includes('/roles')}>
-                                <Link href="/settings/user-management"><UsersIcon />Users</Link>
-                            </SidebarMenuSubButton>
-                        </SidebarMenuItem>
-                        <SidebarMenuItem>
-                            <SidebarMenuSubButton asChild isActive={pathname.startsWith('/settings/user-management/roles')}>
-                                <Link href="/settings/user-management/roles"><ShieldCheck />Roles & Permissions</Link>
-                            </SidebarMenuSubButton>
-                        </SidebarMenuItem>
-                    </CollapsibleSidebarSection>
-                </SidebarMenuItem>
-                )}
                 <SidebarMenuItem>
                     <SidebarMenuSubButton asChild isActive={pathname.startsWith('/settings/backup')}>
                         <Link href="/settings/backup">
@@ -394,6 +378,16 @@ export function DashboardSidebarItems() {
                                 <Link href="/settings/preferences/department"><Building2 />Department</Link>
                             </SidebarMenuSubButton>
                         </SidebarMenuItem>
+                         {isUserManagementEnabled && (
+                          <SidebarMenuItem>
+                            <SidebarMenuSubButton asChild isActive={pathname.startsWith('/settings/preferences/user-management')}>
+                                <Link href="/settings/preferences/user-management">
+                                    <UsersIcon />
+                                    User Management
+                                </Link>
+                            </SidebarMenuSubButton>
+                          </SidebarMenuItem>
+                        )}
                             <SidebarMenuItem>
                             <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/purchase'}>
                                 <Link href="/settings/preferences/purchase"><ShoppingCart />Purchase</Link>
@@ -431,4 +425,3 @@ export function DashboardSidebarItems() {
     </SidebarMenu>
   );
 }
-
