@@ -1615,38 +1615,41 @@ export async function deleteVendor(vendorId: string): Promise<void> {
 
 
 // Unit Functions
-export async function createUnit(unitData: Omit<Unit, 'id'>): Promise<void> {
+export async function createOrUpdateUnit(unitData: Partial<Unit> & { name: string, abbreviation: string }): Promise<void> {
     const db = await readDb();
     if (!db.purchase.units) {
         db.purchase.units = [];
     }
-    const newId = `unit-${Date.now()}`;
-    db.purchase.units.push({ ...unitData, id: newId });
-    await writeDb(db);
-}
 
-export async function updateUnit(updatedUnit: Unit): Promise<void> {
-    const db = await readDb();
-    if (!db.purchase.units) return;
-    const index = db.purchase.units.findIndex(u => u.id === updatedUnit.id);
-    if (index !== -1) {
-        db.purchase.units[index] = updatedUnit;
-        await writeDb(db);
-    } else {
-        throw new Error(`Unit with id ${updatedUnit.id} not found.`);
+    if (unitData.id) { // Update
+        const index = db.purchase.units.findIndex(u => u.id === unitData.id);
+        if (index !== -1) {
+            db.purchase.units[index] = { ...db.purchase.units[index], ...unitData };
+        } else {
+            throw new Error(`Unit with id ${unitData.id} not found.`);
+        }
+    } else { // Create
+        const newId = `unit-${Date.now()}`;
+        db.purchase.units.push({ ...unitData, id: newId } as Unit);
     }
+
+    await writeDb(db);
 }
 
 export async function deleteUnit(unitId: string): Promise<{ success: boolean; message: string }> {
     const db = await readDb();
     const units = db.purchase.units || [];
     // Check if the unit is being used as a parent unit
-    const isParent = units.some(u => u.parentUnit === units.find(x => x.id === unitId)?.name);
+    const unitToDelete = units.find(x => x.id === unitId);
+    if (!unitToDelete) {
+        return { success: false, message: "Unit not found." };
+    }
+    const isParent = units.some(u => u.parentUnit === unitToDelete.name);
     if (isParent) {
         return { success: false, message: "Cannot delete a unit that is used as a base unit for other sub-units." };
     }
     // Check if the unit is used in any product
-    const isInUse = db.purchase.products.some(p => p.unit === units.find(x => x.id === unitId)?.name);
+    const isInUse = db.purchase.products.some(p => p.unit === unitToDelete.name);
     if (isInUse) {
         return { success: false, message: "Cannot delete a unit that is currently assigned to a product." };
     }

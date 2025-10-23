@@ -151,7 +151,7 @@
     "units": [
       {
         "id": "unit-1",
-        "name": "Pieces111",
+        "name": "Pieces",
         "abbreviation": "Pcs",
         "isBaseUnit": true
       },
@@ -160,8 +160,36 @@
         "name": "Box",
         "abbreviation": "Box",
         "isBaseUnit": false,
-        "parentUnit": "Pieces111",
-        "conversionFactor": 13
+        "parentUnit": "Pieces",
+        "conversionFactor": 12
+      },
+      {
+        "id": "unit-3",
+        "name": "Gram",
+        "abbreviation": "g",
+        "isBaseUnit": true
+      },
+      {
+        "id": "unit-4",
+        "name": "Kilogram",
+        "abbreviation": "Kg",
+        "isBaseUnit": false,
+        "parentUnit": "Gram",
+        "conversionFactor": 1000
+      },
+      {
+        "id": "unit-5",
+        "name": "Meter",
+        "abbreviation": "m",
+        "isBaseUnit": true
+      },
+      {
+        "id": "unit-6",
+        "name": "Centimeter",
+        "abbreviation": "cm",
+        "isBaseUnit": false,
+        "parentUnit": "Meter",
+        "conversionFactor": 0.01
       }
     ]
   },

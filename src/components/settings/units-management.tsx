@@ -30,7 +30,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { createOrUpdateUnit, deleteUnit } from '@/app/settings/preferences/units/actions';
+import { createOrUpdateUnit, deleteUnitAction } from '@/app/settings/preferences/units/actions';
 import type { Unit } from '@/lib/db';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { Checkbox } from '../ui/checkbox';
@@ -100,7 +100,7 @@ function UnitFormDialog({
 
                     <div className="flex items-center space-x-2">
                         <Checkbox id="isBaseUnit" name="isBaseUnit" checked={isBaseUnit} onCheckedChange={(checked) => setIsBaseUnit(checked as boolean)} />
-                        <Label htmlFor="isBaseUnit">This is a base unit (e.g., Pcs, g, ml)</Label>
+                        <Label htmlFor="isBaseUnit">This is a base unit (e.g., Pcs, g, m)</Label>
                     </div>
 
                     {!isBaseUnit && (
@@ -108,17 +108,17 @@ function UnitFormDialog({
                             <Label>Equivalence</Label>
                             <div className="flex items-center gap-2">
                                 <span>1</span>
-                                <Input value={unitToEdit?.name || 'New Unit'} readOnly className="w-24 bg-muted" />
+                                <Input defaultValue={unitToEdit?.parentUnit || 'New Unit'} readOnly className="w-24 bg-muted" />
                                 <span>=</span>
                                 <Input id="conversionFactor" name="conversionFactor" type="number" step="any" defaultValue={unitToEdit?.conversionFactor} className="w-24"/>
-                                <Select name="parentUnit" defaultValue={unitToEdit?.parentUnit}>
+                                 <Select name="parentUnit" defaultValue={unitToEdit?.parentUnit}>
                                     <SelectTrigger><SelectValue placeholder="Select Base Unit" /></SelectTrigger>
                                     <SelectContent>
                                         {allUnits.filter(u => u.isBaseUnit).map(u => <SelectItem key={u.id} value={u.name}>{u.name}</SelectItem>)}
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <p className="text-xs text-muted-foreground">E.g., 1 Box = 10 Pcs</p>
+                            <p className="text-xs text-muted-foreground">E.g., 1 Box = 12 Pcs</p>
                         </div>
                     )}
 
@@ -170,10 +170,10 @@ export function UnitsManagement({ units: initialUnits }: UnitsManagementProps) {
 
   const confirmDelete = async () => {
     if (unitToAction) {
-      const result = await deleteUnit(unitToAction.id);
+      const result = await deleteUnitAction(unitToAction.id);
       if (result.success) {
         toast({ title: 'Success', description: result.message });
-        setUnits(units.filter(u => u.id !== unitToAction.id));
+        fetchUnitsData();
       } else {
         toast({ variant: 'destructive', title: 'Error', description: result.message });
       }
@@ -261,4 +261,3 @@ export function UnitsManagement({ units: initialUnits }: UnitsManagementProps) {
     </>
   );
 }
-
