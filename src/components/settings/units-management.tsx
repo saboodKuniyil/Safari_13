@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -72,7 +73,7 @@ function UnitFormDialog({
     
     React.useEffect(() => {
         if(isOpen && unitToEdit) {
-            setIsBaseUnit(unitToEdit.isBaseUnit ?? false);
+            setIsBaseUnit(unitToEdit.isBaseUnit);
         } else if (isOpen && !unitToEdit) {
             setIsBaseUnit(true);
         }
@@ -110,7 +111,7 @@ function UnitFormDialog({
                                 <Input value={unitToEdit?.name || 'New Unit'} readOnly className="w-24 bg-muted" />
                                 <span>=</span>
                                 <Input id="conversionFactor" name="conversionFactor" type="number" step="any" defaultValue={unitToEdit?.conversionFactor} className="w-24"/>
-                                <Select name="baseUnit" defaultValue={unitToEdit?.parentUnit}>
+                                <Select name="parentUnit" defaultValue={unitToEdit?.parentUnit}>
                                     <SelectTrigger><SelectValue placeholder="Select Base Unit" /></SelectTrigger>
                                     <SelectContent>
                                         {allUnits.filter(u => u.isBaseUnit).map(u => <SelectItem key={u.id} value={u.name}>{u.name}</SelectItem>)}
@@ -260,3 +261,4 @@ export function UnitsManagement({ units: initialUnits }: UnitsManagementProps) {
     </>
   );
 }
+

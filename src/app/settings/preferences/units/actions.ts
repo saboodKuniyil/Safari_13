@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { z } from 'zod';
@@ -16,16 +17,16 @@ const unitSchema = z.object({
   name: z.string().min(1, 'Unit name is required'),
   abbreviation: z.string().min(1, 'Abbreviation is required'),
   isBaseUnit: z.preprocess((val) => val === 'on' || val === true, z.boolean()),
-  baseUnit: z.string().optional(),
+  parentUnit: z.string().optional(),
   conversionFactor: z.coerce.number().optional(),
 }).refine(data => {
     if (!data.isBaseUnit) {
-        return !!data.baseUnit && !!data.conversionFactor && data.conversionFactor > 0;
+        return !!data.parentUnit && !!data.conversionFactor && data.conversionFactor > 0;
     }
     return true;
 }, {
     message: "Sub-units must have a base unit and a positive conversion factor.",
-    path: ["baseUnit"], 
+    path: ["parentUnit"], 
 });
 
 export type UnitFormState = {
@@ -43,7 +44,7 @@ export async function createOrUpdateUnit(
     name: formData.get('name'),
     abbreviation: formData.get('abbreviation'),
     isBaseUnit: formData.get('isBaseUnit'),
-    baseUnit: formData.get('isBaseUnit') === 'on' ? undefined : formData.get('baseUnit'),
+    parentUnit: formData.get('isBaseUnit') === 'on' ? undefined : formData.get('parentUnit'),
     conversionFactor: formData.get('isBaseUnit') === 'on' ? undefined : formData.get('conversionFactor'),
   });
 
@@ -55,10 +56,15 @@ export async function createOrUpdateUnit(
   }
 
   try {
+    const dataToSave = {
+        ...validatedFields.data,
+        isBaseUnit: validatedFields.data.isBaseUnit
+    };
+
     if (validatedFields.data.id) {
-        await updateUnit(validatedFields.data as any);
+        await updateUnit(dataToSave as Unit);
     } else {
-        await createUnit(validatedFields.data as any);
+        await createUnit(dataToSave as Omit<Unit, 'id'>);
     }
     revalidatePath('/settings/preferences/purchase');
     return { message: `Unit saved successfully.` };
@@ -80,3 +86,4 @@ export async function deleteUnit(unitId: string): Promise<{ message: string, suc
     return { message: `Failed to delete unit: ${error.message}`, success: false };
   }
 }
+

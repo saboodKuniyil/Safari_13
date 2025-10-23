@@ -394,7 +394,7 @@ export type Unit = {
     id: string;
     name: string;
     abbreviation: string;
-    isBaseUnit?: boolean;
+    isBaseUnit: boolean;
     parentUnit?: string;
     conversionFactor?: number;
 };
@@ -1639,8 +1639,9 @@ export async function updateUnit(updatedUnit: Unit): Promise<void> {
 
 export async function deleteUnit(unitId: string): Promise<{ success: boolean; message: string }> {
     const db = await readDb();
+    const units = db.purchase.units || [];
     // Check if the unit is being used as a parent unit
-    const isParent = db.purchase.units.some(u => u.parentUnit === units.find(x => x.id === unitId)?.name);
+    const isParent = units.some(u => u.parentUnit === units.find(x => x.id === unitId)?.name);
     if (isParent) {
         return { success: false, message: "Cannot delete a unit that is used as a base unit for other sub-units." };
     }
@@ -1649,7 +1650,7 @@ export async function deleteUnit(unitId: string): Promise<{ success: boolean; me
     if (isInUse) {
         return { success: false, message: "Cannot delete a unit that is currently assigned to a product." };
     }
-    db.purchase.units = db.purchase.units.filter(u => u.id !== unitId);
+    db.purchase.units = units.filter(u => u.id !== unitId);
     await writeDb(db);
     return { success: true, message: "Unit deleted." };
 }
@@ -1658,3 +1659,4 @@ export async function getUnits(): Promise<Unit[]> {
     const db = await readDb();
     return db.purchase.units || [];
 }
+
