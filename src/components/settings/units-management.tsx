@@ -65,7 +65,7 @@ function UnitFormDialog({
             if (state.errors && state.errors.length > 0) {
                 toast({ variant: 'destructive', title: 'Error', description: state.message });
             } else {
-                toast({ title: 'Success', description: state.message });
+                toast({ title: 'Success', description: state.message, variant: 'success' });
                 setIsOpen(false);
                 onSuccess?.();
             }
@@ -73,14 +73,12 @@ function UnitFormDialog({
     }, [state, toast, setIsOpen, onSuccess, dispatch]);
 
     React.useEffect(() => {
-        if (isOpen) {
-          if (!itemToEdit) {
+        if (isOpen && !itemToEdit) {
             getNextUnitId().then(setNextId);
             setIsBase(true);
             formRef.current?.reset();
-          } else {
+        } else if (itemToEdit) {
             setIsBase(itemToEdit.isBaseUnit ?? false);
-          }
         }
     }, [isOpen, itemToEdit]);
 
@@ -246,7 +244,7 @@ export function UnitsManagement({ categories, units: initialUnits }: UnitsManage
                 </Table>
             </div>
         </CardContent>
-    </Card>
+      </Card>
        <UnitFormDialog 
             isOpen={isFormOpen}
             setIsOpen={setIsFormOpen}
@@ -274,3 +272,5 @@ export function UnitsManagement({ categories, units: initialUnits }: UnitsManage
     </>
   );
 }
+
+    

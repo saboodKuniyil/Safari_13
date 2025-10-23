@@ -213,11 +213,12 @@
         "isBaseUnit": true
       },
       {
+        "id": "",
         "name": "Dozen",
         "abbreviation": "dz",
         "isBaseUnit": false,
         "parentUnit": "Piece",
-        "conversionFactor": 121,
+        "conversionFactor": 12,
         "conversionType": "multiply"
       },
       {
