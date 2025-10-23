@@ -1615,7 +1615,7 @@ export async function deleteVendor(vendorId: string): Promise<void> {
 
 
 // Unit Functions
-export async function createUnit(unitData: Unit): Promise<void> {
+export async function createUnit(unitData: Omit<Unit, 'id'>): Promise<void> {
     const db = await readDb();
     if (!db.purchase.units) {
         db.purchase.units = [];
@@ -1659,4 +1659,3 @@ export async function getUnits(): Promise<Unit[]> {
     const db = await readDb();
     return db.purchase.units || [];
 }
-

@@ -5,8 +5,8 @@
 import { z } from 'zod';
 import { 
     getUnits,
-    createUnit,
-    updateUnit,
+    createUnit as createDbUnit,
+    updateUnit as updateDbUnit,
     deleteUnit as deleteDbUnit,
 } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
@@ -56,16 +56,14 @@ export async function createOrUpdateUnit(
   }
 
   try {
-    const dataToSave = {
-        ...validatedFields.data,
-        isBaseUnit: validatedFields.data.isBaseUnit
-    };
-
-    if (validatedFields.data.id) {
-        await updateUnit(dataToSave as Unit);
+    const { id, ...dataToSave } = validatedFields.data;
+    
+    if (id) {
+        await updateDbUnit({ id, ...dataToSave });
     } else {
-        await createUnit(dataToSave as Omit<Unit, 'id'>);
+        await createDbUnit(dataToSave);
     }
+    
     revalidatePath('/settings/preferences/purchase');
     return { message: `Unit saved successfully.` };
   } catch (error) {
@@ -86,4 +84,5 @@ export async function deleteUnit(unitId: string): Promise<{ message: string, suc
     return { message: `Failed to delete unit: ${error.message}`, success: false };
   }
 }
+
 

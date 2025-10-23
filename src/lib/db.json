@@ -160,14 +160,8 @@
         "name": "Box",
         "abbreviation": "Box",
         "isBaseUnit": false,
-        "baseUnit": "Pieces",
+        "parentUnit": "Pieces111",
         "conversionFactor": 13
-      },
-      {
-        "id": "unit-3",
-        "name": "Kilogram",
-        "abbreviation": "Kg",
-        "isBaseUnit": true
       }
     ]
   },
