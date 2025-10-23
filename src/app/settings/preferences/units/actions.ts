@@ -2,7 +2,7 @@
 'use server';
 
 import { z } from 'zod';
-import { saveUnit as dbSaveUnit, deleteUnit as dbDeleteUnit, getUnits } from '@/lib/db';
+import { saveUnit as dbSaveUnit, deleteUnit as dbDeleteUnit, getNextUnitId } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 
 const unitSchema = z.object({
@@ -24,20 +24,6 @@ export type UnitFormState = {
   message: string;
   errors?: z.ZodIssue[];
 };
-
-export async function getNextUnitId(): Promise<string> {
-    const units = await getUnits();
-    if (!units || units.length === 0) {
-        return 'UNIT-1';
-    }
-    const ids = units.map(u => u.id ? parseInt(u.id.replace('UNIT-', '')) : 0).filter(num => !isNaN(num));
-    if (ids.length === 0) {
-        return 'UNIT-1';
-    }
-    const lastId = Math.max(...ids);
-    return `UNIT-${lastId + 1}`;
-}
-
 
 export async function saveUnit(prevState: UnitFormState, formData: FormData): Promise<UnitFormState> {
   const rawData = {
@@ -62,13 +48,8 @@ export async function saveUnit(prevState: UnitFormState, formData: FormData): Pr
 
   try {
     const { originalName, ...unitData } = validatedFields.data;
-    let finalUnitData = { ...unitData };
-
-    if (!finalUnitData.id) {
-        finalUnitData.id = await getNextUnitId();
-    }
     
-    await dbSaveUnit(finalUnitData, originalName || undefined);
+    await dbSaveUnit(unitData, originalName || undefined);
     revalidatePath('/settings/preferences/purchase');
     return { message: 'Unit saved successfully.' };
   } catch (error: any) {
@@ -89,3 +70,5 @@ export async function deleteUnitAction(unitId: string): Promise<{ message: strin
         return { message: `Failed to delete unit: ${error.message}` };
     }
 }
+
+    

@@ -29,12 +29,14 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { saveUnit, deleteUnitAction, getNextUnitId } from '@/app/settings/preferences/units/actions';
+import { saveUnit, deleteUnitAction } from '@/app/settings/preferences/units/actions';
 import type { ProductCategory, Unit } from '@/lib/db';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { Checkbox } from '../ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Badge } from '@/components/ui/badge';
+import { getNextUnitId } from '@/lib/db';
+
 
 const formInitialState = { message: '', errors: [] };
 
@@ -69,15 +71,17 @@ function UnitFormDialog({
                 onSuccess?.();
             }
         }
-    }, [state, toast, setIsOpen, onSuccess, dispatch]);
+    }, [state, toast, setIsOpen, onSuccess]);
 
     React.useEffect(() => {
-        if (isOpen && !itemToEdit) {
-            getNextUnitId().then(setNextId);
-            setIsBase(true);
-            formRef.current?.reset();
-        } else if (itemToEdit) {
-            setIsBase(itemToEdit.isBaseUnit ?? false);
+        if (isOpen) {
+            if (!itemToEdit) {
+                getNextUnitId().then(setNextId);
+                setIsBase(true);
+                formRef.current?.reset();
+            } else {
+                setIsBase(itemToEdit.isBaseUnit ?? false);
+            }
         }
     }, [isOpen, itemToEdit]);
 
@@ -216,7 +220,7 @@ export function UnitsManagement({ categories, units: initialUnits }: UnitsManage
                     <TableBody>
                         {units.length > 0 ? (
                             units.map((unit) => (
-                                <TableRow key={unit.id}>
+                                <TableRow key={unit.id || unit.name}>
                                     <TableCell className="font-medium">{unit.name}</TableCell>
                                     <TableCell>{unit.abbreviation}</TableCell>
                                     <TableCell>
@@ -270,3 +274,5 @@ export function UnitsManagement({ categories, units: initialUnits }: UnitsManage
     </>
   );
 }
+
+    
