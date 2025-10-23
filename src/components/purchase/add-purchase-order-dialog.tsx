@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -36,7 +35,7 @@ import { cn } from '@/lib/utils';
 import { ScrollArea } from '../ui/scroll-area';
 import { getNextPurchaseOrderId, createPurchaseOrder } from '@/app/purchase/orders/actions';
 import { Table, TableBody, TableCell, TableHeader, TableHead, TableRow } from '../ui/table';
-import { getProductCategories, getVendors as fetchVendors, getAdhocItems } from '@/lib/db';
+import { getProductCategories, getVendors as fetchVendors, getAdhocItems, getUnits } from '@/lib/db';
 import { AddVendorDialog } from './add-vendor-dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { AddProductDialog } from '../products/add-product-dialog';
@@ -64,7 +63,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
   const [productUnitPrice, setProductUnitPrice] = React.useState(0);
   const [productCategories, setProductCategories] = React.useState<ProductCategory[]>([]);
   const [productUnit, setProductUnit] = React.useState('');
-  const [availableUnits, setAvailableUnits] = React.useState<Unit[]>([]);
+  const [allUnits, setAllUnits] = React.useState<Unit[]>([]);
   
   const [adhocItems, setAdhocItems] = React.useState<AdhocItem[]>([]);
   const [selectedAdhocItemId, setSelectedAdhocItemId] = React.useState('');
@@ -93,6 +92,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
       if (isOpen) {
           getProductCategories().then(setProductCategories);
           getAdhocItems().then(setAdhocItems);
+          getUnits().then(setAllUnits);
       }
   }, [isOpen]);
 
@@ -143,73 +143,17 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
     setTotalAmount(total);
   }, [items]);
   
-  const getUnitFamily = React.useCallback((categoryName: string, allUnits: Unit[]): Unit[] => {
-      const category = productCategories.find(c => c.name === categoryName);
-      if (!category) return [];
-
-      const unitNames = [category.baseUnit, ...(category.units || [])];
-      
-      const family = allUnits.filter(u => unitNames.includes(u.name));
-      
-      return Array.from(new Map(family.map(item => [item.name, item])).values());
-  }, [productCategories]);
-
   React.useEffect(() => {
     const product = products.find(p => p.id === selectedProduct);
     if (product) {
-        const family = getUnitFamily(product.category, products.map(p => ({name: p.unit, abbreviation: p.unit, isBaseUnit: true })));
-        setAvailableUnits(family);
         setProductUnit(product.unit);
+        setProductUnitPrice(product.purchasePrice);
     } else {
         setProductUnit('');
-        setAvailableUnits([]);
-    }
-  }, [selectedProduct, products, getUnitFamily]);
-  
-  const getPriceInBase = React.useCallback((price: number, unitName: string, categoryName: string) => {
-    const category = productCategories.find(c => c.name === categoryName);
-    if (!category) return price;
-    const allUnits = [{name: category.baseUnit, abbreviation: category.abbreviation, isBaseUnit: true}, ...category.units];
-
-    const unit = allUnits.find(u => u.name === unitName);
-    if(!unit) return price;
-    if(unit.isBaseUnit) return price;
-    
-    if (unit.conversionType === 'divide') {
-        return price * (unit.conversionFactor || 1);
-    } else { // multiply or undefined
-        return price / (unit.conversionFactor || 1);
-    }
-  }, [productCategories]);
-  
-   React.useEffect(() => {
-    const product = products.find(p => p.id === selectedProduct);
-    if (!product || !productUnit) {
         setProductUnitPrice(0);
-        return;
-    };
-    const category = productCategories.find(c => c.name === product.category);
-    if (!category) {
-        setProductUnitPrice(product.purchasePrice);
-        return;
     }
-    const allUnits = [{name: category.baseUnit, abbreviation: category.abbreviation, isBaseUnit: true}, ...category.units];
-
-    const pricePerBaseUnit = getPriceInBase(product.purchasePrice, product.unit, product.category);
-    
-    const selectedUnit = allUnits.find(u => u.name === productUnit);
-    if (!selectedUnit) {
-        setProductUnitPrice(product.purchasePrice);
-        return;
-    }
-
-    if (selectedUnit.conversionType === 'multiply') {
-        setProductUnitPrice(pricePerBaseUnit * (selectedUnit.conversionFactor || 1));
-    } else { // divide or undefined
-        setProductUnitPrice(pricePerBaseUnit / (selectedUnit.conversionFactor || 1));
-    }
-  }, [selectedProduct, productUnit, products, productCategories, getPriceInBase]);
-
+  }, [selectedProduct, products]);
+  
   const handleAddProduct = () => {
     const product = products.find(p => p.id === selectedProduct);
     if (!product || productQuantity <= 0) return;
@@ -368,9 +312,9 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
                                         </div>
                                         <div className="space-y-1">
                                             <Label className="text-xs">Unit</Label>
-                                            <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length <= 1}>
+                                            <Select value={productUnit} onValueChange={setProductUnit}>
                                                 <SelectTrigger className="w-24"><SelectValue placeholder="Unit" /></SelectTrigger>
-                                                <SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.name} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent>
+                                                <SelectContent>{allUnits.map(unit => (<SelectItem key={unit.name} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent>
                                             </Select>
                                         </div>
                                          <div className="space-y-1">
