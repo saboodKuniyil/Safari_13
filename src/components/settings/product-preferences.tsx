@@ -278,7 +278,6 @@ function CategoryCard({ title, categories }: { title: ProductCategory['productTy
 
 interface ProductPreferencesProps {
     categories: ProductCategory[];
-    units?: Unit[];
 }
 
 export function ProductPreferences({ categories }: ProductPreferencesProps) {
