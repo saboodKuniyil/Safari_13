@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '../ui/button';
 import type { Position } from '@/lib/db';
-import { deletePositionAction } from '@/app/payroll/positions/actions';
+import { deletePositionAction } from '@/app/settings/preferences/human-resources/actions';
 import { useToast } from '@/hooks/use-toast';
 
 interface DeletePositionDialogProps {

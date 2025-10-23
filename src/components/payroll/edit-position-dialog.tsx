@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { updatePosition } from '@/app/payroll/positions/actions';
+import { updatePosition } from '@/app/settings/preferences/human-resources/actions';
 import type { Position, Department } from '@/lib/db';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { getDepartments } from '@/lib/db';
@@ -59,7 +59,7 @@ export function EditPositionDialog({ isOpen, setIsOpen, position }: EditPosition
           <DialogDescription>Update the position's information.</DialogDescription>
         </DialogHeader>
         <form action={dispatch} className="grid gap-4 py-4">
-          <Input id="id" name="id" type="hidden" value={position.id} />
+          <input type="hidden" name="id" value={position.id} />
           
            <div className="space-y-2">
             <Label htmlFor="title">Position Title</Label>

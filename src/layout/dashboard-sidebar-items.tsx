@@ -317,11 +317,6 @@ export function DashboardSidebarItems() {
                 </SidebarMenuSubButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>
-                <SidebarMenuSubButton asChild isActive={pathname === '/payroll/positions'}>
-                    <Link href="/payroll/positions"><ClipboardSignature />Positions</Link>
-                </SidebarMenuSubButton>
-                </SidebarMenuItem>
-                <SidebarMenuItem>
                 <SidebarMenuSubButton asChild isActive={pathname === '/payroll/daily-entry'}>
                     <Link href="/payroll/daily-entry"><PenSquare />Daily Entry</Link>
                 </SidebarMenuSubButton>

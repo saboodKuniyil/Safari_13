@@ -1,10 +1,65 @@
-
-
 'use server';
 
 import { z } from 'zod';
-import { getPositions, createPosition as createDbPosition, updatePosition as updateDbPosition, deletePosition as deleteDbPosition, getEmployees } from '@/lib/db';
+import { getDepartments, createDepartment as createDbDepartment, deleteDepartment as deleteDbDepartment, getPositions, createPosition as createDbPosition, updatePosition as updateDbPosition, deletePosition as deleteDbPosition, getEmployees } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
+
+const departmentSchema = z.object({
+  name: z.string().min(1, 'Department name is required'),
+});
+
+export type DepartmentFormState = {
+  message: string;
+  errors?: {
+    name?: string[];
+  };
+};
+
+export async function createDepartment(
+  prevState: DepartmentFormState,
+  formData: FormData
+): Promise<DepartmentFormState> {
+  const validatedFields = departmentSchema.safeParse({
+    name: formData.get('name'),
+  });
+
+  if (!validatedFields.success) {
+    return {
+      message: 'Failed to create department.',
+      errors: validatedFields.error.flatten().fieldErrors,
+    };
+  }
+
+  const { name } = validatedFields.data;
+
+  try {
+    const departments = await getDepartments();
+    const nameExists = departments.some(d => d.name.toLowerCase() === name.toLowerCase());
+    if (nameExists) {
+        return { message: 'A department with this name already exists.' };
+    }
+
+    await createDbDepartment({ name });
+    revalidatePath('/settings/preferences/department');
+    return { message: 'Department created successfully.' };
+  } catch (error) {
+    console.error('Database Error:', error);
+    return { message: 'Failed to create department.' };
+  }
+}
+
+export async function deleteDepartment(departmentName: string): Promise<{ message: string }> {
+    // In a real app, you might check if the department is in use before deleting
+    try {
+        await deleteDbDepartment(departmentName);
+        revalidatePath('/settings/preferences/department');
+        return { message: 'Department deleted successfully.' };
+    } catch (error) {
+        console.error('Database Error:', error);
+        return { message: 'Failed to delete department.' };
+    }
+}
+
 
 const positionSchema = z.object({
   id: z.string(),
@@ -67,6 +122,7 @@ export async function createPosition(
     await createDbPosition(validatedFields.data);
 
     revalidatePath('/payroll/positions');
+    revalidatePath('/settings/preferences/human-resources');
     return { message: 'Position created successfully.' };
   } catch (error) {
     console.error('Database Error:', error);
@@ -109,6 +165,7 @@ export async function updatePosition(
 
         await updateDbPosition(validatedFields.data);
         revalidatePath('/payroll/positions');
+        revalidatePath('/settings/preferences/human-resources');
         return { message: 'Position updated successfully.' };
     } catch (error) {
         console.error('Database Error:', error);
@@ -125,6 +182,7 @@ export async function deletePositionAction(positionId: string): Promise<{ messag
         }
         await deleteDbPosition(positionId);
         revalidatePath('/payroll/positions');
+        revalidatePath('/settings/preferences/human-resources');
         return { message: 'Position deleted successfully.' };
     } catch (error: any) {
         console.error('Database Error:', error);

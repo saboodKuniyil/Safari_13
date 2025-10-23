@@ -18,7 +18,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PlusCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { createPosition, getNextPositionId } from '@/app/payroll/positions/actions';
+import { createPosition, getNextPositionId } from '@/app/settings/preferences/human-resources/actions';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { getDepartments } from '@/lib/db';
 import type { Department } from '@/lib/db';
