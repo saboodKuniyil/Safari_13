@@ -143,23 +143,21 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
     setTotalAmount(total);
   }, [items]);
   
-  const getUnitFamily = React.useCallback((categoryName: string): Unit[] => {
+  const getUnitFamily = React.useCallback((categoryName: string, allUnits: Unit[]): Unit[] => {
       const category = productCategories.find(c => c.name === categoryName);
       if (!category) return [];
 
-      const unitList = category.units || [];
-      const baseUnit: Unit = { name: category.baseUnit, abbreviation: category.abbreviation, isBaseUnit: true };
+      const unitNames = [category.baseUnit, ...(category.units || [])];
       
-      const allCategoryUnits = [baseUnit, ...unitList];
-      const uniqueUnits = Array.from(new Map(allCategoryUnits.map(item => [item.name, item])).values());
+      const family = allUnits.filter(u => unitNames.includes(u.name));
       
-      return uniqueUnits;
+      return Array.from(new Map(family.map(item => [item.name, item])).values());
   }, [productCategories]);
 
   React.useEffect(() => {
     const product = products.find(p => p.id === selectedProduct);
     if (product) {
-        const family = getUnitFamily(product.category);
+        const family = getUnitFamily(product.category, products.map(p => ({name: p.unit, abbreviation: p.unit, isBaseUnit: true })));
         setAvailableUnits(family);
         setProductUnit(product.unit);
     } else {
