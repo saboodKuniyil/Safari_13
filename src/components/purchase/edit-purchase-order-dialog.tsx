@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -167,6 +168,7 @@ export function EditPurchaseOrderDialog({ orderToEdit, vendors: initialVendors, 
         const family = getUnitFamily(product.unit);
         setAvailableUnits(family);
         setProductUnit(product.unit);
+        setProductUnitPrice(product.purchasePrice);
     } else {
         setProductUnit('');
         setAvailableUnits([]);
@@ -174,12 +176,9 @@ export function EditPurchaseOrderDialog({ orderToEdit, vendors: initialVendors, 
   }, [selectedProduct, products, getUnitFamily]);
   
   const getPriceInBase = React.useCallback((price: number, unitName: string) => {
-      const unit = allUnits.find(u => u.name === unitName);
-      if(!unit || unit.isBaseUnit) return price;
-      
+      let currentUnit = allUnits.find(u => u.name === unitName);
       let basePrice = price;
-      let currentUnit = unit;
-      while(currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit){
+      while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
           basePrice /= (currentUnit.conversionFactor || 1);
           currentUnit = allUnits.find(u => u.name === currentUnit!.parentUnit);
       }
@@ -195,17 +194,22 @@ export function EditPurchaseOrderDialog({ orderToEdit, vendors: initialVendors, 
     
     const pricePerBaseUnit = getPriceInBase(product.purchasePrice, product.unit);
     let currentUnit = allUnits.find(u => u.name === productUnit);
-    let calculatedPrice = pricePerBaseUnit;
+    if (!currentUnit) return;
 
-    const visited = new Set<string>();
-    while(currentUnit && currentUnit.name !== product.unit && !visited.has(currentUnit.name)) {
-        visited.add(currentUnit.name);
-        calculatedPrice *= (currentUnit.conversionFactor || 1);
-        const parent = allUnits.find(u => u.name === currentUnit!.parentUnit);
-        currentUnit = parent;
-    }
+    let calculatedPrice = pricePerBaseUnit;
+    let tempUnit = currentUnit;
     
-    setProductUnitPrice(calculatedPrice);
+    let totalConversionFactor = 1;
+    while(tempUnit && !tempUnit.isBaseUnit && tempUnit.parentUnit){
+        const parentUnit = allUnits.find(u => u.name === tempUnit!.parentUnit);
+        if(!parentUnit) break; // Should not happen with valid data
+        totalConversionFactor *= (tempUnit.conversionFactor || 1);
+        if(parentUnit.isBaseUnit) break; // Reached the base unit for this branch
+        tempUnit = parentUnit;
+    }
+
+    setProductUnitPrice(pricePerBaseUnit * totalConversionFactor);
+
   }, [selectedProduct, productUnit, products, allUnits, getPriceInBase]);
   
   React.useEffect(() => {
@@ -341,9 +345,7 @@ export function EditPurchaseOrderDialog({ orderToEdit, vendors: initialVendors, 
                                                         {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
                                                     </SelectContent>
                                                 </Select>
-                                                <Button type="button" variant="outline" size="icon" onClick={() => setIsAddVendorOpen(true)}>
-                                                    <PlusCircle className="h-4 w-4" />
-                                                </Button>
+                                                <AddProductDialog onProductCreated={handleProductCreated} />
                                             </div>
                                         </div>
                                         <div className="space-y-1">

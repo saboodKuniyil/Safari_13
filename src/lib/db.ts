@@ -1615,26 +1615,27 @@ export async function deleteVendor(vendorId: string): Promise<void> {
 
 
 // Unit Functions
-export async function createOrUpdateUnit(unitData: Partial<Unit> & { name: string, abbreviation: string }): Promise<void> {
+export async function createUnit(unitData: Omit<Unit, 'id'>): Promise<void> {
     const db = await readDb();
     if (!db.purchase.units) {
         db.purchase.units = [];
     }
-
-    if (unitData.id) { // Update
-        const index = db.purchase.units.findIndex(u => u.id === unitData.id);
-        if (index !== -1) {
-            db.purchase.units[index] = { ...db.purchase.units[index], ...unitData };
-        } else {
-            throw new Error(`Unit with id ${unitData.id} not found.`);
-        }
-    } else { // Create
-        const newId = `unit-${Date.now()}`;
-        db.purchase.units.push({ ...unitData, id: newId } as Unit);
-    }
-
+    const newId = `unit-${Date.now()}`;
+    db.purchase.units.push({ ...unitData, id: newId });
     await writeDb(db);
 }
+
+export async function updateUnit(unitData: Unit): Promise<void> {
+    const db = await readDb();
+    const index = db.purchase.units.findIndex(u => u.id === unitData.id);
+    if (index !== -1) {
+        db.purchase.units[index] = { ...db.purchase.units[index], ...unitData };
+    } else {
+        throw new Error(`Unit with id ${unitData.id} not found.`);
+    }
+    await writeDb(db);
+}
+
 
 export async function deleteUnit(unitId: string): Promise<{ success: boolean; message: string }> {
     const db = await readDb();

@@ -4,8 +4,10 @@
 
 import { z } from 'zod';
 import { 
-    createOrUpdateUnit as dbCreateOrUpdateUnit,
+    createUnit,
+    updateUnit,
     deleteUnit as deleteDbUnit,
+    getUnits,
 } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import type { Unit } from '@/lib/db';
@@ -37,8 +39,11 @@ export async function createOrUpdateUnit(
   formData: FormData
 ): Promise<UnitFormState> {
   
+  const id = formData.get('id') as string;
+  const isEditing = !!id;
+
   const validatedFields = unitSchema.safeParse({
-    id: formData.get('id'),
+    id: id,
     name: formData.get('name'),
     abbreviation: formData.get('abbreviation'),
     isBaseUnit: formData.get('isBaseUnit'),
@@ -56,7 +61,11 @@ export async function createOrUpdateUnit(
   try {
     const dataToSave = validatedFields.data;
     
-    await dbCreateOrUpdateUnit(dataToSave);
+    if (isEditing) {
+        await updateUnit(dataToSave as Unit);
+    } else {
+        await createUnit(dataToSave);
+    }
     
     revalidatePath('/settings/preferences/purchase');
     return { message: `Unit saved successfully.` };
@@ -78,3 +87,4 @@ export async function deleteUnitAction(unitId: string): Promise<{ message: strin
     return { message: `Failed to delete unit: ${error.message}`, success: false };
   }
 }
+

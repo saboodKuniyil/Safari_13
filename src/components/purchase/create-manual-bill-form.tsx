@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -141,42 +142,55 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
         }
     }, [selectedProduct, products, getUnitFamily]);
     
-    const getPriceInBase = React.useCallback((price: number, unitName: string) => {
-        const unit = units.find(u => u.name === unitName);
-        if(!unit || unit.isBaseUnit) return price;
-        
-        let basePrice = price;
-        let currentUnit = unit;
-        while(currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit){
-            basePrice /= (currentUnit.conversionFactor || 1);
-            const parent = units.find(u => u.name === currentUnit!.parentUnit);
-            if (!parent) break;
-            currentUnit = parent;
+     const convertToBase = React.useCallback((quantity: number, fromUnitName: string): number => {
+        let currentUnit = units.find(u => u.name === fromUnitName);
+        let convertedQuantity = quantity;
+
+        while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
+            convertedQuantity *= (currentUnit.conversionFactor || 1);
+            currentUnit = units.find(u => u.name === currentUnit!.parentUnit);
         }
-        return basePrice;
+
+        return convertedQuantity;
     }, [units]);
-    
-     React.useEffect(() => {
+
+    const convertFromBase = React.useCallback((quantity: number, toUnitName: string, baseUnitName: string): number => {
+        if (toUnitName === baseUnitName) return quantity;
+
+        let targetUnit = units.find(u => u.name === toUnitName);
+        if (!targetUnit) return quantity;
+
+        // To convert from base to sub-unit, we divide by the conversion factor.
+        return quantity / (targetUnit.conversionFactor || 1);
+    }, [units]);
+
+    React.useEffect(() => {
         const product = products.find(p => p.id === selectedProduct);
         if (!product || !productUnit) {
             setUnitPrice(0);
             return;
-        };
-        
-        const pricePerBaseUnit = getPriceInBase(product.purchasePrice, product.unit);
-        let currentUnit = units.find(u => u.name === productUnit);
-        let calculatedPrice = pricePerBaseUnit;
-
-        const visited = new Set<string>();
-        while(currentUnit && currentUnit.name !== product.unit && !visited.has(currentUnit.name)) {
-            visited.add(currentUnit.name);
-            calculatedPrice *= (currentUnit.conversionFactor || 1);
-            const parent = units.find(u => u.name === currentUnit!.parentUnit);
-            currentUnit = parent;
         }
+
+        const baseUnit = getUnitFamily(product.unit).find(u => u.isBaseUnit);
+        if (!baseUnit) {
+            setUnitPrice(product.purchasePrice);
+            return;
+        }
+
+        const pricePerBase = product.purchasePrice / convertFromBase(1, product.unit, baseUnit.name);
         
-        setUnitPrice(calculatedPrice);
-    }, [selectedProduct, productUnit, products, units, getPriceInBase]);
+        const selectedUnitInfo = units.find(u => u.name === productUnit);
+        if (!selectedUnitInfo) {
+            setUnitPrice(0);
+            return;
+        }
+
+        const conversionToBase = convertToBase(1, selectedUnitInfo.name);
+        setUnitPrice(pricePerBaseUnit * conversionToBase);
+
+    }, [selectedProduct, productUnit, products, units, getUnitFamily, convertFromBase, convertToBase]);
+
+
     
     const handleAddProduct = () => {
         const product = products.find(p => p.id === selectedProduct);
