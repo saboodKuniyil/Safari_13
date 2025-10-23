@@ -980,12 +980,11 @@ export async function saveUnit(unitData: Omit<Unit, 'id'> & { id?: string }, ori
     const index = isUpdate ? db.purchase.units.findIndex(u => u.name === originalName) : -1;
 
     if (isUpdate && index !== -1) {
-        // Update existing unit
         db.purchase.units[index] = { ...db.purchase.units[index], ...unitData, id: db.purchase.units[index].id };
+    } else if (!isUpdate && unitData.id) {
+        db.purchase.units.push({ ...unitData, id: unitData.id });
     } else {
-        // Create new unit with a new ID
-        const newId = await getNextUnitId();
-        db.purchase.units.push({ ...unitData, id: newId });
+        throw new Error("Could not save unit. Invalid operation.");
     }
     await writeDb(db);
 }
@@ -993,12 +992,8 @@ export async function saveUnit(unitData: Omit<Unit, 'id'> & { id?: string }, ori
 
 export async function deleteUnit(unitId: string): Promise<{ success: boolean; message: string }> {
     const db = await readDb();
-    
-    // In a real database, we'd check for foreign key constraints. Here, we simulate it.
     const isUsed = db.purchase.products.some(p => p.unit === unitId);
     if(isUsed) {
-        // This check is flawed if unitName is what's used. Assuming unit ID is consistent.
-        // It's better to check by name if ID is not reliable.
         const unitToDelete = db.purchase.units.find(u => u.id === unitId);
         const isUsedByName = db.purchase.products.some(p => p.unit === unitToDelete?.name);
         if(isUsedByName) {
@@ -1009,34 +1004,6 @@ export async function deleteUnit(unitId: string): Promise<{ success: boolean; me
     db.purchase.units = db.purchase.units.filter(u => u.id !== unitId);
     await writeDb(db);
     return { success: true, message: 'Unit deleted successfully.' };
-}
-
-export async function getVendors(): Promise<Vendor[]> {
-    const db = await readDb();
-    return db.purchase.vendors;
-}
-
-export async function createVendor(newVendor: Vendor): Promise<void> {
-    const db = await readDb();
-    db.purchase.vendors.push(newVendor);
-    await writeDb(db);
-}
-
-export async function updateVendor(updatedVendor: Vendor): Promise<void> {
-    const db = await readDb();
-    const index = db.purchase.vendors.findIndex(v => v.id === updatedVendor.id);
-    if (index !== -1) {
-        db.purchase.vendors[index] = updatedVendor;
-        await writeDb(db);
-    } else {
-        throw new Error(`Vendor with id ${updatedVendor.id} not found.`);
-    }
-}
-
-export async function deleteVendor(vendorId: string): Promise<void> {
-    const db = await readDb();
-    db.purchase.vendors = db.purchase.vendors.filter(v => v.id !== vendorId);
-    await writeDb(db);
 }
 
 export async function getAdhocItems(): Promise<AdhocItem[]> {
@@ -1669,5 +1636,7 @@ export async function restoreDbFromJsonContent(content: string): Promise<{ succe
     return { success: false, error: `Failed to restore database: ${error.message}` };
   }
 }
+
+    
 
     
