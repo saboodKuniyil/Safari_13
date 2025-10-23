@@ -146,8 +146,14 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
   const getUnitFamily = React.useCallback((categoryName: string): Unit[] => {
       const category = productCategories.find(c => c.name === categoryName);
       if (!category) return [];
-      const baseUnit: Unit = { name: category.baseUnit, abbreviation: category.baseUnit, isBaseUnit: true };
-      return [baseUnit, ...(category.units || [])];
+
+      const unitList = category.units || [];
+      const baseUnit: Unit = { name: category.baseUnit, abbreviation: category.abbreviation, isBaseUnit: true };
+      
+      const allCategoryUnits = [baseUnit, ...unitList];
+      const uniqueUnits = Array.from(new Map(allCategoryUnits.map(item => [item.name, item])).values());
+      
+      return uniqueUnits;
   }, [productCategories]);
 
   React.useEffect(() => {
@@ -165,7 +171,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
   const getPriceInBase = React.useCallback((price: number, unitName: string, categoryName: string) => {
     const category = productCategories.find(c => c.name === categoryName);
     if (!category) return price;
-    const allUnits = [{name: category.baseUnit, abbreviation: category.baseUnit, isBaseUnit: true}, ...category.units];
+    const allUnits = [{name: category.baseUnit, abbreviation: category.abbreviation, isBaseUnit: true}, ...category.units];
 
     const unit = allUnits.find(u => u.name === unitName);
     if(!unit) return price;
@@ -189,7 +195,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
         setProductUnitPrice(product.purchasePrice);
         return;
     }
-    const allUnits = [{name: category.baseUnit, abbreviation: category.baseUnit, isBaseUnit: true}, ...category.units];
+    const allUnits = [{name: category.baseUnit, abbreviation: category.abbreviation, isBaseUnit: true}, ...category.units];
 
     const pricePerBaseUnit = getPriceInBase(product.purchasePrice, product.unit, product.category);
     

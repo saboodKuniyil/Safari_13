@@ -96,6 +96,22 @@
         "reorderLevel": 15,
         "billOfMaterials": [],
         "billOfServices": []
+      },
+      {
+        "id": "RM_MDF_7003",
+        "name": "MDF plain 12 mm",
+        "description": "",
+        "imageUrl": "",
+        "type": "Raw Material",
+        "category": "MDF",
+        "subcategory": "Plain",
+        "purchasePrice": 40,
+        "salesPrice": 48,
+        "stock": 0,
+        "unit": "Piece",
+        "reorderLevel": 15,
+        "billOfMaterials": [],
+        "billOfServices": []
       }
     ],
     "productCategories": [
