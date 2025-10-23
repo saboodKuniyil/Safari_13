@@ -35,7 +35,7 @@ import { cn } from '@/lib/utils';
 import { ScrollArea } from '../ui/scroll-area';
 import { getNextPurchaseOrderId, createPurchaseOrder } from '@/app/purchase/orders/actions';
 import { Table, TableBody, TableCell, TableHeader, TableHead, TableRow } from '../ui/table';
-import { getProductCategories, getVendors as fetchVendors, getAdhocItems, getUnits } from '@/lib/db';
+import { getProductCategories, getVendors as fetchVendors, getAdhocItems, getUnits as fetchUnits, getProducts as fetchProducts } from '@/lib/db';
 import { AddVendorDialog } from './add-vendor-dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { AddProductDialog } from '../products/add-product-dialog';
@@ -49,7 +49,7 @@ interface AddPurchaseOrderDialogProps {
     onOrderCreated?: () => void;
 }
 
-export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOrderCreated }: AddPurchaseOrderDialogProps) {
+export function AddPurchaseOrderDialog({ vendors: initialVendors, products: initialProducts, onOrderCreated }: AddPurchaseOrderDialogProps) {
   const [state, dispatch] = useActionState(createPurchaseOrder, initialState);
   const [isOpen, setIsOpen] = React.useState(false);
   const [nextId, setNextId] = React.useState('');
@@ -61,9 +61,8 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
   const [selectedProduct, setSelectedProduct] = React.useState('');
   const [productQuantity, setProductQuantity] = React.useState(1);
   const [productUnitPrice, setProductUnitPrice] = React.useState(0);
-  const [productCategories, setProductCategories] = React.useState<ProductCategory[]>([]);
   const [productUnit, setProductUnit] = React.useState('');
-  const [allUnits, setAllUnits] = React.useState<Unit[]>([]);
+  const [availableUnits, setAvailableUnits] = React.useState<Unit[]>([]);
   
   const [adhocItems, setAdhocItems] = React.useState<AdhocItem[]>([]);
   const [selectedAdhocItemId, setSelectedAdhocItemId] = React.useState('');
@@ -71,10 +70,12 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
   const [adhocRate, setAdhocRate] = React.useState(0);
 
   const [vendors, setVendors] = React.useState(initialVendors);
+  const [products, setProducts] = React.useState(initialProducts);
+  const [allUnits, setAllUnits] = React.useState<Unit[]>([]);
+
   const [selectedVendorId, setSelectedVendorId] = React.useState('');
   const [isAddVendorOpen, setIsAddVendorOpen] = React.useState(false);
-  const [isAddProductOpen, setIsAddProductOpen] = React.useState(false);
-
+  
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
   const { currency } = useModules();
@@ -88,11 +89,15 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
     }
   };
   
+  const handleProductCreated = async () => {
+    const updatedProducts = await fetchProducts();
+    setProducts(updatedProducts);
+  };
+  
   React.useEffect(() => {
       if (isOpen) {
-          getProductCategories().then(setProductCategories);
           getAdhocItems().then(setAdhocItems);
-          getUnits().then(setAllUnits);
+          fetchUnits().then(setAllUnits);
       }
   }, [isOpen]);
 
@@ -143,17 +148,85 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
     setTotalAmount(total);
   }, [items]);
   
+  const getUnitFamily = React.useCallback((productUnitName: string): Unit[] => {
+    if (!productUnitName || allUnits.length === 0) return [];
+    
+    let baseUnit: Unit | undefined = allUnits.find(u => u.name === productUnitName);
+    
+    // Traverse up to find the base unit
+    while (baseUnit && !baseUnit.isBaseUnit && baseUnit.parentUnit) {
+        baseUnit = allUnits.find(u => u.name === baseUnit!.parentUnit);
+    }
+
+    if (!baseUnit) return [];
+
+    // Traverse down to find all family members
+    const family: Unit[] = [];
+    const queue: Unit[] = [baseUnit];
+    const processed = new Set<string>();
+
+    while (queue.length > 0) {
+        const current = queue.shift();
+        if (current && !processed.has(current.name)) {
+            family.push(current);
+            processed.add(current.name);
+            const children = allUnits.filter(u => u.parentUnit === current.name);
+            queue.push(...children);
+        }
+    }
+    return family;
+  }, [allUnits]);
+  
+  const getPriceInBase = React.useCallback((price: number, unitName: string) => {
+      const unit = allUnits.find(u => u.name === unitName);
+      if(!unit) return price;
+      if(unit.isBaseUnit) return price;
+      
+      let basePrice = price;
+      let currentUnit = unit;
+      while(currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit){
+          basePrice /= (currentUnit.conversionFactor || 1);
+          currentUnit = allUnits.find(u => u.name === currentUnit!.parentUnit);
+      }
+      return basePrice;
+  }, [allUnits]);
+
   React.useEffect(() => {
     const product = products.find(p => p.id === selectedProduct);
     if (product) {
+        const family = getUnitFamily(product.unit);
+        setAvailableUnits(family);
         setProductUnit(product.unit);
-        setProductUnitPrice(product.purchasePrice);
     } else {
         setProductUnit('');
-        setProductUnitPrice(0);
+        setAvailableUnits([]);
     }
-  }, [selectedProduct, products]);
+  }, [selectedProduct, products, getUnitFamily]);
   
+  React.useEffect(() => {
+    const product = products.find(p => p.id === selectedProduct);
+    if (!product || !productUnit) {
+        setProductUnitPrice(0);
+        return;
+    };
+    
+    const pricePerBaseUnit = getPriceInBase(product.purchasePrice, product.unit);
+    let currentUnit = allUnits.find(u => u.name === productUnit);
+    let calculatedPrice = pricePerBaseUnit;
+
+    const visited = new Set<string>();
+    while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit && !visited.has(currentUnit.name)) {
+        visited.add(currentUnit.name);
+        calculatedPrice *= (currentUnit.conversionFactor || 1);
+        const parent = allUnits.find(u => u.name === currentUnit!.parentUnit);
+        if (parent?.name === product.unit) break;
+        currentUnit = parent;
+    }
+    
+    setProductUnitPrice(calculatedPrice);
+  }, [selectedProduct, productUnit, products, allUnits, getPriceInBase]);
+  
+
   const handleAddProduct = () => {
     const product = products.find(p => p.id === selectedProduct);
     if (!product || productQuantity <= 0) return;
@@ -303,7 +376,9 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
                                                         {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
                                                     </SelectContent>
                                                 </Select>
-                                                 <AddProductDialog onProductCreated={onOrderCreated} />
+                                                 <Button type="button" variant="outline" size="icon" onClick={() => setIsAddProductOpen(true)}>
+                                                    <PlusCircle className="h-4 w-4" />
+                                                </Button>
                                             </div>
                                         </div>
                                         <div className="space-y-1">
@@ -312,9 +387,9 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
                                         </div>
                                         <div className="space-y-1">
                                             <Label className="text-xs">Unit</Label>
-                                            <Select value={productUnit} onValueChange={setProductUnit}>
+                                            <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length === 0}>
                                                 <SelectTrigger className="w-24"><SelectValue placeholder="Unit" /></SelectTrigger>
-                                                <SelectContent>{allUnits.map(unit => (<SelectItem key={unit.name} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent>
+                                                <SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.name} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent>
                                             </Select>
                                         </div>
                                          <div className="space-y-1">
@@ -366,7 +441,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products, onOr
       </DialogContent>
     </Dialog>
     <AddVendorDialog isOpen={isAddVendorOpen} setIsOpen={setIsAddVendorOpen} onVendorCreated={handleVendorCreated} />
-    <AddProductDialog onProductCreated={onOrderCreated} />
+    <AddProductDialog onProductCreated={handleProductCreated} />
     </>
   );
 }
