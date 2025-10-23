@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -408,6 +409,11 @@ export function DashboardSidebarItems() {
                                 <Link href="/settings/preferences/accounting"><Scale />Accounting</Link>
                             </SidebarMenuSubButton>
                         </SidebarMenuItem>
+                         <SidebarMenuItem>
+                            <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/human-resources'}>
+                                <Link href="/settings/preferences/human-resources"><UsersIcon />Human Resources</Link>
+                            </SidebarMenuSubButton>
+                        </SidebarMenuItem>
                         <SidebarMenuItem>
                             <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/quotation'}>
                                 <Link href="/settings/preferences/quotation"><ClipboardList />Quotation</Link>
@@ -425,3 +431,4 @@ export function DashboardSidebarItems() {
     </SidebarMenu>
   );
 }
+
