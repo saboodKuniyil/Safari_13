@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -118,6 +119,7 @@ export function BillDetailView({ bill, products, vendors }: BillDetailViewProps)
                             <TableRow>
                                 <TableHead>Product</TableHead>
                                 <TableHead className="text-right">Quantity</TableHead>
+                                <TableHead className="text-right">Unit</TableHead>
                                 <TableHead className="text-right">Unit Price</TableHead>
                                 <TableHead className="text-right">Total</TableHead>
                             </TableRow>
@@ -127,6 +129,7 @@ export function BillDetailView({ bill, products, vendors }: BillDetailViewProps)
                                 <TableRow key={index}>
                                     <TableCell className="font-medium">{item.name}</TableCell>
                                     <TableCell className="text-right">{item.quantity}</TableCell>
+                                    <TableCell className="text-right">{item.unit}</TableCell>
                                     <TableCell className="text-right">{formatCurrency(item.unitPrice)}</TableCell>
                                     <TableCell className="text-right font-semibold">{formatCurrency(item.quantity * item.unitPrice)}</TableCell>
                                 </TableRow>

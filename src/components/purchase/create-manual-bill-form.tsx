@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -46,7 +47,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
     const [items, setItems] = React.useState<BillItem[]>([]);
     const [totalAmount, setTotalAmount] = React.useState(0);
     const [billDate, setBillDate] = React.useState<Date | undefined>(new Date());
-    const [dueDate, setDueDate] = React.useState<Date | undefined>(addDays(new Date(), 30));
+    const [dueDate, setDueDate] = React.useState<Date | undefined>(new Date());
     
     const [selectedProduct, setSelectedProduct] = React.useState<string>('');
     const [productQuantity, setProductQuantity] = React.useState(1);

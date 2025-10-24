@@ -55,7 +55,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
   const [isOpen, setIsOpen] = React.useState(false);
   const [nextId, setNextId] = React.useState('');
   const [orderDate, setOrderDate] = React.useState<Date | undefined>(new Date());
-  const [expectedDeliveryDate, setExpectedDeliveryDate] = React.useState<Date | undefined>();
+  const [expectedDeliveryDate, setExpectedDeliveryDate] = React.useState<Date | undefined>(new Date());
   const [items, setItems] = React.useState<PurchaseOrderItem[]>([]);
   const [totalAmount, setTotalAmount] = React.useState(0);
   
@@ -112,7 +112,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
   const resetForm = React.useCallback(() => {
     formRef.current?.reset();
     setOrderDate(new Date());
-    setExpectedDeliveryDate(undefined);
+    setExpectedDeliveryDate(new Date());
     setItems([]);
     setSelectedVendorId('');
     setSelectedProduct('');
@@ -193,7 +193,11 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
       let currentUnit = allUnits.find(u => u.name === unitName);
       let basePrice = price;
       while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
-          basePrice /= (currentUnit.conversionFactor || 1);
+          if (currentUnit.conversionType === 'divide') {
+             basePrice *= (currentUnit.conversionFactor || 1);
+          } else {
+             basePrice /= (currentUnit.conversionFactor || 1);
+          }
           currentUnit = allUnits.find(u => u.name === currentUnit!.parentUnit);
       }
       return basePrice;
@@ -214,16 +218,32 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
     let tempUnit = currentUnit;
     
     // To calculate price for a sub-unit, we need to find its total conversion from the base
-    let totalConversionFactor = 1;
     while(tempUnit && !tempUnit.isBaseUnit && tempUnit.parentUnit){
-        totalConversionFactor *= (tempUnit.conversionFactor || 1);
-        tempUnit = allUnits.find(u => u.name === tempUnit!.parentUnit);
+        const parentUnit = allUnits.find(u => u.name === tempUnit!.parentUnit);
+        if(!parentUnit) break; // Should not happen with valid data
+
+        if (tempUnit.conversionType === 'divide') {
+          calculatedPrice /= (tempUnit.conversionFactor || 1);
+        } else {
+          calculatedPrice *= (tempUnit.conversionFactor || 1);
+        }
+        
+        if(parentUnit.isBaseUnit) break; // Reached the base unit for this branch
+        tempUnit = parentUnit;
     }
 
-    setProductUnitPrice(pricePerBaseUnit * totalConversionFactor);
+    setProductUnitPrice(calculatedPrice);
 
   }, [selectedProduct, productUnit, products, allUnits, getPriceInBase]);
   
+  React.useEffect(() => {
+    if (selectedAdhocItemId) {
+      const adhocItem = adhocItems.find(item => item.id === selectedAdhocItemId);
+      if (adhocItem) {
+        setAdhocRate(adhocItem.defaultCost);
+      }
+    }
+  }, [selectedAdhocItemId, adhocItems]);
 
   const handleAddProduct = () => {
     const product = products.find(p => p.id === selectedProduct);
@@ -263,6 +283,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
     setAdhocQuantity(1);
     setAdhocRate(0);
   };
+
 
   const handleRemoveItem = (index: number) => {
     const newItems = [...items];

@@ -75,7 +75,7 @@
         "subcategory": "Plain",
         "purchasePrice": 48,
         "salesPrice": 75,
-        "stock": 0,
+        "stock": 12,
         "unit": "Pieces",
         "reorderLevel": 10,
         "billOfMaterials": [],
@@ -168,11 +168,38 @@
           }
         ],
         "totalAmount": 1536,
-        "status": "approved",
+        "status": "received",
         "notes": ""
       }
     ],
-    "bills": [],
+    "bills": [
+      {
+        "id": "BILL-1001",
+        "vendorId": "VND-001",
+        "billDate": "2025-10-24T05:59:58.130Z",
+        "dueDate": "2025-10-24T20:00:00.000Z",
+        "items": [
+          {
+            "productId": "RM_MDF_7001",
+            "name": "Mdf 18 mm plain",
+            "quantity": 20,
+            "unitPrice": 48,
+            "unit": "Pieces"
+          },
+          {
+            "productId": "RM_MDF_7001",
+            "name": "Mdf 18 mm plain",
+            "quantity": 1,
+            "unitPrice": 576,
+            "unit": "Box"
+          }
+        ],
+        "totalAmount": 1536,
+        "status": "open",
+        "purchaseOrderId": "PO-1001",
+        "notes": ""
+      }
+    ],
     "payments": [],
     "adhocItems": [
       {
@@ -200,8 +227,8 @@
       },
       {
         "id": "unit-1658423642345",
-        "name": "Box",
-        "abbreviation": "Box",
+        "name": "Dozen",
+        "abbreviation": "Doz",
         "isBaseUnit": false,
         "parentUnit": "Pieces",
         "conversionFactor": 12
@@ -285,7 +312,7 @@
         "name": "Inventory",
         "type": "Current Assets",
         "description": "Value of raw materials and finished goods",
-        "balance": 0
+        "balance": 1536
       },
       {
         "id": "ASS-1101",
@@ -313,7 +340,7 @@
         "name": "Accounts Payable",
         "type": "Current Liability",
         "description": "Money owed to suppliers",
-        "balance": 0
+        "balance": 1536
       },
       {
         "id": "CU-LIA-2002",
@@ -431,7 +458,25 @@
         "balance": 0
       }
     ],
-    "journals": [],
+    "journals": [
+      {
+        "id": "JRN-1001",
+        "date": "2025-10-24T05:59:58.130Z",
+        "notes": "Vendor Bill #BILL-1001",
+        "entries": [
+          {
+            "accountId": "CU-LIA-2001",
+            "credit": 1536
+          },
+          {
+            "accountId": "CU-ASS-1003",
+            "debit": 1536
+          }
+        ],
+        "type": "purchase",
+        "relatedDocumentId": "BILL-1001"
+      }
+    ],
     "expenses": [],
     "fixedAssets": [],
     "depreciationEntries": []
