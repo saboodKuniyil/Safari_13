@@ -34,6 +34,20 @@ export type UnitFormState = {
   errors?: z.ZodIssue[];
 };
 
+export async function getNextUnitId(): Promise<string> {
+    const units = await getUnits();
+    if (!units || units.length === 0) {
+        return 'unit-1';
+    }
+    const ids = units.map(p => parseInt(p.id.replace('unit-', ''))).filter(num => !isNaN(num));
+    if (ids.length === 0) {
+        return 'unit-1';
+    }
+    const lastId = Math.max(...ids);
+    return `unit-${lastId + 1}`;
+}
+
+
 export async function createOrUpdateUnit(
   prevState: UnitFormState,
   formData: FormData
@@ -87,4 +101,5 @@ export async function deleteUnitAction(unitId: string): Promise<{ message: strin
     return { message: `Failed to delete unit: ${error.message}`, success: false };
   }
 }
+
 
