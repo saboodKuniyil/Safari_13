@@ -370,11 +370,10 @@ export async function deleteBillAction(billId: string): Promise<{ message: strin
         revalidatePath('/accounting/journals');
         revalidatePath('/accounting/chart-of-accounts');
         revalidatePath('/purchase/products');
-        return { message: 'Bill and its journal entry deleted successfully.' };
-
     } catch (error: any) {
         console.error("Delete Bill Error:", error);
         return { message: 'Failed to delete bill.' };
     }
+    redirect('/purchase/bills');
 }
     

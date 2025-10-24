@@ -16,6 +16,7 @@ import { Button } from '../ui/button';
 import type { PurchaseOrder } from '@/lib/db';
 import { deletePurchaseOrderAction } from '@/app/purchase/orders/actions';
 import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
 
 interface DeletePurchaseOrderDialogProps {
   orderToDelete: PurchaseOrder;
@@ -26,23 +27,25 @@ interface DeletePurchaseOrderDialogProps {
 export function DeletePurchaseOrderDialog({ orderToDelete, isOpen, setIsOpen }: DeletePurchaseOrderDialogProps) {
   const [isPending, startTransition] = React.useTransition();
   const { toast } = useToast();
+  const router = useRouter();
 
   const handleDelete = () => {
     startTransition(async () => {
-      const result = await deletePurchaseOrderAction(orderToDelete.id);
-      if (result.message.includes('success')) {
+      try {
+        await deletePurchaseOrderAction(orderToDelete.id);
         toast({
           title: 'Success',
-          description: result.message,
+          description: "Purchase Order deleted successfully.",
         });
-      } else {
-        toast({
-          variant: 'destructive',
-          title: 'Error',
-          description: result.message,
-        });
+      } catch(error: any) {
+        if (error.message !== 'NEXT_REDIRECT') {
+          toast({
+            variant: 'destructive',
+            title: 'Error',
+            description: error.message,
+          });
+        }
       }
-      setIsOpen(false);
     });
   };
 

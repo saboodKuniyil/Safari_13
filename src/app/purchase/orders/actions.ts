@@ -131,14 +131,14 @@ export async function updatePurchaseOrder(
 }
 
 export async function deletePurchaseOrderAction(orderId: string): Promise<{ message: string }> {
-  try {
-    await deleteDbPurchaseOrder(orderId);
-    revalidatePath('/purchase/orders');
-    return { message: 'Purchase Order deleted successfully.' };
-  } catch (error: any) {
-    console.error('Database Error:', error);
-    return { message: `Failed to delete purchase order: ${error.message}` };
-  }
+    try {
+        await deleteDbPurchaseOrder(orderId);
+        revalidatePath('/purchase/orders');
+    } catch (error: any) {
+        console.error('Database Error:', error);
+        return { message: `Failed to delete purchase order: ${error.message}` };
+    }
+    redirect('/purchase/orders');
 }
 
 export async function updatePurchaseOrderStatus(

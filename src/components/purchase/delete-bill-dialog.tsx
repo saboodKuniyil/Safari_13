@@ -31,21 +31,23 @@ export function DeleteBillDialog({ bill, isOpen, setIsOpen }: DeleteBillDialogPr
 
   const handleDelete = () => {
     startTransition(async () => {
-      const result = await deleteBillAction(bill.id);
-      if (result.message.includes('success')) {
+      try {
+        await deleteBillAction(bill.id);
         toast({
           title: 'Success',
-          description: result.message,
+          description: 'Bill and associated journal entries have been deleted.',
         });
-        router.refresh(); // Refresh the page to show the updated list
-      } else {
-        toast({
-          variant: 'destructive',
-          title: 'Error',
-          description: result.message,
-        });
+      } catch (error: any) {
+        if(error.message !== 'NEXT_REDIRECT'){
+          toast({
+            variant: 'destructive',
+            title: 'Error',
+            description: error.message || 'Failed to delete bill.',
+          });
+        }
+      } finally {
+        setIsOpen(false);
       }
-      setIsOpen(false);
     });
   };
 
