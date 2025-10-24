@@ -78,69 +78,39 @@ const getStockColor = (stock: number, reorderLevel?: number) => {
     return 'bg-green-500/20 text-green-700 dark:text-green-300';
 }
 
-// Function to convert a quantity to its base unit equivalent.
-const convertToBase = (fromUnitName: string, quantity: number, allUnits: Unit[]): { baseUnitName: string | null, baseQuantity: number } => {
-    let currentUnit = allUnits.find(u => u.name === fromUnitName);
-    let convertedQuantity = quantity;
-
-    if (!currentUnit) {
-        return { baseUnitName: null, baseQuantity: quantity };
-    }
-
-    while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
-        convertedQuantity *= (currentUnit.conversionFactor || 1);
-        const parent = allUnits.find(u => u.name === currentUnit!.parentUnit);
-        if (!parent) {
-          // Reached the top of this branch without finding a base unit.
-          return { baseUnitName: currentUnit.name, baseQuantity: convertedQuantity };
-        }
-        currentUnit = parent;
-    }
-
-    return { baseUnitName: currentUnit?.name ?? null, baseQuantity: convertedQuantity };
-};
-
-// Function to find the smallest sub-unit and its conversion factor from the base.
-const findSmallestSubUnit = (baseUnitName: string, allUnits: Unit[]): { unit: Unit, factor: number } | null => {
-    const directChildren = allUnits.filter(u => u.parentUnit === baseUnitName);
-    if (directChildren.length === 0) return null;
-
-    let smallestSubUnit: { unit: Unit, factor: number } | null = null;
-
-    for (const child of directChildren) {
-        const smallestOfChild = findSmallestSubUnit(child.name, allUnits);
-        
-        let currentSmallestFactor = child.conversionFactor || 1;
-        let currentSmallestUnit = child;
-
-        if (smallestOfChild) {
-            currentSmallestFactor *= smallestOfChild.factor;
-            currentSmallestUnit = smallestOfChild.unit;
-        }
-
-        if (!smallestSubUnit || currentSmallestFactor > smallestSubUnit.factor) {
-            smallestSubUnit = { unit: currentSmallestUnit, factor: currentSmallestFactor };
-        }
-    }
-    return smallestSubUnit;
-};
-
-
 function getEquivalentStock(product: Product, units: Unit[]): { parent?: string, child?: string } {
     const unitInfo = units.find(u => u.name === product.unit);
     if (!unitInfo) return {};
 
-    // Find equivalent in parent unit if the current unit is a sub-unit
-    if (!unitInfo.isBaseUnit) {
-        const { baseUnitName, baseQuantity } = convertToBase(product.unit, 1, units);
-        if (baseUnitName && baseUnitName !== product.unit) {
-             const stockInBase = product.stock / baseQuantity;
-             return { parent: `${stockInBase.toFixed(2)} ${baseUnitName}` };
+    // Find equivalent in parent unit
+    if (!unitInfo.isBaseUnit && unitInfo.parentUnit && unitInfo.conversionFactor) {
+        let currentUnit = unitInfo;
+        let parentStock = product.stock;
+        while(currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
+            parentStock /= (currentUnit.conversionFactor || 1);
+            const parent = units.find(u => u.name === currentUnit.parentUnit);
+            if (parent) {
+                 return { parent: `${parentStock.toFixed(2)} ${parent.name}` };
+            }
+            currentUnit = parent!;
         }
-    } 
-    // Find equivalent in smallest child unit if the current unit is a base unit
+    }
+    
+    // Find equivalent in smallest child unit
     else if (unitInfo.isBaseUnit) {
-        const smallestChildInfo = findSmallestSubUnit(unitInfo.name, units);
+        const findSmallestChild = (parentName: string): { unit: Unit, factor: number } | null => {
+            const children = units.filter(u => u.parentUnit === parentName);
+            if (children.length === 0) return null;
+            // Assuming the first child is the next step down
+            const child = children[0];
+            const nextLevel = findSmallestChild(child.name);
+            if (nextLevel) {
+                return { unit: nextLevel.unit, factor: (child.conversionFactor || 1) * nextLevel.factor };
+            }
+            return { unit: child, factor: child.conversionFactor || 1 };
+        }
+        
+        const smallestChildInfo = findSmallestChild(unitInfo.name);
         if (smallestChildInfo) {
              const childStock = product.stock * smallestChildInfo.factor;
              return { child: `${childStock.toFixed(0)} ${smallestChildInfo.unit.name}`};
@@ -149,6 +119,7 @@ function getEquivalentStock(product: Product, units: Unit[]): { parent?: string,
 
     return {};
 }
+
 
 function ProductCard({ 
     product, 
@@ -200,10 +171,9 @@ function ProductCard({
                     </div>
                 </div>
             </div>
-             <div className="p-2 bg-muted/50 border-t flex justify-end">
-                 <Button className="bg-green-500/20 text-green-700 hover:bg-green-500/30" asChild>
-                    <Link href={`/purchase/products/${product.id}`}>View</Link>
-                </Button>
+             <div className="p-2 bg-muted/50 border-t flex justify-end gap-2">
+                 <Button variant="ghost" size="sm" onClick={() => onEdit(product)}>Edit</Button>
+                 <Button variant="ghost" size="sm" onClick={() => onDelete(product)} className="text-destructive hover:bg-destructive/10 hover:text-destructive">Delete</Button>
             </div>
         </Card>
     )
@@ -221,6 +191,10 @@ export function ProductsList({ data, categories }: ProductsListProps) {
   
   const [units, setUnits] = React.useState<Unit[]>([]);
   const router = useRouter();
+
+  const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
+  const [selectedProduct, setSelectedProduct] = React.useState<Product | null>(null);
 
   const { currency } = useModules();
 
@@ -248,6 +222,16 @@ export function ProductsList({ data, categories }: ProductsListProps) {
     });
   }, [data, searchTerm, typeFilter]);
   
+   const handleEdit = (product: Product) => {
+    setSelectedProduct(product);
+    setIsEditDialogOpen(true);
+  };
+
+  const handleDelete = (product: Product) => {
+    setSelectedProduct(product);
+    setIsDeleteDialogOpen(true);
+  };
+
   const columns: ColumnDef<Product>[] = React.useMemo(() => [
      {
         id: 'slNo',
@@ -364,6 +348,7 @@ export function ProductsList({ data, categories }: ProductsListProps) {
         cell: ({ row }) => (
             <div className="text-right font-mono">
                 <span>{formatCurrency(row.original.purchasePrice)}</span>
+                <p className="text-xs text-blue-500">{formatCurrency(row.original.purchasePrice)}</p>
             </div>
         )
     },
@@ -383,13 +368,26 @@ export function ProductsList({ data, categories }: ProductsListProps) {
     },
     {
       id: 'actions',
-      cell: () => (
+      cell: ({ row }) => (
           <div className="text-right">
-              <Button variant="ghost" size="icon"><DotsHorizontalIcon className="h-4 w-4" /></Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="h-8 w-8 p-0">
+                  <span className="sr-only">Open menu</span>
+                  <DotsHorizontalIcon className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                <DropdownMenuItem onClick={() => handleEdit(row.original)}>Edit Product</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => handleDelete(row.original)} className="text-red-600">Delete Product</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
       )
     }
-  ], [formatCurrency, units]);
+  ], [formatCurrency, units, handleEdit, handleDelete]);
   
    const [pagination, setPagination] = React.useState({
     pageIndex: 0,
@@ -414,12 +412,9 @@ export function ProductsList({ data, categories }: ProductsListProps) {
       pagination,
     },
   });
-  
-  const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
-  const [selectedProduct, setSelectedProduct] = React.useState<Product | null>(null);
 
   return (
+     <>
     <div className="w-full">
         <Tabs defaultValue="list">
             <div className="flex flex-wrap items-center justify-between gap-4 py-4">
@@ -485,7 +480,7 @@ export function ProductsList({ data, categories }: ProductsListProps) {
             <TabsContent value="grid">
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
                 {filteredData.map(product => (
-                        <ProductCard key={product.id} product={product} formatCurrency={formatCurrency} onEdit={() => {}} onDelete={() => {}} units={units} />
+                        <ProductCard key={product.id} product={product} formatCurrency={formatCurrency} onEdit={handleEdit} onDelete={handleDelete} units={units} />
                 ))}
                 </div>
                 {filteredData.length === 0 && (
@@ -544,5 +539,12 @@ export function ProductsList({ data, categories }: ProductsListProps) {
             </TabsContent>
         </Tabs>
     </div>
+    {selectedProduct && (
+        <>
+            <EditProductDialog isOpen={isEditDialogOpen} setIsOpen={setIsEditDialogOpen} productToEdit={selectedProduct} />
+            <DeleteProductDialog isOpen={isDeleteDialogOpen} setIsOpen={setIsDeleteDialogOpen} productToDelete={selectedProduct} />
+        </>
+    )}
+    </>
   );
 }
