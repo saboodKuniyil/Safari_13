@@ -19,6 +19,7 @@ const unitSchema = z.object({
   isBaseUnit: z.preprocess((val) => val === 'on' || val === true, z.boolean()),
   parentUnit: z.string().optional(),
   conversionFactor: z.coerce.number().optional(),
+  conversionType: z.enum(['multiply', 'divide']).optional(),
 }).refine(data => {
     if (!data.isBaseUnit) {
         return !!data.parentUnit && !!data.conversionFactor && data.conversionFactor > 0;
@@ -54,16 +55,19 @@ export async function createOrUpdateUnit(
 ): Promise<UnitFormState> {
   
   const id = formData.get('id') as string;
-  const isEditing = !!id;
+  const isEditing = !!id && !id.startsWith('unit-'); // A simple check if it's not a new ID
 
-  const validatedFields = unitSchema.safeParse({
+  const dataToValidate = {
     id: id,
     name: formData.get('name'),
     abbreviation: formData.get('abbreviation'),
     isBaseUnit: formData.get('isBaseUnit'),
     parentUnit: formData.get('isBaseUnit') === 'on' ? undefined : formData.get('parentUnit'),
     conversionFactor: formData.get('isBaseUnit') === 'on' ? undefined : formData.get('conversionFactor'),
-  });
+    conversionType: formData.get('isBaseUnit') === 'on' ? undefined : formData.get('conversionType'),
+  };
+
+  const validatedFields = unitSchema.safeParse(dataToValidate);
 
   if (!validatedFields.success) {
     return {
@@ -73,10 +77,20 @@ export async function createOrUpdateUnit(
   }
 
   try {
-    const dataToSave = validatedFields.data;
+    const dataToSave: Omit<Unit, 'id'> & { id?: string } = {
+        name: validatedFields.data.name,
+        abbreviation: validatedFields.data.abbreviation,
+        isBaseUnit: validatedFields.data.isBaseUnit,
+    };
     
-    if (isEditing) {
-        await updateUnit(dataToSave as Unit);
+    if (!validatedFields.data.isBaseUnit) {
+        dataToSave.parentUnit = validatedFields.data.parentUnit;
+        dataToSave.conversionFactor = validatedFields.data.conversionFactor;
+        dataToSave.conversionType = validatedFields.data.conversionType;
+    }
+
+    if (isEditing && validatedFields.data.id) {
+        await updateUnit({ id: validatedFields.data.id, ...dataToSave } as Unit);
     } else {
         await createUnit(dataToSave);
     }
@@ -101,5 +115,6 @@ export async function deleteUnitAction(unitId: string): Promise<{ message: strin
     return { message: `Failed to delete unit: ${error.message}`, success: false };
   }
 }
+
 
 
