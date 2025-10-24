@@ -85,13 +85,16 @@ const convert_to_base_unit = (itemUnitName: string, itemQuantity: number, allUni
         } else { // 'divide'
             quantityInBase /= (currentUnit.conversionFactor || 1);
         }
-        currentUnit = allUnits.find(u => u.name === currentUnit!.parentUnit);
+        const parentUnit = allUnits.find(u => u.name === currentUnit!.parentUnit);
+        if (!parentUnit) break; // Should not happen with valid data structure
+        currentUnit = parentUnit;
     }
     
     // If the loop stops and we are not at a base unit, something is wrong with the data structure.
     // However, the final quantityInBase should be in the base unit of its family.
     return quantityInBase;
 };
+
 
 async function adjustStockLevels(items: BillItem[], operation: 'add' | 'subtract') {
     const allProducts = await getProducts();
@@ -146,9 +149,9 @@ async function processBillJournalAndStock(bill: Bill, operation: 'create' | 'upd
                     const debit = entry.debit || 0;
                     const credit = entry.credit || 0;
                     let change = 0;
-                    if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Inventory', 'Bank', 'Cash'].includes(account.type)) {
+                     if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Bank', 'Cash', 'Inventory'].includes(account.type)) {
                         change = debit - credit;
-                    } else {
+                    } else { // Liabilities, Equity, Income
                         change = credit - debit;
                     }
                     await updateAccountBalance(account.id, account.balance + change);
@@ -382,3 +385,5 @@ export async function deleteBillAction(billId: string): Promise<{ message: strin
     }
     redirect('/purchase/bills');
 }
+
+    
