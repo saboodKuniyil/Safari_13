@@ -1,9 +1,8 @@
 
-
 'use client';
 
 import * as React from 'react';
-import { useActionState } from 'react';
+import { useActionState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -41,8 +40,9 @@ interface CreateManualBillFormProps {
     onProductCreated?: () => void;
 }
 
-export function CreateManualBillForm({ vendors, products, units, onVendorCreated, onProductCreated }: CreateManualBillFormProps) {
+export function CreateManualBillForm({ vendors: initialVendors, products: initialProducts, units: initialUnits, onVendorCreated, onProductCreated }: CreateManualBillFormProps) {
     const [state, dispatch] = useActionState(createManualBill, initialState);
+    const [isPending, startTransition] = useTransition();
     const [nextId, setNextId] = React.useState('');
     const [items, setItems] = React.useState<BillItem[]>([]);
     const [totalAmount, setTotalAmount] = React.useState(0);
@@ -61,6 +61,13 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
     const [adhocQuantity, setAdhocQuantity] = React.useState(1);
     const [adhocRate, setAdhocRate] = React.useState(0);
     
+    const [vendors, setVendors] = React.useState(initialVendors);
+    const [products, setProducts] = React.useState(initialProducts);
+    const [allUnits, setAllUnits] = React.useState<Unit[]>(initialUnits);
+
+    const [selectedVendor, setSelectedVendor] = React.useState<Vendor | null>(null);
+    const [isAddVendorOpen, setIsAddVendorOpen] = React.useState(false);
+    
     const { toast } = useToast();
     const formRef = React.useRef<HTMLFormElement>(null);
     const { currency } = useModules();
@@ -75,6 +82,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
     
     React.useEffect(() => {
         getAdhocItems().then(setAdhocItems);
+        fetchUnits().then(setAllUnits);
         getNextBillId().then(setNextId);
     }, []);
 
@@ -95,12 +103,12 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
     }, [items]);
 
     const getUnitFamily = React.useCallback((productUnitName: string): Unit[] => {
-        if (!productUnitName || units.length === 0) return [];
+        if (!productUnitName || allUnits.length === 0) return [];
         
-        let baseUnit: Unit | undefined = units.find(u => u.name === productUnitName);
+        let baseUnit: Unit | undefined = allUnits.find(u => u.name === productUnitName);
         
         while (baseUnit && !baseUnit.isBaseUnit && baseUnit.parentUnit) {
-            const parent = units.find(u => u.name === baseUnit!.parentUnit);
+            const parent = allUnits.find(u => u.name === baseUnit!.parentUnit);
             if (parent) {
                 baseUnit = parent;
             } else {
@@ -119,12 +127,12 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
             if (current && !processed.has(current.name)) {
                 family.push(current);
                 processed.add(current.name);
-                const children = units.filter(u => u.parentUnit === current.name);
+                const children = allUnits.filter(u => u.parentUnit === current.name);
                 queue.push(...children);
             }
         }
         return family;
-    }, [units]);
+    }, [allUnits]);
 
     React.useEffect(() => {
         const product = products.find(p => p.id === selectedProduct);
@@ -132,7 +140,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
             const family = getUnitFamily(product.unit);
             setAvailableUnits(family);
             setProductUnit(product.unit);
-            setUnitPrice(product.purchasePrice); // Set initial price
+            setUnitPrice(product.purchasePrice);
         } else {
             setProductUnit('');
             setAvailableUnits([]);
@@ -141,7 +149,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
     }, [selectedProduct, products, getUnitFamily]);
     
     const getPriceInBase = React.useCallback((price: number, unitName: string) => {
-      let currentUnit = units.find(u => u.name === unitName);
+      let currentUnit = allUnits.find(u => u.name === unitName);
       let basePrice = price;
       while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
           const factor = currentUnit.conversionFactor || 1;
@@ -150,10 +158,10 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
           } else {
              basePrice /= factor;
           }
-          currentUnit = units.find(u => u.name === currentUnit!.parentUnit);
+          currentUnit = allUnits.find(u => u.name === currentUnit!.parentUnit);
       }
       return basePrice;
-    }, [units]);
+    }, [allUnits]);
 
     React.useEffect(() => {
         const product = products.find(p => p.id === selectedProduct);
@@ -163,7 +171,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
         };
 
         const pricePerBaseUnit = getPriceInBase(product.purchasePrice, product.unit);
-        let currentUnit = units.find(u => u.name === productUnit);
+        let currentUnit = allUnits.find(u => u.name === productUnit);
         if (!currentUnit) return;
 
         let calculatedPrice = pricePerBaseUnit;
@@ -172,8 +180,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
         let tempUnit = currentUnit;
 
         while(tempUnit && !tempUnit.isBaseUnit && tempUnit.parentUnit){
-            conversionFactorsToApply.push({ factor: tempUnit.conversionFactor || 1, type: tempUnit.conversionType || 'multiply' });
-            const parentUnit = units.find(u => u.name === tempUnit!.parentUnit);
+            const parentUnit = allUnits.find(u => u.name === tempUnit!.parentUnit);
             if(!parentUnit || parentUnit.isBaseUnit) break;
             tempUnit = parentUnit;
         }
@@ -188,7 +195,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
         
         setUnitPrice(calculatedPrice);
 
-    }, [selectedProduct, productUnit, products, units, getPriceInBase]);
+    }, [selectedProduct, productUnit, products, allUnits, getPriceInBase]);
 
 
     const handleAddProduct = () => {
@@ -233,160 +240,161 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
     };
 
     return (
-        <form ref={formRef} action={dispatch}>
-            <Card>
-                <CardHeader>
-                    <CardTitle>Create Manual Bill</CardTitle>
-                    <CardDescription>Record a bill received from a vendor without a Purchase Order.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                    <input type="hidden" name="id" value={nextId} />
-                    <input type="hidden" name="items" value={JSON.stringify(items)} />
-                    <input type="hidden" name="totalAmount" value={totalAmount} />
-                    <input type="hidden" name="billDate" value={billDate ? format(billDate, 'yyyy-MM-dd') : ''} />
-                    <input type="hidden" name="dueDate" value={dueDate ? format(dueDate, 'yyyy-MM-dd') : ''} />
-                    <input type="hidden" name="vendorId" value={selectedVendorId} />
+        <>
+            <form ref={formRef} action={(formData) => {
+                formData.set('items', JSON.stringify(items));
+                dispatch(formData);
+            }}>
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Create Manual Bill</CardTitle>
+                        <CardDescription>Record a bill received from a vendor without a Purchase Order.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                        <input type="hidden" name="id" value={nextId} />
+                        <input type="hidden" name="totalAmount" value={totalAmount} />
+                        <input type="hidden" name="billDate" value={billDate ? format(billDate, 'yyyy-MM-dd') : ''} />
+                        <input type="hidden" name="dueDate" value={dueDate ? format(dueDate, 'yyyy-MM-dd') : ''} />
 
-                    <div className="grid grid-cols-2 gap-4">
-                         <div className="space-y-2">
-                            <Label htmlFor="id-display">Bill ID</Label>
-                            <Input id="id-display" value={nextId} readOnly className="font-mono bg-muted" />
-                        </div>
-                        <div className="space-y-2">
-                           <Label htmlFor="vendorId">Vendor*</Label>
-                             <div className="flex items-center gap-2">
-                                <Select name="vendorId" value={selectedVendorId} onValueChange={setSelectedVendorId}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Select a vendor" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {vendors.map(v => (
-                                            <SelectItem key={v.id} value={v.id}>
-                                                {v.displayName || v.name}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                <AddVendorDialog onVendorCreated={onVendorCreated} />
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="id-display">Bill ID</Label>
+                                <Input id="id-display" value={nextId} readOnly className="font-mono bg-muted" />
                             </div>
-                            {state.errors?.find(e => e.path.includes('vendorId')) && <p className="text-red-500 text-xs">{state.errors?.find(e => e.path.includes('vendorId'))?.message}</p>}
-                        </div>
-                    </div>
-                     <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                           <Label>Bill Date</Label>
-                           <Popover>
-                               <PopoverTrigger asChild><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !billDate && 'text-muted-foreground')}><CalendarIcon className="mr-2 h-4 w-4" />{billDate ? format(billDate, 'PPP') : <span>Pick a date</span>}</Button></PopoverTrigger>
-                               <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={billDate} onSelect={setBillDate} initialFocus /></PopoverContent>
-                           </Popover>
-                       </div>
-                        <div className="space-y-2">
-                           <Label>Due Date</Label>
-                           <Popover>
-                               <PopoverTrigger asChild><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !dueDate && 'text-muted-foreground')}><CalendarIcon className="mr-2 h-4 w-4" />{dueDate ? format(dueDate, 'PPP') : <span>Pick a date</span>}</Button></PopoverTrigger>
-                               <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={dueDate} onSelect={setDueDate} initialFocus /></PopoverContent>
-                           </Popover>
-                       </div>
-                    </div>
-                    <div className="space-y-2">
-                        <Label>Bill Items</Label>
-                        <div className="rounded-md border p-2 space-y-2">
-                            {items.map((item, index) => (
-                                <div key={index} className="flex items-center justify-between p-2 bg-muted/50 rounded-md">
-                                    <span>{item.name}</span>
-                                    <div className="flex items-center gap-4">
-                                        <span>{item.quantity} {item.unit} x {formatCurrency(item.unitPrice)} = {formatCurrency(item.quantity * item.unitPrice)}</span>
-                                        <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveItem(index)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
-                                    </div>
+                            <div className="space-y-2">
+                               <Label htmlFor="vendorId">Vendor*</Label>
+                                 <div className="flex items-center gap-2">
+                                    <Select name="vendorId" value={selectedVendorId} onValueChange={setSelectedVendorId}>
+                                        <SelectTrigger>
+                                            <SelectValue placeholder="Select a vendor" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {vendors.map(v => (
+                                                <SelectItem key={v.id} value={v.id}>
+                                                    {v.displayName || v.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <AddVendorDialog onVendorCreated={onVendorCreated} />
                                 </div>
-                            ))}
-                            {items.length === 0 && <p className="text-sm text-center text-muted-foreground p-4">No items added yet.</p>}
+                                {state.errors?.find(e => e.path.includes('vendorId')) && <p className="text-red-500 text-xs">{state.errors?.find(e => e.path.includes('vendorId'))?.message}</p>}
+                            </div>
                         </div>
-                    </div>
-                    
-                    <Card className="p-4">
-                        <Tabs defaultValue="product" className="w-full">
-                            <TabsList className="grid w-full grid-cols-2">
-                                <TabsTrigger value="product">Add Product</TabsTrigger>
-                                <TabsTrigger value="adhoc">Add Ad-hoc Item</TabsTrigger>
-                            </TabsList>
-                            <TabsContent value="product" className="pt-4">
-                                 <div className="grid grid-cols-[1fr_auto_auto_auto_auto_auto] items-end gap-2">
-                                    <div className="space-y-1">
-                                        <Label className="text-xs">Product</Label>
-                                        <div className="flex items-center">
-                                            <Select onValueChange={setSelectedProduct} value={selectedProduct}>
-                                                <SelectTrigger><SelectValue placeholder="Select a product" /></SelectTrigger>
-                                                <SelectContent>
-                                                    {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
-                                                </SelectContent>
-                                            </Select>
-                                             <AddProductDialog onProductCreated={onProductCreated} />
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                               <Label>Bill Date</Label>
+                               <Popover>
+                                   <PopoverTrigger asChild><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !billDate && 'text-muted-foreground')}><CalendarIcon className="mr-2 h-4 w-4" />{billDate ? format(billDate, 'PPP') : <span>Pick a date</span>}</Button></PopoverTrigger>
+                                   <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={billDate} onSelect={setBillDate} initialFocus /></PopoverContent>
+                               </Popover>
+                           </div>
+                            <div className="space-y-2">
+                               <Label>Due Date</Label>
+                               <Popover>
+                                   <PopoverTrigger asChild><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !dueDate && 'text-muted-foreground')}><CalendarIcon className="mr-2 h-4 w-4" />{dueDate ? format(dueDate, 'PPP') : <span>Pick a date</span>}</Button></PopoverTrigger>
+                                   <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={dueDate} onSelect={setDueDate} initialFocus /></PopoverContent>
+                               </Popover>
+                           </div>
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Bill Items</Label>
+                            <div className="rounded-md border p-2 space-y-2">
+                                {items.map((item, index) => (
+                                    <div key={index} className="flex items-center justify-between p-2 bg-muted/50 rounded-md">
+                                        <span>{item.name}</span>
+                                        <div className="flex items-center gap-4">
+                                            <span>{item.quantity} {item.unit} x {formatCurrency(item.unitPrice)} = {formatCurrency(item.quantity * item.unitPrice)}</span>
+                                            <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveItem(index)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                                         </div>
                                     </div>
-                                    <div className="space-y-1">
-                                        <Label className="text-xs">Quantity</Label>
-                                        <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-20" min="1" />
-                                    </div>
-                                    <div className="space-y-1">
-                                        <Label className="text-xs">Unit</Label>
-                                        <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length <= 1}>
-                                            <SelectTrigger className="w-24"><SelectValue placeholder="Unit" /></SelectTrigger>
-                                            <SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.name} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent>
-                                        </Select>
-                                    </div>
-                                     <div className="space-y-1">
-                                        <Label className="text-xs">Price</Label>
-                                        <Input type="number" step="0.01" value={unitPrice} onChange={e => setUnitPrice(Number(e.target.value))} className="w-28"/>
-                                    </div>
-                                     <div className="space-y-1">
-                                <Label className="text-xs">Subtotal</Label>
-                                <Input value={formatCurrency(productQuantity * unitPrice)} readOnly className="font-semibold bg-muted text-right w-32" />
-                                </div>
-                                    <Button type="button" onClick={handleAddProduct} size="icon" className="bg-blue-600 hover:bg-blue-700 text-white"><Plus className="h-4 w-4" /></Button>
-                                </div>
-                            </TabsContent>
-                            <TabsContent value="adhoc" className="pt-4 space-y-2">
-                                <div className="flex items-end gap-2">
-                                    <div className="flex-1 space-y-1">
-                                        <Label className="text-xs">Item</Label>
-                                        <Select onValueChange={setSelectedAdhocItemId} value={selectedAdhocItemId}>
-                                            <SelectTrigger><SelectValue placeholder="Select an ad-hoc item" /></SelectTrigger>
-                                            <SelectContent>
-                                                {adhocItems.map(item => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                    <div className="space-y-1"><Label className="text-xs">Quantity</Label><Input type="number" value={adhocQuantity} onChange={e => setAdhocQuantity(Number(e.target.value))} className="w-24" min="1" /></div>
-                                    <div className="space-y-1"><Label className="text-xs">Rate</Label><Input type="number" value={adhocRate} onChange={e => setAdhocRate(Number(e.target.value))} className="w-28" /></div>
-                                </div>
-                                <div className="flex justify-end">
-                                    <Button type="button" onClick={handleAddAdhocItem}><Plus className="h-4 w-4 mr-2" />Add</Button>
-                                </div>
-                            </TabsContent>
-                        </Tabs>
-                    </Card>
-                    {state.errors?.find(e => e.path.includes('items')) && <p className="text-red-500 text-xs text-center pt-2">{state.errors?.find(e => e.path.includes('items'))?.message}</p>}
-                    
-                    <div className="space-y-2">
-                        <Label>Notes</Label>
-                        <Textarea name="notes" placeholder="Optional notes for the bill..." />
-                    </div>
-                    <div className="flex justify-end">
-                        <div className="text-right space-y-1 p-4 rounded-md border w-64 bg-background">
-                            <div className="flex justify-between font-bold text-lg"><span>Total:</span><span>{formatCurrency(totalAmount)}</span></div>
+                                ))}
+                                {items.length === 0 && <p className="text-sm text-center text-muted-foreground p-4">No items added yet.</p>}
+                            </div>
                         </div>
-                    </div>
-                </CardContent>
-                <CardFooter className="justify-end gap-2">
-                     <Button variant="outline" asChild>
-                        <Link href="/purchase/bills">Cancel</Link>
-                    </Button>
-                    <SubmitButton />
-                </CardFooter>
-            </Card>
-        </form>
+                        
+                        <Card className="p-4">
+                            <Tabs defaultValue="product" className="w-full">
+                                <TabsList className="grid w-full grid-cols-2">
+                                    <TabsTrigger value="product">Add Product</TabsTrigger>
+                                    <TabsTrigger value="adhoc">Add Ad-hoc Item</TabsTrigger>
+                                </TabsList>
+                                <TabsContent value="product" className="pt-4">
+                                     <div className="grid grid-cols-[1fr_auto_auto_auto_auto_auto] items-end gap-2">
+                                        <div className="space-y-1">
+                                            <Label className="text-xs">Product</Label>
+                                            <div className="flex items-center">
+                                                <Select onValueChange={setSelectedProduct} value={selectedProduct}>
+                                                    <SelectTrigger><SelectValue placeholder="Select a product" /></SelectTrigger>
+                                                    <SelectContent>
+                                                        {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+                                                    </SelectContent>
+                                                </Select>
+                                                 <AddProductDialog onProductCreated={onProductCreated} />
+                                            </div>
+                                        </div>
+                                        <div className="space-y-1">
+                                            <Label className="text-xs">Quantity</Label>
+                                            <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-20" min="1" />
+                                        </div>
+                                        <div className="space-y-1">
+                                            <Label className="text-xs">Unit</Label>
+                                            <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length <= 1}>
+                                                <SelectTrigger className="w-24"><SelectValue placeholder="Unit" /></SelectTrigger>
+                                                <SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.name} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent>
+                                            </Select>
+                                        </div>
+                                         <div className="space-y-1">
+                                            <Label className="text-xs">Price</Label>
+                                            <Input type="number" step="0.01" value={unitPrice} onChange={e => setUnitPrice(Number(e.target.value))} className="w-28"/>
+                                        </div>
+                                         <div className="space-y-1">
+                                    <Label className="text-xs">Subtotal</Label>
+                                    <Input value={formatCurrency(productQuantity * unitPrice)} readOnly className="font-semibold bg-muted text-right w-32" />
+                                    </div>
+                                        <Button type="button" onClick={handleAddProduct} size="icon" className="bg-blue-600 hover:bg-blue-700 text-white"><Plus className="h-4 w-4" /></Button>
+                                    </div>
+                                </TabsContent>
+                                <TabsContent value="adhoc" className="pt-4 space-y-2">
+                                    <div className="flex items-end gap-2">
+                                        <div className="flex-1 space-y-1">
+                                            <Label className="text-xs">Item</Label>
+                                            <Select onValueChange={setSelectedAdhocItemId} value={selectedAdhocItemId}>
+                                                <SelectTrigger><SelectValue placeholder="Select an ad-hoc item" /></SelectTrigger>
+                                                <SelectContent>
+                                                    {adhocItems.map(item => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                        <div className="space-y-1"><Label className="text-xs">Quantity</Label><Input type="number" value={adhocQuantity} onChange={e => setAdhocQuantity(Number(e.target.value))} className="w-24" min="1" /></div>
+                                        <div className="space-y-1"><Label className="text-xs">Rate</Label><Input type="number" value={adhocRate} onChange={e => setAdhocRate(Number(e.target.value))} className="w-28" /></div>
+                                    </div>
+                                    <div className="flex justify-end">
+                                        <Button type="button" onClick={handleAddAdhocItem}><Plus className="h-4 w-4 mr-2" />Add</Button>
+                                    </div>
+                                </TabsContent>
+                            </Tabs>
+                        </Card>
+                        {state.errors?.find(e => e.path.includes('items')) && <p className="text-red-500 text-xs text-center pt-2">{state.errors?.find(e => e.path.includes('items'))?.message}</p>}
+                        
+                        <div className="space-y-2">
+                            <Label>Notes</Label>
+                            <Textarea name="notes" placeholder="Optional notes for the bill..." />
+                        </div>
+                        <div className="flex justify-end">
+                            <div className="text-right space-y-1 p-4 rounded-md border w-64 bg-background">
+                                <div className="flex justify-between font-bold text-lg"><span>Total:</span><span>{formatCurrency(totalAmount)}</span></div>
+                            </div>
+                        </div>
+                    </CardContent>
+                    <CardFooter className="justify-end gap-2">
+                        <Button variant="outline" asChild>
+                            <Link href="/purchase/bills">Cancel</Link>
+                        </Button>
+                        <SubmitButton />
+                    </CardFooter>
+                </Card>
+            </form>
+        </>
     );
 }
-
-    

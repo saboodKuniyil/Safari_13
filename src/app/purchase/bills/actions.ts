@@ -80,13 +80,14 @@ const convert_to_base_unit = (itemUnitName: string, itemQuantity: number, allUni
 
     // Traverse up the hierarchy to the base unit
     while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
-        if (currentUnit.conversionType === 'multiply') {
-            quantityInBase *= (currentUnit.conversionFactor || 1);
-        } else { // 'divide'
-            quantityInBase /= (currentUnit.conversionFactor || 1);
-        }
         const parentUnit = allUnits.find(u => u.name === currentUnit!.parentUnit);
         if (!parentUnit) break; // Should not happen with valid data structure
+
+        if (currentUnit.conversionType === 'multiply') {
+            quantityInBase /= (currentUnit.conversionFactor || 1);
+        } else { // 'divide'
+            quantityInBase *= (currentUnit.conversionFactor || 1);
+        }
         currentUnit = parentUnit;
     }
     
@@ -148,13 +149,13 @@ async function processBillJournalAndStock(bill: Bill, operation: 'create' | 'upd
                 if (account) {
                     const debit = entry.debit || 0;
                     const credit = entry.credit || 0;
-                    let change = 0;
+                    let newBalance = account.balance;
                      if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Bank', 'Cash', 'Inventory'].includes(account.type)) {
-                        change = debit - credit;
+                        newBalance += debit - credit;
                     } else { // Liabilities, Equity, Income
-                        change = credit - debit;
+                        newBalance += credit - debit;
                     }
-                    await updateAccountBalance(account.id, account.balance + change);
+                    await updateAccountBalance(account.id, newBalance);
                 }
             }
             await deleteJournal(originalJournal.id);
@@ -183,13 +184,13 @@ async function processBillJournalAndStock(bill: Bill, operation: 'create' | 'upd
             if (account) {
                 const debit = entry.debit || 0;
                 const credit = entry.credit || 0;
-                let change = 0;
+                let newBalance = account.balance;
                  if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Bank', 'Cash', 'Inventory'].includes(account.type)) {
-                    change = debit - credit;
+                    newBalance += debit - credit;
                 } else { 
-                    change = credit - debit;
+                    newBalance += credit - debit;
                 }
-                await updateAccountBalance(account.id, account.balance + change);
+                await updateAccountBalance(account.id, newBalance);
             }
         }
         await adjustStockLevels(bill.items, 'add');
@@ -253,7 +254,25 @@ const manualBillSchema = z.object({
   billDate: z.string().refine((val) => val && !isNaN(Date.parse(val)), { message: "Invalid bill date" }),
   dueDate: z.string().refine((val) => val && !isNaN(Date.parse(val)), { message: "Invalid due date" }),
   items: z.string()
-    .transform((val) => JSON.parse(val))
+    .transform((val, ctx) => {
+        try {
+            const parsed = JSON.parse(val);
+            if (!Array.isArray(parsed) || parsed.length === 0) {
+                ctx.addIssue({
+                    code: z.ZodIssueCode.custom,
+                    message: "At least one item is required.",
+                });
+                return z.NEVER;
+            }
+            return parsed;
+        } catch (e) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: "Invalid items format.",
+            });
+            return z.NEVER;
+        }
+    })
     .pipe(z.array(billItemSchema).min(1, 'At least one item is required')),
   totalAmount: z.coerce.number(),
   notes: z.string().optional(),
@@ -385,5 +404,3 @@ export async function deleteBillAction(billId: string): Promise<{ message: strin
     }
     redirect('/purchase/bills');
 }
-
-    
