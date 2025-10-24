@@ -582,14 +582,9 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
                                 </SelectTrigger>
                                 <SelectContent>
                                     {allUoms.map((uom) => (
-                                      <SelectGroup key={uom.id}>
-                                        <SelectLabel>{uom.name}</SelectLabel>
-                                        {uom.units.map(unit => (
-                                          <SelectItem key={unit.id} value={unit.name}>
-                                            {unit.name} ({unit.abbreviation})
-                                          </SelectItem>
-                                        ))}
-                                      </SelectGroup>
+                                      <SelectItem key={uom.id} value={uom.baseUnit}>
+                                        {uom.name} ({uom.baseUnit})
+                                      </SelectItem>
                                     ))}
                                 </SelectContent>
                             </Select>
@@ -663,4 +658,3 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
     </>
   );
 }
-

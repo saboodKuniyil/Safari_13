@@ -26,8 +26,7 @@ import { Plus, Trash2, Upload } from 'lucide-react';
 import { updateProduct } from '@/app/products/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '../ui/textarea';
-import type { ProductCategory, Subcategory } from '../settings/product-preferences';
-import type { Unit } from './products-list';
+import type { ProductCategory, Subcategory, Unit, UnitOfMeasure } from '@/lib/db';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '../ui/scroll-area';
 import { getProductCategories, getUnits, getProducts as fetchProducts } from '@/lib/db';
@@ -83,7 +82,7 @@ export function EditProductDialog({ isOpen, setIsOpen, productToEdit }: EditProd
   const [subcategories, setSubcategories] = React.useState<Subcategory[]>([]);
   
   const [categories, setCategories] = React.useState<ProductCategory[]>([]);
-  const [units, setUnits] = React.useState<Unit[]>([]);
+  const [allUoms, setAllUoms] = React.useState<UnitOfMeasure[]>([]);
   const [allProducts, setAllProducts] = React.useState<Product[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
   const { currency } = useModules();
@@ -124,13 +123,13 @@ export function EditProductDialog({ isOpen, setIsOpen, productToEdit }: EditProd
         if (isOpen) {
             setIsLoading(true);
             try {
-                const [fetchedCategories, fetchedUnits, fetchedProducts] = await Promise.all([
+                const [fetchedCategories, fetchedUoms, fetchedProducts] = await Promise.all([
                     getProductCategories(),
                     getUnits(),
                     fetchProducts()
                 ]);
                 setCategories(fetchedCategories);
-                setUnits(fetchedUnits);
+                setAllUoms(fetchedUoms);
                 setAllProducts(fetchedProducts);
             } catch (error) {
                 console.error("Failed to fetch product data", error);
@@ -367,7 +366,13 @@ export function EditProductDialog({ isOpen, setIsOpen, productToEdit }: EditProd
                             <Label htmlFor="unit">Unit</Label>
                             <Select name="unit" defaultValue={productToEdit.unit}>
                                 <SelectTrigger><SelectValue placeholder="Select a unit" /></SelectTrigger>
-                                <SelectContent>{units.map((unit) => (<SelectItem key={unit.name} value={unit.name}>{unit.name}</SelectItem>))}</SelectContent>
+                                <SelectContent>
+                                    {allUoms.map((uom) => (
+                                      <SelectItem key={uom.id} value={uom.baseUnit}>
+                                        {uom.name} ({uom.baseUnit})
+                                      </SelectItem>
+                                    ))}
+                                </SelectContent>
                             </Select>
                         </div>
                     </div>
