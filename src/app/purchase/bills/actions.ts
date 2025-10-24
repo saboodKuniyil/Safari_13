@@ -80,14 +80,7 @@ const convert_to_base_unit = (itemUnitName: string, itemQuantity: number, allUni
     // Traverse up the hierarchy to the base unit
     while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
         const factor = currentUnit.conversionFactor || 1;
-        // To convert from a sub-unit to its parent (the base unit), you apply the inverse of how the sub-unit is defined.
-        // e.g. 1 Box = 12 Pcs (multiply). To get Boxes from Pcs you would divide.
-        // But here we are going from Box -> Pcs, so we need to multiply.
-        if (currentUnit.conversionType === 'multiply') {
-            quantityInBase *= factor;
-        } else { // 'divide' e.g. 1cm = 0.01m. To get cm from m, you divide by 0.01 (or multiply by 100).
-            quantityInBase /= factor;
-        }
+        quantityInBase *= factor;
         currentUnit = allUnits.find(u => u.name === currentUnit!.parentUnit);
         if (!currentUnit) break;
     }
@@ -394,12 +387,10 @@ export async function deleteBillAction(billId: string): Promise<{ message: strin
         revalidatePath('/accounting/journals');
         revalidatePath('/accounting/chart-of-accounts');
         revalidatePath('/purchase/products');
+        return { message: 'Bill deleted successfully.' };
     } catch (error: any) {
         console.error("Delete Bill Error:", error);
-         if (error.message === 'NEXT_REDIRECT') {
-            throw error;
-        }
         return { message: 'Failed to delete bill.' };
     }
-    redirect('/purchase/bills');
 }
+

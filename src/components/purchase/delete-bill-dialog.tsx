@@ -31,35 +31,21 @@ export function DeleteBillDialog({ bill, isOpen, setIsOpen }: DeleteBillDialogPr
 
   const handleDelete = () => {
     startTransition(async () => {
-      try {
         const result = await deleteBillAction(bill.id);
-        if (result && result.message) {
+        if (result.message.includes('success')) {
+            toast({
+                title: 'Success',
+                description: result.message,
+            });
+            router.push('/purchase/bills');
+        } else {
             toast({
                 variant: 'destructive',
                 title: 'Error',
                 description: result.message,
             });
-        } else {
-            toast({
-                title: 'Success',
-                description: 'Bill and associated journal entries have been deleted.',
-            });
-            // The action redirects, so we might not need to do this,
-            // but it's good practice for client-side state.
-            router.refresh(); 
         }
-      } catch (error: any) {
-        // This will catch the redirect error and we can safely ignore it.
-        if (error.message !== 'NEXT_REDIRECT') {
-          toast({
-            variant: 'destructive',
-            title: 'Error',
-            description: error.message || 'Failed to delete bill.',
-          });
-        }
-      } finally {
         setIsOpen(false);
-      }
     });
   };
 
