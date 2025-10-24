@@ -149,76 +149,45 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
     setTotalAmount(total);
   }, [items]);
   
-  const getUnitFamily = React.useCallback((productUnitName: string): Unit[] => {
+ const getUnitFamily = React.useCallback((productUnitName: string): Unit[] => {
     if (!productUnitName || allUoms.length === 0) return [];
-    const uomGroup = allUoms.find(uom => uom.baseUnit === productUnitName);
-    if (uomGroup) {
-        return uomGroup.units;
-    }
-    return [];
+    const uomGroup = allUoms.find(uom => uom.units.some((u: Unit) => u.name === productUnitName));
+    return uomGroup ? uomGroup.units : [];
   }, [allUoms]);
 
   React.useEffect(() => {
     const product = products.find(p => p.id === selectedProduct);
     if (product) {
-        const uomGroup = allUoms.find(uom => uom.baseUnit === product.unit);
-        setAvailableUnits(uomGroup?.units || []);
+        setAvailableUnits(getUnitFamily(product.unit));
         setProductUnit(product.unit);
         setProductUnitPrice(product.purchasePrice);
     } else {
         setProductUnit('');
         setAvailableUnits([]);
     }
-  }, [selectedProduct, products, allUoms]);
+  }, [selectedProduct, products, getUnitFamily]);
   
-  const getPriceInBase = React.useCallback((price: number, unitName: string) => {
-      const uomGroup = allUoms.find(uom => uom.units.some((u: Unit) => u.name === unitName));
-      if (!uomGroup) return price;
-
-      let currentUnit = uomGroup.units.find((u: Unit) => u.name === unitName);
-      let basePrice = price;
-
-      while (currentUnit && currentUnit.name !== uomGroup.baseUnit) {
-          const parentUnit = uomGroup.units.find((u: Unit) => u.name === currentUnit.parentUnit);
-          if (!parentUnit) break;
-          
-          basePrice = basePrice / (currentUnit.conversionFactor || 1);
-          currentUnit = parentUnit;
-      }
-      return basePrice;
-  }, [allUoms]);
-
   React.useEffect(() => {
-        const product = products.find(p => p.id === selectedProduct);
-        if (!product || !productUnit) {
-            setUnitPrice(0);
-            return;
-        };
+    const product = products.find(p => p.id === selectedProduct);
+    if (!product || !productUnit) {
+        setUnitPrice(0);
+        return;
+    }
 
-        const uomGroup = allUoms.find(uom => uom.units.some((u: Unit) => u.name === product.unit));
-        if (!uomGroup) {
-            setUnitPrice(product.purchasePrice);
-            return;
-        }
+    const uomGroup = allUoms.find(uom => uom.units.some((u: Unit) => u.name === product.unit));
+    if (!uomGroup) {
+        setUnitPrice(product.purchasePrice);
+        return;
+    }
 
-        const getConversionFactorFromBase = (unitName: string): number => {
-            if (unitName === uomGroup.baseUnit) {
-                return 1;
-            }
-            const unit = uomGroup.units.find((u: Unit) => u.name === unitName);
-            if (!unit || !unit.parentUnit) {
-                return 1; // Should not happen in a well-formed UoM
-            }
-            const parentFactor = getConversionFactorFromBase(unit.parentUnit);
-            return parentFactor / (unit.conversionFactor || 1);
-        };
-        
-        const pricePerBaseUnit = getPriceInBase(product.purchasePrice, product.unit);
-        const conversionFactor = getConversionFactorFromBase(productUnit);
-        
-        setUnitPrice(pricePerBaseUnit / conversionFactor);
+    const productUnitInfo = uomGroup.units.find((u: Unit) => u.name === product.unit);
+    const pricePerBaseUnit = product.purchasePrice / (productUnitInfo?.factor || 1);
 
-    }, [selectedProduct, productUnit, products, allUoms, getPriceInBase]);
+    const selectedUnitInfo = uomGroup.units.find((u: Unit) => u.name === productUnit);
+    const conversionFactor = selectedUnitInfo?.factor || 1;
+
+    setUnitPrice(pricePerBaseUnit * conversionFactor);
+  }, [selectedProduct, productUnit, products, allUoms]);
   
   React.useEffect(() => {
     if (selectedAdhocItemId) {
@@ -388,7 +357,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
                                         </div>
                                         <div className="space-y-1">
                                             <Label className="text-xs">Unit</Label>
-                                            <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length <= 1}>
+                                            <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length === 0}>
                                                 <SelectTrigger className="w-24"><SelectValue placeholder="Unit" /></SelectTrigger>
                                                 <SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.id} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent>
                                             </Select>
@@ -428,10 +397,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
                     {findError('items') && <p className="text-red-500 text-xs text-center pt-2">{findError('items')}</p>}
                 </div>
               <div className="flex justify-end pt-2"><div className="w-64 space-y-2"><div className="flex justify-between font-bold text-lg border-t pt-2"><span>Total Amount:</span><span>{formatCurrency(totalAmount)}</span></div></div></div>
-              <div className="space-y-2">
-                <Label htmlFor="notes">Notes (Optional)</Label>
-                <Textarea id="notes" name="notes" placeholder="Add any notes for this purchase order..." />
-              </div>
+              <div className="space-y-2"><Label htmlFor="notes">Notes (Optional)</Label><Textarea id="notes" name="notes" placeholder="Add any notes for this purchase order..." /></div>
             </div>
           </ScrollArea>
           <DialogFooter>
@@ -446,4 +412,3 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
     </>
   );
 }
-
