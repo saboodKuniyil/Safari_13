@@ -10,7 +10,7 @@ import { Plus, Trash2, CalendarIcon, PlusCircle } from 'lucide-react';
 import { createManualBill, getNextBillId } from '@/app/purchase/bills/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useModules } from '@/context/modules-context';
-import type { BillItem, Product, Vendor, Unit, AdhocItem, ProductCategory } from '@/lib/db';
+import type { BillItem, Product, Vendor, Unit, AdhocItem, ProductCategory, UnitOfMeasure } from '@/lib/db';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../ui/card';
 import { Textarea } from '../ui/textarea';
@@ -114,30 +114,31 @@ export function CreateManualBillForm({ vendors: initialVendors, products: initia
     React.useEffect(() => {
         const product = products.find(p => p.id === selectedProduct);
         if (product) {
-            const family = getUnitFamily(product.unit);
-            setAvailableUnits(family);
+            const uomGroup = allUoms.find(uom => uom.baseUnit === product.unit);
+            setAvailableUnits(uomGroup?.units || []);
             setProductUnit(product.unit);
             setUnitPrice(product.purchasePrice);
         } else {
             setProductUnit('');
             setAvailableUnits([]);
         }
-    }, [selectedProduct, products, getUnitFamily]);
+    }, [selectedProduct, products, allUoms]);
     
     const getPriceInBase = React.useCallback((price: number, unitName: string) => {
-      let currentUnit = allUoms.flatMap(uom => uom.units).find(u => u.name === unitName);
-      let basePrice = price;
-      while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
-          const factor = currentUnit.conversionFactor || 1;
-          if (currentUnit.conversionType === 'divide') {
-             basePrice *= factor;
-          } else {
-             basePrice /= factor;
-          }
-          const uomGroup = allUoms.find(uom => uom.units.some(u => u.name === currentUnit.parentUnit));
-          currentUnit = uomGroup?.units.find(u => u.name === currentUnit.parentUnit);
-      }
-      return basePrice;
+        const uomGroup = allUoms.find(uom => uom.units.some((u: Unit) => u.name === unitName));
+        if (!uomGroup) return price;
+
+        let currentUnit = uomGroup.units.find((u: Unit) => u.name === unitName);
+        let basePrice = price;
+
+        while (currentUnit && currentUnit.name !== uomGroup.baseUnit) {
+            const parentUnit = uomGroup.units.find((u: Unit) => u.name === currentUnit.parentUnit);
+            if (!parentUnit) break; // Should not happen in a well-formed UoM
+            
+            basePrice = basePrice / (currentUnit.conversionFactor || 1);
+            currentUnit = parentUnit;
+        }
+        return basePrice;
     }, [allUoms]);
 
     React.useEffect(() => {
@@ -147,32 +148,35 @@ export function CreateManualBillForm({ vendors: initialVendors, products: initia
             return;
         };
 
+        const uomGroup = allUoms.find(uom => uom.units.some((u: Unit) => u.name === product.unit));
+        if (!uomGroup) {
+            setUnitPrice(product.purchasePrice);
+            return;
+        }
+
         const pricePerBaseUnit = getPriceInBase(product.purchasePrice, product.unit);
-        let currentUnit = allUoms.flatMap(uom => uom.units).find(u => u.name === productUnit);
-        if (!currentUnit) return;
+        let selectedUnitInfo = uomGroup.units.find((u: Unit) => u.name === productUnit);
+        if (!selectedUnitInfo) return;
 
         let calculatedPrice = pricePerBaseUnit;
-        
-        let path: Unit[] = [];
-        let tempUnit = currentUnit;
-        while(tempUnit && !tempUnit.isBaseUnit) {
-            path.unshift(tempUnit);
-            const uomGroup = allUoms.find(uom => uom.units.some(u => u.name === tempUnit.parentUnit));
-            const parent = uomGroup?.units.find(u => u.name === tempUnit.parentUnit);
-            if (!parent) break;
+        let conversionFactorToSelected = 1;
+
+        // To calculate price of selected unit from base, we need to find total conversion factor
+        let tempUnit = selectedUnitInfo;
+        while(tempUnit && tempUnit.name !== uomGroup.baseUnit) {
+            conversionFactorToSelected *= tempUnit.conversionFactor || 1;
+            const parent = uomGroup.units.find((u:Unit) => u.name === tempUnit.parentUnit);
+            if(!parent) break;
             tempUnit = parent;
         }
-        
-        for (const unit of path) {
-            if(unit.conversionType === 'multiply') {
-                calculatedPrice *= (unit.conversionFactor || 1);
-            } else {
-                 calculatedPrice /= (unit.conversionFactor || 1);
-            }
+
+        if(selectedUnitInfo.name !== uomGroup.baseUnit){
+             calculatedPrice = pricePerBaseUnit * conversionFactorToSelected;
+        } else {
+            calculatedPrice = pricePerBaseUnit;
         }
         
         setUnitPrice(calculatedPrice);
-
     }, [selectedProduct, productUnit, products, allUoms, getPriceInBase]);
 
 
@@ -217,6 +221,22 @@ export function CreateManualBillForm({ vendors: initialVendors, products: initia
         setItems(newItems);
     };
 
+    const handleVendorCreated = async () => {
+        if(onVendorCreated) onVendorCreated();
+        const updatedVendors = await fetchVendors();
+        setVendors(updatedVendors);
+        const newVendor = updatedVendors[updatedVendors.length - 1];
+        if (newVendor) {
+            setSelectedVendorId(newVendor.id);
+        }
+    };
+
+     const handleProductCreated = async () => {
+        if(onProductCreated) onProductCreated();
+        const updatedProducts = await fetchProducts();
+        setProducts(updatedProducts);
+    };
+
     return (
         <>
             <form ref={formRef} action={(formData) => {
@@ -233,6 +253,7 @@ export function CreateManualBillForm({ vendors: initialVendors, products: initia
                         <input type="hidden" name="totalAmount" value={totalAmount} />
                         <input type="hidden" name="billDate" value={billDate ? format(billDate, 'yyyy-MM-dd') : ''} />
                         <input type="hidden" name="dueDate" value={dueDate ? format(dueDate, 'yyyy-MM-dd') : ''} />
+                        <input type="hidden" name="vendorId" value={selectedVendorId} />
 
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
@@ -254,7 +275,9 @@ export function CreateManualBillForm({ vendors: initialVendors, products: initia
                                             ))}
                                         </SelectContent>
                                     </Select>
-                                    <AddVendorDialog onVendorCreated={onVendorCreated} />
+                                    <Button type="button" variant="outline" size="icon" onClick={() => setIsAddVendorOpen(true)}>
+                                        <PlusCircle className="h-4 w-4" />
+                                    </Button>
                                 </div>
                                 {state.errors?.find(e => e.path.includes('vendorId')) && <p className="text-red-500 text-xs">{state.errors?.find(e => e.path.includes('vendorId'))?.message}</p>}
                             </div>
@@ -308,7 +331,7 @@ export function CreateManualBillForm({ vendors: initialVendors, products: initia
                                                         {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
                                                     </SelectContent>
                                                 </Select>
-                                                 <AddProductDialog onProductCreated={onProductCreated} />
+                                                 <AddProductDialog onProductCreated={handleProductCreated} />
                                             </div>
                                         </div>
                                         <div className="space-y-1">
@@ -373,8 +396,10 @@ export function CreateManualBillForm({ vendors: initialVendors, products: initia
                     </CardFooter>
                 </Card>
             </form>
-            <AddVendorDialog isOpen={isAddVendorOpen} setIsOpen={setIsAddVendorOpen} onVendorCreated={onVendorCreated} />
-            <AddProductDialog onProductCreated={onProductCreated} />
+            <AddVendorDialog isOpen={isAddVendorOpen} setIsOpen={setIsAddVendorOpen} onVendorCreated={handleVendorCreated} />
+            <AddProductDialog onProductCreated={handleProductCreated} />
         </>
     );
 }
+
+    

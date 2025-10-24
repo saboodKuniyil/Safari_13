@@ -18,7 +18,7 @@ import { Label } from '@/components/ui/label';
 import { CalendarIcon, Trash2, Plus, PlusCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '../ui/textarea';
-import type { Vendor, Product, BillItem, Bill, Unit, AdhocItem, ProductCategory } from '@/lib/db';
+import type { Vendor, Product, BillItem, Bill, Unit, AdhocItem, ProductCategory, UnitOfMeasure } from '@/lib/db';
 import { useModules } from '@/context/modules-context';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
@@ -139,28 +139,29 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
   React.useEffect(() => {
     const product = allProducts.find(p => p.id === selectedProduct);
     if (product) {
-        const family = getUnitFamily(product.unit);
-        setAvailableUnits(family);
+        const uomGroup = allUoms.find(uom => uom.baseUnit === product.unit);
+        setAvailableUnits(uomGroup?.units || []);
         setProductUnit(product.unit);
         setUnitPrice(product.purchasePrice);
     } else {
         setProductUnit('');
         setAvailableUnits([]);
     }
-  }, [selectedProduct, allProducts, getUnitFamily]);
+  }, [selectedProduct, allProducts, allUoms]);
   
   const getPriceInBase = React.useCallback((price: number, unitName: string) => {
-      let currentUnit = allUoms.flatMap(uom => uom.units).find(u => u.name === unitName);
+      const uomGroup = allUoms.find(uom => uom.units.some((u: Unit) => u.name === unitName));
+      if (!uomGroup) return price;
+
+      let currentUnit = uomGroup.units.find((u: Unit) => u.name === unitName);
       let basePrice = price;
-      while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
-          const factor = currentUnit.conversionFactor || 1;
-          if (currentUnit.conversionType === 'divide') {
-             basePrice *= factor;
-          } else {
-             basePrice /= factor;
-          }
-          const uomGroup = allUoms.find(uom => uom.units.some(u => u.name === currentUnit.parentUnit));
-          currentUnit = uomGroup?.units.find(u => u.name === currentUnit.parentUnit);
+
+      while (currentUnit && currentUnit.name !== uomGroup.baseUnit) {
+          const parentUnit = uomGroup.units.find((u: Unit) => u.name === currentUnit.parentUnit);
+          if (!parentUnit) break; // Should not happen in a well-formed UoM
+          
+          basePrice = basePrice / (currentUnit.conversionFactor || 1);
+          currentUnit = parentUnit;
       }
       return basePrice;
   }, [allUoms]);
@@ -172,33 +173,36 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
         return;
     };
 
+    const uomGroup = allUoms.find(uom => uom.units.some((u: Unit) => u.name === product.unit));
+    if (!uomGroup) {
+        setUnitPrice(product.purchasePrice);
+        return;
+    }
+
     const pricePerBaseUnit = getPriceInBase(product.purchasePrice, product.unit);
-    let currentUnit = allUoms.flatMap(uom => uom.units).find(u => u.name === productUnit);
-    if (!currentUnit) return;
+    let selectedUnitInfo = uomGroup.units.find((u: Unit) => u.name === productUnit);
+    if (!selectedUnitInfo) return;
 
     let calculatedPrice = pricePerBaseUnit;
-    
-    let path: Unit[] = [];
-    let tempUnit = currentUnit;
-    while(tempUnit && !tempUnit.isBaseUnit) {
-        path.unshift(tempUnit);
-        const uomGroup = allUoms.find(uom => uom.units.some(u => u.name === tempUnit.parentUnit));
-        const parent = uomGroup?.units.find(u => u.name === tempUnit.parentUnit);
-        if (!parent) break;
+    let conversionFactorToSelected = 1;
+
+    // To calculate price of selected unit from base, we need to find total conversion factor
+    let tempUnit = selectedUnitInfo;
+    while(tempUnit && tempUnit.name !== uomGroup.baseUnit) {
+        conversionFactorToSelected *= tempUnit.conversionFactor || 1;
+        const parent = uomGroup.units.find((u:Unit) => u.name === tempUnit.parentUnit);
+        if(!parent) break;
         tempUnit = parent;
     }
-    
-    for (const unit of path) {
-        if(unit.conversionType === 'multiply') {
-            calculatedPrice *= (unit.conversionFactor || 1);
-        } else {
-             calculatedPrice /= (unit.conversionFactor || 1);
-        }
+
+    if(selectedUnitInfo.name !== uomGroup.baseUnit){
+         calculatedPrice = pricePerBaseUnit * conversionFactorToSelected;
+    } else {
+        calculatedPrice = pricePerBaseUnit;
     }
     
     setUnitPrice(calculatedPrice);
-
-  }, [selectedProduct, productUnit, allProducts, allUoms, getPriceInBase]);
+}, [selectedProduct, productUnit, allProducts, allUoms, getPriceInBase]);
   
   React.useEffect(() => {
     if (selectedAdhocItemId) {
@@ -404,3 +408,5 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
     </>
   );
 }
+
+    
