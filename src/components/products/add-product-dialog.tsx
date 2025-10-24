@@ -23,12 +23,14 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  SelectGroup,
+  SelectLabel,
 } from '@/components/ui/select';
 import { PlusCircle, Plus, X, Trash2, Upload } from 'lucide-react';
 import { createProduct, getNextProductId } from '@/app/products/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '../ui/textarea';
-import type { ProductCategory, Subcategory, Unit } from '@/lib/db';
+import type { ProductCategory, Subcategory, Unit, UnitOfMeasure } from '@/lib/db';
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '../ui/scroll-area';
@@ -89,7 +91,7 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
   
   const [categories, setCategories] = React.useState<ProductCategory[]>([]);
   const [allProducts, setAllProducts] = React.useState<Product[]>([]);
-  const [allUnits, setAllUnits] = React.useState<Unit[]>([]);
+  const [allUoms, setAllUoms] = React.useState<UnitOfMeasure[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
   const { currency } = useModules();
 
@@ -140,14 +142,14 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
   const fetchData = React.useCallback(async () => {
     setIsLoading(true);
     try {
-        const [fetchedCategories, fetchedProducts, fetchedUnits] = await Promise.all([
+        const [fetchedCategories, fetchedProducts, fetchedUoms] = await Promise.all([
             getProductCategories(),
             fetchProducts(),
             getUnits()
         ]);
         setCategories(fetchedCategories);
         setAllProducts(fetchedProducts);
-        setAllUnits(fetchedUnits);
+        setAllUoms(fetchedUoms);
     } catch (error) {
         console.error("Failed to fetch product data", error);
         toast({ variant: "destructive", title: "Error", description: "Could not load data for products."})
@@ -182,7 +184,7 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
 
   React.useEffect(() => {
     if (state.message) {
-        if (state.errors && Object.keys(state.errors).length > 0) {
+        if (state.errors && state.errors.length > 0) {
             toast({
                 variant: 'destructive',
                 title: 'Error',
@@ -579,10 +581,15 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
                                     <SelectValue placeholder="Select a unit" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    {allUnits.map((unit) => (
-                                        <SelectItem key={unit.name} value={unit.name}>
+                                    {allUoms.map((uom) => (
+                                      <SelectGroup key={uom.id}>
+                                        <SelectLabel>{uom.name}</SelectLabel>
+                                        {uom.units.map(unit => (
+                                          <SelectItem key={unit.id} value={unit.name}>
                                             {unit.name} ({unit.abbreviation})
-                                        </SelectItem>
+                                          </SelectItem>
+                                        ))}
+                                      </SelectGroup>
                                     ))}
                                 </SelectContent>
                             </Select>
@@ -656,3 +663,4 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
     </>
   );
 }
+
