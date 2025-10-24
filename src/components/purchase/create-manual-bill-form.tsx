@@ -237,7 +237,6 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                     <input type="hidden" name="totalAmount" value={totalAmount} />
                     <input type="hidden" name="billDate" value={billDate ? format(billDate, 'yyyy-MM-dd') : ''} />
                     <input type="hidden" name="dueDate" value={dueDate ? format(dueDate, 'yyyy-MM-dd') : ''} />
-                    <input type="hidden" name="vendorId" value={selectedVendorId} />
                     
                     <div className="grid grid-cols-2 gap-4">
                          <div className="space-y-2">
@@ -247,7 +246,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                         <div className="space-y-2">
                            <Label htmlFor="vendorId">Vendor*</Label>
                              <div className="flex items-center gap-2">
-                                <Select value={selectedVendorId} onValueChange={setSelectedVendorId}>
+                                <Select name="vendorId" value={selectedVendorId} onValueChange={setSelectedVendorId}>
                                     <SelectTrigger>
                                         <SelectValue placeholder="Select a vendor" />
                                     </SelectTrigger>
@@ -358,7 +357,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                             </TabsContent>
                         </Tabs>
                     </Card>
-                    {state.errors?.find(e => e.path.includes('items')) && <p className="text-red-500 text-xs text-center pt-2">{state.errors.find(e => e.path.includes('items'))?.message}</p>}
+                    {state.errors?.find(e => e.path.includes('items')) && <p className="text-red-500 text-xs text-center pt-2">{state.errors?.find(e => e.path.includes('items'))?.message}</p>}
                     
                     <div className="space-y-2">
                         <Label>Notes</Label>
