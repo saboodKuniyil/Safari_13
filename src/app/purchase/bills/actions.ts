@@ -8,7 +8,6 @@ import {
     updateBill as updateDbBill,
     deleteBill as deleteDbBill,
     createJournal, 
-    getJournalByNote,
     getAccounts, 
     updateAccountBalance, 
     getAppSettings,
@@ -34,7 +33,7 @@ const billItemSchema = z.object({
   unit: z.string(),
 });
 
-const billFromPoSchema = z.object({
+const billSchema = z.object({
   id: z.string(),
   vendorId: z.string().min(1, 'Vendor is required'),
   billDate: z.string().refine((val) => !isNaN(Date.parse(val)), { message: "Invalid date" }),
@@ -45,6 +44,7 @@ const billFromPoSchema = z.object({
   purchaseOrderId: z.string().optional(),
   notes: z.string().optional(),
 });
+
 
 export type BillFormState = {
   message: string;
@@ -120,6 +120,7 @@ async function processBillJournalAndStock(bill: Bill, operation: 'create' | 'upd
 
     const relatedJournals = journals.filter(j => j.relatedDocumentId === bill.id);
 
+    // Reverse existing entries if we are updating or deleting
     if ((operation === 'update' || operation === 'delete') && relatedJournals.length > 0) {
         for (const originalJournal of relatedJournals) {
             const reversedEntries: JournalEntry[] = originalJournal.entries.map(entry => ({
@@ -147,6 +148,7 @@ async function processBillJournalAndStock(bill: Bill, operation: 'create' | 'upd
         await adjustStockLevels(bill.items, 'subtract');
     }
     
+    // Create new entries if we are creating or updating
     if (operation === 'create' || operation === 'update') {
         const stockableItems = bill.items.filter(item => {
             const product = allProducts.find(p => p.id === item.productId);
@@ -195,6 +197,7 @@ export async function createBillFromPO(
   prevState: BillFormState,
   formData: FormData
 ): Promise<BillFormState> {
+  
   const rawData = {
     id: formData.get('id'),
     vendorId: formData.get('vendorId'),
@@ -207,7 +210,7 @@ export async function createBillFromPO(
     notes: formData.get('notes'),
   };
 
-  const validatedFields = billFromPoSchema.safeParse(rawData);
+  const validatedFields = billSchema.safeParse(rawData);
   
   if (!validatedFields.success) {
     return {
@@ -338,7 +341,7 @@ export async function updateBill(
         status: (formData.get('status') as Bill['status']) || 'open',
     };
 
-    const validatedFields = billFromPoSchema.safeParse(rawData);
+    const validatedFields = billSchema.safeParse(rawData);
 
     if (!validatedFields.success) {
         return { message: 'Failed to update bill.', errors: validatedFields.error.issues };
@@ -353,7 +356,7 @@ export async function updateBill(
         await processBillJournalAndStock(originalBill, 'delete'); 
         
         const updatedBillData = validatedFields.data;
-        await createDbBill(updatedBillData); // Re-create to ensure data is fresh
+        await updateDbBill(updatedBillData);
         await processBillJournalAndStock(updatedBillData, 'create');
 
         revalidatePath('/purchase/bills');
@@ -388,9 +391,12 @@ export async function deleteBillAction(billId: string): Promise<{ message: strin
         revalidatePath('/accounting/journals');
         revalidatePath('/accounting/chart-of-accounts');
         revalidatePath('/purchase/products');
+        
         return { message: 'Bill deleted successfully.', success: true };
     } catch (error: any) {
         console.error("Delete Bill Error:", error);
         return { message: 'Failed to delete bill.', success: false };
     }
 }
+
+    

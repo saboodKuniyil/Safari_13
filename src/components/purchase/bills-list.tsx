@@ -239,7 +239,6 @@ export function BillsList({ bills, vendors, products, purchaseOrders, accounts }
                           <TableCell 
                             key={cell.id}
                             onClick={(e) => {
-                              // Prevent navigation when clicking on interactive elements
                               if ((e.target as HTMLElement).closest('a, button, [role="menu"]')) {
                                 e.stopPropagation();
                               }
@@ -290,3 +289,5 @@ export function BillsList({ bills, vendors, products, purchaseOrders, accounts }
     </>
   );
 }
+
+    

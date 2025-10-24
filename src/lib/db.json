@@ -75,7 +75,7 @@
         "subcategory": "Plain",
         "purchasePrice": 60,
         "salesPrice": 75,
-        "stock": 26,
+        "stock": 27,
         "unit": "Pieces",
         "reorderLevel": 10,
         "billOfMaterials": [],
@@ -161,7 +161,7 @@
           }
         ],
         "totalAmount": 60,
-        "status": "draft",
+        "status": "received",
         "notes": ""
       }
     ],
@@ -208,6 +208,25 @@
         "totalAmount": 1560,
         "notes": "",
         "status": "open"
+      },
+      {
+        "id": "BILL-1003",
+        "vendorId": "VND-001",
+        "billDate": "2025-10-24T11:33:38.201Z",
+        "dueDate": "2025-11-23T11:33:38.201Z",
+        "items": [
+          {
+            "productId": "RM_MDF_7001",
+            "name": "MDF 18mm",
+            "quantity": 1,
+            "unitPrice": 60,
+            "unit": "Pieces"
+          }
+        ],
+        "totalAmount": 60,
+        "status": "open",
+        "purchaseOrderId": "PO-1001",
+        "notes": ""
       }
     ],
     "payments": [],
@@ -322,7 +341,7 @@
         "name": "Inventory",
         "type": "Current Assets",
         "description": "Value of raw materials and finished goods",
-        "balance": 1620
+        "balance": 1680
       },
       {
         "id": "ASS-1101",
@@ -350,7 +369,7 @@
         "name": "Accounts Payable",
         "type": "Current Liability",
         "description": "Money owed to suppliers",
-        "balance": 1620
+        "balance": 1680
       },
       {
         "id": "CU-LIA-2002",
@@ -502,6 +521,23 @@
         ],
         "type": "purchase",
         "relatedDocumentId": "BILL-1002"
+      },
+      {
+        "id": "JRN-1003",
+        "date": "2025-10-24T11:33:38.201Z",
+        "notes": "Vendor Bill #BILL-1003",
+        "entries": [
+          {
+            "accountId": "CU-LIA-2001",
+            "credit": 60
+          },
+          {
+            "accountId": "CU-ASS-1003",
+            "debit": 60
+          }
+        ],
+        "type": "purchase",
+        "relatedDocumentId": "BILL-1003"
       }
     ],
     "expenses": [],
