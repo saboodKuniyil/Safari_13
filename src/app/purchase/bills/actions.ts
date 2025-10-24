@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import { z } from 'zod';
@@ -80,19 +79,19 @@ const convert_to_base_unit = (itemUnitName: string, itemQuantity: number, allUni
 
     // Traverse up the hierarchy to the base unit
     while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
-        const parentUnit = allUnits.find(u => u.name === currentUnit!.parentUnit);
-        if (!parentUnit) break; // Should not happen with valid data structure
-
+        const factor = currentUnit.conversionFactor || 1;
+        // To convert from a sub-unit to its parent (the base unit), you apply the inverse of how the sub-unit is defined.
+        // e.g. 1 Box = 12 Pcs (multiply). To get Boxes from Pcs you would divide.
+        // But here we are going from Box -> Pcs, so we need to multiply.
         if (currentUnit.conversionType === 'multiply') {
-            quantityInBase /= (currentUnit.conversionFactor || 1);
-        } else { // 'divide'
-            quantityInBase *= (currentUnit.conversionFactor || 1);
+            quantityInBase *= factor;
+        } else { // 'divide' e.g. 1cm = 0.01m. To get cm from m, you divide by 0.01 (or multiply by 100).
+            quantityInBase /= factor;
         }
-        currentUnit = parentUnit;
+        currentUnit = allUnits.find(u => u.name === currentUnit!.parentUnit);
+        if (!currentUnit) break;
     }
     
-    // If the loop stops and we are not at a base unit, something is wrong with the data structure.
-    // However, the final quantityInBase should be in the base unit of its family.
     return quantityInBase;
 };
 
