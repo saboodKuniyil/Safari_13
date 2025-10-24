@@ -181,7 +181,7 @@ async function processBillJournalAndStock(bill: Bill, operation: 'create' | 'upd
                 const debit = entry.debit || 0;
                 const credit = entry.credit || 0;
                 let change = 0;
-                 if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Inventory', 'Bank', 'Cash'].includes(account.type)) {
+                 if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Bank', 'Cash', 'Inventory'].includes(account.type)) {
                     change = debit - credit;
                 } else { 
                     change = credit - debit;

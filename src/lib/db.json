@@ -145,7 +145,26 @@
         "openingBalance": 0
       }
     ],
-    "purchaseOrders": [],
+    "purchaseOrders": [
+      {
+        "id": "PO-1001",
+        "vendorId": "VND-001",
+        "orderDate": "2025-10-24T07:13:47.658Z",
+        "expectedDeliveryDate": "2025-10-24T07:13:47.658Z",
+        "items": [
+          {
+            "productId": "RM_MDF_7001",
+            "name": "MDF 18mm",
+            "quantity": 1,
+            "unitPrice": 60,
+            "unit": "Pieces"
+          }
+        ],
+        "totalAmount": 60,
+        "status": "draft",
+        "notes": ""
+      }
+    ],
     "bills": [],
     "payments": [],
     "adhocItems": [
@@ -417,4 +436,3 @@
     "attendance": []
   }
 }
-    
