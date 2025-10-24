@@ -74,27 +74,24 @@ export async function getNextBillId(): Promise<string> {
     return `${prefix}${nextNumber}`;
 }
 
-const convert_to_base_unit = (itemUnitName: string, itemQuantity: number, product: Product, allUnits: Unit[]): number => {
-    if (itemUnitName === product.unit) {
-        return itemQuantity;
-    }
+const convert_to_base_unit = (itemUnitName: string, itemQuantity: number, allUnits: Unit[]): number => {
+    let currentUnit = allUnits.find(u => u.name === itemUnitName);
+    let quantityInBase = itemQuantity;
 
-    const itemUnit = allUnits.find(u => u.name === itemUnitName);
-
-    if (!itemUnit) {
-        console.warn(`Unit conversion failed: Could not find unit definition for ${itemUnitName}`);
-        return itemQuantity;
+    // Traverse up the hierarchy to the base unit
+    while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
+        if (currentUnit.conversionType === 'multiply') {
+            quantityInBase *= (currentUnit.conversionFactor || 1);
+        } else { // 'divide'
+            quantityInBase /= (currentUnit.conversionFactor || 1);
+        }
+        currentUnit = allUnits.find(u => u.name === currentUnit!.parentUnit);
     }
     
-    if (itemUnit.conversionType === 'multiply') {
-        return itemQuantity * (itemUnit.conversionFactor || 1);
-    }
-    if (itemUnit.conversionType === 'divide') {
-         return itemQuantity / (itemUnit.conversionFactor || 1);
-    }
-    return itemQuantity * (itemUnit.conversionFactor || 1);
+    // If the loop stops and we are not at a base unit, something is wrong with the data structure.
+    // However, the final quantityInBase should be in the base unit of its family.
+    return quantityInBase;
 };
-
 
 async function adjustStockLevels(items: BillItem[], operation: 'add' | 'subtract') {
     const allProducts = await getProducts();
@@ -103,7 +100,7 @@ async function adjustStockLevels(items: BillItem[], operation: 'add' | 'subtract
     for (const item of items) {
         const product = allProducts.find(p => p.id === item.productId);
         if (product && product.type !== 'Service') {
-            const quantityInBaseUnit = convert_to_base_unit(item.unit, item.quantity, product, allUnits);
+            const quantityInBaseUnit = convert_to_base_unit(item.unit, item.quantity, allUnits);
             const change = operation === 'add' ? quantityInBaseUnit : -quantityInBaseUnit;
             const newStock = (product.stock || 0) + change;
             await updateProductStock(product.id, newStock);
@@ -337,12 +334,11 @@ export async function updateBill(
         const originalBill = bills.find(b => b.id === validatedFields.data.id);
         if (!originalBill) return { message: 'Original bill not found.' };
 
-        // Reverse old state first using the original bill data
+        // Process the update: reverse old state, apply new state
         await processBillJournalAndStock(originalBill, 'delete'); 
         
-        // Then apply new state
         const updatedBillData = validatedFields.data;
-        await createDbBill(updatedBillData); // Re-create instead of update to be safe
+        await createDbBill(updatedBillData); // Re-create to ensure data is fresh
         await processBillJournalAndStock(updatedBillData, 'create');
 
         revalidatePath('/purchase/bills');
