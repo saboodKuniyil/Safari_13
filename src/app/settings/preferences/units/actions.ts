@@ -55,7 +55,8 @@ export async function createOrUpdateUnit(
 ): Promise<UnitFormState> {
   
   const id = formData.get('id') as string;
-  const isEditing = !!id && !id.startsWith('unit-'); // A simple check if it's not a new ID
+  // A simple check if it's a pre-existing ID from the DB vs a newly generated one
+  const isEditing = id ? !id.startsWith('unit-') && !Number.isNaN(parseInt(id.split('-')[1])) : false;
 
   const dataToValidate = {
     id: id,
@@ -89,7 +90,7 @@ export async function createOrUpdateUnit(
         dataToSave.conversionType = validatedFields.data.conversionType;
     }
 
-    if (isEditing && validatedFields.data.id) {
+    if (validatedFields.data.id && unitToEditExists(await getUnits(), validatedFields.data.id)) {
         await updateUnit({ id: validatedFields.data.id, ...dataToSave } as Unit);
     } else {
         await createUnit(dataToSave);
@@ -101,6 +102,10 @@ export async function createOrUpdateUnit(
     console.error('Database Error:', error);
     return { message: 'Failed to save unit.' };
   }
+}
+
+function unitToEditExists(units: Unit[], id: string): boolean {
+    return units.some(unit => unit.id === id);
 }
 
 export async function deleteUnitAction(unitId: string): Promise<{ message: string, success: boolean }> {
@@ -115,6 +120,3 @@ export async function deleteUnitAction(unitId: string): Promise<{ message: strin
     return { message: `Failed to delete unit: ${error.message}`, success: false };
   }
 }
-
-
-

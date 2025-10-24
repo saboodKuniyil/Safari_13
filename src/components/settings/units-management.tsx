@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -77,6 +76,14 @@ function UnitFormDialog({
             getNextUnitId().then(setNextId);
         }
     }, [isOpen, unitToEdit]);
+    
+    React.useEffect(() => {
+        if (unitToEdit) {
+            setIsBaseUnit(unitToEdit.isBaseUnit);
+        } else {
+            setIsBaseUnit(true);
+        }
+    }, [unitToEdit, isOpen]);
 
     return (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -115,7 +122,7 @@ function UnitFormDialog({
                                 </Select>
                                 <span>=</span>
                                 <Input id="conversionFactor" name="conversionFactor" type="number" step="any" defaultValue={unitToEdit?.conversionFactor} className="w-24"/>
-                                <Input defaultValue={unitToEdit?.name || 'New Unit'} readOnly className="w-24 bg-muted" />
+                                <Input defaultValue={formRef.current?.name.value || unitToEdit?.name || 'New Unit'} readOnly className="w-24 bg-muted" />
                             </div>
                             <div className="space-y-2">
                                 <Label>Conversion Type</Label>
