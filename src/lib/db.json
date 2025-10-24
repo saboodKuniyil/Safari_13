@@ -64,24 +64,7 @@
     ]
   },
   "purchase": {
-    "products": [
-      {
-        "id": "RM_MDF_7001",
-        "name": "MDF 18mm",
-        "description": "",
-        "imageUrl": "",
-        "type": "Raw Material",
-        "category": "MDF",
-        "subcategory": "Plain",
-        "purchasePrice": 60,
-        "salesPrice": 80,
-        "stock": 0,
-        "unit": "Pieces ",
-        "reorderLevel": 10,
-        "billOfMaterials": [],
-        "billOfServices": []
-      }
-    ],
+    "products": [],
     "productCategories": [
       {
         "name": "Paint",
@@ -167,19 +150,42 @@
     ],
     "units": [
       {
-        "name": "Pieces ",
-        "abbreviation": "Pcs",
-        "isBaseUnit": true,
-        "id": "unit-1761306910043"
+        "id": "uom-count",
+        "name": "Count",
+        "baseUnit": "Pcs",
+        "units": [
+          {
+            "id": "unit-pcs",
+            "name": "Pieces",
+            "abbreviation": "Pcs",
+            "factor": 1
+          },
+          {
+            "id": "unit-dzn",
+            "name": "Dozen",
+            "abbreviation": "Dzn",
+            "factor": 12
+          }
+        ]
       },
       {
-        "name": "Dozen",
-        "abbreviation": "Dzn",
-        "isBaseUnit": false,
-        "parentUnit": "Pieces ",
-        "conversionFactor": 0.08,
-        "conversionType": "multiply",
-        "id": "unit-1761307156809"
+        "id": "uom-length",
+        "name": "Length",
+        "baseUnit": "m",
+        "units": [
+           {
+            "id": "unit-m",
+            "name": "Meter",
+            "abbreviation": "m",
+            "factor": 1
+          },
+          {
+            "id": "unit-cm",
+            "name": "Centimeter",
+            "abbreviation": "cm",
+            "factor": 0.01
+          }
+        ]
       }
     ]
   },

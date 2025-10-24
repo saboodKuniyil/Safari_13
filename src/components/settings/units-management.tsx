@@ -13,7 +13,6 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
   DialogFooter,
   DialogClose,
 } from '@/components/ui/dialog';
@@ -29,35 +28,29 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { createOrUpdateUnit, deleteUnitAction, getNextUnitId } from '@/app/settings/preferences/units/actions';
-import type { Unit } from '@/lib/db';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
-import { Checkbox } from '../ui/checkbox';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
-import { getUnits } from '@/lib/db';
+import { createUnit, updateUnit, deleteUnit } from '@/app/settings/preferences/units/actions';
+import type { Unit, UnitOfMeasure } from '@/lib/db';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
 
 const formInitialState = { message: '', errors: [] };
 
-function UnitFormDialog({ 
-    isOpen, 
-    setIsOpen, 
-    unitToEdit,
-    allUnits,
+function UomFormDialog({
+    isOpen,
+    setIsOpen,
+    uomToEdit,
     onSuccess,
-} : {
+}: {
     isOpen: boolean;
     setIsOpen: (open: boolean) => void;
-    unitToEdit?: Unit | null;
-    allUnits: Unit[];
+    uomToEdit?: UnitOfMeasure | null;
     onSuccess?: () => void;
 }) {
-    const action = createOrUpdateUnit;
+    const action = uomToEdit ? updateUnit : createUnit;
     const [state, dispatch] = useActionState(action, formInitialState);
     const { toast } = useToast();
     const formRef = React.useRef<HTMLFormElement>(null);
-    const [nextId, setNextId] = React.useState('');
-
-    const [isBaseUnit, setIsBaseUnit] = React.useState(unitToEdit?.isBaseUnit ?? true);
+    const [uomId, setUomId] = React.useState('');
+    const [units, setUnits] = React.useState<Unit[]>([]);
     
     React.useEffect(() => {
         if (state.message) {
@@ -71,94 +64,91 @@ function UnitFormDialog({
         }
     }, [state, toast, setIsOpen, onSuccess]);
     
-     React.useEffect(() => {
-        if (isOpen && !unitToEdit) {
-            getNextUnitId().then(setNextId);
-        }
-    }, [isOpen, unitToEdit]);
-    
     React.useEffect(() => {
-        if (unitToEdit) {
-            setIsBaseUnit(unitToEdit.isBaseUnit);
+        if (isOpen) {
+            if (uomToEdit) {
+                setUomId(uomToEdit.id);
+                setUnits(uomToEdit.units);
+            } else {
+                const newId = `uom-${Date.now()}`;
+                setUomId(newId);
+                setUnits([{ id: `unit-${Date.now()}`, name: '', abbreviation: '', factor: 1 }]);
+            }
         } else {
-            setIsBaseUnit(true);
+            formRef.current?.reset();
+            setUnits([]);
         }
-    }, [unitToEdit, isOpen]);
+    }, [isOpen, uomToEdit]);
+    
+    const handleUnitChange = (index: number, field: keyof Unit, value: string | number) => {
+        const newUnits = [...units];
+        (newUnits[index] as any)[field] = value;
+        setUnits(newUnits);
+    };
+
+    const handleAddUnit = () => {
+        setUnits([...units, { id: `unit-${Date.now()}`, name: '', abbreviation: '', factor: 1 }]);
+    };
+
+    const handleRemoveUnit = (indexToRemove: number) => {
+        setUnits(units.filter((_, index) => index !== indexToRemove));
+    };
 
     return (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
-            <DialogContent className="sm:max-w-md">
+            <DialogContent className="sm:max-w-lg">
                 <DialogHeader>
-                    <DialogTitle>{unitToEdit ? 'Edit' : 'Create'} Unit</DialogTitle>
+                    <DialogTitle>{uomToEdit ? 'Edit' : 'Create'} Unit of Measure</DialogTitle>
                 </DialogHeader>
                 <form ref={formRef} action={dispatch} className="space-y-4">
-                    <input type="hidden" name="id" value={unitToEdit?.id || nextId} />
-                    
+                    <input type="hidden" name="id" value={uomId} />
+                    <input type="hidden" name="units" value={JSON.stringify(units)} />
+
                     <div className="space-y-2">
-                        <Label htmlFor="name">Unit Name</Label>
-                        <Input id="name" name="name" defaultValue={unitToEdit?.name} />
-                        {state.errors?.find(e => e.path.includes('name')) && <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('name'))?.message}</p>}
-                    </div>
-                     <div className="space-y-2">
-                        <Label htmlFor="abbreviation">Abbreviation</Label>
-                        <Input id="abbreviation" name="abbreviation" defaultValue={unitToEdit?.abbreviation} />
+                        <Label htmlFor="name">UoM Name (e.g., Length, Weight)</Label>
+                        <Input id="name" name="name" defaultValue={uomToEdit?.name} />
                     </div>
 
-                    <div className="flex items-center space-x-2">
-                        <Checkbox id="isBaseUnit" name="isBaseUnit" checked={isBaseUnit} onCheckedChange={(checked) => setIsBaseUnit(checked as boolean)} />
-                        <Label htmlFor="isBaseUnit">This is a base unit (e.g., Pcs, g, m)</Label>
+                    <div className="space-y-2">
+                        <Label htmlFor="baseUnit">Base Unit Abbreviation (e.g., m, kg, pcs)</Label>
+                        <Input id="baseUnit" name="baseUnit" defaultValue={uomToEdit?.baseUnit} />
                     </div>
 
-                    {!isBaseUnit && (
-                        <div className="space-y-2 p-4 border rounded-md">
-                            <Label>Equivalence</Label>
-                            <div className="flex items-center gap-2">
-                                <span>1</span>
-                                 <Select name="parentUnit" defaultValue={unitToEdit?.parentUnit}>
-                                    <SelectTrigger className="w-32"><SelectValue placeholder="Base Unit" /></SelectTrigger>
-                                    <SelectContent>
-                                        {allUnits.filter(u => u.isBaseUnit).map(u => <SelectItem key={u.id} value={u.name}>{u.name}</SelectItem>)}
-                                    </SelectContent>
-                                </Select>
-                                <span>=</span>
-                                <Input id="conversionFactor" name="conversionFactor" type="number" step="any" defaultValue={unitToEdit?.conversionFactor} className="w-24"/>
-                                <Input defaultValue={formRef.current?.name.value || unitToEdit?.name || 'New Unit'} readOnly className="w-24 bg-muted" />
-                            </div>
-                            <div className="space-y-2">
-                                <Label>Conversion Type</Label>
-                                <Select name="conversionType" defaultValue={unitToEdit?.conversionType || 'multiply'}>
-                                    <SelectTrigger>
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="multiply">Multiply (e.g., 1 Kg = 1000 g)</SelectItem>
-                                        <SelectItem value="divide">Divide (e.g., 1 cm = 0.01 m)</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <p className="text-xs text-muted-foreground">E.g., 1 Box = 12 Pcs (Select "multiply") or 1 cm = 0.01 m (Select "divide")</p>
+                    <div className="space-y-2">
+                        <Label>Units</Label>
+                        <div className="space-y-2 rounded-md border p-2">
+                             {units.map((unit, index) => (
+                                <div key={unit.id} className="flex items-center gap-2">
+                                    <Input placeholder="Unit Name" value={unit.name} onChange={(e) => handleUnitChange(index, 'name', e.target.value)} />
+                                    <Input placeholder="Abbr." value={unit.abbreviation} onChange={(e) => handleUnitChange(index, 'abbreviation', e.target.value)} className="w-20" />
+                                    <Input placeholder="Factor" type="number" value={unit.factor} onChange={(e) => handleUnitChange(index, 'factor', Number(e.target.value))} className="w-24" />
+                                    <Button type="button" variant="ghost" size="icon" onClick={() => handleRemoveUnit(index)} disabled={units.length === 1}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                                </div>
+                            ))}
+                            <Button type="button" variant="outline" size="sm" onClick={handleAddUnit}>Add Unit</Button>
                         </div>
-                    )}
+                         <p className="text-xs text-muted-foreground">The factor should convert the unit to the base unit (e.g., for base 'm', unit 'cm' has factor 0.01).</p>
+                    </div>
 
                     <DialogFooter>
                         <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
-                        <Button type="submit">{unitToEdit ? 'Save Changes' : 'Create Unit'}</Button>
+                        <Button type="submit">{uomToEdit ? 'Save Changes' : 'Create UoM'}</Button>
                     </DialogFooter>
                 </form>
             </DialogContent>
         </Dialog>
-    )
+    );
 }
 
 interface UnitsManagementProps {
-  units: Unit[];
+  units: UnitOfMeasure[];
 }
 
 export function UnitsManagement({ units: initialUnits }: UnitsManagementProps) {
   const [units, setUnits] = React.useState(initialUnits);
   const [isAlertOpen, setIsAlertOpen] = React.useState(false);
   const [isFormOpen, setIsFormOpen] = React.useState(false);
-  const [unitToAction, setUnitToAction] = React.useState<Unit | null>(null);
+  const [uomToAction, setUomToAction] = React.useState<UnitOfMeasure | null>(null);
   const { toast } = useToast();
 
    const fetchUnitsData = React.useCallback(async () => {
@@ -170,25 +160,24 @@ export function UnitsManagement({ units: initialUnits }: UnitsManagementProps) {
     setUnits(initialUnits);
   }, [initialUnits]);
 
-
   const handleAddNew = () => {
-    setUnitToAction(null);
+    setUomToAction(null);
     setIsFormOpen(true);
   }
 
-  const handleEdit = (unit: Unit) => {
-    setUnitToAction(unit);
+  const handleEdit = (uom: UnitOfMeasure) => {
+    setUomToAction(uom);
     setIsFormOpen(true);
   };
   
-  const handleDelete = (unit: Unit) => {
-    setUnitToAction(unit);
+  const handleDelete = (uom: UnitOfMeasure) => {
+    setUomToAction(uom);
     setIsAlertOpen(true);
   };
 
   const confirmDelete = async () => {
-    if (unitToAction) {
-      const result = await deleteUnitAction(unitToAction.id);
+    if (uomToAction) {
+      const result = await deleteUnit(uomToAction.id);
       if (result.success) {
         toast({ title: 'Success', description: result.message });
         fetchUnitsData();
@@ -196,7 +185,7 @@ export function UnitsManagement({ units: initialUnits }: UnitsManagementProps) {
         toast({ variant: 'destructive', title: 'Error', description: result.message });
       }
       setIsAlertOpen(false);
-      setUnitToAction(null);
+      setUomToAction(null);
     }
   };
 
@@ -206,66 +195,53 @@ export function UnitsManagement({ units: initialUnits }: UnitsManagementProps) {
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
             <CardTitle>Units of Measure</CardTitle>
-            <CardDescription>Define base units and their conversions for products.</CardDescription>
+            <CardDescription>Define groups of units and their conversion factors.</CardDescription>
           </div>
-          <Button onClick={handleAddNew}><PlusCircle className="h-4 w-4 mr-2" /> Add Unit</Button>
+          <Button onClick={handleAddNew}><PlusCircle className="h-4 w-4 mr-2" /> Add UoM Group</Button>
         </CardHeader>
         <CardContent>
-          <div className="rounded-md border">
-            <Table>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Unit Name</TableHead>
-                        <TableHead>Abbreviation</TableHead>
-                        <TableHead>Type</TableHead>
-                        <TableHead>Conversion</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {units.length > 0 ? (
-                        units.map((unit) => (
-                            <TableRow key={unit.id}>
-                                <TableCell className="font-medium">{unit.name}</TableCell>
-                                <TableCell>{unit.abbreviation}</TableCell>
-                                <TableCell>{unit.isBaseUnit ? 'Base Unit' : 'Sub-Unit'}</TableCell>
-                                <TableCell>{!unit.isBaseUnit ? `1 ${unit.name} = ${unit.conversionFactor || 1} ${unit.parentUnit}` : '-'}</TableCell>
-                                <TableCell className="text-right">
-                                     <Button variant="ghost" size="icon" onClick={() => handleEdit(unit)}>
-                                        <Edit className="h-4 w-4" />
-                                    </Button>
-                                    <Button variant="ghost" size="icon" onClick={() => handleDelete(unit)}>
-                                        <Trash2 className="h-4 w-4 text-destructive" />
-                                    </Button>
-                                </TableCell>
-                            </TableRow>
-                        ))
-                    ) : (
-                        <TableRow>
-                            <TableCell colSpan={5} className="h-24 text-center">
-                                No units found.
-                            </TableCell>
-                        </TableRow>
-                    )}
-                </TableBody>
-            </Table>
-          </div>
+          <Accordion type="multiple" className="w-full space-y-2">
+            {units.map((uom) => (
+              <AccordionItem key={uom.id} value={uom.id} className="border-b-0">
+                  <div className="flex items-center justify-between rounded-lg border p-3 bg-muted/50">
+                    <AccordionTrigger className="text-lg font-semibold flex-1">
+                        {uom.name} (Base: {uom.baseUnit})
+                    </AccordionTrigger>
+                    <div className="flex gap-1 ml-4">
+                        <Button variant="ghost" size="icon" onClick={() => handleEdit(uom)}><Edit className="h-4 w-4" /></Button>
+                        <Button variant="ghost" size="icon" onClick={() => handleDelete(uom)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                    </div>
+                  </div>
+                <AccordionContent className="p-2 pl-10">
+                  <ul className="list-disc pl-5 text-sm space-y-1">
+                    {uom.units.map(unit => (
+                        <li key={unit.id}>
+                            <strong>{unit.name} ({unit.abbreviation}):</strong> 1 {unit.abbreviation} = {unit.factor} {uom.baseUnit}
+                        </li>
+                    ))}
+                  </ul>
+                </AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
+           {units.length === 0 && (
+                <div className="text-center text-muted-foreground py-10">No unit groups found.</div>
+            )}
         </CardContent>
       </Card>
-      <UnitFormDialog
+      <UomFormDialog
         isOpen={isFormOpen}
         setIsOpen={setIsFormOpen}
-        unitToEdit={unitToAction}
-        allUnits={units}
+        uomToEdit={uomToAction}
         onSuccess={fetchUnitsData}
       />
-      <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
+       <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
         <AlertDialogContent>
             <AlertDialogHeader>
             <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
             <AlertDialogDescription>
                 This action cannot be undone. This will permanently delete the 
-                <span className="font-bold"> "{unitToAction?.name}"</span> unit.
+                <span className="font-bold"> "{uomToAction?.name}"</span> group and all its units.
             </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
