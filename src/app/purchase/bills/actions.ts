@@ -80,7 +80,11 @@ const convert_to_base_unit = (itemUnitName: string, itemQuantity: number, allUni
     // Traverse up the hierarchy to the base unit
     while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
         const factor = currentUnit.conversionFactor || 1;
-        quantityInBase *= factor;
+        if (currentUnit.conversionType === 'multiply') {
+             quantityInBase *= factor;
+        } else {
+             quantityInBase /= factor;
+        }
         currentUnit = allUnits.find(u => u.name === currentUnit!.parentUnit);
         if (!currentUnit) break;
     }
@@ -115,15 +119,6 @@ async function processBillJournalAndStock(bill: Bill, operation: 'create' | 'upd
     const inventoryAccountId = 'CU-ASS-1003';
     const purchaseExpenseAccountId = 'COGS-5001';
 
-    const stockableItems = bill.items.filter(item => {
-        const product = allProducts.find(p => p.id === item.productId);
-        return product && product.type !== 'Service';
-    });
-    const nonStockableTotal = bill.items
-        .filter(item => !stockableItems.some(si => si.productId === item.productId))
-        .reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
-    const stockableItemsTotal = stockableItems.reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
-    
     // Find all journal entries related to this bill
     const relatedJournals = journals.filter(j => j.relatedDocumentId === bill.id);
 
@@ -156,6 +151,15 @@ async function processBillJournalAndStock(bill: Bill, operation: 'create' | 'upd
     }
     
     if (operation === 'create' || operation === 'update') {
+        const stockableItems = bill.items.filter(item => {
+            const product = allProducts.find(p => p.id === item.productId);
+            return product && product.type !== 'Service';
+        });
+        const nonStockableTotal = bill.items
+            .filter(item => !stockableItems.some(si => si.productId === item.productId))
+            .reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
+        const stockableItemsTotal = stockableItems.reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
+        
         const newEntries: JournalEntry[] = [{ accountId: accountsPayableId, credit: bill.totalAmount }];
         if (stockableItemsTotal > 0) newEntries.push({ accountId: inventoryAccountId, debit: stockableItemsTotal });
         if (nonStockableTotal > 0) newEntries.push({ accountId: purchaseExpenseAccountId, debit: nonStockableTotal });
@@ -393,4 +397,3 @@ export async function deleteBillAction(billId: string): Promise<{ message: strin
         return { message: 'Failed to delete bill.' };
     }
 }
-

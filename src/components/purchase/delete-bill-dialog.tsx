@@ -38,6 +38,7 @@ export function DeleteBillDialog({ bill, isOpen, setIsOpen }: DeleteBillDialogPr
                 description: result.message,
             });
             router.push('/purchase/bills');
+            router.refresh(); // Force a refresh
         } else {
             toast({
                 variant: 'destructive',
