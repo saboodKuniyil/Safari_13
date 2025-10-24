@@ -194,7 +194,7 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
         setUnitPrice(0);
         return;
     };
-    
+
     const pricePerBaseUnit = getPriceInBase(product.purchasePrice, product.unit);
     let currentUnit = allUnits.find(u => u.name === productUnit);
     if (!currentUnit) return;
@@ -203,6 +203,7 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
     
     let conversionFactorsToApply: {factor: number, type: 'multiply' | 'divide'}[] = [];
     let tempUnit = currentUnit;
+    let totalConversionFactor = 1;
 
     while(tempUnit && !tempUnit.isBaseUnit && tempUnit.parentUnit){
         const parentUnit = allUnits.find(u => u.name === tempUnit!.parentUnit);
