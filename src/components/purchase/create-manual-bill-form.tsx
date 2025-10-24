@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -341,7 +342,7 @@ export function CreateManualBillForm({ vendors: initialVendors, products: initia
                                             <Label className="text-xs">Unit</Label>
                                             <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length <= 1}>
                                                 <SelectTrigger className="w-24"><SelectValue placeholder="Unit" /></SelectTrigger>
-                                                <SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.name} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent>
+                                                <SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.id} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent>
                                             </Select>
                                         </div>
                                          <div className="space-y-1">

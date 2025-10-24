@@ -116,7 +116,7 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
     const getUnitFamily = React.useCallback((categoryName: string): Unit[] => {
       const category = productCategories.find(c => c.name === categoryName);
       if (!category) return [];
-      const baseUnit: Unit = { name: category.baseUnit, abbreviation: category.baseUnit, isBaseUnit: true };
+      const baseUnit: Unit = { name: category.baseUnit, abbreviation: category.baseUnit, isBaseUnit: true, id: `base-${category.baseUnit}` };
       return [baseUnit, ...(category.units || [])];
     }, [productCategories]);
 
@@ -135,7 +135,7 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
   const getPriceInBase = React.useCallback((price: number, unitName: string, categoryName: string) => {
     const category = productCategories.find(c => c.name === categoryName);
     if (!category) return price;
-    const allUnits = [{name: category.baseUnit, abbreviation: category.baseUnit, isBaseUnit: true}, ...category.units];
+    const allUnits = [{name: category.baseUnit, abbreviation: category.baseUnit, isBaseUnit: true, id: `base-${category.baseUnit}`}, ...category.units];
 
     const unit = allUnits.find(u => u.name === unitName);
     if(!unit) return price;
@@ -159,7 +159,7 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
         setUnitPrice(product.purchasePrice);
         return;
     }
-    const allUnits = [{name: category.baseUnit, abbreviation: category.baseUnit, isBaseUnit: true}, ...category.units];
+    const allUnits = [{name: category.baseUnit, abbreviation: category.baseUnit, isBaseUnit: true, id: `base-${category.baseUnit}`}, ...category.units];
 
     const pricePerBaseUnit = getPriceInBase(product.purchasePrice, product.unit, product.category);
     
@@ -302,7 +302,7 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
                             <div className="w-24"><Label className="text-xs">Unit</Label>
                                 <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length <= 1}>
                                     <SelectTrigger><SelectValue placeholder="Unit" /></SelectTrigger>
-                                    <SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.name} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent>
+                                    <SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.id} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent>
                                 </Select>
                             </div>
                             <div className="w-20"><Label className="text-xs">Quantity</Label><Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} min="1"/></div>

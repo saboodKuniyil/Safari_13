@@ -220,18 +220,16 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
     // To calculate price for a sub-unit, we need to find its total conversion from the base
     while(tempUnit && !tempUnit.isBaseUnit && tempUnit.parentUnit){
         const parentUnit = allUnits.find(u => u.name === tempUnit!.parentUnit);
-        if(!parentUnit) break; // Should not happen with valid data
-
-        if (tempUnit.conversionType === 'divide') {
-          calculatedPrice /= (tempUnit.conversionFactor || 1);
-        } else {
-          calculatedPrice *= (tempUnit.conversionFactor || 1);
-        }
-        
-        if(parentUnit.isBaseUnit) break; // Reached the base unit for this branch
+        if(!parentUnit || parentUnit.isBaseUnit) break;
         tempUnit = parentUnit;
     }
 
+    if (tempUnit.conversionType === 'multiply') {
+        calculatedPrice *= (tempUnit.conversionFactor || 1);
+    } else {
+        calculatedPrice /= (tempUnit.conversionFactor || 1);
+    }
+    
     setProductUnitPrice(calculatedPrice);
 
   }, [selectedProduct, productUnit, products, allUnits, getPriceInBase]);
@@ -406,7 +404,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
                                             <Label className="text-xs">Unit</Label>
                                             <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length <= 1}>
                                                 <SelectTrigger className="w-24"><SelectValue placeholder="Unit" /></SelectTrigger>
-                                                <SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.name} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent>
+                                                <SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.id} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent>
                                             </Select>
                                         </div>
                                          <div className="space-y-1">

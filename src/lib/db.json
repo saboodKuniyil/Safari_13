@@ -64,7 +64,24 @@
     ]
   },
   "purchase": {
-    "products": [],
+    "products": [
+      {
+        "id": "RM_MDF_7001",
+        "name": "MDF 18mm",
+        "description": "",
+        "imageUrl": "",
+        "type": "Raw Material",
+        "category": "MDF",
+        "subcategory": "Plain",
+        "purchasePrice": 60,
+        "salesPrice": 80,
+        "stock": 1,
+        "unit": "Pieces ",
+        "reorderLevel": 0,
+        "billOfMaterials": [],
+        "billOfServices": []
+      }
+    ],
     "productCategories": [
       {
         "name": "Paint",
@@ -129,7 +146,26 @@
       }
     ],
     "purchaseOrders": [],
-    "bills": [],
+    "bills": [
+      {
+        "id": "BILL-1001",
+        "vendorId": "VND-001",
+        "billDate": "2025-10-24",
+        "dueDate": "2025-10-24",
+        "items": [
+          {
+            "productId": "RM_MDF_7001",
+            "name": "MDF 18mm",
+            "quantity": 1,
+            "unitPrice": 60,
+            "unit": "Pieces "
+          }
+        ],
+        "totalAmount": 60,
+        "notes": "",
+        "status": "open"
+      }
+    ],
     "payments": [],
     "adhocItems": [
       {
@@ -150,60 +186,19 @@
     ],
     "units": [
       {
-        "id": "unit-1658423631580",
-        "name": "Pieces",
+        "name": "Pieces ",
         "abbreviation": "Pcs",
-        "isBaseUnit": true
+        "isBaseUnit": true,
+        "id": "unit-1761306910043"
       },
       {
-        "id": "unit-1658423642345",
         "name": "Dozen",
-        "abbreviation": "Doz",
+        "abbreviation": "Dzn",
         "isBaseUnit": false,
-        "parentUnit": "Pieces",
-        "conversionFactor": 12
-      },
-      {
-        "id": "unit-1658423651234",
-        "name": "Gram",
-        "abbreviation": "g",
-        "isBaseUnit": true
-      },
-      {
-        "id": "unit-1658423662345",
-        "name": "Kilogram",
-        "abbreviation": "Kg",
-        "isBaseUnit": false,
-        "parentUnit": "Gram",
-        "conversionFactor": 1000
-      },
-      {
-        "id": "unit-1658423671234",
-        "name": "Meter",
-        "abbreviation": "m",
-        "isBaseUnit": true
-      },
-      {
-        "id": "unit-1658423682345",
-        "name": "Centimeter",
-        "abbreviation": "cm",
-        "isBaseUnit": false,
-        "parentUnit": "Meter",
-        "conversionFactor": 0.01
-      },
-      {
-        "id": "unit-1721242351",
-        "name": "Liter",
-        "abbreviation": "L",
-        "isBaseUnit": true
-      },
-      {
-        "id": "unit-1721242352",
-        "name": "Milliliter",
-        "abbreviation": "mL",
-        "isBaseUnit": false,
-        "parentUnit": "Liter",
-        "conversionFactor": 0.001
+        "parentUnit": "Pieces ",
+        "conversionFactor": 0.083333,
+        "conversionType": "multiply",
+        "id": "unit-1761307156809"
       }
     ]
   },
@@ -242,7 +237,7 @@
         "name": "Inventory",
         "type": "Current Assets",
         "description": "Value of raw materials and finished goods",
-        "balance": 0
+        "balance": 60
       },
       {
         "id": "ASS-1101",
@@ -270,7 +265,7 @@
         "name": "Accounts Payable",
         "type": "Current Liability",
         "description": "Money owed to suppliers",
-        "balance": 0
+        "balance": 60
       },
       {
         "id": "CU-LIA-2002",
@@ -388,7 +383,25 @@
         "balance": 0
       }
     ],
-    "journals": [],
+    "journals": [
+      {
+        "id": "JRN-1001",
+        "date": "2025-10-24",
+        "notes": "Vendor Bill #BILL-1001",
+        "entries": [
+          {
+            "accountId": "CU-LIA-2001",
+            "credit": 60
+          },
+          {
+            "accountId": "CU-ASS-1003",
+            "debit": 60
+          }
+        ],
+        "type": "purchase",
+        "relatedDocumentId": "BILL-1001"
+      }
+    ],
     "expenses": [],
     "fixedAssets": [],
     "depreciationEntries": []
