@@ -131,28 +131,47 @@ export function EditBillDialog({ bill, vendors: initialVendors, products: initia
     return uomGroup ? uomGroup.units : [];
   }, [allUoms]);
 
-  const getConversionFactorFromBase = React.useCallback((unitName: string, baseUnitName: string, uoms: UnitOfMeasure[]): number => {
-      const uomGroup = uoms.find(uom => uom.baseUnit === baseUnitName);
-      if (!uomGroup) return 1;
-      if (unitName === baseUnitName) return 1;
+  const getPriceInBase = React.useCallback((price: number, unitName: string, uoms: UnitOfMeasure[]): number => {
+    const uomGroup = uoms.find(uom => uom.units.some((u: Unit) => u.name === unitName));
+    if (!uomGroup) return price;
 
-      const findUnit = (name: string): Unit | undefined => uomGroup.units.find(u => u.name === name);
+    const findUnit = (name: string): Unit | undefined => uomGroup.units.find(u => u.name === name);
+    let currentUnit = findUnit(unitName);
+    if (!currentUnit) return price;
 
-      const targetUnit = findUnit(unitName);
-      if (!targetUnit) return 1;
+    let basePrice = price;
+    while(currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
+        basePrice /= (currentUnit.conversionFactor || 1);
+        currentUnit = findUnit(currentUnit.parentUnit);
+    }
+    return basePrice;
+}, []);
 
-      let factor = targetUnit.factor;
-      let currentUnit = targetUnit;
+const getConversionFactorFromBase = React.useCallback((unitName: string, baseUnitName: string, uoms: UnitOfMeasure[]): number => {
+    const uomGroup = uoms.find(uom => uom.baseUnit === baseUnitName);
+    if (!uomGroup || unitName === baseUnitName) return 1;
 
-      while (currentUnit.parentUnit && currentUnit.parentUnit !== baseUnitName) {
-          const parentUnit = findUnit(currentUnit.parentUnit);
-          if (!parentUnit) return 1; // Should not happen
-          factor *= parentUnit.factor;
-          currentUnit = parentUnit;
-      }
+    const findUnit = (name: string): Unit | undefined => uomGroup.units.find(u => u.name === name);
+    let targetUnit = findUnit(unitName);
+    if (!targetUnit) return 1;
 
-      return factor;
-  }, []);
+    let factor = 1;
+    const path = [targetUnit];
+    while (targetUnit && !targetUnit.isBaseUnit && targetUnit.parentUnit) {
+        const parent = findUnit(targetUnit.parentUnit);
+        if (!parent) break;
+        path.unshift(parent);
+        targetUnit = parent;
+    }
+
+    for (const unit of path) {
+        if (!unit.isBaseUnit) {
+             factor *= unit.factor;
+        }
+    }
+    
+    return factor;
+}, []);
 
   React.useEffect(() => {
     const product = allProducts.find(p => p.id === selectedProduct);
@@ -165,19 +184,18 @@ export function EditBillDialog({ bill, vendors: initialVendors, products: initia
     }
   }, [selectedProduct, allProducts, getUnitFamily]);
   
-  React.useEffect(() => {
-      const product = allProducts.find(p => p.id === selectedProduct);
-      if (!product || !productUnit) {
-          setUnitPrice(0);
-          return;
-      }
-      
-      const basePrice = product.purchasePrice; // Assuming purchasePrice is for the base unit
-      const conversionFactor = getConversionFactorFromBase(productUnit, product.unit, allUoms);
-      setUnitPrice(basePrice * conversionFactor);
+   React.useEffect(() => {
+        const product = allProducts.find(p => p.id === selectedProduct);
+        if (!product || !productUnit) {
+            setUnitPrice(0);
+            return;
+        }
+        
+        const pricePerBaseUnit = getPriceInBase(product.purchasePrice, product.unit, allUoms);
+        const conversionFactor = getConversionFactorFromBase(productUnit, product.unit, allUoms);
 
-  }, [selectedProduct, productUnit, allProducts, allUoms, getConversionFactorFromBase]);
-
+        setUnitPrice(pricePerBaseUnit * conversionFactor);
+    }, [selectedProduct, productUnit, allProducts, allUoms, getPriceInBase, getConversionFactorFromBase]);
   
   React.useEffect(() => {
     if (selectedAdhocItemId) {
@@ -190,7 +208,7 @@ export function EditBillDialog({ bill, vendors: initialVendors, products: initia
 
   const handleAddProduct = () => {
     const product = allProducts.find(p => p.id === selectedProduct);
-    if (!product || productQuantity <= 0) return;
+    if (!product || productQuantity <= 0 || !productUnit) return;
 
     const existingItemIndex = items.findIndex(
       (item) => item.productId === product.id && item.unit === productUnit

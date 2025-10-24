@@ -107,27 +107,46 @@ export function CreateManualBillForm({ vendors: initialVendors, products: initia
         const uomGroup = allUoms.find(uom => uom.baseUnit === productUnitName);
         return uomGroup ? uomGroup.units : [];
     }, [allUoms]);
+    
+    const getPriceInBase = React.useCallback((price: number, unitName: string, uoms: UnitOfMeasure[]): number => {
+        const uomGroup = uoms.find(uom => uom.units.some((u: Unit) => u.name === unitName));
+        if (!uomGroup) return price;
+
+        const findUnit = (name: string): Unit | undefined => uomGroup.units.find(u => u.name === name);
+        let currentUnit = findUnit(unitName);
+        if (!currentUnit) return price;
+
+        let basePrice = price;
+        while(currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
+            basePrice /= (currentUnit.conversionFactor || 1);
+            currentUnit = findUnit(currentUnit.parentUnit);
+        }
+        return basePrice;
+    }, []);
 
     const getConversionFactorFromBase = React.useCallback((unitName: string, baseUnitName: string, uoms: UnitOfMeasure[]): number => {
         const uomGroup = uoms.find(uom => uom.baseUnit === baseUnitName);
-        if (!uomGroup) return 1;
-        if (unitName === baseUnitName) return 1;
+        if (!uomGroup || unitName === baseUnitName) return 1;
 
         const findUnit = (name: string): Unit | undefined => uomGroup.units.find(u => u.name === name);
-
-        const targetUnit = findUnit(unitName);
+        let targetUnit = findUnit(unitName);
         if (!targetUnit) return 1;
 
-        let factor = targetUnit.factor;
-        let currentUnit = targetUnit;
-
-        while (currentUnit.parentUnit && currentUnit.parentUnit !== baseUnitName) {
-            const parentUnit = findUnit(currentUnit.parentUnit);
-            if (!parentUnit) return 1; // Should not happen
-            factor *= parentUnit.factor;
-            currentUnit = parentUnit;
+        let factor = 1;
+        const path = [targetUnit];
+        while (targetUnit && !targetUnit.isBaseUnit && targetUnit.parentUnit) {
+            const parent = findUnit(targetUnit.parentUnit);
+            if (!parent) break;
+            path.unshift(parent);
+            targetUnit = parent;
         }
 
+        for (const unit of path) {
+            if (!unit.isBaseUnit) {
+                 factor *= unit.factor;
+            }
+        }
+        
         return factor;
     }, []);
 
@@ -149,11 +168,11 @@ export function CreateManualBillForm({ vendors: initialVendors, products: initia
             return;
         }
         
-        const basePrice = product.purchasePrice; // Assuming purchasePrice is for the base unit
+        const pricePerBaseUnit = getPriceInBase(product.purchasePrice, product.unit, allUoms);
         const conversionFactor = getConversionFactorFromBase(productUnit, product.unit, allUoms);
-        setUnitPrice(basePrice * conversionFactor);
 
-    }, [selectedProduct, productUnit, products, allUoms, getConversionFactorFromBase]);
+        setUnitPrice(pricePerBaseUnit * conversionFactor);
+    }, [selectedProduct, productUnit, products, allUoms, getPriceInBase, getConversionFactorFromBase]);
   
   React.useEffect(() => {
     if (selectedAdhocItemId) {
@@ -166,7 +185,7 @@ export function CreateManualBillForm({ vendors: initialVendors, products: initia
 
   const handleAddProduct = () => {
     const product = products.find(p => p.id === selectedProduct);
-    if (!product || productQuantity <= 0) return;
+    if (!product || productQuantity <= 0 || !productUnit) return;
 
     const existingItemIndex = items.findIndex(
       (item) => item.productId === product.id && item.unit === productUnit

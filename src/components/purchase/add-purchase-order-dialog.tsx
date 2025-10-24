@@ -154,6 +154,48 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
     const uomGroup = allUoms.find(uom => uom.baseUnit === productUnitName);
     return uomGroup ? uomGroup.units : [];
   }, [allUoms]);
+    
+   const getPriceInBase = React.useCallback((price: number, unitName: string, uoms: UnitOfMeasure[]): number => {
+        const uomGroup = uoms.find(uom => uom.units.some((u: Unit) => u.name === unitName));
+        if (!uomGroup) return price;
+
+        const findUnit = (name: string): Unit | undefined => uomGroup.units.find(u => u.name === name);
+        let currentUnit = findUnit(unitName);
+        if (!currentUnit) return price;
+
+        let basePrice = price;
+        while(currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
+            basePrice /= (currentUnit.conversionFactor || 1);
+            currentUnit = findUnit(currentUnit.parentUnit);
+        }
+        return basePrice;
+    }, []);
+
+    const getConversionFactorFromBase = React.useCallback((unitName: string, baseUnitName: string, uoms: UnitOfMeasure[]): number => {
+        const uomGroup = uoms.find(uom => uom.baseUnit === baseUnitName);
+        if (!uomGroup || unitName === baseUnitName) return 1;
+
+        const findUnit = (name: string): Unit | undefined => uomGroup.units.find(u => u.name === name);
+        let targetUnit = findUnit(unitName);
+        if (!targetUnit) return 1;
+
+        let factor = 1;
+        const path = [targetUnit];
+        while (targetUnit && !targetUnit.isBaseUnit && targetUnit.parentUnit) {
+            const parent = findUnit(targetUnit.parentUnit);
+            if (!parent) break;
+            path.unshift(parent);
+            targetUnit = parent;
+        }
+
+        for (const unit of path) {
+            if (!unit.isBaseUnit) {
+                 factor *= unit.factor;
+            }
+        }
+        
+        return factor;
+    }, []);
 
   React.useEffect(() => {
     const product = products.find(p => p.id === selectedProduct);
@@ -171,34 +213,13 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
         if (!product || !productUnit) {
             setProductUnitPrice(0);
             return;
-        };
-
-        const uomGroup = allUoms.find(uom => uom.baseUnit === product.unit);
-        if (!uomGroup) {
-            setProductUnitPrice(product.purchasePrice);
-            return;
         }
-
-        const getConversionFactorFromBase = (unitName: string): number => {
-            if (unitName === uomGroup.baseUnit) return 1;
-            const unit = uomGroup.units.find((u: Unit) => u.name === unitName);
-            if (!unit) return 1;
-
-            if (unit.parentUnit === uomGroup.baseUnit) {
-                return unit.factor;
-            }
-            
-            const parentUnit = uomGroup.units.find(u => u.name === unit.parentUnit);
-            if (!parentUnit) return unit.factor;
-
-            return getConversionFactorFromBase(parentUnit.name) * unit.factor;
-        };
         
-        const pricePerBaseUnit = product.purchasePrice; // Assuming purchase price is for the base unit.
-        const conversionFactor = getConversionFactorFromBase(productUnit);
-        setProductUnitPrice(pricePerBaseUnit * conversionFactor);
+        const pricePerBaseUnit = getPriceInBase(product.purchasePrice, product.unit, allUoms);
+        const conversionFactor = getConversionFactorFromBase(productUnit, product.unit, allUoms);
 
-    }, [selectedProduct, productUnit, products, allUoms]);
+        setProductUnitPrice(pricePerBaseUnit * conversionFactor);
+    }, [selectedProduct, productUnit, products, allUoms, getPriceInBase, getConversionFactorFromBase]);
   
   React.useEffect(() => {
     if (selectedAdhocItemId) {
@@ -211,7 +232,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
 
   const handleAddProduct = () => {
     const product = products.find(p => p.id === selectedProduct);
-    if (!product || productQuantity <= 0) return;
+    if (!product || productQuantity <= 0 || !productUnit) return;
 
     const existingItemIndex = items.findIndex(
       (item) => item.productId === product.id && item.unit === productUnit
@@ -231,7 +252,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
       };
       setItems(prevItems => [...prevItems, newItem]);
     }
-
+    
     setSelectedProduct('');
     setProductQuantity(1);
     setProductUnit('');
