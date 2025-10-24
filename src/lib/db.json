@@ -145,7 +145,33 @@
         "openingBalance": 0
       }
     ],
-    "purchaseOrders": [],
+    "purchaseOrders": [
+      {
+        "id": "PO-1001",
+        "vendorId": "VND-001",
+        "orderDate": "2025-10-24T05:46:49.255Z",
+        "expectedDeliveryDate": "2025-10-28T20:00:00.000Z",
+        "items": [
+          {
+            "productId": "RM_MDF_7001",
+            "name": "Mdf 18 mm plain",
+            "quantity": 20,
+            "unitPrice": 48,
+            "unit": "Pieces"
+          },
+          {
+            "productId": "RM_MDF_7001",
+            "name": "Mdf 18 mm plain",
+            "quantity": 1,
+            "unitPrice": 576,
+            "unit": "Box"
+          }
+        ],
+        "totalAmount": 1536,
+        "status": "approved",
+        "notes": ""
+      }
+    ],
     "bills": [],
     "payments": [],
     "adhocItems": [

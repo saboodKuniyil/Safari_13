@@ -264,6 +264,7 @@ export async function createManualBill(
   const validatedFields = manualBillSchema.safeParse(rawData);
 
   if (!validatedFields.success) {
+    console.error(validatedFields.error.flatten());
     return {
       message: 'Failed to create manual bill. Please check the fields.',
       errors: validatedFields.error.issues,
