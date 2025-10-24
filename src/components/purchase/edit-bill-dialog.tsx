@@ -18,7 +18,7 @@ import { Label } from '@/components/ui/label';
 import { CalendarIcon, Trash2, Plus, PlusCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '../ui/textarea';
-import type { Vendor, Product, BillItem, Bill, Unit, ProductCategory } from '@/lib/db';
+import type { Vendor, Product, BillItem, Bill, Unit, AdhocItem, ProductCategory } from '@/lib/db';
 import { useModules } from '@/context/modules-context';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
@@ -66,8 +66,9 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
   const [vendors, setVendors] = React.useState(initialVendors);
   const [allProducts, setAllProducts] = React.useState(products);
   const [allUnits, setAllUnits] = React.useState<Unit[]>([]);
-  const [selectedVendorId, setSelectedVendorId] = React.useState(bill.vendorId);
+  const [vendorId, setVendorId] = React.useState(bill.vendorId);
   const [isAddVendorOpen, setIsAddVendorOpen] = React.useState(false);
+  const [isAddProductOpen, setIsAddProductOpen] = React.useState(false);
   
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
@@ -78,7 +79,7 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
     setVendors(updatedVendors);
     const newVendor = updatedVendors[updatedVendors.length - 1];
     if (newVendor) {
-      setSelectedVendorId(newVendor.id);
+      setVendorId(newVendor.id);
     }
   };
    const handleProductCreated = async () => {
@@ -198,9 +199,8 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
     let totalConversionFactor = 1;
     while(tempUnit && !tempUnit.isBaseUnit && tempUnit.parentUnit){
         const parentUnit = allUnits.find(u => u.name === tempUnit!.parentUnit);
-        if(!parentUnit) break; // Should not happen with valid data
+        if(!parentUnit || parentUnit.isBaseUnit) break; // Should not happen with valid data
         totalConversionFactor *= (tempUnit.conversionFactor || 1);
-        if(parentUnit.isBaseUnit) break; // Reached the base unit for this branch
         tempUnit = parentUnit;
     }
 
@@ -351,7 +351,9 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
                                                         {allProducts.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
                                                     </SelectContent>
                                                 </Select>
-                                                 <AddProductDialog onProductCreated={handleProductCreated} />
+                                                 <Button type="button" variant="outline" size="icon" onClick={() => setIsAddProductOpen(true)}>
+                                                    <PlusCircle className="h-4 w-4" />
+                                                </Button>
                                             </div>
                                         </div>
                                         <div className="space-y-1">
@@ -410,7 +412,7 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
         </form>
       </DialogContent>
     </Dialog>
-     <AddVendorDialog isOpen={isAddVendorOpen} setIsOpen={setIsAddVendorOpen} onVendorCreated={fetchAndSetVendors} />
+     <AddVendorDialog isOpen={isAddVendorOpen} setIsOpen={setIsAddVendorOpen} onVendorCreated={handleVendorCreated} />
      <AddProductDialog onProductCreated={handleProductCreated} />
     </>
   );
