@@ -165,6 +165,12 @@
             "name": "Dozen",
             "abbreviation": "Dzn",
             "factor": 12
+          },
+          {
+            "id": "unit-1761312638620",
+            "name": "Bundle",
+            "abbreviation": "Bnd",
+            "factor": 50
           }
         ]
       },
@@ -173,7 +179,7 @@
         "name": "Length",
         "baseUnit": "m",
         "units": [
-           {
+          {
             "id": "unit-m",
             "name": "Meter",
             "abbreviation": "m",

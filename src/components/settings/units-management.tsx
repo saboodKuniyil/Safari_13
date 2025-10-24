@@ -31,6 +31,7 @@ import { Label } from '@/components/ui/label';
 import { createUnit, updateUnit, deleteUnit } from '@/app/settings/preferences/units/actions';
 import type { Unit, UnitOfMeasure } from '@/lib/db';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
+import { getUnits } from '@/lib/db';
 
 const formInitialState = { message: '', errors: [] };
 
