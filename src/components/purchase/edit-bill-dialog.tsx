@@ -32,6 +32,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { getProductCategories, getVendors as fetchVendors, getAdhocItems, getUnits as fetchUnits, getProducts as fetchProducts } from '@/lib/db';
 import { AddVendorDialog } from './add-vendor-dialog';
 import { AddProductDialog } from '../products/add-product-dialog';
+import { Card } from '../ui/card';
 
 
 const initialState = { message: '', errors: [] };
@@ -132,15 +133,20 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
     let baseUnit: Unit | undefined = allUnits.find(u => u.name === productUnitName);
     
     while (baseUnit && !baseUnit.isBaseUnit && baseUnit.parentUnit) {
-        baseUnit = allUnits.find(u => u.name === baseUnit!.parentUnit);
+        const parent = allUnits.find(u => u.name === baseUnit!.parentUnit);
+        if (parent) {
+            baseUnit = parent;
+        } else {
+            break;
+        }
     }
-
+    
     if (!baseUnit) return [];
 
     const family: Unit[] = [];
     const queue: Unit[] = [baseUnit];
     const processed = new Set<string>();
-
+    
     while (queue.length > 0) {
         const current = queue.shift();
         if (current && !processed.has(current.name)) {
@@ -194,9 +200,10 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
     if (!currentUnit) return;
 
     let calculatedPrice = pricePerBaseUnit;
-    let tempUnit = currentUnit;
     
-    let totalConversionFactor = 1;
+    let conversionFactorsToApply: {factor: number, type: 'multiply' | 'divide'}[] = [];
+    let tempUnit = currentUnit;
+
     while(tempUnit && !tempUnit.isBaseUnit && tempUnit.parentUnit){
         const parentUnit = allUnits.find(u => u.name === tempUnit!.parentUnit);
         if(!parentUnit || parentUnit.isBaseUnit) break; // Should not happen with valid data
@@ -351,9 +358,7 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
                                                         {allProducts.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
                                                     </SelectContent>
                                                 </Select>
-                                                 <Button type="button" variant="outline" size="icon" onClick={() => setIsAddProductOpen(true)}>
-                                                    <PlusCircle className="h-4 w-4" />
-                                                </Button>
+                                                 <AddProductDialog onProductCreated={handleProductCreated} />
                                             </div>
                                         </div>
                                         <div className="space-y-1">
