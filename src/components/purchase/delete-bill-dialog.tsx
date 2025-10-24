@@ -31,7 +31,7 @@ export function DeleteBillDialog({ bill, isOpen, setIsOpen }: DeleteBillDialogPr
 
   const handleDelete = () => {
     startTransition(async () => {
-      const result = await deleteBillAction(bill);
+      const result = await deleteBillAction(bill.id);
       if (result.message.includes('success')) {
         toast({
           title: 'Success',

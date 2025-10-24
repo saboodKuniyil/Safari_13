@@ -80,27 +80,46 @@ const convert_to_base_unit = (itemUnitName: string, itemQuantity: number, produc
     }
 
     const itemUnit = allUnits.find(u => u.name === itemUnitName);
-    const productBaseUnit = allUnits.find(u => u.name === product.unit);
 
-    if (!itemUnit || !productBaseUnit) {
-        console.warn(`Unit conversion failed: Could not find unit definitions for ${itemUnitName} or ${product.unit}`);
+    if (!itemUnit) {
+        console.warn(`Unit conversion failed: Could not find unit definition for ${itemUnitName}`);
         return itemQuantity;
     }
     
-    if (itemUnit.conversionType === 'divide') {
-        return itemQuantity / (itemUnit.conversionFactor || 1);
+    // This logic assumes a simple hierarchy where sub-units convert to a single base.
+    if (itemUnit.conversionType === 'multiply') {
+        return itemQuantity * (itemUnit.conversionFactor || 1);
     }
-    // Default to multiplication
+    if (itemUnit.conversionType === 'divide') {
+         return itemQuantity / (itemUnit.conversionFactor || 1);
+    }
+    // Default or if conversion type is not specified (legacy)
     return itemQuantity * (itemUnit.conversionFactor || 1);
 };
+
+
+async function adjustStockLevels(items: BillItem[], operation: 'add' | 'subtract') {
+    const allProducts = await getProducts();
+    const allUnits = await getUnits();
+    
+    for (const item of items) {
+        const product = allProducts.find(p => p.id === item.productId);
+        if (product && product.type !== 'Service') {
+            const quantityInBaseUnit = convert_to_base_unit(item.unit, item.quantity, product, allUnits);
+            const change = operation === 'add' ? quantityInBaseUnit : -quantityInBaseUnit;
+            const newStock = (product.stock || 0) + change;
+            await updateProductStock(product.id, newStock);
+        }
+    }
+}
+
 
 async function processBillJournalAndStock(bill: Bill, operation: 'create' | 'update' | 'delete') {
     const settings = await getAppSettings();
     const allProducts = await getProducts();
-    const allUnits = await getUnits();
     const accounts = await getAccounts();
     const journals = await getJournals();
-    
+
     const accountsPayableId = settings.accountingSettings?.defaultAccountsPayableId || 'CU-LIA-2001';
     const inventoryAccountId = 'CU-ASS-1003';
     const purchaseExpenseAccountId = 'COGS-5001';
@@ -114,34 +133,41 @@ async function processBillJournalAndStock(bill: Bill, operation: 'create' | 'upd
         .reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
     const stockableItemsTotal = stockableItems.reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
 
-    const newEntries: JournalEntry[] = [{ accountId: accountsPayableId, credit: bill.totalAmount }];
-    if (stockableItemsTotal > 0) newEntries.push({ accountId: inventoryAccountId, debit: stockableItemsTotal });
-    if (nonStockableTotal > 0) newEntries.push({ accountId: purchaseExpenseAccountId, debit: nonStockableTotal });
-    
+    // --- Reverse old journal entries and stock if updating/deleting ---
     const originalJournal = journals.find(j => j.relatedDocumentId === bill.id);
-
-    // Reverse old journal if updating/deleting
     if ((operation === 'update' || operation === 'delete') && originalJournal) {
-        for (const entry of originalJournal.entries) {
+        const reversalEntries: JournalEntry[] = originalJournal.entries.map(entry => ({
+            accountId: entry.accountId,
+            debit: entry.credit,
+            credit: entry.debit
+        }));
+
+        for (const entry of reversalEntries) {
             const account = accounts.find(a => a.id === entry.accountId);
             if (account) {
                 const debit = entry.debit || 0;
                 const credit = entry.credit || 0;
                 let change = 0;
                 if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Inventory', 'Bank', 'Cash'].includes(account.type)) {
-                    change = credit - debit;
-                } else {
                     change = debit - credit;
+                } else {
+                    change = credit - debit;
                 }
                 await updateAccountBalance(account.id, account.balance + change);
             }
         }
-        await adjustStockLevels(bill.items, 'subtract', allProducts, allUnits);
+        
+        await adjustStockLevels(bill.items, 'subtract');
     }
 
+    // --- Apply new changes or delete journal ---
     if (operation === 'delete') {
         if(originalJournal) await deleteJournal(originalJournal.id);
     } else { // Create or Update
+        const newEntries: JournalEntry[] = [{ accountId: accountsPayableId, credit: bill.totalAmount }];
+        if (stockableItemsTotal > 0) newEntries.push({ accountId: inventoryAccountId, debit: stockableItemsTotal });
+        if (nonStockableTotal > 0) newEntries.push({ accountId: purchaseExpenseAccountId, debit: nonStockableTotal });
+        
         if (originalJournal) {
              await updateJournal({ ...originalJournal, date: bill.billDate, entries: newEntries });
         } else {
@@ -155,7 +181,7 @@ async function processBillJournalAndStock(bill: Bill, operation: 'create' | 'upd
                 relatedDocumentId: bill.id,
             });
         }
-        // Apply new changes
+        // Apply new balance and stock changes
         for (const entry of newEntries) {
             const account = accounts.find(a => a.id === entry.accountId);
             if (account) {
@@ -170,21 +196,10 @@ async function processBillJournalAndStock(bill: Bill, operation: 'create' | 'upd
                 await updateAccountBalance(account.id, account.balance + change);
             }
         }
-        await adjustStockLevels(bill.items, 'add', allProducts, allUnits);
+        await adjustStockLevels(bill.items, 'add');
     }
 }
 
-async function adjustStockLevels(items: BillItem[], operation: 'add' | 'subtract', allProducts: Product[], allUnits: Unit[]) {
-    for (const item of items) {
-        const product = allProducts.find(p => p.id === item.productId);
-        if (product && product.type !== 'Service') {
-            const quantityInBaseUnit = convert_to_base_unit(item.unit, item.quantity, product, allUnits);
-            const change = operation === 'add' ? quantityInBaseUnit : -quantityInBaseUnit;
-            const newStock = (product.stock || 0) + change;
-            await updateProductStock(product.id, newStock);
-        }
-    }
-}
 
 export async function createBillFromPO(
   prevState: BillFormState,
@@ -239,8 +254,8 @@ export async function createBillFromPO(
 const manualBillSchema = z.object({
   id: z.string(),
   vendorId: z.string().min(1, 'Vendor is required'),
-  billDate: z.string().refine((val) => !isNaN(Date.parse(val)), { message: "Invalid bill date" }),
-  dueDate: z.string().refine((val) => !isNaN(Date.parse(val)), { message: "Invalid due date" }),
+  billDate: z.string().refine((val) => val && !isNaN(Date.parse(val)), { message: "Invalid bill date" }),
+  dueDate: z.string().refine((val) => val && !isNaN(Date.parse(val)), { message: "Invalid due date" }),
   items: z.array(billItemSchema).min(1, 'At least one item is required'),
   totalAmount: z.coerce.number(),
   notes: z.string().optional(),
@@ -323,8 +338,8 @@ export async function updateBill(
 
     try {
         const updatedBillData = validatedFields.data;
-        await updateDbBill(updatedBillData);
-        await processBillJournalAndStock(updatedBillData, 'update');
+        await processBillJournalAndStock(updatedBillData, 'update'); // Reverses old state and applies new
+        await updateDbBill(updatedBillData); // Then update the bill record
 
         revalidatePath('/purchase/bills');
         revalidatePath(`/purchase/bills/${updatedBillData.id}`);
@@ -339,10 +354,17 @@ export async function updateBill(
     }
 }
 
-export async function deleteBillAction(bill: Bill): Promise<{ message: string }> {
+export async function deleteBillAction(billId: string): Promise<{ message: string }> {
+    const bills = await getBills();
+    const billToDelete = bills.find(b => b.id === billId);
+
+    if (!billToDelete) {
+      return { message: 'Bill not found.' };
+    }
+
     try {
-        await processBillJournalAndStock(bill, 'delete');
-        await deleteDbBill(bill.id);
+        await processBillJournalAndStock(billToDelete, 'delete');
+        await deleteDbBill(billToDelete.id);
 
         revalidatePath('/purchase/bills');
         revalidatePath('/accounting/journals');
