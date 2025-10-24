@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -20,7 +19,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { useRouter } from 'next/navigation';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
-import { format, addDays } from 'date-fns';
+import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { AddVendorDialog } from './add-vendor-dialog';
@@ -48,6 +47,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
     const [totalAmount, setTotalAmount] = React.useState(0);
     const [billDate, setBillDate] = React.useState<Date | undefined>(new Date());
     const [dueDate, setDueDate] = React.useState<Date | undefined>(new Date());
+    const [selectedVendorId, setSelectedVendorId] = React.useState('');
     
     const [selectedProduct, setSelectedProduct] = React.useState<string>('');
     const [productQuantity, setProductQuantity] = React.useState(1);
@@ -237,6 +237,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                     <input type="hidden" name="totalAmount" value={totalAmount} />
                     <input type="hidden" name="billDate" value={billDate ? format(billDate, 'yyyy-MM-dd') : ''} />
                     <input type="hidden" name="dueDate" value={dueDate ? format(dueDate, 'yyyy-MM-dd') : ''} />
+                    <input type="hidden" name="vendorId" value={selectedVendorId} />
                     
                     <div className="grid grid-cols-2 gap-4">
                          <div className="space-y-2">
@@ -246,7 +247,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                         <div className="space-y-2">
                            <Label htmlFor="vendorId">Vendor*</Label>
                              <div className="flex items-center gap-2">
-                                <Select name="vendorId">
+                                <Select value={selectedVendorId} onValueChange={setSelectedVendorId}>
                                     <SelectTrigger>
                                         <SelectValue placeholder="Select a vendor" />
                                     </SelectTrigger>

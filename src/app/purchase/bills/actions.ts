@@ -10,7 +10,7 @@ import {
     deleteBill as deleteDbBill,
     createJournal, 
     updateJournal,
-    deleteJournal,
+    getJournalByNote,
     getAccounts, 
     updateAccountBalance, 
     getAppSettings,
@@ -132,9 +132,10 @@ async function processBillJournalAndStock(bill: Bill, operation: 'create' | 'upd
         .filter(item => !stockableItems.some(si => si.productId === item.productId))
         .reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
     const stockableItemsTotal = stockableItems.reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
-
-    // --- Reverse old journal entries and stock if updating/deleting ---
-    const originalJournal = journals.find(j => j.relatedDocumentId === bill.id);
+    
+    const journalNote = `Vendor Bill #${bill.id}`;
+    const originalJournal = journals.find(j => j.relatedDocumentId === bill.id && j.notes === journalNote);
+    
     if ((operation === 'update' || operation === 'delete') && originalJournal) {
         const reversalEntries: JournalEntry[] = originalJournal.entries.map(entry => ({
             accountId: entry.accountId,
@@ -148,7 +149,7 @@ async function processBillJournalAndStock(bill: Bill, operation: 'create' | 'upd
                 const debit = entry.debit || 0;
                 const credit = entry.credit || 0;
                 let change = 0;
-                if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Inventory', 'Bank', 'Cash'].includes(account.type)) {
+                 if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Inventory', 'Bank', 'Cash'].includes(account.type)) {
                     change = debit - credit;
                 } else {
                     change = credit - debit;
@@ -158,24 +159,22 @@ async function processBillJournalAndStock(bill: Bill, operation: 'create' | 'upd
         }
         
         await adjustStockLevels(bill.items, 'subtract');
+        if(operation === 'delete') await deleteJournal(originalJournal.id);
     }
-
-    // --- Apply new changes or delete journal ---
-    if (operation === 'delete') {
-        if(originalJournal) await deleteJournal(originalJournal.id);
-    } else { // Create or Update
+    
+    if (operation === 'create' || operation === 'update') {
         const newEntries: JournalEntry[] = [{ accountId: accountsPayableId, credit: bill.totalAmount }];
         if (stockableItemsTotal > 0) newEntries.push({ accountId: inventoryAccountId, debit: stockableItemsTotal });
         if (nonStockableTotal > 0) newEntries.push({ accountId: purchaseExpenseAccountId, debit: nonStockableTotal });
         
-        if (originalJournal) {
+        if (operation === 'update' && originalJournal) {
              await updateJournal({ ...originalJournal, date: bill.billDate, entries: newEntries });
         } else {
             const journalId = await getNextJournalId();
             await createJournal({
                 id: journalId,
                 date: bill.billDate,
-                notes: `Vendor Bill #${bill.id}`,
+                notes: journalNote,
                 entries: newEntries,
                 type: 'purchase',
                 relatedDocumentId: bill.id,
@@ -254,9 +253,9 @@ export async function createBillFromPO(
 const manualBillSchema = z.object({
   id: z.string(),
   vendorId: z.string().min(1, 'Vendor is required'),
-  billDate: z.string().refine((val) => !isNaN(Date.parse(val)), { message: "Invalid bill date" }),
-  dueDate: z.string().refine((val) => !isNaN(Date.parse(val)), { message: "Invalid due date" }),
-  items: z.array(billItemSchema).min(1, 'At least one item is required'),
+  billDate: z.string().refine((val) => val && !isNaN(Date.parse(val)), { message: "Invalid bill date" }),
+  dueDate: z.string().refine((val) => val && !isNaN(Date.parse(val)), { message: "Invalid due date" }),
+  items: z.string().transform((val) => JSON.parse(val)).pipe(z.array(billItemSchema).min(1, 'At least one item is required')),
   totalAmount: z.coerce.number(),
   notes: z.string().optional(),
 });
@@ -266,18 +265,16 @@ export async function createManualBill(
   prevState: BillFormState,
   formData: FormData
 ): Promise<BillFormState> {
-  const rawData = {
+  const validatedFields = manualBillSchema.safeParse({
     id: formData.get('id'),
     vendorId: formData.get('vendorId'),
     billDate: formData.get('billDate'),
     dueDate: formData.get('dueDate'),
-    items: JSON.parse(formData.get('items') as string || '[]'),
+    items: formData.get('items'),
     totalAmount: formData.get('totalAmount'),
     notes: formData.get('notes'),
-  };
+  });
   
-  const validatedFields = manualBillSchema.safeParse(rawData);
-
   if (!validatedFields.success) {
     return {
       message: 'Failed to create manual bill. Please check the fields.',
