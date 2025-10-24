@@ -223,7 +223,7 @@ export async function createBillFromPO(
   }
   
   try {
-    const billData = validatedFields.data;
+    const billData: Bill = validatedFields.data;
     await createDbBill(billData);
     await processBillJournalAndStock(billData, 'create');
 
@@ -374,9 +374,14 @@ export async function deleteBillAction(billId: string): Promise<{ message: strin
         revalidatePath('/purchase/products');
     } catch (error: any) {
         console.error("Delete Bill Error:", error);
+        if (error.message === 'NEXT_REDIRECT') {
+            throw error;
+        }
         return { message: 'Failed to delete bill.' };
     }
     redirect('/purchase/bills');
 }
+
+    
 
     
