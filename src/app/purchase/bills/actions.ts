@@ -349,8 +349,7 @@ export async function updateBill(
     }
 
     try {
-        const bills = await getBills();
-        const originalBill = bills.find(b => b.id === validatedFields.data.id);
+        const originalBill = await getBillById(validatedFields.data.id);
         if (!originalBill) return { message: 'Original bill not found.' };
 
         // Process the update: reverse old state, apply new state
