@@ -7,7 +7,8 @@ import {
     createPurchaseOrder as createDbPurchaseOrder, 
     getPurchaseOrders,
     updatePurchaseOrder as updateDbPurchaseOrder,
-    deletePurchaseOrder as deleteDbPurchaseOrder
+    deletePurchaseOrder as deleteDbPurchaseOrder,
+    getBills,
 } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import type { PurchaseOrderItem, PurchaseOrder } from '@/lib/db';
@@ -132,6 +133,13 @@ export async function updatePurchaseOrder(
 
 export async function deletePurchaseOrderAction(orderId: string): Promise<{ message: string }> {
     try {
+        const bills = await getBills();
+        const isPoConnected = bills.some(bill => bill.purchaseOrderId === orderId);
+
+        if (isPoConnected) {
+            return { message: 'Cannot delete purchase order. It is connected to one or more bills.' };
+        }
+
         await deleteDbPurchaseOrder(orderId);
         revalidatePath('/purchase/orders');
     } catch (error: any) {

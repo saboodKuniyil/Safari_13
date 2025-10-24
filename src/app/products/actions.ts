@@ -3,7 +3,7 @@
 'use server';
 
 import { z } from 'zod';
-import { getProducts, createProduct as createDbProduct, updateProduct as updateDbProduct, deleteProduct as deleteDbProduct } from '@/lib/db';
+import { getProducts, createProduct as createDbProduct, updateProduct as updateDbProduct, deleteProduct as deleteDbProduct, getBills } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 
 const billOfMaterialItemSchema = z.object({
@@ -173,6 +173,13 @@ export async function updateProduct(
 
 export async function deleteProductAction(productId: string): Promise<{ message: string }> {
     try {
+        const bills = await getBills();
+        const isProductInUse = bills.some(bill => bill.items.some(item => item.productId === productId));
+
+        if (isProductInUse) {
+            return { message: 'Cannot delete product. It is associated with one or more bills.' };
+        }
+        
         await deleteDbProduct(productId);
         revalidatePath('/purchase/products');
         revalidatePath('/sales/products');

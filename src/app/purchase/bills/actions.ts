@@ -361,6 +361,11 @@ export async function deleteBillAction(billId: string): Promise<{ message: strin
         if (!billToDelete) {
           return { message: 'Bill not found.' };
         }
+
+        if (billToDelete.status === 'paid' || billToDelete.status === 'partially-paid') {
+            return { message: 'Cannot delete a bill that has been partially or fully paid.' };
+        }
+
         await processBillJournalAndStock(billToDelete, 'delete');
         await deleteDbBill(billToDelete.id);
 
@@ -377,7 +382,3 @@ export async function deleteBillAction(billId: string): Promise<{ message: strin
     }
     redirect('/purchase/bills');
 }
-
-    
-
-    
