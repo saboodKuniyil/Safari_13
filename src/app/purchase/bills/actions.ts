@@ -254,8 +254,8 @@ export async function createBillFromPO(
 const manualBillSchema = z.object({
   id: z.string(),
   vendorId: z.string().min(1, 'Vendor is required'),
-  billDate: z.string().refine((val) => val && !isNaN(Date.parse(val)), { message: "Invalid bill date" }),
-  dueDate: z.string().refine((val) => val && !isNaN(Date.parse(val)), { message: "Invalid due date" }),
+  billDate: z.string().refine((val) => !isNaN(Date.parse(val)), { message: "Invalid bill date" }),
+  dueDate: z.string().refine((val) => !isNaN(Date.parse(val)), { message: "Invalid due date" }),
   items: z.array(billItemSchema).min(1, 'At least one item is required'),
   totalAmount: z.coerce.number(),
   notes: z.string().optional(),
