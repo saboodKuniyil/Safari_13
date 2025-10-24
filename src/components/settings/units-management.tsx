@@ -85,7 +85,7 @@ function UnitFormDialog({
                     <DialogTitle>{unitToEdit ? 'Edit' : 'Create'} Unit</DialogTitle>
                 </DialogHeader>
                 <form ref={formRef} action={dispatch} className="space-y-4">
-                    {unitToEdit && <input type="hidden" name="id" value={unitToEdit.id} />}
+                    <input type="hidden" name="id" value={unitToEdit?.id || nextId} />
                     
                     <div className="space-y-2">
                         <Label htmlFor="name">Unit Name</Label>
