@@ -67,15 +67,15 @@
     "products": [
       {
         "id": "RM_MDF_7001",
-        "name": "Mdf 18 mm plain",
+        "name": "MDF 18mm",
         "description": "",
         "imageUrl": "",
         "type": "Raw Material",
         "category": "MDF",
         "subcategory": "Plain",
-        "purchasePrice": 48,
+        "purchasePrice": 60,
         "salesPrice": 75,
-        "stock": -7,
+        "stock": 0,
         "unit": "Pieces",
         "reorderLevel": 10,
         "billOfMaterials": [],
@@ -145,53 +145,8 @@
         "openingBalance": 0
       }
     ],
-    "purchaseOrders": [
-      {
-        "id": "PO-1001",
-        "vendorId": "VND-001",
-        "orderDate": "2025-10-24T05:46:49.255Z",
-        "expectedDeliveryDate": "2025-10-28T20:00:00.000Z",
-        "items": [
-          {
-            "productId": "RM_MDF_7001",
-            "name": "Mdf 18 mm plain",
-            "quantity": 20,
-            "unitPrice": 48,
-            "unit": "Pieces"
-          },
-          {
-            "productId": "RM_MDF_7001",
-            "name": "Mdf 18 mm plain",
-            "quantity": 1,
-            "unitPrice": 576,
-            "unit": "Box"
-          }
-        ],
-        "totalAmount": 1536,
-        "status": "received",
-        "notes": ""
-      }
-    ],
-    "bills": [
-      {
-        "id": "BILL-1001",
-        "vendorId": "VND-001",
-        "billDate": "2025-10-24",
-        "dueDate": "2025-10-24",
-        "items": [
-          {
-            "productId": "RM_MDF_7001",
-            "name": "Mdf 18 mm plain",
-            "quantity": 1,
-            "unitPrice": 48,
-            "unit": "Pieces"
-          }
-        ],
-        "totalAmount": 48,
-        "notes": "",
-        "status": "open"
-      }
-    ],
+    "purchaseOrders": [],
+    "bills": [],
     "payments": [],
     "adhocItems": [
       {
@@ -450,25 +405,7 @@
         "balance": 0
       }
     ],
-    "journals": [
-      {
-        "id": "JRN-1001",
-        "date": "2025-10-24",
-        "notes": "Vendor Bill #BILL-1001",
-        "entries": [
-          {
-            "accountId": "CU-LIA-2001",
-            "credit": 48
-          },
-          {
-            "accountId": "CU-ASS-1003",
-            "debit": 48
-          }
-        ],
-        "type": "purchase",
-        "relatedDocumentId": "BILL-1001"
-      }
-    ],
+    "journals": [],
     "expenses": [],
     "fixedAssets": [],
     "depreciationEntries": []
@@ -480,3 +417,4 @@
     "attendance": []
   }
 }
+    
