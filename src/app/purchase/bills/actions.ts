@@ -239,8 +239,8 @@ export async function createBillFromPO(
 const manualBillSchema = z.object({
   id: z.string(),
   vendorId: z.string().min(1, 'Vendor is required'),
-  billDate: z.string().refine((val) => !!val, { message: "Invalid date" }),
-  dueDate: z.string().refine((val) => !!val, { message: "Invalid date" }),
+  billDate: z.string().refine((val) => !isNaN(Date.parse(val)), { message: "Invalid bill date" }),
+  dueDate: z.string().refine((val) => !isNaN(Date.parse(val)), { message: "Invalid due date" }),
   items: z.array(billItemSchema).min(1, 'At least one item is required'),
   totalAmount: z.coerce.number(),
   notes: z.string().optional(),
@@ -264,7 +264,6 @@ export async function createManualBill(
   const validatedFields = manualBillSchema.safeParse(rawData);
 
   if (!validatedFields.success) {
-    console.error(validatedFields.error.flatten());
     return {
       message: 'Failed to create manual bill. Please check the fields.',
       errors: validatedFields.error.issues,
