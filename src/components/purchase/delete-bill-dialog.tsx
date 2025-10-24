@@ -77,3 +77,5 @@ export function DeleteBillDialog({ bill, isOpen, setIsOpen }: DeleteBillDialogPr
     </AlertDialog>
   );
 }
+
+    

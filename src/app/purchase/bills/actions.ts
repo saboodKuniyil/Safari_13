@@ -80,8 +80,11 @@ const convert_to_base_unit = (itemUnitName: string, itemQuantity: number, allUni
     // Traverse up to the base unit
     while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
         const factor = currentUnit.conversionFactor || 1;
-         // To get to the parent (larger) unit, we divide. E.g. 12 'pcs' become 1 'dozen' if factor is 12.
-        quantityInBase /= factor;
+        if (currentUnit.conversionType === 'multiply') {
+             quantityInBase *= factor;
+        } else {
+             quantityInBase /= factor;
+        }
         currentUnit = allUnits.find(u => u.name === currentUnit!.parentUnit);
         if (!currentUnit) break;
     }
@@ -105,55 +108,45 @@ async function adjustStockLevels(items: BillItem[], operation: 'add' | 'subtract
     }
 }
 
-
 async function processBillJournalAndStock(bill: Bill, operation: 'create' | 'update' | 'delete') {
     const settings = await getAppSettings();
     const allProducts = await getProducts();
-    const accounts = await getAccounts();
-    const journals = await getJournals();
+    const allAccounts = await getAccounts();
+    const allJournals = await getJournals();
 
     const accountsPayableId = settings.accountingSettings?.defaultAccountsPayableId || 'CU-LIA-2001';
     const inventoryAccountId = 'CU-ASS-1003';
     const purchaseExpenseAccountId = 'COGS-5001';
 
-    const relatedJournals = journals.filter(j => j.relatedDocumentId === bill.id);
-
     // Reverse existing entries if we are updating or deleting
-    if ((operation === 'update' || operation === 'delete') && relatedJournals.length > 0) {
-        for (const originalJournal of relatedJournals) {
-            const reversedEntries: JournalEntry[] = originalJournal.entries.map(entry => ({
-                accountId: entry.accountId,
-                debit: entry.credit,
-                credit: entry.debit
-            }));
+    if (operation === 'update' || operation === 'delete') {
+        const relatedJournals = allJournals.filter(j => j.relatedDocumentId === bill.id);
+        if (relatedJournals.length > 0) {
+            for (const originalJournal of relatedJournals) {
+                const reversedEntries: JournalEntry[] = originalJournal.entries.map(entry => ({
+                    accountId: entry.accountId,
+                    debit: entry.credit,
+                    credit: entry.debit
+                }));
 
-            // Create a reversing journal entry for audit trail
-            const reversingJournalId = await getNextJournalId();
-            await createJournal({
-                id: reversingJournalId,
-                date: new Date().toISOString().split('T')[0],
-                notes: `REVERSAL for Journal #${originalJournal.id} due to Bill #${bill.id} ${operation}`,
-                entries: reversedEntries,
-                type: originalJournal.type,
-            });
-
-            for (const entry of reversedEntries) {
-                const account = accounts.find(a => a.id === entry.accountId);
-                if (account) {
-                    const debit = entry.debit || 0;
-                    const credit = entry.credit || 0;
-                    let newBalance = account.balance;
-                     if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Bank', 'Cash', 'Inventory'].includes(account.type)) {
-                        newBalance += debit - credit;
-                    } else {
-                        newBalance += credit - debit;
+                for (const entry of reversedEntries) {
+                    const account = allAccounts.find(a => a.id === entry.accountId);
+                    if (account) {
+                        const debit = entry.debit || 0;
+                        const credit = entry.credit || 0;
+                        let newBalance = account.balance;
+                        if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Bank', 'Cash', 'Inventory'].includes(account.type)) {
+                            newBalance += debit - credit;
+                        } else {
+                            newBalance += credit - debit;
+                        }
+                        await updateAccountBalance(account.id, newBalance);
                     }
-                    await updateAccountBalance(account.id, newBalance);
                 }
+                await deleteJournal(originalJournal.id);
             }
-            await deleteJournal(originalJournal.id);
+            await adjustStockLevels(bill.items, 'subtract');
         }
-        await adjustStockLevels(bill.items, 'subtract');
     }
     
     // Create new entries if we are creating or updating
@@ -183,12 +176,12 @@ async function processBillJournalAndStock(bill: Bill, operation: 'create' | 'upd
 
         // Apply new balance and stock changes
         for (const entry of newEntries) {
-            const account = accounts.find(a => a.id === entry.accountId);
+            const account = allAccounts.find(a => a.id === entry.accountId);
             if (account) {
                 const debit = entry.debit || 0;
                 const credit = entry.credit || 0;
                 let newBalance = account.balance;
-                 if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Bank', 'Cash', 'Inventory'].includes(account.type)) {
+                if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Bank', 'Cash', 'Inventory'].includes(account.type)) {
                     newBalance += debit - credit;
                 } else { 
                     newBalance += credit - debit;
@@ -199,7 +192,6 @@ async function processBillJournalAndStock(bill: Bill, operation: 'create' | 'upd
         await adjustStockLevels(bill.items, 'add');
     }
 }
-
 
 export async function createBillFromPO(
   prevState: BillFormState,
@@ -380,12 +372,11 @@ export async function updateBill(
     }
 }
 
-export async function deleteBillAction(billId: string): Promise<{ message: string, success: boolean }> {
+export async function deleteBillAction(billId: string): Promise<{ message: string; success: boolean }> {
     try {
         const billToDelete = await getBillById(billId);
-
         if (!billToDelete) {
-          return { message: 'Bill not found.', success: false };
+            return { message: 'Bill not found.', success: false };
         }
 
         if (billToDelete.status === 'paid' || billToDelete.status === 'partially-paid') {
@@ -403,6 +394,8 @@ export async function deleteBillAction(billId: string): Promise<{ message: strin
         return { message: 'Bill deleted successfully.', success: true };
     } catch (error: any) {
         console.error("Delete Bill Error:", error);
-        return { message: 'Failed to delete bill.', success: false };
+        return { message: `Failed to delete bill: ${error.message}`, success: false };
     }
 }
+
+    
