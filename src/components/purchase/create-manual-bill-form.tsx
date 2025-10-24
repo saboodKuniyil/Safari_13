@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -177,22 +176,22 @@ export function CreateManualBillForm({ vendors: initialVendors, products: initia
 
         let calculatedPrice = pricePerBaseUnit;
         
-        let conversionFactorsToApply: {factor: number, type: 'multiply' | 'divide'}[] = [];
+        let path: Unit[] = [];
         let tempUnit = currentUnit;
-
-        while(tempUnit && !tempUnit.isBaseUnit && tempUnit.parentUnit){
-            const parentUnit = allUnits.find(u => u.name === tempUnit!.parentUnit);
-            if(!parentUnit || parentUnit.isBaseUnit) break;
-            tempUnit = parentUnit;
+        while(tempUnit && !tempUnit.isBaseUnit) {
+            path.unshift(tempUnit);
+            const parent = allUnits.find(u => u.name === tempUnit!.parentUnit);
+            if (!parent) break;
+            tempUnit = parent;
         }
-
-        conversionFactorsToApply.reverse().forEach(conv => {
-             if (conv.type === 'divide') {
-                calculatedPrice /= conv.factor;
+        
+        for (const unit of path) {
+            if(unit.conversionType === 'multiply') {
+                calculatedPrice *= (unit.conversionFactor || 1);
             } else {
-                calculatedPrice *= conv.factor;
+                 calculatedPrice /= (unit.conversionFactor || 1);
             }
-        })
+        }
         
         setUnitPrice(calculatedPrice);
 
@@ -396,6 +395,8 @@ export function CreateManualBillForm({ vendors: initialVendors, products: initia
                     </CardFooter>
                 </Card>
             </form>
+            <AddVendorDialog isOpen={isAddVendorOpen} setIsOpen={setIsAddVendorOpen} onVendorCreated={onVendorCreated} />
+            <AddProductDialog onProductCreated={onProductCreated} />
         </>
     );
 }

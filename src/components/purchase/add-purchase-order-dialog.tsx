@@ -155,15 +155,20 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
     let baseUnit: Unit | undefined = allUnits.find(u => u.name === productUnitName);
     
     while (baseUnit && !baseUnit.isBaseUnit && baseUnit.parentUnit) {
-        baseUnit = allUnits.find(u => u.name === baseUnit!.parentUnit);
+        const parent = allUnits.find(u => u.name === baseUnit!.parentUnit);
+        if (parent) {
+            baseUnit = parent;
+        } else {
+            break;
+        }
     }
-
+    
     if (!baseUnit) return [];
 
     const family: Unit[] = [];
     const queue: Unit[] = [baseUnit];
     const processed = new Set<string>();
-
+    
     while (queue.length > 0) {
         const current = queue.shift();
         if (current && !processed.has(current.name)) {
@@ -175,7 +180,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
     }
     return family;
   }, [allUnits]);
-  
+
   React.useEffect(() => {
     const product = products.find(p => p.id === selectedProduct);
     if (product) {
@@ -193,10 +198,11 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
       let currentUnit = allUnits.find(u => u.name === unitName);
       let basePrice = price;
       while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
+          const factor = currentUnit.conversionFactor || 1;
           if (currentUnit.conversionType === 'divide') {
-             basePrice *= (currentUnit.conversionFactor || 1);
+             basePrice *= factor;
           } else {
-             basePrice /= (currentUnit.conversionFactor || 1);
+             basePrice /= factor;
           }
           currentUnit = allUnits.find(u => u.name === currentUnit!.parentUnit);
       }
@@ -209,25 +215,28 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
         setProductUnitPrice(0);
         return;
     };
-    
+
     const pricePerBaseUnit = getPriceInBase(product.purchasePrice, product.unit);
     let currentUnit = allUnits.find(u => u.name === productUnit);
     if (!currentUnit) return;
 
     let calculatedPrice = pricePerBaseUnit;
-    let tempUnit = currentUnit;
     
-    // To calculate price for a sub-unit, we need to find its total conversion from the base
-    while(tempUnit && !tempUnit.isBaseUnit && tempUnit.parentUnit){
-        const parentUnit = allUnits.find(u => u.name === tempUnit!.parentUnit);
-        if(!parentUnit || parentUnit.isBaseUnit) break;
-        tempUnit = parentUnit;
+    let path: Unit[] = [];
+    let tempUnit = currentUnit;
+    while(tempUnit && !tempUnit.isBaseUnit) {
+        path.unshift(tempUnit);
+        const parent = allUnits.find(u => u.name === tempUnit!.parentUnit);
+        if (!parent) break;
+        tempUnit = parent;
     }
-
-    if (tempUnit.conversionType === 'multiply') {
-        calculatedPrice *= (tempUnit.conversionFactor || 1);
-    } else {
-        calculatedPrice /= (tempUnit.conversionFactor || 1);
+    
+    for (const unit of path) {
+        if(unit.conversionType === 'multiply') {
+            calculatedPrice *= (unit.conversionFactor || 1);
+        } else {
+             calculatedPrice /= (unit.conversionFactor || 1);
+        }
     }
     
     setProductUnitPrice(calculatedPrice);

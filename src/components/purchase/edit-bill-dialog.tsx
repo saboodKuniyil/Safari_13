@@ -201,18 +201,25 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
 
     let calculatedPrice = pricePerBaseUnit;
     
-    let conversionFactorsToApply: {factor: number, type: 'multiply' | 'divide'}[] = [];
     let tempUnit = currentUnit;
-    let totalConversionFactor = 1;
-
-    while(tempUnit && !tempUnit.isBaseUnit && tempUnit.parentUnit){
-        const parentUnit = allUnits.find(u => u.name === tempUnit!.parentUnit);
-        if(!parentUnit || parentUnit.isBaseUnit) break; // Should not happen with valid data
-        totalConversionFactor *= (tempUnit.conversionFactor || 1);
-        tempUnit = parentUnit;
+    let path: Unit[] = [];
+    
+    while(tempUnit && !tempUnit.isBaseUnit) {
+        path.unshift(tempUnit);
+        const parent = allUnits.find(u => u.name === tempUnit!.parentUnit);
+        if (!parent) break;
+        tempUnit = parent;
     }
-
-    setUnitPrice(pricePerBaseUnit * totalConversionFactor);
+    
+    for (const unit of path) {
+        if(unit.conversionType === 'multiply') {
+            calculatedPrice *= (unit.conversionFactor || 1);
+        } else {
+             calculatedPrice /= (unit.conversionFactor || 1);
+        }
+    }
+    
+    setUnitPrice(calculatedPrice);
 
   }, [selectedProduct, productUnit, allProducts, allUnits, getPriceInBase]);
   
@@ -405,7 +412,6 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
                             </Tabs>
                         </Card>
                     </div>
-                    {findError('items') && <p className="text-red-500 text-xs">{findError('items')}</p>}
                 </div>
                 <div className="flex justify-end pt-2"><div className="w-64 space-y-2"><div className="flex justify-between font-bold text-lg border-t pt-2"><span>Total Amount:</span><span>{formatCurrency(totalAmount)}</span></div></div></div>
                 <div className="space-y-2"><Label htmlFor="notes">Notes (Optional)</Label><Textarea id="notes" name="notes" defaultValue={bill.notes || ''} placeholder="Add any notes for this bill..." /></div>
