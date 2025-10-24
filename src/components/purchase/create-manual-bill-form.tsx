@@ -74,24 +74,19 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
     
     React.useEffect(() => {
         getAdhocItems().then(setAdhocItems);
+        getNextBillId().then(setNextId);
     }, []);
 
     React.useEffect(() => {
         if (state.message) {
             if (state.errors && state.errors.length > 0) {
                 toast({ variant: 'destructive', title: 'Error', description: state.message });
-            } else if (state.message) {
+            } else if (state.billId) {
                 toast({ title: 'Success', description: state.message });
-                if (state.billId) {
-                    router.push(`/purchase/bills`);
-                }
+                router.push(`/purchase/bills`);
             }
         }
     }, [state, toast, router]);
-
-    React.useEffect(() => {
-        getNextBillId().then(setNextId);
-    }, []);
 
     React.useEffect(() => {
         const newTotal = items.reduce((acc, item) => acc + (item.quantity * item.unitPrice), 0);
@@ -136,27 +131,27 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
             const family = getUnitFamily(product.unit);
             setAvailableUnits(family);
             setProductUnit(product.unit);
+            setUnitPrice(product.purchasePrice); // Set initial price
         } else {
             setProductUnit('');
             setAvailableUnits([]);
+            setUnitPrice(0);
         }
     }, [selectedProduct, products, getUnitFamily]);
     
-     const convertToBase = React.useCallback((quantity: number, fromUnitName: string): { baseQuantity: number, baseUnit?: Unit } => {
-        let currentUnit = units.find(u => u.name === fromUnitName);
-        let convertedQuantity = quantity;
-
-        while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
-            const factor = currentUnit.conversionFactor || 1;
-            if (currentUnit.conversionType === 'divide') {
-                convertedQuantity /= factor;
-            } else { // multiply or undefined
-                convertedQuantity *= factor;
-            }
-            currentUnit = units.find(u => u.name === currentUnit!.parentUnit);
-        }
-
-        return { baseQuantity: convertedQuantity, baseUnit: currentUnit };
+    const getPriceInBase = React.useCallback((price: number, unitName: string) => {
+      let currentUnit = units.find(u => u.name === unitName);
+      let basePrice = price;
+      while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
+          const factor = currentUnit.conversionFactor || 1;
+          if (currentUnit.conversionType === 'divide') {
+             basePrice *= factor;
+          } else {
+             basePrice /= factor;
+          }
+          currentUnit = units.find(u => u.name === currentUnit!.parentUnit);
+      }
+      return basePrice;
     }, [units]);
 
     React.useEffect(() => {
@@ -166,23 +161,35 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
             return;
         };
 
-        const { baseQuantity: qtyInBaseForProductUnit, baseUnit: productBaseUnit } = convertToBase(1, product.unit);
+        const pricePerBaseUnit = getPriceInBase(product.purchasePrice, product.unit);
+        let currentUnit = units.find(u => u.name === productUnit);
+        if (!currentUnit) return;
+
+        let calculatedPrice = pricePerBaseUnit;
         
-        if (!productBaseUnit) {
-            setUnitPrice(product.purchasePrice); // Cannot determine base, use as is.
-            return;
+        let conversionFactorsToApply: {factor: number, type: 'multiply' | 'divide'}[] = [];
+        let tempUnit = currentUnit;
+
+        while(tempUnit && !tempUnit.isBaseUnit && tempUnit.parentUnit){
+            conversionFactorsToApply.push({ factor: tempUnit.conversionFactor || 1, type: tempUnit.conversionType || 'multiply' });
+            const parentUnit = units.find(u => u.name === tempUnit!.parentUnit);
+            if(!parentUnit || parentUnit.isBaseUnit) break;
+            tempUnit = parentUnit;
         }
+
+        conversionFactorsToApply.reverse().forEach(conv => {
+             if (conv.type === 'divide') {
+                calculatedPrice /= conv.factor;
+            } else {
+                calculatedPrice *= conv.factor;
+            }
+        })
         
-        const pricePerBaseUnit = product.purchasePrice / qtyInBaseForProductUnit;
-        
-        const { baseQuantity: selectedUnitConversionFactor } = convertToBase(1, productUnit);
+        setUnitPrice(calculatedPrice);
 
-        setUnitPrice(pricePerBaseUnit * selectedUnitConversionFactor);
-
-    }, [selectedProduct, productUnit, products, convertToBase]);
+    }, [selectedProduct, productUnit, products, units, getPriceInBase]);
 
 
-    
     const handleAddProduct = () => {
         const product = products.find(p => p.id === selectedProduct);
         if (!product || productQuantity <= 0) return;
@@ -237,7 +244,8 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                     <input type="hidden" name="totalAmount" value={totalAmount} />
                     <input type="hidden" name="billDate" value={billDate ? format(billDate, 'yyyy-MM-dd') : ''} />
                     <input type="hidden" name="dueDate" value={dueDate ? format(dueDate, 'yyyy-MM-dd') : ''} />
-                    
+                    <input type="hidden" name="vendorId" value={selectedVendorId} />
+
                     <div className="grid grid-cols-2 gap-4">
                          <div className="space-y-2">
                             <Label htmlFor="id-display">Bill ID</Label>
@@ -379,3 +387,5 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
         </form>
     );
 }
+
+    
