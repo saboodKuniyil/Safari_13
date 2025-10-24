@@ -131,65 +131,53 @@ export function EditBillDialog({ bill, vendors: initialVendors, products: initia
     return uomGroup ? uomGroup.units : [];
   }, [allUoms]);
 
-  const getPriceInBase = React.useCallback((price: number, unitName: string) => {
-      const uomGroup = allUoms.find(uom => uom.units.some((u: Unit) => u.name === unitName));
-      if (!uomGroup) return price;
+  const getConversionFactorFromBase = React.useCallback((unitName: string, baseUnitName: string, uoms: UnitOfMeasure[]): number => {
+      const uomGroup = uoms.find(uom => uom.baseUnit === baseUnitName);
+      if (!uomGroup) return 1;
+      if (unitName === baseUnitName) return 1;
 
-      let currentUnit = uomGroup.units.find((u: Unit) => u.name === unitName);
-      if (!currentUnit) return price;
+      const findUnit = (name: string): Unit | undefined => uomGroup.units.find(u => u.name === name);
 
-      const baseUnit = uomGroup.units.find((u: Unit) => u.name === uomGroup.baseUnit);
-      if (!baseUnit) return price;
+      const targetUnit = findUnit(unitName);
+      if (!targetUnit) return 1;
 
-      const getFactorToBase = (unit: Unit): number => {
-          if (unit.name === uomGroup.baseUnit) return 1;
-          if (!unit.parentUnit) return 1; // Should not happen in a well-formed UoM
-          const parent = uomGroup.units.find(u => u.name === unit.parentUnit);
-          if (!parent) return 1; // Should not happen
-          return getFactorToBase(parent) * (unit.conversionFactor || 1);
-      };
+      let factor = targetUnit.factor;
+      let currentUnit = targetUnit;
 
-      const factorToBase = getFactorToBase(currentUnit);
-      return price / factorToBase;
+      while (currentUnit.parentUnit && currentUnit.parentUnit !== baseUnitName) {
+          const parentUnit = findUnit(currentUnit.parentUnit);
+          if (!parentUnit) return 1; // Should not happen
+          factor *= parentUnit.factor;
+          currentUnit = parentUnit;
+      }
 
-    }, [allUoms]);
+      return factor;
+  }, []);
 
-    React.useEffect(() => {
-        const product = allProducts.find(p => p.id === selectedProduct);
-        if (!product || !productUnit) {
-            setUnitPrice(0);
-            return;
-        };
+  React.useEffect(() => {
+    const product = allProducts.find(p => p.id === selectedProduct);
+    if (product) {
+        setAvailableUnits(getUnitFamily(product.unit));
+        setProductUnit(product.unit);
+    } else {
+        setProductUnit('');
+        setAvailableUnits([]);
+    }
+  }, [selectedProduct, allProducts, getUnitFamily]);
+  
+  React.useEffect(() => {
+      const product = allProducts.find(p => p.id === selectedProduct);
+      if (!product || !productUnit) {
+          setUnitPrice(0);
+          return;
+      }
+      
+      const basePrice = product.purchasePrice; // Assuming purchasePrice is for the base unit
+      const conversionFactor = getConversionFactorFromBase(productUnit, product.unit, allUoms);
+      setUnitPrice(basePrice * conversionFactor);
 
-        const uomGroup = allUoms.find(uom => uom.baseUnit === product.unit);
-        if (!uomGroup) {
-            setUnitPrice(product.purchasePrice);
-            return;
-        }
+  }, [selectedProduct, productUnit, allProducts, allUoms, getConversionFactorFromBase]);
 
-        const pricePerBaseUnit = getPriceInBase(product.purchasePrice, product.unit);
-
-        const getConversionFactorFromBase = (unitName: string): number => {
-            if (unitName === uomGroup.baseUnit) return 1;
-            const unit = uomGroup.units.find(u => u.name === unitName);
-            if (!unit || !unit.parentUnit) {
-                return 1; // Should not happen if structure is correct
-            }
-            const parent = uomGroup.units.find(u => u.name === unit.parentUnit);
-            if (!parent) return unit.factor;
-
-            return getConversionFactorFromBase(parent.name) / parent.factor * unit.factor;
-        };
-        
-        const selectedUnitInfo = uomGroup.units.find((u: Unit) => u.name === productUnit);
-        if (!selectedUnitInfo) {
-            setUnitPrice(product.purchasePrice);
-            return;
-        }
-
-        const price = pricePerBaseUnit * selectedUnitInfo.factor;
-        setUnitPrice(price);
-    }, [selectedProduct, productUnit, allProducts, allUoms, getPriceInBase]);
   
   React.useEffect(() => {
     if (selectedAdhocItemId) {
@@ -351,7 +339,7 @@ export function EditBillDialog({ bill, vendors: initialVendors, products: initia
                                         </div>
                                         <div className="space-y-1">
                                             <Label className="text-xs">Unit</Label>
-                                            <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length <= 1}>
+                                            <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length === 0}>
                                                 <SelectTrigger className="w-24"><SelectValue placeholder="Unit" /></SelectTrigger>
                                                 <SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.id} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent>
                                             </Select>

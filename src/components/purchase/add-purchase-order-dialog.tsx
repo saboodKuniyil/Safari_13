@@ -2,7 +2,7 @@
 'use client';
 
 import * as React from 'react';
-import { useActionState } from 'react';
+import { useActionState, useTransition } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -149,7 +149,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
     setTotalAmount(total);
   }, [items]);
   
- const getUnitFamily = React.useCallback((productUnitName: string): Unit[] => {
+   const getUnitFamily = React.useCallback((productUnitName: string): Unit[] => {
     if (!productUnitName || allUoms.length === 0) return [];
     const uomGroup = allUoms.find(uom => uom.baseUnit === productUnitName);
     return uomGroup ? uomGroup.units : [];
@@ -160,36 +160,12 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
     if (product) {
         setAvailableUnits(getUnitFamily(product.unit));
         setProductUnit(product.unit);
-        setProductUnitPrice(product.purchasePrice);
     } else {
         setProductUnit('');
         setAvailableUnits([]);
     }
   }, [selectedProduct, products, getUnitFamily]);
   
-  const getPriceInBase = React.useCallback((price: number, unitName: string) => {
-      const uomGroup = allUoms.find(uom => uom.units.some((u: Unit) => u.name === unitName));
-      if (!uomGroup) return price;
-
-      let currentUnit = uomGroup.units.find((u: Unit) => u.name === unitName);
-      if (!currentUnit) return price;
-
-      const baseUnit = uomGroup.units.find((u: Unit) => u.name === uomGroup.baseUnit);
-      if (!baseUnit) return price;
-
-      const getFactorToBase = (unit: Unit): number => {
-          if (unit.name === uomGroup.baseUnit) return 1;
-          if (!unit.parentUnit) return 1; // Should not happen in a well-formed UoM
-          const parent = uomGroup.units.find(u => u.name === unit.parentUnit);
-          if (!parent) return 1; // Should not happen
-          return getFactorToBase(parent) * (unit.conversionFactor || 1);
-      };
-
-      const factorToBase = getFactorToBase(currentUnit);
-      return price / factorToBase;
-
-    }, [allUoms]);
-
     React.useEffect(() => {
         const product = products.find(p => p.id === selectedProduct);
         if (!product || !productUnit) {
@@ -203,29 +179,26 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
             return;
         }
 
-        const pricePerBaseUnit = getPriceInBase(product.purchasePrice, product.unit);
-
         const getConversionFactorFromBase = (unitName: string): number => {
             if (unitName === uomGroup.baseUnit) return 1;
             const unit = uomGroup.units.find((u: Unit) => u.name === unitName);
-            if (!unit || !unit.parentUnit) {
-                return 1; // Should not happen if structure is correct
-            }
-            const parent = uomGroup.units.find(u => u.name === unit.parentUnit);
-            if (!parent) return unit.factor;
+            if (!unit) return 1;
 
-            return getConversionFactorFromBase(parent.name) / parent.factor * unit.factor;
+            if (unit.parentUnit === uomGroup.baseUnit) {
+                return unit.factor;
+            }
+            
+            const parentUnit = uomGroup.units.find(u => u.name === unit.parentUnit);
+            if (!parentUnit) return unit.factor;
+
+            return getConversionFactorFromBase(parentUnit.name) * unit.factor;
         };
         
-        const selectedUnitInfo = uomGroup.units.find((u: Unit) => u.name === productUnit);
-        if (!selectedUnitInfo) {
-            setProductUnitPrice(product.purchasePrice);
-            return;
-        }
+        const pricePerBaseUnit = product.purchasePrice; // Assuming purchase price is for the base unit.
+        const conversionFactor = getConversionFactorFromBase(productUnit);
+        setProductUnitPrice(pricePerBaseUnit * conversionFactor);
 
-        const price = pricePerBaseUnit * selectedUnitInfo.factor;
-        setProductUnitPrice(price);
-    }, [selectedProduct, productUnit, products, allUoms, getPriceInBase]);
+    }, [selectedProduct, productUnit, products, allUoms]);
   
   React.useEffect(() => {
     if (selectedAdhocItemId) {
@@ -404,7 +377,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
                                         </div>
                                         <div className="space-y-1">
                                             <Label className="text-xs">Unit</Label>
-                                            <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length <= 1}>
+                                            <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length === 0}>
                                                 <SelectTrigger className="w-24"><SelectValue placeholder="Unit" /></SelectTrigger>
                                                 <SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.id} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent>
                                             </Select>
