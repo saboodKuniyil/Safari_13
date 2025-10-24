@@ -29,8 +29,9 @@ import { updateBill } from '@/app/purchase/bills/actions';
 import { Table, TableBody, TableCell, TableHeader, TableHead, TableRow } from '../ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
-import { getProductCategories, getVendors as fetchVendors } from '@/lib/db';
+import { getProductCategories, getVendors as fetchVendors, getAdhocItems, getUnits as fetchUnits, getProducts as fetchProducts } from '@/lib/db';
 import { AddVendorDialog } from './add-vendor-dialog';
+import { AddProductDialog } from '../products/add-product-dialog';
 
 
 const initialState = { message: '', errors: [] };
@@ -56,37 +57,49 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
   const [availableUnits, setAvailableUnits] = React.useState<Unit[]>([]);
   const [productCategories, setProductCategories] = React.useState<ProductCategory[]>([]);
   const [unitPrice, setUnitPrice] = React.useState(0);
+  
+  const [adhocItems, setAdhocItems] = React.useState<AdhocItem[]>([]);
+  const [selectedAdhocItemId, setSelectedAdhocItemId] = React.useState('');
+  const [adhocQuantity, setAdhocQuantity] = React.useState(1);
+  const [adhocRate, setAdhocRate] = React.useState(0);
 
-  const [vendorId, setVendorId] = React.useState(bill.vendorId);
   const [vendors, setVendors] = React.useState(initialVendors);
+  const [allProducts, setAllProducts] = React.useState(products);
+  const [allUnits, setAllUnits] = React.useState<Unit[]>([]);
+  const [selectedVendorId, setSelectedVendorId] = React.useState(bill.vendorId);
   const [isAddVendorOpen, setIsAddVendorOpen] = React.useState(false);
-
+  
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
   const { currency } = useModules();
   
+  const handleVendorCreated = async () => {
+    const updatedVendors = await fetchVendors();
+    setVendors(updatedVendors);
+    const newVendor = updatedVendors[updatedVendors.length - 1];
+    if (newVendor) {
+      setSelectedVendorId(newVendor.id);
+    }
+  };
+   const handleProductCreated = async () => {
+    const updatedProducts = await fetchProducts();
+    setAllProducts(updatedProducts);
+  };
+  
+  React.useEffect(() => {
+      if (isOpen) {
+          getAdhocItems().then(setAdhocItems);
+          fetchUnits().then(setAllUnits);
+          getProductCategories().then(setProductCategories);
+      }
+  }, [isOpen]);
+
   const formatCurrency = React.useCallback((amount: number) => {
     if (!currency) {
         return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
     }
     return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
   }, [currency]);
-  
-  const fetchAndSetVendors = React.useCallback(async () => {
-    const fetchedVendors = await fetchVendors();
-    setVendors(fetchedVendors);
-    const newVendor = fetchedVendors[fetchedVendors.length - 1];
-    if(newVendor) {
-      setVendorId(newVendor.id);
-    }
-  }, []);
-
-  React.useEffect(() => {
-    if(isOpen) {
-        getProductCategories().then(setProductCategories);
-        setVendors(initialVendors);
-    }
-  }, [isOpen, initialVendors]);
 
   React.useEffect(() => {
     if (state.message) {
@@ -112,18 +125,37 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
     setTotalAmount(total);
   }, [items]);
   
-  const getUnitFamily = React.useCallback((categoryName: string): Unit[] => {
-    const category = productCategories.find(c => c.name === categoryName);
-    if (!category || !category.baseUnit) return [];
+  const getUnitFamily = React.useCallback((productUnitName: string): Unit[] => {
+    if (!productUnitName || allUnits.length === 0) return [];
     
-    const baseUnit: Unit = { name: category.baseUnit, abbreviation: category.baseUnit, isBaseUnit: true, id: `base-${category.baseUnit}` };
-    return [baseUnit, ...(category.units || [])];
-  }, [productCategories]);
+    let baseUnit: Unit | undefined = allUnits.find(u => u.name === productUnitName);
+    
+    while (baseUnit && !baseUnit.isBaseUnit && baseUnit.parentUnit) {
+        baseUnit = allUnits.find(u => u.name === baseUnit!.parentUnit);
+    }
+
+    if (!baseUnit) return [];
+
+    const family: Unit[] = [];
+    const queue: Unit[] = [baseUnit];
+    const processed = new Set<string>();
+
+    while (queue.length > 0) {
+        const current = queue.shift();
+        if (current && !processed.has(current.name)) {
+            family.push(current);
+            processed.add(current.name);
+            const children = allUnits.filter(u => u.parentUnit === current.name);
+            queue.push(...children);
+        }
+    }
+    return family;
+  }, [allUnits]);
 
   React.useEffect(() => {
-    const product = products.find(p => p.id === selectedProduct);
+    const product = allProducts.find(p => p.id === selectedProduct);
     if (product) {
-        const family = getUnitFamily(product.category);
+        const family = getUnitFamily(product.unit);
         setAvailableUnits(family);
         setProductUnit(product.unit);
         setUnitPrice(product.purchasePrice);
@@ -132,66 +164,61 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
         setAvailableUnits([]);
         setUnitPrice(0);
     }
-  }, [selectedProduct, products, getUnitFamily]);
+  }, [selectedProduct, allProducts, getUnitFamily]);
   
-  const getPriceInBase = React.useCallback((price: number, unitName: string, categoryName: string) => {
-    const category = productCategories.find(c => c.name === categoryName);
-    if (!category) return price;
-    const allUnits = [{name: category.baseUnit, abbreviation: category.baseUnit, isBaseUnit: true, id: `base-${category.baseUnit}`}, ...(category.units || [])];
-
-    const unit = allUnits.find(u => u.name === unitName);
-    if(!unit) return price;
-    if(unit.isBaseUnit) return price;
-    
-    if (unit.conversionType === 'divide') {
-        return price * (unit.conversionFactor || 1);
-    } else { // multiply or undefined
-        return price / (unit.conversionFactor || 1);
-    }
-  }, [productCategories]);
+  const getPriceInBase = React.useCallback((price: number, unitName: string) => {
+      let currentUnit = allUnits.find(u => u.name === unitName);
+      let basePrice = price;
+      while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
+          const factor = currentUnit.conversionFactor || 1;
+          if (currentUnit.conversionType === 'divide') {
+             basePrice *= factor;
+          } else {
+             basePrice /= factor;
+          }
+          currentUnit = allUnits.find(u => u.name === currentUnit!.parentUnit);
+      }
+      return basePrice;
+  }, [allUnits]);
 
   React.useEffect(() => {
-    const product = products.find(p => p.id === selectedProduct);
+    const product = allProducts.find(p => p.id === selectedProduct);
     if (!product || !productUnit) {
         setUnitPrice(0);
         return;
     };
-    const category = productCategories.find(c => c.name === product.category);
-    if (!category || !category.baseUnit) {
-        setUnitPrice(product.purchasePrice);
-        return;
-    }
-    const allUnits = [{name: category.baseUnit, abbreviation: category.baseUnit, isBaseUnit: true, id: `base-${category.baseUnit}`}, ...(category.units || [])];
-
-    const pricePerBaseUnit = getPriceInBase(product.purchasePrice, product.unit, product.category);
     
-    const selectedUnit = allUnits.find(u => u.name === productUnit);
-    if (!selectedUnit) {
-        setUnitPrice(product.purchasePrice);
-        return;
+    const pricePerBaseUnit = getPriceInBase(product.purchasePrice, product.unit);
+    let currentUnit = allUnits.find(u => u.name === productUnit);
+    if (!currentUnit) return;
+
+    let calculatedPrice = pricePerBaseUnit;
+    let tempUnit = currentUnit;
+    
+    let totalConversionFactor = 1;
+    while(tempUnit && !tempUnit.isBaseUnit && tempUnit.parentUnit){
+        const parentUnit = allUnits.find(u => u.name === tempUnit!.parentUnit);
+        if(!parentUnit) break; // Should not happen with valid data
+        totalConversionFactor *= (tempUnit.conversionFactor || 1);
+        if(parentUnit.isBaseUnit) break; // Reached the base unit for this branch
+        tempUnit = parentUnit;
     }
 
-    if (selectedUnit.isBaseUnit) {
-        setUnitPrice(pricePerBaseUnit);
-        return;
-    }
+    setUnitPrice(pricePerBaseUnit * totalConversionFactor);
 
-    if (selectedUnit.conversionType === 'multiply') {
-        setUnitPrice(pricePerBaseUnit * (selectedUnit.conversionFactor || 1));
-    } else { // divide or undefined
-        setUnitPrice(pricePerBaseUnit / (selectedUnit.conversionFactor || 1));
+  }, [selectedProduct, productUnit, allProducts, allUnits, getPriceInBase]);
+  
+  React.useEffect(() => {
+    if (selectedAdhocItemId) {
+      const adhocItem = adhocItems.find(item => item.id === selectedAdhocItemId);
+      if (adhocItem) {
+        setAdhocRate(adhocItem.defaultCost);
+      }
     }
-  }, [selectedProduct, productUnit, products, productCategories, getPriceInBase]);
-  
-  const handleItemChange = (index: number, field: 'quantity' | 'unitPrice', value: number) => {
-    const newItems = [...items];
-    const item = { ...newItems[index] };
-    item[field] = value;
-    setItems(newItems);
-  }
-  
-  const handleAddItem = () => {
-    const product = products.find(p => p.id === selectedProduct);
+  }, [selectedAdhocItemId, adhocItems]);
+
+  const handleAddProduct = () => {
+    const product = allProducts.find(p => p.id === selectedProduct);
     if (!product || productQuantity <= 0) return;
     
     const newItem: BillItem = {
@@ -201,20 +228,44 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
         unitPrice: unitPrice,
         unit: productUnit,
     };
-    setItems([...items, newItem]);
+    setItems(prevItems => [...prevItems, newItem]);
     
     setSelectedProduct('');
     setProductQuantity(1);
     setProductUnit('');
     setUnitPrice(0);
   };
+  
+  const handleAddAdhocItem = () => {
+    if (!selectedAdhocItemId || adhocQuantity <= 0 || adhocRate < 0) return;
+    const adhocItem = adhocItems.find(item => item.id === selectedAdhocItemId);
+    if(!adhocItem) return;
+
+    const newItem: BillItem = {
+        productId: adhocItem.id,
+        name: adhocItem.name,
+        quantity: adhocQuantity,
+        unitPrice: adhocRate,
+        unit: 'unit',
+    };
+    setItems(prevItems => [...prevItems, newItem]);
+
+    setSelectedAdhocItemId('');
+    setAdhocQuantity(1);
+    setAdhocRate(0);
+  };
 
 
-  const handleRemoveItem = (index: number) => {
+  const handleItemChange = (index: number, field: 'quantity' | 'unitPrice', value: number) => {
     const newItems = [...items];
-    newItems.splice(index, 1);
+    newItems[index] = { ...newItems[index], [field]: value };
     setItems(newItems);
   };
+
+  const handleRemoveItem = (indexToRemove: number) => {
+    setItems(items.filter((_, index) => index !== indexToRemove));
+  };
+
 
   const findError = (field: string) => state.errors?.find(e => e.path.includes(field))?.message;
   
@@ -283,19 +334,70 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
                                 ))}
                             </TableBody>
                         </Table>
-                         <div className="p-2 border-t flex items-end gap-2 mt-2">
-                            <div className="flex-1"><Label className="text-xs">Product</Label><Select onValueChange={setSelectedProduct} value={selectedProduct}><SelectTrigger><SelectValue placeholder="Select Product"/></SelectTrigger><SelectContent>{products.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent></Select></div>
-                            <div className="w-24"><Label className="text-xs">Unit</Label>
-                                <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length <= 1}>
-                                    <SelectTrigger><SelectValue placeholder="Unit" /></SelectTrigger>
-                                    <SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.id} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent>
-                                </Select>
-                            </div>
-                            <div className="w-20"><Label className="text-xs">Quantity</Label><Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} min="1"/></div>
-                            <Button type="button" onClick={handleAddItem} size="sm"><Plus className="h-4 w-4 mr-1"/>Add</Button>
-                        </div>
+                         <Card className="p-4 mt-2">
+                            <Tabs defaultValue="product" className="w-full">
+                                <TabsList className="grid w-full grid-cols-2">
+                                    <TabsTrigger value="product">Add Product</TabsTrigger>
+                                    <TabsTrigger value="adhoc">Add Ad-hoc Item</TabsTrigger>
+                                </TabsList>
+                                <TabsContent value="product" className="pt-4">
+                                     <div className="grid grid-cols-[1fr_auto_auto_auto_auto_auto] items-end gap-2">
+                                        <div className="space-y-1">
+                                            <Label className="text-xs">Product</Label>
+                                            <div className="flex items-center">
+                                                <Select onValueChange={setSelectedProduct} value={selectedProduct}>
+                                                    <SelectTrigger><SelectValue placeholder="Select a product" /></SelectTrigger>
+                                                    <SelectContent>
+                                                        {allProducts.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+                                                    </SelectContent>
+                                                </Select>
+                                                 <AddProductDialog onProductCreated={handleProductCreated} />
+                                            </div>
+                                        </div>
+                                        <div className="space-y-1">
+                                            <Label className="text-xs">Quantity</Label>
+                                            <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-20" min="1" />
+                                        </div>
+                                        <div className="space-y-1">
+                                            <Label className="text-xs">Unit</Label>
+                                            <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length <= 1}>
+                                                <SelectTrigger className="w-24"><SelectValue placeholder="Unit" /></SelectTrigger>
+                                                <SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.id} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent>
+                                            </Select>
+                                        </div>
+                                         <div className="space-y-1">
+                                            <Label className="text-xs">Price</Label>
+                                            <Input type="number" step="0.01" value={unitPrice} onChange={e => setUnitPrice(Number(e.target.value))} className="w-28"/>
+                                        </div>
+                                         <div className="space-y-1">
+                                    <Label className="text-xs">Subtotal</Label>
+                                    <Input value={formatCurrency(productQuantity * unitPrice)} readOnly className="font-semibold bg-muted text-right w-32" />
+                                    </div>
+                                        <Button type="button" onClick={handleAddProduct} size="icon" className="bg-blue-600 hover:bg-blue-700 text-white"><Plus className="h-4 w-4" /></Button>
+                                    </div>
+                                </TabsContent>
+                                <TabsContent value="adhoc" className="pt-4 space-y-2">
+                                    <div className="flex items-end gap-2">
+                                        <div className="flex-1 space-y-1">
+                                            <Label className="text-xs">Item</Label>
+                                            <Select onValueChange={setSelectedAdhocItemId} value={selectedAdhocItemId}>
+                                                <SelectTrigger><SelectValue placeholder="Select an ad-hoc item" /></SelectTrigger>
+                                                <SelectContent>
+                                                    {adhocItems.map(item => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                        <div className="space-y-1"><Label className="text-xs">Quantity</Label><Input type="number" value={adhocQuantity} onChange={e => setAdhocQuantity(Number(e.target.value))} className="w-24" min="1" /></div>
+                                        <div className="space-y-1"><Label className="text-xs">Rate</Label><Input type="number" value={adhocRate} onChange={e => setAdhocRate(Number(e.target.value))} className="w-28" /></div>
+                                    </div>
+                                    <div className="flex justify-end">
+                                        <Button type="button" onClick={handleAddAdhocItem}><Plus className="h-4 w-4 mr-2" />Add</Button>
+                                    </div>
+                                </TabsContent>
+                            </Tabs>
+                        </Card>
                     </div>
-                     {findError('items') && <p className="text-red-500 text-xs">{findError('items')}</p>}
+                    {findError('items') && <p className="text-red-500 text-xs">{findError('items')}</p>}
                 </div>
                 <div className="flex justify-end pt-2"><div className="w-64 space-y-2"><div className="flex justify-between font-bold text-lg border-t pt-2"><span>Total Amount:</span><span>{formatCurrency(totalAmount)}</span></div></div></div>
                 <div className="space-y-2"><Label htmlFor="notes">Notes (Optional)</Label><Textarea id="notes" name="notes" defaultValue={bill.notes || ''} placeholder="Add any notes for this bill..." /></div>
@@ -308,7 +410,8 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
         </form>
       </DialogContent>
     </Dialog>
-    <AddVendorDialog isOpen={isAddVendorOpen} setIsOpen={setIsAddVendorOpen} onVendorCreated={fetchAndSetVendors} />
+     <AddVendorDialog isOpen={isAddVendorOpen} setIsOpen={setIsAddVendorOpen} onVendorCreated={fetchAndSetVendors} />
+     <AddProductDialog onProductCreated={handleProductCreated} />
     </>
   );
 }
