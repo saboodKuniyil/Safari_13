@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -25,7 +24,7 @@ import { cn } from '@/lib/utils';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { AddVendorDialog } from './add-vendor-dialog';
 import { AddProductDialog } from '../products/add-product-dialog';
-import { getAdhocItems } from '@/lib/db';
+import { getAdhocItems, getUnits as fetchUnits, getProducts as fetchProducts, getVendors as fetchVendors } from '@/lib/db';
 
 const initialState = { message: '', errors: [], billId: '' };
 
@@ -142,26 +141,21 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
         }
     }, [selectedProduct, products, getUnitFamily]);
     
-     const convertToBase = React.useCallback((quantity: number, fromUnitName: string): number => {
+     const convertToBase = React.useCallback((quantity: number, fromUnitName: string): { baseQuantity: number, baseUnit?: Unit } => {
         let currentUnit = units.find(u => u.name === fromUnitName);
         let convertedQuantity = quantity;
 
         while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
-            convertedQuantity *= (currentUnit.conversionFactor || 1);
+            const factor = currentUnit.conversionFactor || 1;
+            if (currentUnit.conversionType === 'divide') {
+                convertedQuantity /= factor;
+            } else { // multiply or undefined
+                convertedQuantity *= factor;
+            }
             currentUnit = units.find(u => u.name === currentUnit!.parentUnit);
         }
 
-        return convertedQuantity;
-    }, [units]);
-
-    const convertFromBase = React.useCallback((quantity: number, toUnitName: string, baseUnitName: string): number => {
-        if (toUnitName === baseUnitName) return quantity;
-
-        let targetUnit = units.find(u => u.name === toUnitName);
-        if (!targetUnit) return quantity;
-
-        // To convert from base to sub-unit, we divide by the conversion factor.
-        return quantity / (targetUnit.conversionFactor || 1);
+        return { baseQuantity: convertedQuantity, baseUnit: currentUnit };
     }, [units]);
 
     React.useEffect(() => {
@@ -169,26 +163,22 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
         if (!product || !productUnit) {
             setUnitPrice(0);
             return;
-        }
+        };
 
-        const baseUnit = getUnitFamily(product.unit).find(u => u.isBaseUnit);
-        if (!baseUnit) {
-            setUnitPrice(product.purchasePrice);
-            return;
-        }
-
-        const pricePerBase = product.purchasePrice / convertFromBase(1, product.unit, baseUnit.name);
+        const { baseQuantity: qtyInBaseForProductUnit, baseUnit: productBaseUnit } = convertToBase(1, product.unit);
         
-        const selectedUnitInfo = units.find(u => u.name === productUnit);
-        if (!selectedUnitInfo) {
-            setUnitPrice(0);
+        if (!productBaseUnit) {
+            setUnitPrice(product.purchasePrice); // Cannot determine base, use as is.
             return;
         }
+        
+        const pricePerBaseUnit = product.purchasePrice / qtyInBaseForProductUnit;
+        
+        const { baseQuantity: selectedUnitConversionFactor } = convertToBase(1, productUnit);
 
-        const conversionToBase = convertToBase(1, selectedUnitInfo.name);
-        setUnitPrice(pricePerBaseUnit * conversionToBase);
+        setUnitPrice(pricePerBaseUnit * selectedUnitConversionFactor);
 
-    }, [selectedProduct, productUnit, products, units, getUnitFamily, convertFromBase, convertToBase]);
+    }, [selectedProduct, productUnit, products, convertToBase]);
 
 
     
@@ -346,7 +336,7 @@ export function CreateManualBillForm({ vendors, products, units, onVendorCreated
                                     <Button type="button" onClick={handleAddProduct} size="icon" className="bg-blue-600 hover:bg-blue-700 text-white"><Plus className="h-4 w-4" /></Button>
                                 </div>
                             </TabsContent>
-                             <TabsContent value="adhoc" className="pt-4 space-y-2">
+                            <TabsContent value="adhoc" className="pt-4 space-y-2">
                                 <div className="flex items-end gap-2">
                                     <div className="flex-1 space-y-1">
                                         <Label className="text-xs">Item</Label>
