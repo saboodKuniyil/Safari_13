@@ -13,6 +13,7 @@ import { useModules } from '@/context/modules-context';
 import type { AdhocItem, BillItem, Product, ProductCategory, Unit, UnitOfMeasure, Vendor } from '@/lib/db';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../ui/card';
+import { Textarea } from '../ui/textarea';
 import Link from 'next/link';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { useRouter } from 'next/navigation';
@@ -159,7 +160,7 @@ export function CreateManualBillForm({ vendors: initialVendors, products: initia
             }
             const unit = uomGroup.units.find((u: Unit) => u.name === unitName);
             if (!unit || !unit.parentUnit) {
-                return 1; // Should not happen if structure is correct
+                return 1; // Should not happen in a well-formed UoM
             }
             const parentFactor = getConversionFactorFromBase(unit.parentUnit);
             return parentFactor / (unit.conversionFactor || 1);
@@ -395,3 +396,4 @@ export function CreateManualBillForm({ vendors: initialVendors, products: initia
     );
 }
 
+    
