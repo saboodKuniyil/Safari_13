@@ -6,14 +6,13 @@ import { useActionState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Plus, Trash2, CalendarIcon, PlusCircle } from 'lucide-react';
+import { CalendarIcon, Plus, PlusCircle, Trash2 } from 'lucide-react';
 import { createManualBill, getNextBillId } from '@/app/purchase/bills/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useModules } from '@/context/modules-context';
-import type { BillItem, Product, Vendor, Unit, AdhocItem, ProductCategory, UnitOfMeasure } from '@/lib/db';
+import type { AdhocItem, BillItem, Product, ProductCategory, Unit, UnitOfMeasure, Vendor } from '@/lib/db';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../ui/card';
-import { Textarea } from '../ui/textarea';
 import Link from 'next/link';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { useRouter } from 'next/navigation';
@@ -133,7 +132,7 @@ export function CreateManualBillForm({ vendors: initialVendors, products: initia
 
         while (currentUnit && currentUnit.name !== uomGroup.baseUnit) {
             const parentUnit = uomGroup.units.find((u: Unit) => u.name === currentUnit.parentUnit);
-            if (!parentUnit) break; // Should not happen in a well-formed UoM
+            if (!parentUnit) break;
             
             basePrice = basePrice / (currentUnit.conversionFactor || 1);
             currentUnit = parentUnit;
@@ -154,29 +153,23 @@ export function CreateManualBillForm({ vendors: initialVendors, products: initia
             return;
         }
 
-        const pricePerBaseUnit = getPriceInBase(product.purchasePrice, product.unit);
-        let selectedUnitInfo = uomGroup.units.find((u: Unit) => u.name === productUnit);
-        if (!selectedUnitInfo) return;
-
-        let calculatedPrice = pricePerBaseUnit;
-        let conversionFactorToSelected = 1;
-
-        // To calculate price of selected unit from base, we need to find total conversion factor
-        let tempUnit = selectedUnitInfo;
-        while(tempUnit && tempUnit.name !== uomGroup.baseUnit) {
-            conversionFactorToSelected *= tempUnit.conversionFactor || 1;
-            const parent = uomGroup.units.find((u:Unit) => u.name === tempUnit.parentUnit);
-            if(!parent) break;
-            tempUnit = parent;
-        }
-
-        if(selectedUnitInfo.name !== uomGroup.baseUnit){
-             calculatedPrice = pricePerBaseUnit * conversionFactorToSelected;
-        } else {
-            calculatedPrice = pricePerBaseUnit;
-        }
+        const getConversionFactorFromBase = (unitName: string): number => {
+            if (unitName === uomGroup.baseUnit) {
+                return 1;
+            }
+            const unit = uomGroup.units.find((u: Unit) => u.name === unitName);
+            if (!unit || !unit.parentUnit) {
+                return 1; // Should not happen if structure is correct
+            }
+            const parentFactor = getConversionFactorFromBase(unit.parentUnit);
+            return parentFactor / (unit.conversionFactor || 1);
+        };
         
-        setUnitPrice(calculatedPrice);
+        const pricePerBaseUnit = getPriceInBase(product.purchasePrice, product.unit);
+        const conversionFactor = getConversionFactorFromBase(productUnit);
+        
+        setUnitPrice(pricePerBaseUnit / conversionFactor);
+
     }, [selectedProduct, productUnit, products, allUoms, getPriceInBase]);
 
 
@@ -402,4 +395,3 @@ export function CreateManualBillForm({ vendors: initialVendors, products: initia
     );
 }
 
-    
