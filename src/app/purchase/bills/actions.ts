@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { z } from 'zod';
@@ -8,7 +9,6 @@ import {
     updateBill as updateDbBill,
     deleteBill as deleteDbBill,
     createJournal, 
-    updateJournal,
     getJournalByNote,
     getAccounts, 
     updateAccountBalance, 
@@ -252,7 +252,9 @@ const manualBillSchema = z.object({
   vendorId: z.string().min(1, 'Vendor is required'),
   billDate: z.string().refine((val) => val && !isNaN(Date.parse(val)), { message: "Invalid bill date" }),
   dueDate: z.string().refine((val) => val && !isNaN(Date.parse(val)), { message: "Invalid due date" }),
-  items: z.string().transform((val) => JSON.parse(val)).pipe(z.array(billItemSchema).min(1, 'At least one item is required')),
+  items: z.string()
+    .transform((val) => JSON.parse(val))
+    .pipe(z.array(billItemSchema).min(1, 'At least one item is required')),
   totalAmount: z.coerce.number(),
   notes: z.string().optional(),
 });
@@ -357,14 +359,12 @@ export async function updateBill(
 }
 
 export async function deleteBillAction(billId: string): Promise<{ message: string }> {
-    const bills = await getBills();
-    const billToDelete = bills.find(b => b.id === billId);
-
-    if (!billToDelete) {
-      return { message: 'Bill not found.' };
-    }
-
     try {
+        const billToDelete = await getBillById(billId);
+
+        if (!billToDelete) {
+          return { message: 'Bill not found.' };
+        }
         await processBillJournalAndStock(billToDelete, 'delete');
         await deleteDbBill(billToDelete.id);
 
@@ -374,7 +374,7 @@ export async function deleteBillAction(billId: string): Promise<{ message: strin
         revalidatePath('/purchase/products');
     } catch (error: any) {
         console.error("Delete Bill Error:", error);
-        if (error.message === 'NEXT_REDIRECT') {
+         if (error.message === 'NEXT_REDIRECT') {
             throw error;
         }
         return { message: 'Failed to delete bill.' };
