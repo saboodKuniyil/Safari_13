@@ -77,13 +77,11 @@ const convert_to_base_unit = (itemUnitName: string, itemQuantity: number, allUni
     let currentUnit = allUnits.find(u => u.name === itemUnitName);
     let quantityInBase = itemQuantity;
 
+    // Traverse up to the base unit
     while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
         const factor = currentUnit.conversionFactor || 1;
-        if (currentUnit.conversionType === 'multiply') {
-             quantityInBase *= factor;
-        } else {
-             quantityInBase /= factor;
-        }
+         // To get to the parent (larger) unit, we divide. E.g. 12 'pcs' become 1 'dozen' if factor is 12.
+        quantityInBase /= factor;
         currentUnit = allUnits.find(u => u.name === currentUnit!.parentUnit);
         if (!currentUnit) break;
     }
@@ -128,6 +126,16 @@ async function processBillJournalAndStock(bill: Bill, operation: 'create' | 'upd
                 debit: entry.credit,
                 credit: entry.debit
             }));
+
+            // Create a reversing journal entry for audit trail
+            const reversingJournalId = await getNextJournalId();
+            await createJournal({
+                id: reversingJournalId,
+                date: new Date().toISOString().split('T')[0],
+                notes: `REVERSAL for Journal #${originalJournal.id} due to Bill #${bill.id} ${operation}`,
+                entries: reversedEntries,
+                type: originalJournal.type,
+            });
 
             for (const entry of reversedEntries) {
                 const account = accounts.find(a => a.id === entry.accountId);
@@ -398,5 +406,3 @@ export async function deleteBillAction(billId: string): Promise<{ message: strin
         return { message: 'Failed to delete bill.', success: false };
     }
 }
-
-    
