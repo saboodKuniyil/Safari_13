@@ -66,7 +66,7 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
 
   const [vendors, setVendors] = React.useState(initialVendors);
   const [allProducts, setAllProducts] = React.useState(products);
-  const [allUnits, setAllUnits] = React.useState<Unit[]>([]);
+  const [allUoms, setAllUoms] = React.useState<any[]>([]);
   const [vendorId, setVendorId] = React.useState(bill.vendorId);
   const [isAddVendorOpen, setIsAddVendorOpen] = React.useState(false);
   const [isAddProductOpen, setIsAddProductOpen] = React.useState(false);
@@ -91,7 +91,7 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
   React.useEffect(() => {
       if (isOpen) {
           getAdhocItems().then(setAdhocItems);
-          fetchUnits().then(setAllUnits);
+          fetchUnits().then(setAllUoms);
           getProductCategories().then(setProductCategories);
       }
   }, [isOpen]);
@@ -128,36 +128,13 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
   }, [items]);
   
   const getUnitFamily = React.useCallback((productUnitName: string): Unit[] => {
-    if (!productUnitName || allUnits.length === 0) return [];
-    
-    let baseUnit: Unit | undefined = allUnits.find(u => u.name === productUnitName);
-    
-    while (baseUnit && !baseUnit.isBaseUnit && baseUnit.parentUnit) {
-        const parent = allUnits.find(u => u.name === baseUnit!.parentUnit);
-        if (parent) {
-            baseUnit = parent;
-        } else {
-            break;
-        }
+    if (!productUnitName || allUoms.length === 0) return [];
+    const uomGroup = allUoms.find(uom => uom.baseUnit === productUnitName);
+    if (uomGroup) {
+        return uomGroup.units;
     }
-    
-    if (!baseUnit) return [];
-
-    const family: Unit[] = [];
-    const queue: Unit[] = [baseUnit];
-    const processed = new Set<string>();
-    
-    while (queue.length > 0) {
-        const current = queue.shift();
-        if (current && !processed.has(current.name)) {
-            family.push(current);
-            processed.add(current.name);
-            const children = allUnits.filter(u => u.parentUnit === current.name);
-            queue.push(...children);
-        }
-    }
-    return family;
-  }, [allUnits]);
+    return [];
+  }, [allUoms]);
 
   React.useEffect(() => {
     const product = allProducts.find(p => p.id === selectedProduct);
@@ -169,12 +146,11 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
     } else {
         setProductUnit('');
         setAvailableUnits([]);
-        setUnitPrice(0);
     }
   }, [selectedProduct, allProducts, getUnitFamily]);
   
   const getPriceInBase = React.useCallback((price: number, unitName: string) => {
-      let currentUnit = allUnits.find(u => u.name === unitName);
+      let currentUnit = allUoms.flatMap(uom => uom.units).find(u => u.name === unitName);
       let basePrice = price;
       while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
           const factor = currentUnit.conversionFactor || 1;
@@ -183,10 +159,11 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
           } else {
              basePrice /= factor;
           }
-          currentUnit = allUnits.find(u => u.name === currentUnit!.parentUnit);
+          const uomGroup = allUoms.find(uom => uom.units.some(u => u.name === currentUnit.parentUnit));
+          currentUnit = uomGroup?.units.find(u => u.name === currentUnit.parentUnit);
       }
       return basePrice;
-  }, [allUnits]);
+  }, [allUoms]);
 
   React.useEffect(() => {
     const product = allProducts.find(p => p.id === selectedProduct);
@@ -196,17 +173,17 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
     };
 
     const pricePerBaseUnit = getPriceInBase(product.purchasePrice, product.unit);
-    let currentUnit = allUnits.find(u => u.name === productUnit);
+    let currentUnit = allUoms.flatMap(uom => uom.units).find(u => u.name === productUnit);
     if (!currentUnit) return;
 
     let calculatedPrice = pricePerBaseUnit;
     
-    let tempUnit = currentUnit;
     let path: Unit[] = [];
-    
+    let tempUnit = currentUnit;
     while(tempUnit && !tempUnit.isBaseUnit) {
         path.unshift(tempUnit);
-        const parent = allUnits.find(u => u.name === tempUnit!.parentUnit);
+        const uomGroup = allUoms.find(uom => uom.units.some(u => u.name === tempUnit.parentUnit));
+        const parent = uomGroup?.units.find(u => u.name === tempUnit.parentUnit);
         if (!parent) break;
         tempUnit = parent;
     }
@@ -221,7 +198,7 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
     
     setUnitPrice(calculatedPrice);
 
-  }, [selectedProduct, productUnit, allProducts, allUnits, getPriceInBase]);
+  }, [selectedProduct, productUnit, allProducts, allUoms, getPriceInBase]);
   
   React.useEffect(() => {
     if (selectedAdhocItemId) {
@@ -282,8 +259,6 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
   };
 
 
-  const findError = (field: string) => state.errors?.find(e => e.path.includes(field))?.message;
-  
   return (
     <>
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -324,13 +299,13 @@ export function EditBillDialog({ bill, vendors: initialVendors, products, isOpen
                                 <PlusCircle className="h-4 w-4" />
                             </Button>
                         </div>
-                         {findError('vendorId') && <p className="text-red-500 text-xs">{findError('vendorId')}</p>}
+                         {state.errors?.find(e => e.path.includes('vendorId')) && <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('vendorId'))?.message}</p>}
                     </div>
                     <div className="space-y-2"><Label>PO #</Label><Input value={bill.purchaseOrderId || 'N/A'} readOnly className="bg-muted" /></div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2"><Label>Bill Date</Label><Popover><PopoverTrigger asChild><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !billDate && 'text-muted-foreground')}><CalendarIcon className="mr-2 h-4 w-4" />{billDate ? format(billDate, 'PPP') : <span>Pick a date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={billDate} onSelect={setBillDate} initialFocus /></PopoverContent></Popover>{findError('billDate') && <p className="text-red-500 text-xs">{findError('billDate')}</p>}</div>
-                    <div className="space-y-2"><Label>Due Date</Label><Popover><PopoverTrigger asChild><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !dueDate && 'text-muted-foreground')}><CalendarIcon className="mr-2 h-4 w-4" />{dueDate ? format(dueDate, 'PPP') : <span>Pick a date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={dueDate} onSelect={setDueDate} initialFocus /></PopoverContent></Popover>{findError('dueDate') && <p className="text-red-500 text-xs">{findError('dueDate')}</p>}</div>
+                    <div className="space-y-2"><Label>Bill Date</Label><Popover><PopoverTrigger asChild><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !billDate && 'text-muted-foreground')}><CalendarIcon className="mr-2 h-4 w-4" />{billDate ? format(billDate, 'PPP') : <span>Pick a date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={billDate} onSelect={setBillDate} initialFocus /></PopoverContent></Popover>{state.errors?.find(e => e.path.includes('billDate')) && <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('billDate'))?.message}</p>}</div>
+                    <div className="space-y-2"><Label>Due Date</Label><Popover><PopoverTrigger asChild><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !dueDate && 'text-muted-foreground')}><CalendarIcon className="mr-2 h-4 w-4" />{dueDate ? format(dueDate, 'PPP') : <span>Pick a date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={dueDate} onSelect={setDueDate} initialFocus /></PopoverContent></Popover>{state.errors?.find(e => e.path.includes('dueDate')) && <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('dueDate'))?.message}</p>}</div>
                 </div>
                 <div className="space-y-2">
                     <Label>Items</Label>

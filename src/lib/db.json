@@ -64,7 +64,24 @@
     ]
   },
   "purchase": {
-    "products": [],
+    "products": [
+      {
+        "id": "RM_MDF_7001",
+        "name": "MDF 18mm",
+        "description": "",
+        "imageUrl": "",
+        "type": "Raw Material",
+        "category": "MDF",
+        "subcategory": "Plain",
+        "purchasePrice": 65,
+        "salesPrice": 95,
+        "stock": 0,
+        "unit": "Pieces",
+        "reorderLevel": 10,
+        "billOfMaterials": [],
+        "billOfServices": []
+      }
+    ],
     "productCategories": [
       {
         "name": "Paint",
@@ -152,7 +169,7 @@
       {
         "id": "uom-count",
         "name": "Count",
-        "baseUnit": "Pcs",
+        "baseUnit": "Pieces",
         "units": [
           {
             "id": "unit-pcs",
@@ -177,7 +194,7 @@
       {
         "id": "uom-length",
         "name": "Length",
-        "baseUnit": "m",
+        "baseUnit": "meter",
         "units": [
           {
             "id": "unit-m",

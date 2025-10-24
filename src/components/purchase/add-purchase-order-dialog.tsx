@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -72,7 +71,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
 
   const [vendors, setVendors] = React.useState(initialVendors);
   const [products, setProducts] = React.useState(initialProducts);
-  const [allUnits, setAllUnits] = React.useState<Unit[]>([]);
+  const [allUoms, setAllUoms] = React.useState<any[]>([]);
 
   const [selectedVendorId, setSelectedVendorId] = React.useState('');
   const [isAddVendorOpen, setIsAddVendorOpen] = React.useState(false);
@@ -98,7 +97,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
   React.useEffect(() => {
       if (isOpen) {
           getAdhocItems().then(setAdhocItems);
-          fetchUnits().then(setAllUnits);
+          fetchUnits().then(setAllUoms);
       }
   }, [isOpen]);
 
@@ -150,36 +149,13 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
   }, [items]);
   
   const getUnitFamily = React.useCallback((productUnitName: string): Unit[] => {
-    if (!productUnitName || allUnits.length === 0) return [];
-    
-    let baseUnit: Unit | undefined = allUnits.find(u => u.name === productUnitName);
-    
-    while (baseUnit && !baseUnit.isBaseUnit && baseUnit.parentUnit) {
-        const parent = allUnits.find(u => u.name === baseUnit!.parentUnit);
-        if (parent) {
-            baseUnit = parent;
-        } else {
-            break;
-        }
+    if (!productUnitName || allUoms.length === 0) return [];
+    const uomGroup = allUoms.find(uom => uom.baseUnit === productUnitName);
+    if (uomGroup) {
+        return uomGroup.units;
     }
-    
-    if (!baseUnit) return [];
-
-    const family: Unit[] = [];
-    const queue: Unit[] = [baseUnit];
-    const processed = new Set<string>();
-    
-    while (queue.length > 0) {
-        const current = queue.shift();
-        if (current && !processed.has(current.name)) {
-            family.push(current);
-            processed.add(current.name);
-            const children = allUnits.filter(u => u.parentUnit === current.name);
-            queue.push(...children);
-        }
-    }
-    return family;
-  }, [allUnits]);
+    return [];
+  }, [allUoms]);
 
   React.useEffect(() => {
     const product = products.find(p => p.id === selectedProduct);
@@ -195,7 +171,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
   }, [selectedProduct, products, getUnitFamily]);
   
   const getPriceInBase = React.useCallback((price: number, unitName: string) => {
-      let currentUnit = allUnits.find(u => u.name === unitName);
+      let currentUnit = allUoms.flatMap(uom => uom.units).find(u => u.name === unitName);
       let basePrice = price;
       while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
           const factor = currentUnit.conversionFactor || 1;
@@ -204,10 +180,11 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
           } else {
              basePrice /= factor;
           }
-          currentUnit = allUnits.find(u => u.name === currentUnit!.parentUnit);
+          const uomGroup = allUoms.find(uom => uom.units.some(u => u.name === currentUnit.parentUnit));
+          currentUnit = uomGroup?.units.find(u => u.name === currentUnit.parentUnit);
       }
       return basePrice;
-  }, [allUnits]);
+  }, [allUoms]);
 
   React.useEffect(() => {
     const product = products.find(p => p.id === selectedProduct);
@@ -217,7 +194,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
     };
 
     const pricePerBaseUnit = getPriceInBase(product.purchasePrice, product.unit);
-    let currentUnit = allUnits.find(u => u.name === productUnit);
+    let currentUnit = allUoms.flatMap(uom => uom.units).find(u => u.name === productUnit);
     if (!currentUnit) return;
 
     let calculatedPrice = pricePerBaseUnit;
@@ -226,7 +203,8 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
     let tempUnit = currentUnit;
     while(tempUnit && !tempUnit.isBaseUnit) {
         path.unshift(tempUnit);
-        const parent = allUnits.find(u => u.name === tempUnit!.parentUnit);
+        const uomGroup = allUoms.find(uom => uom.units.some(u => u.name === tempUnit.parentUnit));
+        const parent = uomGroup?.units.find(u => u.name === tempUnit.parentUnit);
         if (!parent) break;
         tempUnit = parent;
     }
@@ -241,7 +219,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
     
     setProductUnitPrice(calculatedPrice);
 
-  }, [selectedProduct, productUnit, products, allUnits, getPriceInBase]);
+  }, [selectedProduct, productUnit, products, allUoms, getPriceInBase]);
   
   React.useEffect(() => {
     if (selectedAdhocItemId) {
