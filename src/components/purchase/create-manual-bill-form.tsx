@@ -104,68 +104,99 @@ export function CreateManualBillForm({ vendors: initialVendors, products: initia
 
     const getUnitFamily = React.useCallback((productUnitName: string): Unit[] => {
         if (!productUnitName || allUoms.length === 0) return [];
-        const uomGroup = allUoms.find(uom => uom.units.some(u => u.name === productUnitName));
+        const uomGroup = allUoms.find(uom => uom.baseUnit === productUnitName);
         return uomGroup ? uomGroup.units : [];
+    }, [allUoms]);
+
+   const getPriceInBase = React.useCallback((price: number, unitName: string) => {
+      const uomGroup = allUoms.find(uom => uom.units.some((u: Unit) => u.name === unitName));
+      if (!uomGroup) return price;
+
+      let currentUnit = uomGroup.units.find((u: Unit) => u.name === unitName);
+      if (!currentUnit) return price;
+
+      const baseUnit = uomGroup.units.find((u: Unit) => u.name === uomGroup.baseUnit);
+      if (!baseUnit) return price;
+
+      const getFactorToBase = (unit: Unit): number => {
+          if (unit.name === uomGroup.baseUnit) return 1;
+          if (!unit.parentUnit) return 1; // Should not happen in a well-formed UoM
+          const parent = uomGroup.units.find(u => u.name === unit.parentUnit);
+          if (!parent) return 1; // Should not happen
+          return getFactorToBase(parent) * (unit.conversionFactor || 1);
+      };
+
+      const factorToBase = getFactorToBase(currentUnit);
+      return price / factorToBase;
+
     }, [allUoms]);
 
     React.useEffect(() => {
         const product = products.find(p => p.id === selectedProduct);
-        if (product) {
-            setAvailableUnits(getUnitFamily(product.unit));
-            setProductUnit(product.unit);
-            setUnitPrice(product.purchasePrice);
-        } else {
-            setProductUnit('');
-            setAvailableUnits([]);
-        }
-    }, [selectedProduct, products, getUnitFamily]);
-
-    React.useEffect(() => {
-        const product = products.find(p => p.id === selectedProduct);
-        if (!product || !productUnit) {
+        if (!product) {
             setUnitPrice(0);
             return;
         }
 
-        const uomGroup = allUoms.find(uom => uom.units.some(u => u.name === product.unit));
+        const uomGroup = allUoms.find(uom => uom.baseUnit === product.unit);
         if (!uomGroup) {
             setUnitPrice(product.purchasePrice);
             return;
         }
 
-        // 1. Find the price per base unit of the product.
-        const productBaseUnit = product.unit;
-        const productUnitInfo = uomGroup.units.find(u => u.name === productBaseUnit);
-        const pricePerBaseUnit = product.purchasePrice / (productUnitInfo?.factor || 1);
+        const pricePerBaseUnit = getPriceInBase(product.purchasePrice, product.unit);
 
-        // 2. Find the conversion factor of the selected display unit.
-        const selectedUnitInfo = uomGroup.units.find(u => u.name === productUnit);
-        const conversionFactor = selectedUnitInfo?.factor || 1;
+        const getConversionFactorFromBase = (unitName: string): number => {
+            if (unitName === uomGroup.baseUnit) return 1;
+            const unit = uomGroup.units.find(u => u.name === unitName);
+            if (!unit) return 1;
+            
+            const parent = uomGroup.units.find(u => u.name === unit.parentUnit);
+            if (!parent) return unit.factor;
 
-        // 3. Calculate the new price.
-        setUnitPrice(pricePerBaseUnit * conversionFactor);
-    }, [selectedProduct, productUnit, products, allUoms]);
+            return getConversionFactorFromBase(parent.name) / parent.factor * unit.factor;
+        };
+        
+        const selectedUnitInfo = uomGroup.units.find((u: Unit) => u.name === productUnit);
+        if (!selectedUnitInfo) {
+            setUnitPrice(product.purchasePrice);
+            return;
+        }
+
+        const price = pricePerBaseUnit * selectedUnitInfo.factor;
+        setUnitPrice(price);
+    }, [selectedProduct, productUnit, products, allUoms, getPriceInBase]);
 
 
     const handleAddProduct = () => {
         const product = products.find(p => p.id === selectedProduct);
         if (!product || productQuantity <= 0) return;
 
-        const newItem: BillItem = {
-            productId: product.id,
-            name: product.name,
-            quantity: productQuantity,
-            unitPrice: unitPrice,
-            unit: productUnit,
-        };
+        const existingItemIndex = items.findIndex(
+            (item) => item.productId === product.id && item.unit === productUnit
+        );
 
-        setItems([...items, newItem]);
+        if (existingItemIndex > -1) {
+            const newItems = [...items];
+            newItems[existingItemIndex].quantity += productQuantity;
+            setItems(newItems);
+        } else {
+            const newItem: BillItem = {
+                productId: product.id,
+                name: product.name,
+                quantity: productQuantity,
+                unitPrice: unitPrice,
+                unit: productUnit,
+            };
+            setItems(prevItems => [...prevItems, newItem]);
+        }
+        
         setSelectedProduct('');
         setProductQuantity(1);
         setProductUnit('');
         setUnitPrice(0);
     };
-
+    
     const handleAddAdhocItem = () => {
         const adhocItem = adhocItems.find(i => i.id === selectedAdhocItemId);
         if (!adhocItem || adhocQuantity <= 0 || adhocRate < 0) return;
@@ -181,6 +212,7 @@ export function CreateManualBillForm({ vendors: initialVendors, products: initia
         setAdhocQuantity(1);
         setAdhocRate(0);
     };
+
 
     const handleRemoveItem = (index: number) => {
         const newItems = [...items];
