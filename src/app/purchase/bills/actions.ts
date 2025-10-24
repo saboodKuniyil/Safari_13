@@ -77,7 +77,6 @@ const convert_to_base_unit = (itemUnitName: string, itemQuantity: number, allUni
     let currentUnit = allUnits.find(u => u.name === itemUnitName);
     let quantityInBase = itemQuantity;
 
-    // Traverse up the hierarchy to the base unit
     while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
         const factor = currentUnit.conversionFactor || 1;
         if (currentUnit.conversionType === 'multiply') {
@@ -119,19 +118,17 @@ async function processBillJournalAndStock(bill: Bill, operation: 'create' | 'upd
     const inventoryAccountId = 'CU-ASS-1003';
     const purchaseExpenseAccountId = 'COGS-5001';
 
-    // Find all journal entries related to this bill
     const relatedJournals = journals.filter(j => j.relatedDocumentId === bill.id);
 
     if ((operation === 'update' || operation === 'delete') && relatedJournals.length > 0) {
-        // Reverse journal entries and stock levels
         for (const originalJournal of relatedJournals) {
-            const reversalEntries: JournalEntry[] = originalJournal.entries.map(entry => ({
+            const reversedEntries: JournalEntry[] = originalJournal.entries.map(entry => ({
                 accountId: entry.accountId,
                 debit: entry.credit,
                 credit: entry.debit
             }));
 
-            for (const entry of reversalEntries) {
+            for (const entry of reversedEntries) {
                 const account = accounts.find(a => a.id === entry.accountId);
                 if (account) {
                     const debit = entry.debit || 0;
@@ -139,7 +136,7 @@ async function processBillJournalAndStock(bill: Bill, operation: 'create' | 'upd
                     let newBalance = account.balance;
                      if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Bank', 'Cash', 'Inventory'].includes(account.type)) {
                         newBalance += debit - credit;
-                    } else { // Liabilities, Equity, Income
+                    } else {
                         newBalance += credit - debit;
                     }
                     await updateAccountBalance(account.id, newBalance);
@@ -372,16 +369,16 @@ export async function updateBill(
     }
 }
 
-export async function deleteBillAction(billId: string): Promise<{ message: string }> {
+export async function deleteBillAction(billId: string): Promise<{ message: string, success: boolean }> {
     try {
         const billToDelete = await getBillById(billId);
 
         if (!billToDelete) {
-          return { message: 'Bill not found.' };
+          return { message: 'Bill not found.', success: false };
         }
 
         if (billToDelete.status === 'paid' || billToDelete.status === 'partially-paid') {
-            return { message: 'Cannot delete a bill that has been partially or fully paid.' };
+            return { message: 'Cannot delete a bill that has been partially or fully paid.', success: false };
         }
 
         await processBillJournalAndStock(billToDelete, 'delete');
@@ -391,9 +388,9 @@ export async function deleteBillAction(billId: string): Promise<{ message: strin
         revalidatePath('/accounting/journals');
         revalidatePath('/accounting/chart-of-accounts');
         revalidatePath('/purchase/products');
-        return { message: 'Bill deleted successfully.' };
+        return { message: 'Bill deleted successfully.', success: true };
     } catch (error: any) {
         console.error("Delete Bill Error:", error);
-        return { message: 'Failed to delete bill.' };
+        return { message: 'Failed to delete bill.', success: false };
     }
 }

@@ -32,21 +32,22 @@ export function DeleteBillDialog({ bill, isOpen, setIsOpen }: DeleteBillDialogPr
   const handleDelete = () => {
     startTransition(async () => {
         const result = await deleteBillAction(bill.id);
-        if (result.message.includes('success')) {
+        if (result.success) {
             toast({
                 title: 'Success',
                 description: result.message,
             });
-            router.push('/purchase/bills');
-            router.refresh(); // Force a refresh
+            setIsOpen(false);
+            router.push('/purchase/bills'); // Navigate away
+            router.refresh(); // Force a refresh of the page
         } else {
             toast({
                 variant: 'destructive',
                 title: 'Error',
                 description: result.message,
             });
+            setIsOpen(false);
         }
-        setIsOpen(false);
     });
   };
 
