@@ -444,7 +444,6 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
                           </div>
                       </div>
                       )}
-                     
 
                       <div className="space-y-2">
                           <Label htmlFor="id-display">Product ID</Label>
