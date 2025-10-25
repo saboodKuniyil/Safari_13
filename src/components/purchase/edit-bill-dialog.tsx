@@ -140,36 +140,26 @@ export function EditBillDialog({ bill, vendors: initialVendors, products: initia
     if (!currentUnit) return price;
 
     let basePrice = price;
-    while(currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
+    while(currentUnit && !currentUnit.isBaseUnit && (currentUnit as any).parentUnit) {
         basePrice /= (currentUnit.conversionFactor || 1);
-        currentUnit = findUnit(currentUnit.parentUnit);
+        currentUnit = findUnit((currentUnit as any).parentUnit);
     }
     return basePrice;
 }, []);
 
 const getConversionFactorFromBase = React.useCallback((unitName: string, baseUnitName: string, uoms: UnitOfMeasure[]): number => {
     const uomGroup = uoms.find(uom => uom.baseUnit === baseUnitName);
-    if (!uomGroup || unitName === baseUnitName) return 1;
-
-    const findUnit = (name: string): Unit | undefined => uomGroup.units.find(u => u.name === name);
-    let targetUnit = findUnit(unitName);
-    if (!targetUnit) return 1;
+    if (!uomGroup) return 1;
 
     let factor = 1;
-    const path = [targetUnit];
-    while (targetUnit && !targetUnit.isBaseUnit && targetUnit.parentUnit) {
-        const parent = findUnit(targetUnit.parentUnit);
-        if (!parent) break;
-        path.unshift(parent);
-        targetUnit = parent;
-    }
-
-    for (const unit of path) {
-        if (!unit.isBaseUnit) {
-             factor *= unit.factor;
-        }
-    }
+    let currentUnit = uomGroup.units.find(u => u.name === unitName);
     
+    while(currentUnit && currentUnit.name !== baseUnitName) {
+        factor *= currentUnit.factor;
+        const parentUnit = uomGroup.units.find(u => u.name === (currentUnit as any).parentUnit);
+        if (!parentUnit) break; // Should not happen in a well-formed UoM group
+        currentUnit = parentUnit;
+    }
     return factor;
 }, []);
 
@@ -184,18 +174,18 @@ const getConversionFactorFromBase = React.useCallback((unitName: string, baseUni
     }
   }, [selectedProduct, allProducts, getUnitFamily]);
   
-   React.useEffect(() => {
+  React.useEffect(() => {
         const product = allProducts.find(p => p.id === selectedProduct);
         if (!product || !productUnit) {
             setUnitPrice(0);
             return;
         }
         
-        const pricePerBaseUnit = getPriceInBase(product.purchasePrice, product.unit, allUoms);
+        const pricePerBaseUnit = product.purchasePrice;
         const conversionFactor = getConversionFactorFromBase(productUnit, product.unit, allUoms);
 
         setUnitPrice(pricePerBaseUnit * conversionFactor);
-    }, [selectedProduct, productUnit, allProducts, allUoms, getPriceInBase, getConversionFactorFromBase]);
+    }, [selectedProduct, productUnit, allProducts, allUoms, getConversionFactorFromBase]);
   
   React.useEffect(() => {
     if (selectedAdhocItemId) {
@@ -228,7 +218,7 @@ const getConversionFactorFromBase = React.useCallback((unitName: string, baseUni
       };
       setItems(prevItems => [...prevItems, newItem]);
     }
-
+    
     setSelectedProduct('');
     setProductQuantity(1);
     setProductUnit('');
@@ -306,13 +296,12 @@ const getConversionFactorFromBase = React.useCallback((unitName: string, baseUni
                                 <PlusCircle className="h-4 w-4" />
                             </Button>
                         </div>
-                         {state.errors?.find(e => e.path.includes('vendorId')) && <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('vendorId'))?.message}</p>}
                     </div>
                     <div className="space-y-2"><Label>PO #</Label><Input value={bill.purchaseOrderId || 'N/A'} readOnly className="bg-muted" /></div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2"><Label>Bill Date</Label><Popover><PopoverTrigger asChild><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !billDate && 'text-muted-foreground')}><CalendarIcon className="mr-2 h-4 w-4" />{billDate ? format(billDate, 'PPP') : <span>Pick a date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={billDate} onSelect={setBillDate} initialFocus /></PopoverContent></Popover>{state.errors?.find(e => e.path.includes('billDate')) && <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('billDate'))?.message}</p>}</div>
-                    <div className="space-y-2"><Label>Due Date</Label><Popover><PopoverTrigger asChild><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !dueDate && 'text-muted-foreground')}><CalendarIcon className="mr-2 h-4 w-4" />{dueDate ? format(dueDate, 'PPP') : <span>Pick a date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={dueDate} onSelect={setDueDate} initialFocus /></PopoverContent></Popover>{state.errors?.find(e => e.path.includes('dueDate')) && <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('dueDate'))?.message}</p>}</div>
+                    <div className="space-y-2"><Label>Bill Date</Label><Popover><PopoverTrigger asChild><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !billDate && 'text-muted-foreground')}><CalendarIcon className="mr-2 h-4 w-4" />{billDate ? format(billDate, 'PPP') : <span>Pick a date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={billDate} onSelect={setBillDate} initialFocus /></PopoverContent></Popover></div>
+                    <div className="space-y-2"><Label>Due Date</Label><Popover><PopoverTrigger asChild><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !dueDate && 'text-muted-foreground')}><CalendarIcon className="mr-2 h-4 w-4" />{dueDate ? format(dueDate, 'PPP') : <span>Pick a date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={dueDate} onSelect={setDueDate} initialFocus /></PopoverContent></Popover></div>
                 </div>
                 <div className="space-y-2">
                     <Label>Items</Label>
@@ -357,7 +346,7 @@ const getConversionFactorFromBase = React.useCallback((unitName: string, baseUni
                                         </div>
                                         <div className="space-y-1">
                                             <Label className="text-xs">Unit</Label>
-                                            <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length === 0}>
+                                            <Select value={productUnit} onValueChange={setProductUnit} disabled={!availableUnits || availableUnits.length === 0}>
                                                 <SelectTrigger className="w-24"><SelectValue placeholder="Unit" /></SelectTrigger>
                                                 <SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.id} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent>
                                             </Select>

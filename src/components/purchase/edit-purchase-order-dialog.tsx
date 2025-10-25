@@ -52,6 +52,11 @@ interface EditPurchaseOrderDialogProps {
     onOrderUpdated?: () => void;
 }
 
+// Dummy action, since we handle submission manually
+async function updateSalesOrderAction(prevState: any, formData: FormData): Promise<any> {
+    return { message: 'This is a placeholder.' };
+}
+
 export function EditPurchaseOrderDialog({ orderToEdit, vendors: initialVendors, products: initialProducts, isOpen, setIsOpen, onOrderUpdated }: EditPurchaseOrderDialogProps) {
   const [state, dispatch] = useActionState(updatePurchaseOrder, initialState);
   const [orderDate, setOrderDate] = React.useState<Date | undefined>(parseISO(orderToEdit.orderDate));
@@ -149,36 +154,26 @@ export function EditPurchaseOrderDialog({ orderToEdit, vendors: initialVendors, 
     if (!currentUnit) return price;
 
     let basePrice = price;
-    while(currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
+    while(currentUnit && !currentUnit.isBaseUnit && (currentUnit as any).parentUnit) {
         basePrice /= (currentUnit.conversionFactor || 1);
-        currentUnit = findUnit(currentUnit.parentUnit);
+        currentUnit = findUnit((currentUnit as any).parentUnit);
     }
     return basePrice;
 }, []);
 
 const getConversionFactorFromBase = React.useCallback((unitName: string, baseUnitName: string, uoms: UnitOfMeasure[]): number => {
     const uomGroup = uoms.find(uom => uom.baseUnit === baseUnitName);
-    if (!uomGroup || unitName === baseUnitName) return 1;
-
-    const findUnit = (name: string): Unit | undefined => uomGroup.units.find(u => u.name === name);
-    let targetUnit = findUnit(unitName);
-    if (!targetUnit) return 1;
+    if (!uomGroup) return 1;
 
     let factor = 1;
-    const path = [targetUnit];
-    while (targetUnit && !targetUnit.isBaseUnit && targetUnit.parentUnit) {
-        const parent = findUnit(targetUnit.parentUnit);
-        if (!parent) break;
-        path.unshift(parent);
-        targetUnit = parent;
-    }
-
-    for (const unit of path) {
-        if (!unit.isBaseUnit) {
-             factor *= unit.factor;
-        }
-    }
+    let currentUnit = uomGroup.units.find(u => u.name === unitName);
     
+    while(currentUnit && currentUnit.name !== baseUnitName) {
+        factor *= currentUnit.factor;
+        const parentUnit = uomGroup.units.find(u => u.name === (currentUnit as any).parentUnit);
+        if (!parentUnit) break; // Should not happen in a well-formed UoM group
+        currentUnit = parentUnit;
+    }
     return factor;
 }, []);
 
@@ -200,11 +195,11 @@ const getConversionFactorFromBase = React.useCallback((unitName: string, baseUni
             return;
         }
         
-        const pricePerBaseUnit = getPriceInBase(product.purchasePrice, product.unit, allUoms);
+        const pricePerBaseUnit = product.purchasePrice;
         const conversionFactor = getConversionFactorFromBase(productUnit, product.unit, allUoms);
 
         setProductUnitPrice(pricePerBaseUnit * conversionFactor);
-    }, [selectedProduct, productUnit, products, allUoms, getPriceInBase, getConversionFactorFromBase]);
+    }, [selectedProduct, productUnit, products, allUoms, getConversionFactorFromBase]);
   
   React.useEffect(() => {
     if (selectedAdhocItemId) {
@@ -364,7 +359,7 @@ const getConversionFactorFromBase = React.useCallback((unitName: string, baseUni
                                         </div>
                                         <div className="space-y-1">
                                             <Label className="text-xs">Unit</Label>
-                                            <Select value={productUnit} onValueChange={setProductUnit} disabled={availableUnits.length === 0}>
+                                            <Select value={productUnit} onValueChange={setProductUnit} disabled={!availableUnits || availableUnits.length === 0}>
                                                 <SelectTrigger className="w-24"><SelectValue placeholder="Unit" /></SelectTrigger>
                                                 <SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.id} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent>
                                             </Select>
