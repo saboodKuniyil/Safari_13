@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -171,9 +172,10 @@ function ProductCard({
                     </div>
                 </div>
             </div>
-             <div className="p-2 bg-muted/50 border-t flex justify-end gap-2">
-                 <Button variant="ghost" size="sm" onClick={() => onEdit(product)}>Edit</Button>
-                 <Button variant="ghost" size="sm" onClick={() => onDelete(product)} className="text-destructive hover:bg-destructive/10 hover:text-destructive">Delete</Button>
+             <div className="p-2 bg-muted/50 border-t flex justify-end">
+                 <Button className="bg-green-500/20 text-green-700 hover:bg-green-500/30" asChild>
+                    <Link href={`/purchase/products/${product.id}`}>View</Link>
+                </Button>
             </div>
         </Card>
     )
@@ -192,19 +194,16 @@ export function ProductsList({ data, categories }: ProductsListProps) {
   const [units, setUnits] = React.useState<Unit[]>([]);
   const router = useRouter();
 
-  const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
-  const [selectedProduct, setSelectedProduct] = React.useState<Product | null>(null);
-
   const { currency } = useModules();
 
    React.useEffect(() => {
-    async function fetchUnits() {
-        const fetchedUnits = await getUnits();
-        setUnits(fetchedUnits);
-    }
-    fetchUnits();
-  }, []);
+    const allUnits = categories.flatMap(cat => [
+        { name: cat.baseUnit, abbreviation: cat.baseUnit, isBaseUnit: true },
+        ...cat.units,
+    ]);
+    const uniqueUnits = Array.from(new Map(allUnits.map(item => [item['name'], item])).values());
+    setUnits(uniqueUnits);
+  }, [categories]);
 
   const formatCurrency = React.useCallback((amount: number) => {
     if (!currency) {
@@ -222,16 +221,6 @@ export function ProductsList({ data, categories }: ProductsListProps) {
     });
   }, [data, searchTerm, typeFilter]);
   
-   const handleEdit = (product: Product) => {
-    setSelectedProduct(product);
-    setIsEditDialogOpen(true);
-  };
-
-  const handleDelete = (product: Product) => {
-    setSelectedProduct(product);
-    setIsDeleteDialogOpen(true);
-  };
-
   const columns: ColumnDef<Product>[] = React.useMemo(() => [
      {
         id: 'slNo',
@@ -368,26 +357,13 @@ export function ProductsList({ data, categories }: ProductsListProps) {
     },
     {
       id: 'actions',
-      cell: ({ row }) => (
+      cell: () => (
           <div className="text-right">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="h-8 w-8 p-0">
-                  <span className="sr-only">Open menu</span>
-                  <DotsHorizontalIcon className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                <DropdownMenuItem onClick={() => handleEdit(row.original)}>Edit Product</DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => handleDelete(row.original)} className="text-red-600">Delete Product</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+              <Button variant="ghost" size="icon"><DotsHorizontalIcon className="h-4 w-4" /></Button>
           </div>
       )
     }
-  ], [formatCurrency, units, handleEdit, handleDelete]);
+  ], [formatCurrency, units]);
   
    const [pagination, setPagination] = React.useState({
     pageIndex: 0,
@@ -413,8 +389,13 @@ export function ProductsList({ data, categories }: ProductsListProps) {
     },
   });
 
+  const totalStockValue = React.useMemo(() => {
+    return data.reduce((total, product) => {
+      return total + (product.stock * product.purchasePrice);
+    }, 0);
+  }, [data]);
+
   return (
-     <>
     <div className="w-full">
         <Tabs defaultValue="list">
             <div className="flex flex-wrap items-center justify-between gap-4 py-4">
@@ -443,6 +424,10 @@ export function ProductsList({ data, categories }: ProductsListProps) {
                     )}
                 </div>
                  <div className="flex items-center gap-2">
+                    <div className="text-right">
+                        <p className="text-sm font-semibold">Total Stock Value</p>
+                        <p className="text-lg font-bold text-primary">{formatCurrency(totalStockValue)}</p>
+                    </div>
                     <TabsList>
                         <TabsTrigger value="grid"><LayoutGrid className="h-4 w-4"/></TabsTrigger>
                         <TabsTrigger value="list"><List className="h-4 w-4"/></TabsTrigger>
@@ -480,7 +465,7 @@ export function ProductsList({ data, categories }: ProductsListProps) {
             <TabsContent value="grid">
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
                 {filteredData.map(product => (
-                        <ProductCard key={product.id} product={product} formatCurrency={formatCurrency} onEdit={handleEdit} onDelete={handleDelete} units={units} />
+                        <ProductCard key={product.id} product={product} formatCurrency={formatCurrency} onEdit={() => {}} onDelete={() => {}} units={units} />
                 ))}
                 </div>
                 {filteredData.length === 0 && (
@@ -539,12 +524,5 @@ export function ProductsList({ data, categories }: ProductsListProps) {
             </TabsContent>
         </Tabs>
     </div>
-    {selectedProduct && (
-        <>
-            <EditProductDialog isOpen={isEditDialogOpen} setIsOpen={setIsEditDialogOpen} productToEdit={selectedProduct} />
-            <DeleteProductDialog isOpen={isDeleteDialogOpen} setIsOpen={setIsDeleteDialogOpen} productToDelete={selectedProduct} />
-        </>
-    )}
-    </>
   );
 }
