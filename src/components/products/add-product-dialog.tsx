@@ -390,7 +390,7 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
                               <Label key={type.name} htmlFor={`type-${type.abbreviation}`} 
                                 className={cn("flex items-center space-x-2 rounded-md border p-2 cursor-pointer transition-colors", 
                                 selectedTypeName === type.name 
-                                  ? "bg-green-100 border-green-700 text-green-900" 
+                                  ? "bg-green-100 border-green-700 text-green-900 dark:bg-green-900/30 dark:border-green-700 dark:text-green-200" 
                                   : "hover:bg-accent hover:text-accent-foreground"
                                 )}
                               >
