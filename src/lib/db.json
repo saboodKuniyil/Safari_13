@@ -1,4 +1,3 @@
-
 {
   "projectManagement": {
     "projects": [],
@@ -255,14 +254,60 @@
     ]
   },
   "sales": {
-    "estimations": [],
+    "estimations": [
+      {
+        "id": "EST-1001",
+        "customerId": "CUS-001",
+        "customerName": "sabood",
+        "reference": "",
+        "estimationDate": "2025-10-25",
+        "expiryDate": "",
+        "salesperson": "",
+        "estimationName": "",
+        "tasks": [
+          {
+            "id": "task-1761404483808",
+            "title": "Task_001",
+            "description": "",
+            "quantity": 1,
+            "items": []
+          }
+        ],
+        "subTotal": 0,
+        "roundOff": 0,
+        "totalCost": 0,
+        "customerNotes": "",
+        "termsAndConditions": "1. Payment to be made within 30 days of the invoice date.\\n2. This quotation is valid for 15 days.",
+        "title": "Estimation for sabood"
+      }
+    ],
     "quotations": [],
     "salesOrders": [],
     "payments": [],
     "invoices": []
   },
   "crm": {
-    "customers": []
+    "customers": [
+      {
+        "id": "CUS-001",
+        "email": "",
+        "status": "active",
+        "companyName": "sabood",
+        "customerType": "business",
+        "salutation": "",
+        "firstName": "",
+        "lastName": "",
+        "displayName": "sabood",
+        "workPhone": "",
+        "mobilePhone": "",
+        "taxTreatment": "vat_not_registered",
+        "placeOfSupply": "",
+        "paymentTerms": "",
+        "openingBalance": 0,
+        "name": "sabood",
+        "phone": ""
+      }
+    ]
   },
   "payroll": {
     "employees": [],

@@ -64,9 +64,8 @@ function TaskItem({
 
     const materialProducts = React.useMemo(() => allProducts.filter(p => p.type === 'Raw Material' || p.type === 'Finished Good'), [allProducts]);
     const serviceProducts = React.useMemo(() => allProducts.filter(p => p.type === 'Service'), [allProducts]);
-    const miscSubcategories = React.useMemo(() => {
-        const miscCat = productCategories.find(c => c.productType === 'Consumables');
-        return miscCat ? miscCat.subcategories : [];
+    const consumableCategories = React.useMemo(() => {
+        return productCategories.filter(c => c.productType === 'Consumables');
     }, [productCategories]);
     
     const getUnitFamily = React.useCallback((baseUnitName: string): Unit[] => {
@@ -107,7 +106,6 @@ function TaskItem({
         setProductRate(pricePerBaseUnit * conversionFactor);
     }, [selectedProduct, productUnit, allProducts, getConversionFactor]);
 
-
     const handleItemsChange = (newItems: EstimationItem[]) => {
         updateTask(task.id, { items: newItems });
     };
@@ -147,7 +145,7 @@ function TaskItem({
     const handleAddMiscItem = () => {
         if(miscCategory.trim() && typeof miscCost === 'number' && miscCost > 0) {
             const newItems = [...task.items, {
-                id: `misc-${miscCategory}-${Date.now()}`,
+                id: `misc-cat-${miscCategory.toLowerCase().replace(/\s/g, '-')}-${Date.now()}`,
                 name: `Consumables: ${miscCategory}`,
                 quantity: 1,
                 cost: miscCost,
@@ -255,26 +253,67 @@ function TaskItem({
                     </TabsList>
                     <TabsContent value="materials" className="pt-4">
                         <div className="flex items-end gap-2">
-                            <div className="flex-1 space-y-1"><Label htmlFor="budget-item-select">Product</Label><Select onValueChange={setSelectedProduct} value={selectedProduct}><SelectTrigger><SelectValue placeholder="Select a material" /></SelectTrigger><SelectContent>{materialProducts.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({p.id})</SelectItem>)}</SelectContent></Select></div>
-                             <div className="space-y-1"><Label>Qty</Label><Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-20" min="1" /></div>
-                            <div className="space-y-1"><Label>Unit</Label><Select value={productUnit} onValueChange={setProductUnit} disabled={!availableUnits || availableUnits.length === 0}><SelectTrigger className="w-24"><SelectValue placeholder="Unit" /></SelectTrigger><SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.id} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent></Select></div>
-                            <div className="space-y-1"><Label>Price</Label><Input readOnly value={formatCurrency(productRate)} className="w-24 bg-muted text-right" /></div>
+                            <div className="flex-1 space-y-1">
+                                <Label className="text-xs">Product</Label>
+                                <Select onValueChange={setSelectedProduct} value={selectedProduct}>
+                                    <SelectTrigger><SelectValue placeholder="Select a material" /></SelectTrigger>
+                                    <SelectContent>{materialProducts.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({p.id})</SelectItem>)}</SelectContent>
+                                </Select>
+                            </div>
+                            <div className="space-y-1">
+                                <Label className="text-xs">Qty</Label>
+                                <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-20" min="1" />
+                            </div>
+                            <div className="space-y-1">
+                                <Label className="text-xs">Unit</Label>
+                                <Select value={productUnit} onValueChange={setProductUnit} disabled={!availableUnits || availableUnits.length === 0}><SelectTrigger className="w-24"><SelectValue placeholder="Unit" /></SelectTrigger><SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.id} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent></Select>
+                            </div>
+                            <div className="space-y-1">
+                                <Label className="text-xs">Rate</Label>
+                                <Input readOnly value={formatCurrency(productRate)} className="w-24 bg-muted text-right" />
+                            </div>
                             <Button type="button" onClick={handleAddBudgetItem} size="icon"><Plus className="h-4 w-4" /></Button>
                         </div>
                     </TabsContent>
                     <TabsContent value="consumables" className="pt-4 space-y-2">
                         <div className="flex items-end gap-2">
-                            <div className="flex-1 space-y-1"><Label htmlFor="misc-category">Category</Label><Select onValueChange={setMiscCategory} value={miscCategory}><SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger><SelectContent>{miscSubcategories.map(s => <SelectItem key={s.name} value={s.name}>{s.name}</SelectItem>)}</SelectContent></Select></div>
-                            <div className="space-y-1"><Label htmlFor="misc-cost">Budgeted Amount</Label><Input id="misc-cost" type="number" value={miscCost} onChange={e => setMiscCost(parseFloat(e.target.value) || '')} placeholder="e.g. 100.00" /></div>
+                            <div className="flex-1 space-y-1">
+                                <Label htmlFor="misc-category">Category</Label>
+                                <Select onValueChange={setMiscCategory} value={miscCategory}>
+                                    <SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger>
+                                    <SelectContent>
+                                        {consumableCategories.map(c => <SelectItem key={c.name} value={c.name}>{c.name}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="space-y-1">
+                                <Label htmlFor="misc-cost">Budgeted Amount</Label>
+                                <Input id="misc-cost" type="number" value={miscCost} onChange={e => setMiscCost(parseFloat(e.target.value) || '')} placeholder="e.g. 100.00" />
+                            </div>
                             <Button type="button" onClick={handleAddMiscItem} size="icon"><Plus className="h-4 w-4" /></Button>
                         </div>
                     </TabsContent>
                     <TabsContent value="services" className="pt-4">
-                            <div className="flex items-end gap-2">
-                            <div className="flex-1 space-y-1"><Label htmlFor="budget-item-select">Service / Labor</Label><Select onValueChange={setSelectedProduct} value={selectedProduct}><SelectTrigger><SelectValue placeholder="Select a service" /></SelectTrigger><SelectContent>{serviceProducts.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({p.id})</SelectItem>)}</SelectContent></Select></div>
-                            <div className="space-y-1"><Label>Qty</Label><Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-20" min="1" /></div>
-                             <div className="space-y-1"><Label>Unit</Label><Select value={productUnit} onValueChange={setProductUnit} disabled={!availableUnits || availableUnits.length === 0}><SelectTrigger className="w-24"><SelectValue placeholder="Unit" /></SelectTrigger><SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.id} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent></Select></div>
-                            <div className="space-y-1"><Label>Rate</Label><Input readOnly value={formatCurrency(productRate)} className="w-24 bg-muted text-right" /></div>
+                        <div className="flex items-end gap-2">
+                            <div className="flex-1 space-y-1">
+                                <Label className="text-xs">Service / Labor</Label>
+                                <Select onValueChange={setSelectedProduct} value={selectedProduct}>
+                                    <SelectTrigger><SelectValue placeholder="Select a service" /></SelectTrigger>
+                                    <SelectContent>{serviceProducts.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({p.id})</SelectItem>)}</SelectContent>
+                                </Select>
+                            </div>
+                            <div className="space-y-1">
+                                <Label className="text-xs">Qty</Label>
+                                <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-20" min="1" />
+                            </div>
+                             <div className="space-y-1">
+                                <Label className="text-xs">Unit</Label>
+                                <Select value={productUnit} onValueChange={setProductUnit} disabled={!availableUnits || availableUnits.length === 0}><SelectTrigger className="w-24"><SelectValue placeholder="Unit" /></SelectTrigger><SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.id} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent></Select>
+                            </div>
+                            <div className="space-y-1">
+                                <Label className="text-xs">Rate</Label>
+                                <Input readOnly value={formatCurrency(productRate)} className="w-24 bg-muted text-right" />
+                            </div>
                             <Button type="button" onClick={handleAddBudgetItem} size="icon"><Plus className="h-4 w-4" /></Button>
                         </div>
                     </TabsContent>
@@ -290,7 +329,6 @@ function TaskItem({
         </AccordionItem>
     )
 }
-
 
 export function CreateEstimationForm({ customers, estimations, employees, positions }: CreateEstimationFormProps) {
     const [state, dispatch] = useActionState(createEstimation, initialState);
