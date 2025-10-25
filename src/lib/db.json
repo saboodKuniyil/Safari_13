@@ -328,8 +328,55 @@
         "title": "Bench making "
       }
     ],
-    "quotations": [],
-    "salesOrders": [],
+    "quotations": [
+      {
+        "id": "QUO-1001",
+        "title": "Bench making ",
+        "estimationId": "EST-1002",
+        "items": [
+          {
+            "id": "task-1761406768282",
+            "title": "Dtukkke",
+            "description": "this is speack tanks",
+            "quantity": 1,
+            "rate": 528,
+            "imageUrl": "",
+            "total": 528,
+            "marginPercent": 100,
+            "marginAmount": 264
+          }
+        ],
+        "totalCost": 528,
+        "status": "converted",
+        "customer": "sabood",
+        "createdDate": "2025-10-25"
+      }
+    ],
+    "salesOrders": [
+      {
+        "id": "SO-1001",
+        "quotationId": "QUO-1001",
+        "title": "Bench making ",
+        "items": [
+          {
+            "id": "task-1761406768282",
+            "title": "Dtukkke",
+            "description": "this is speack tanks",
+            "quantity": 1,
+            "rate": 528,
+            "imageUrl": "",
+            "total": 528,
+            "marginPercent": 100,
+            "marginAmount": 264
+          }
+        ],
+        "totalCost": 528,
+        "status": "open",
+        "customer": "sabood",
+        "createdDate": "2025-10-25",
+        "orderDate": "2025-10-25"
+      }
+    ],
     "payments": [],
     "invoices": []
   },

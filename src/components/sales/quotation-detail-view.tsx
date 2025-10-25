@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -391,8 +390,8 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
                                     <TableHead className="w-2/5 p-3">ITEM</TableHead>
                                     <TableHead className="w-[100px] text-right p-3">QTY</TableHead>
                                     <TableHead className="w-[120px] text-right p-3">RATE</TableHead>
-                                    <TableHead className="w-[120px] text-right p-3">MARGIN %</TableHead>
-                                    <TableHead className="w-[120px] text-right p-3">MARGIN AMT</TableHead>
+                                    {isEditing && <TableHead className="w-[120px] text-right p-3">MARGIN %</TableHead>}
+                                    {isEditing && <TableHead className="w-[120px] text-right p-3">MARGIN AMT</TableHead>}
                                     <TableHead className="w-[120px] text-right p-3">TOTAL</TableHead>
                                     {isEditing && <TableHead className="w-[50px]"></TableHead>}
                                 </TableRow>
@@ -442,8 +441,7 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
                                                     />
                                                 ) : <span>{formatCurrency(item.rate)}</span> }
                                             </TableCell>
-                                             <TableCell className="p-2 align-top text-right">
-                                                {isEditing ? (
+                                             {isEditing && <TableCell className="p-2 align-top text-right">
                                                     <Input
                                                         type="number"
                                                         step="0.01"
@@ -451,12 +449,8 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
                                                         onChange={(e) => handleItemChange(item.id, 'marginPercent', e.target.value)}
                                                         className="text-right h-8"
                                                     />
-                                                ) : (
-                                                    <span>{item.marginPercent || 0}%</span>
-                                                )}
-                                            </TableCell>
-                                             <TableCell className="p-2 align-top text-right">
-                                                {isEditing ? (
+                                            </TableCell>}
+                                             {isEditing && <TableCell className="p-2 align-top text-right">
                                                     <Input
                                                         type="number"
                                                         step="0.01"
@@ -464,10 +458,7 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
                                                         onChange={(e) => handleItemChange(item.id, 'marginAmount', e.target.value)}
                                                         className="text-right h-8"
                                                     />
-                                                ) : (
-                                                    <span>{formatCurrency(item.marginAmount || 0)}</span>
-                                                )}
-                                            </TableCell>
+                                            </TableCell>}
                                             <TableCell className="p-2 align-top text-right font-medium">
                                                 {formatCurrency(item.total)}
                                             </TableCell>
