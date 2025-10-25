@@ -211,6 +211,7 @@ export type Estimation = {
     customerNotes?: string;
     termsAndConditions?: string;
     subject?: string;
+    status: 'draft' | 'sent' | 'approved' | 'rejected' | 'converted';
 };
 
 

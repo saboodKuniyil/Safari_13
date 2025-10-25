@@ -1,5 +1,4 @@
 
-
 'use client'
 
 import * as React from 'react';
@@ -7,12 +6,13 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import type { Product, Estimation, EstimationItem, Customer, EstimationTask, Project } from "@/lib/db";
 import { Button } from "../ui/button"
-import { Pencil, Trash2, FileSignature, Briefcase } from "lucide-react"
+import { Pencil, Trash2, FileSignature, Briefcase, CheckCircle2, Redo, Send, XCircle } from "lucide-react"
 import { useModules } from '@/context/modules-context';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { DeleteEstimationDialog } from './delete-estimation-dialog';
 import Link from 'next/link';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
+import { updateEstimationStatus } from '@/app/sales/estimations/actions';
 import { createQuotationFromEstimation } from '@/app/sales/quotations/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
@@ -26,12 +26,23 @@ interface EstimationDetailViewProps {
     projects: Project[];
 }
 
+const statusColors: Record<Estimation['status'], string> = {
+    draft: 'bg-gray-500/20 text-gray-700 dark:text-gray-300',
+    sent: 'bg-blue-500/20 text-blue-700 dark:text-blue-300',
+    approved: 'bg-green-500/20 text-green-700 dark:text-green-300',
+    rejected: 'bg-red-500/20 text-red-700 dark:text-red-300',
+    converted: 'bg-purple-500/20 text-purple-700 dark:text-purple-300',
+};
+
+
 export function EstimationDetailView({ estimation, products, customers, projects: initialProjects }: EstimationDetailViewProps) {
     const { currency } = useModules();
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
     const [isCreateTasksDialogOpen, setIsCreateTasksDialogOpen] = React.useState(false);
     const [isCreatingQuote, setIsCreatingQuote] = React.useState(false);
+    const [isChangingStatus, setIsChangingStatus] = React.useState(false);
     const [projects, setProjects] = React.useState(initialProjects);
+    const [currentStatus, setCurrentStatus] = React.useState(estimation.status);
     const { toast } = useToast();
     const router = useRouter();
 
@@ -65,6 +76,19 @@ export function EstimationDetailView({ estimation, products, customers, projects
         }
         setIsCreatingQuote(false);
     };
+    
+    const handleChangeStatus = async (newStatus: Estimation['status']) => {
+        setIsChangingStatus(true);
+        const result = await updateEstimationStatus(estimation.id, newStatus);
+        if (result.success) {
+            toast({ variant: 'success', title: 'Success', description: result.message });
+            setCurrentStatus(newStatus);
+        } else {
+            toast({ variant: 'destructive', title: 'Error', description: result.message });
+        }
+        setIsChangingStatus(false);
+    };
+
 
     return (
         <div className="space-y-6">
@@ -94,11 +118,29 @@ export function EstimationDetailView({ estimation, products, customers, projects
                                 <Trash2 className="h-4 w-4" />
                                 <span className="sr-only">Delete Estimation</span>
                             </Button>
+                            <Badge variant="outline" className={`capitalize text-lg border-0 ${statusColors[currentStatus]}`}>
+                                {currentStatus}
+                            </Badge>
                         </div>
+                    </div>
+                     <div className="border-t my-4" />
+                     <div className="flex items-center gap-2 flex-wrap">
+                        {currentStatus === 'draft' && (
+                            <Button type="button" size="sm" onClick={() => handleChangeStatus('sent')} disabled={isChangingStatus}><Send className="mr-2 h-4 w-4" />Mark as Sent</Button>
+                        )}
+                        {currentStatus === 'sent' && (
+                            <>
+                                <Button type="button" size="sm" onClick={() => handleChangeStatus('approved')} disabled={isChangingStatus}><CheckCircle2 className="mr-2 h-4 w-4" />Approve</Button>
+                                <Button type="button" size="sm" variant="destructive" onClick={() => handleChangeStatus('rejected')} disabled={isChangingStatus}><XCircle className="mr-2 h-4 w-4" />Reject</Button>
+                            </>
+                        )}
+                         {(currentStatus === 'approved' || currentStatus === 'rejected') && (
+                                <Button type="button" size="sm" variant="outline" onClick={() => handleChangeStatus('draft')} disabled={isChangingStatus}><Redo className="mr-2 h-4 w-4" />Re-draft</Button>
+                         )}
                     </div>
                 </CardHeader>
                  <CardContent className="space-y-4 p-4 pt-0">
-                    <Accordion type="multiple" defaultValue={[]}>
+                    <Accordion type="multiple" defaultValue={[]} className="w-full">
                         {estimation.tasks.map(task => (
                             <AccordionItem value={task.id} key={task.id}>
                                 <AccordionTrigger className="text-lg font-semibold">

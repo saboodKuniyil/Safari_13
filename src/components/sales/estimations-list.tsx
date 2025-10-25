@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -59,6 +60,14 @@ interface EstimationsListProps {
   customers: Customer[];
   projects: Project[];
 }
+
+const statusColors: Record<Estimation['status'], string> = {
+    draft: 'bg-gray-500/20 text-gray-700 dark:text-gray-300',
+    sent: 'bg-blue-500/20 text-blue-700 dark:text-blue-300',
+    approved: 'bg-green-500/20 text-green-700 dark:text-green-300',
+    rejected: 'bg-red-500/20 text-red-700 dark:text-red-300',
+    converted: 'bg-purple-500/20 text-purple-700 dark:text-purple-300',
+};
 
 
 export function EstimationsList({ data, products, customers, projects }: EstimationsListProps) {
@@ -150,6 +159,11 @@ export function EstimationsList({ data, products, customers, projects }: Estimat
    {
     accessorKey: 'customerName',
     header: 'Customer',
+  },
+   {
+    accessorKey: 'status',
+    header: 'Status',
+    cell: ({ row }) => <Badge variant="outline" className={`capitalize border-0 ${statusColors[row.original.status]}`}>{row.original.status}</Badge>,
   },
   {
     accessorKey: 'totalCost',
@@ -335,6 +349,7 @@ export function EstimationsList({ data, products, customers, projects }: Estimat
             setIsOpen={setIsCreateTasksDialogOpen}
             estimation={selectedEstimation}
             projects={projects}
+            onProjectCreated={() => {}}
         />
     )}
     </>

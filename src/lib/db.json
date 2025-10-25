@@ -374,6 +374,82 @@
         "customerNotes": "",
         "termsAndConditions": "1. Payment to be made within 30 days of the invoice date.\\n2. This quotation is valid for 15 days.",
         "title": "Bench making "
+      },
+      {
+        "id": "EST-1003",
+        "customerId": "CUS-001",
+        "customerName": "sabood",
+        "reference": "",
+        "estimationDate": "2025-10-25",
+        "expiryDate": "",
+        "salesperson": "Sabood",
+        "estimationName": "Room Renewal",
+        "tasks": [
+          {
+            "id": "task-1761417588773",
+            "title": "Task_001",
+            "description": "",
+            "quantity": 1,
+            "items": [
+              {
+                "id": "RM_MDF_7001-1761417602203",
+                "name": "MDF 18mm",
+                "quantity": 4,
+                "cost": 60,
+                "type": "product"
+              },
+              {
+                "id": "misc-cat-adhensive-1761417627370",
+                "name": "Consumables: Adhensive",
+                "quantity": 1,
+                "cost": 350,
+                "type": "consumable"
+              },
+              {
+                "id": "SVC_LAB_7001-1761417639711",
+                "name": "Main Carpenter s",
+                "quantity": 4,
+                "cost": 104,
+                "type": "labor"
+              },
+              {
+                "id": "expense-1761417664571",
+                "name": "Permit fees",
+                "quantity": 1,
+                "cost": 5200,
+                "type": "expense"
+              }
+            ]
+          },
+          {
+            "id": "task-1761417728160",
+            "title": "Task_002",
+            "description": "",
+            "quantity": 1,
+            "items": [
+              {
+                "id": "RM_MDF_7001-1761417746739",
+                "name": "MDF 18mm",
+                "quantity": 10,
+                "cost": 60,
+                "type": "product"
+              },
+              {
+                "id": "misc-cat-fasteners-1761417759269",
+                "name": "Consumables: Fasteners",
+                "quantity": 1,
+                "cost": 560,
+                "type": "consumable"
+              }
+            ]
+          }
+        ],
+        "subTotal": 7366,
+        "roundOff": 0,
+        "totalCost": 7366,
+        "customerNotes": "",
+        "termsAndConditions": "1. Payment to be made within 30 days of the invoice date.\\n2. This quotation is valid for 15 days.",
+        "title": "Room Renewal"
       }
     ],
     "quotations": [
@@ -398,6 +474,39 @@
         "status": "converted",
         "customer": "sabood",
         "createdDate": "2025-10-25"
+      },
+      {
+        "id": "QUO-1002",
+        "title": "Room Renewal",
+        "estimationId": "EST-1003",
+        "items": [
+          {
+            "id": "task-1761417588773",
+            "title": "Task_001",
+            "description": "this is a special task 001",
+            "quantity": 1,
+            "rate": 15515,
+            "imageUrl": "",
+            "total": 15515,
+            "marginPercent": 150,
+            "marginAmount": 9309
+          },
+          {
+            "id": "task-1761417728160",
+            "title": "Task_002",
+            "description": "this is submitted task to e",
+            "quantity": 1,
+            "rate": 2610,
+            "imageUrl": "",
+            "total": 2610,
+            "marginPercent": 125,
+            "marginAmount": 1450
+          }
+        ],
+        "totalCost": 18125,
+        "status": "converted",
+        "customer": "sabood",
+        "createdDate": "2025-10-25"
       }
     ],
     "salesOrders": [
@@ -419,6 +528,40 @@
           }
         ],
         "totalCost": 528,
+        "status": "open",
+        "customer": "sabood",
+        "createdDate": "2025-10-25",
+        "orderDate": "2025-10-25"
+      },
+      {
+        "id": "SO-1002",
+        "quotationId": "QUO-1002",
+        "title": "Room Renewal",
+        "items": [
+          {
+            "id": "task-1761417588773",
+            "title": "Task_001",
+            "description": "this is a special task 001",
+            "quantity": 1,
+            "rate": 15515,
+            "imageUrl": "",
+            "total": 15515,
+            "marginPercent": 150,
+            "marginAmount": 9309
+          },
+          {
+            "id": "task-1761417728160",
+            "title": "Task_002",
+            "description": "this is submitted task to e",
+            "quantity": 1,
+            "rate": 2610,
+            "imageUrl": "",
+            "total": 2610,
+            "marginPercent": 125,
+            "marginAmount": 1450
+          }
+        ],
+        "totalCost": 18125,
         "status": "open",
         "customer": "sabood",
         "createdDate": "2025-10-25",

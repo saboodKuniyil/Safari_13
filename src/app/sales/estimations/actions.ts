@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { getEstimations, createEstimation as createDbEstimation, updateEstimation as updateDbEstimation, getCustomers, deleteEstimation as deleteDbEstimation, getEstimationById } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import type { EstimationItem, EstimationTask } from '@/lib/db';
+import type { EstimationItem, EstimationTask, Estimation } from '@/lib/db';
 
 const estimationItemSchema = z.object({
   id: z.string(),
@@ -113,6 +113,7 @@ export async function createEstimation(
       ...validatedFields.data,
       title: validatedFields.data.estimationName || `Estimation for ${validatedFields.data.customerName}`,
       estimationDate: validatedFields.data.estimationDate || new Date().toISOString().split('T')[0],
+      status: 'draft' as const,
     };
 
     await createDbEstimation(dataToSave);
@@ -157,10 +158,15 @@ export async function updateEstimation(
   }
   
   try {
+    const existingEstimation = await getEstimationById(validatedFields.data.id);
+    if (!existingEstimation) {
+      return { message: 'Estimation not found.' };
+    }
      const dataToSave = {
       ...validatedFields.data,
       title: validatedFields.data.estimationName || `Estimation for ${validatedFields.data.customerName}`,
       estimationDate: validatedFields.data.estimationDate || new Date().toISOString().split('T')[0],
+      status: existingEstimation.status, // Preserve existing status
     };
     await updateDbEstimation(dataToSave);
 
@@ -184,5 +190,22 @@ export async function deleteEstimationAction(estimationId: string): Promise<{ me
     redirect('/sales/estimations');
 }
 
-
+export async function updateEstimationStatus(
+  estimationId: string,
+  status: Estimation['status']
+): Promise<{ success: boolean; message: string }> {
+  try {
+    const estimation = await getEstimationById(estimationId);
+    if (!estimation) {
+      return { success: false, message: 'Estimation not found.' };
+    }
+    await updateDbEstimation({ ...estimation, status });
+    revalidatePath('/sales/estimations');
+    revalidatePath(`/sales/estimations/${estimationId}`);
+    return { success: true, message: `Estimation status updated to ${status}.` };
+  } catch (error) {
+    console.error('Database Error:', error);
+    return { success: false, message: 'Failed to update estimation status.' };
+  }
+}
 
