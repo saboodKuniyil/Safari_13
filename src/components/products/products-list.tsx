@@ -22,6 +22,7 @@ import {
   useReactTable,
   getExpandedRowModel,
   ExpandedState,
+  Row,
 } from '@tanstack/react-table';
 import { Upload, Download } from 'lucide-react';
 
@@ -47,7 +48,7 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
-import { AddProductDialog } from './add-product-dialog';
+import { AddProductDialog } from '../products/add-product-dialog';
 import { useModules } from '@/context/modules-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import Image from 'next/image';
@@ -63,8 +64,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { useRouter } from 'next/navigation';
 import type { Unit, Product, ProductCategory } from '@/lib/db';
 import { getUnits } from '@/lib/db';
-import { EditProductDialog } from './edit-product-dialog';
-import { DeleteProductDialog } from './delete-product-dialog';
+import { EditProductDialog } from '../products/edit-product-dialog';
+import { DeleteProductDialog } from '../products/delete-product-dialog';
 
 const productTypes = ["Raw Material", "Finished Good", "Consumables", "Service"];
 const MISC_STOCK_POOL_ID = 'RM_MISC_0001';
@@ -206,6 +207,7 @@ export function ProductsList({ data, categories }: ProductsListProps) {
         reorderLevel: false,
     });
   const [expanded, setExpanded] = React.useState<ExpandedState>({});
+  const [expandedGroups, setExpandedGroups] = React.useState<Set<string>>(new Set());
   
   const [units, setUnits] = React.useState<Unit[]>([]);
   const router = useRouter();
@@ -270,6 +272,18 @@ export function ProductsList({ data, categories }: ProductsListProps) {
 
   }, [data, searchTerm, typeFilter]);
   
+  const toggleGroup = (groupId: string) => {
+    setExpandedGroups(prev => {
+        const newSet = new Set(prev);
+        if (newSet.has(groupId)) {
+            newSet.delete(groupId);
+        } else {
+            newSet.add(groupId);
+        }
+        return newSet;
+    });
+  };
+
   const columns: ColumnDef<ListItem>[] = React.useMemo(() => [
      {
         id: 'expander',
@@ -500,7 +514,7 @@ export function ProductsList({ data, categories }: ProductsListProps) {
                 {processedData.map(item => (
                     'isGroup' in item ? (
                         <Card key={item.id} className="flex flex-col col-span-full overflow-hidden">
-                           <button onClick={() => table.getRow(item.id).toggleExpanded()} className="w-full text-left">
+                           <button onClick={() => toggleGroup(item.id)} className="w-full text-left">
                                 <div className="p-4 bg-muted/50 border-b flex justify-between items-center">
                                     <h3 className="font-semibold text-lg">{item.category} ({item.items.length} items)</h3>
                                     <div className="text-right">
@@ -509,7 +523,7 @@ export function ProductsList({ data, categories }: ProductsListProps) {
                                     </div>
                                 </div>
                             </button>
-                            {table.getRow(item.id)?.getIsExpanded() && (
+                            {expandedGroups.has(item.id) && (
                                 <div className="p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
                                     {item.items.map(product => (
                                         <ProductCard key={product.id} product={product} formatCurrency={formatCurrency} onEdit={() => {}} onDelete={() => {}} units={units} />
@@ -534,9 +548,9 @@ export function ProductsList({ data, categories }: ProductsListProps) {
                     <Table>
                         <TableHeader>
                         {table.getHeaderGroups().map((headerGroup) => (
-                            <TableRow key={headerGroup.id}>
+                            <TableRow key={headerGroup.id} className="bg-sky-900 hover:bg-sky-800">
                             {headerGroup.headers.map((header) => (
-                                <TableHead key={header.id} className="p-2">
+                                <TableHead key={header.id} className="p-2 h-10 text-white">
                                 {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
                                 </TableHead>
                             ))}
@@ -545,7 +559,7 @@ export function ProductsList({ data, categories }: ProductsListProps) {
                         </TableHeader>
                         <TableBody>
                         {table.getRowModel().rows?.length ? (
-                            table.getRowModel().rows.map((row) => (
+                            table.getRowModel().rows.map((row, index) => (
                               <React.Fragment key={row.id}>
                                 <TableRow
                                     data-state={row.getIsSelected() && 'selected'}
