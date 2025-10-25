@@ -57,7 +57,7 @@ export function CreateManualInvoiceForm({ customers, products }: CreateManualInv
     const { currency } = useModules();
     const router = useRouter();
     
-    const billableProducts = React.useMemo(() => products.filter(p => p.type !== 'Finished Good'), [products]);
+    const billableProducts = products;
 
     const formatCurrency = React.useCallback((amount: number) => {
         if (!currency) {
@@ -232,5 +232,5 @@ export function CreateManualInvoiceForm({ customers, products }: CreateManualInv
                 </CardFooter>
             </Card>
         </form>
-    )
+    );
 }
