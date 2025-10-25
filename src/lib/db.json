@@ -75,7 +75,7 @@
         "subcategory": "Plain",
         "purchasePrice": 65,
         "salesPrice": 95,
-        "stock": 108,
+        "stock": -18,
         "unit": "Pieces",
         "reorderLevel": 10,
         "billOfMaterials": [],
@@ -91,7 +91,7 @@
         "subcategory": "Beeach wood",
         "purchasePrice": 123,
         "salesPrice": 129,
-        "stock": 2,
+        "stock": -24,
         "unit": "Pieces",
         "reorderLevel": 5,
         "billOfMaterials": [],
@@ -132,7 +132,7 @@
         "subcategory": "Fewicol White",
         "purchasePrice": 21,
         "salesPrice": 30,
-        "stock": 10,
+        "stock": 0,
         "unit": "Kilogram",
         "reorderLevel": 5,
         "billOfMaterials": [],
@@ -238,81 +238,7 @@
         "notes": ""
       }
     ],
-    "bills": [
-      {
-        "id": "BILL-1001",
-        "vendorId": "VND-002",
-        "billDate": "2025-10-25",
-        "dueDate": "2025-10-25",
-        "items": [
-          {
-            "productId": "RM_MDF_7001",
-            "name": "MDF 18mm",
-            "quantity": 63,
-            "unitPrice": 65,
-            "unit": "Pieces"
-          }
-        ],
-        "totalAmount": 4095,
-        "notes": "",
-        "status": "open"
-      },
-      {
-        "id": "BILL-1002",
-        "vendorId": "VND-001",
-        "billDate": "2025-10-25T06:54:19.221Z",
-        "dueDate": "2025-11-24T06:54:19.221Z",
-        "items": [
-          {
-            "productId": "RM_MDF_7001",
-            "name": "MDF 18mm",
-            "quantity": 63,
-            "unitPrice": 65,
-            "unit": "Pieces"
-          }
-        ],
-        "totalAmount": 4095,
-        "status": "open",
-        "purchaseOrderId": "PO-1001",
-        "notes": ""
-      },
-      {
-        "id": "BILL-1003",
-        "vendorId": "VND-001",
-        "billDate": "2025-10-25",
-        "dueDate": "2025-10-25",
-        "items": [
-          {
-            "productId": "MISC_ADH_7001",
-            "name": "White ",
-            "quantity": 10,
-            "unitPrice": 21,
-            "unit": "Kilogram"
-          }
-        ],
-        "totalAmount": 210,
-        "notes": "",
-        "status": "open"
-      },
-      {
-        "id": "BILL-1004",
-        "vendorId": "VND-002",
-        "billDate": "2025-10-25",
-        "dueDate": "2025-10-25",
-        "items": [
-          {
-            "productId": "RM_WD_7001",
-            "name": "Beach wood 8\" 2feet",
-            "quantity": 26,
-            "unitPrice": 123,
-            "unit": "Pieces"
-          }
-        ],
-        "totalAmount": 3198,
-        "notes": "",
-        "status": "open"
-      }
-    ],
+    "bills": [],
     "payments": [],
     "adhocItems": [
       {
@@ -616,7 +542,7 @@
         "name": "Inventory",
         "type": "Current Assets",
         "description": "Value of raw materials and finished goods",
-        "balance": 8646
+        "balance": -2952
       },
       {
         "id": "ASS-1101",
@@ -644,7 +570,7 @@
         "name": "Accounts Payable",
         "type": "Current Liability",
         "description": "Money owed to suppliers",
-        "balance": 11598
+        "balance": 0
       },
       {
         "id": "CU-LIA-2002",
@@ -764,57 +690,6 @@
     ],
     "journals": [
       {
-        "id": "JRN-1001",
-        "date": "2025-10-25",
-        "notes": "Vendor Bill #BILL-1001",
-        "entries": [
-          {
-            "accountId": "CU-LIA-2001",
-            "credit": 4095
-          },
-          {
-            "accountId": "CU-ASS-1003",
-            "debit": 4095
-          }
-        ],
-        "type": "purchase",
-        "relatedDocumentId": "BILL-1001"
-      },
-      {
-        "id": "JRN-1002",
-        "date": "2025-10-25T06:54:19.221Z",
-        "notes": "Vendor Bill #BILL-1002",
-        "entries": [
-          {
-            "accountId": "CU-LIA-2001",
-            "credit": 4095
-          },
-          {
-            "accountId": "CU-ASS-1003",
-            "debit": 4095
-          }
-        ],
-        "type": "purchase",
-        "relatedDocumentId": "BILL-1002"
-      },
-      {
-        "id": "JRN-1003",
-        "date": "2025-10-25",
-        "notes": "Vendor Bill #BILL-1003",
-        "entries": [
-          {
-            "accountId": "CU-LIA-2001",
-            "credit": 210
-          },
-          {
-            "accountId": "CU-ASS-1003",
-            "debit": 210
-          }
-        ],
-        "type": "purchase",
-        "relatedDocumentId": "BILL-1003"
-      },
-      {
         "id": "JRN-1004",
         "date": "2025-10-25",
         "notes": "Invoice #INV-1001 for Devandnn (customerId: CUS-001)",
@@ -855,23 +730,6 @@
         ],
         "type": "sales",
         "relatedDocumentId": "INV-1001"
-      },
-      {
-        "id": "JRN-1006",
-        "date": "2025-10-25",
-        "notes": "Vendor Bill #BILL-1004",
-        "entries": [
-          {
-            "accountId": "CU-LIA-2001",
-            "credit": 3198
-          },
-          {
-            "accountId": "CU-ASS-1003",
-            "debit": 3198
-          }
-        ],
-        "type": "purchase",
-        "relatedDocumentId": "BILL-1004"
       },
       {
         "id": "JRN-1007",
