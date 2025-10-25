@@ -45,7 +45,7 @@ import type { Unit, ProductCategory } from '@/lib/db';
 const productTypes: ProductCategory['productType'][] = [
   'Raw Material',
   'Finished Good',
-  'Miscellaneous Product',
+  'Consumables',
   'Service',
 ];
 
@@ -214,7 +214,7 @@ function CategoryCard({ title, categories }: { title: ProductCategory['productTy
     <Card>
       <CardHeader className="flex flex-row items-center justify-between p-4">
         <div>
-          <CardTitle>{title === 'Miscellaneous Product' ? 'Consumables' : title}</CardTitle>
+          <CardTitle>{title === 'Consumables' ? 'Consumables' : title}</CardTitle>
           <CardDescription>Manage categories and subcategories for {title.toLowerCase()} products.</CardDescription>
         </div>
         <Button onClick={handleAddNew}>

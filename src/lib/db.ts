@@ -407,7 +407,7 @@ export type UnitOfMeasure = {
 export type ProductCategory = {
   name: string;
   abbreviation: string;
-  productType: 'Raw Material' | 'Miscellaneous Product' | 'Finished Good' | 'Service';
+  productType: 'Raw Material' | 'Consumables' | 'Finished Good' | 'Service';
   subcategories: Subcategory[];
 };
 

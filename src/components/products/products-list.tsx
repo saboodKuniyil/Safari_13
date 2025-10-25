@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -63,7 +64,7 @@ import { getUnits } from '@/lib/db';
 import { EditProductDialog } from './edit-product-dialog';
 import { DeleteProductDialog } from './delete-product-dialog';
 
-const productTypes = ["Raw Material", "Finished Good", "Miscellaneous Product", "Service"];
+const productTypes = ["Raw Material", "Finished Good", "Consumables", "Service"];
 const MISC_STOCK_POOL_ID = 'RM_MISC_0001';
 
 
@@ -219,9 +220,17 @@ export function ProductsList({ data, categories }: ProductsListProps) {
   const filteredData = React.useMemo(() => {
     return data.filter(product => {
         if(product.id === MISC_STOCK_POOL_ID) return false;
-        const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase()) || product.id.toLowerCase().includes(searchTerm.toLowerCase());
-        const matchesType = typeFilter === 'all' || product.type === typeFilter;
-        return matchesSearch && matchesType;
+        
+        let typeMatches = typeFilter === 'all';
+        if (typeFilter === 'Raw Material') {
+          typeMatches = product.type === 'Raw Material' || product.type === 'Consumables';
+        } else if (typeFilter !== 'all') {
+          typeMatches = product.type === typeFilter;
+        }
+
+        const searchMatches = product.name.toLowerCase().includes(searchTerm.toLowerCase()) || product.id.toLowerCase().includes(searchTerm.toLowerCase());
+        
+        return searchMatches && typeMatches;
     });
   }, [data, searchTerm, typeFilter]);
   
