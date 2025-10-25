@@ -61,7 +61,7 @@ import {
 } from "@/components/ui/tooltip"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { useRouter } from 'next/navigation';
-import type { Unit, Product, ProductCategory } from '@/lib/db';
+import type { Unit, Product, ProductCategory, UnitOfMeasure } from '@/lib/db';
 import { getUnits } from '@/lib/db';
 import { EditProductDialog } from '../products/edit-product-dialog';
 import { DeleteProductDialog } from '../products/delete-product-dialog';
@@ -80,42 +80,42 @@ const getStockColor = (stock: number, reorderLevel?: number) => {
     return 'bg-green-500/20 text-green-700 dark:text-green-300';
 }
 
-function getEquivalentStock(product: Product, units: Unit[]): { parent?: string, child?: string } {
-    const unitInfo = units.find(u => u.name === product.unit);
-    if (!unitInfo) return {};
+function getEquivalentStock(product: Product, allUoms: UnitOfMeasure[], units: Unit[]): { parent?: string, child?: string } {
+    const uomGroup = allUoms.find(uom => uom.baseUnit === product.unit);
+    if (!uomGroup) return {};
 
-    // Find equivalent in parent unit
-    // @ts-ignore
-    if (!unitInfo.isBaseUnit && unitInfo.parentUnit && unitInfo.conversionFactor) {
-        let currentUnit = unitInfo;
-        let parentStock = product.stock;
-        while(currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
-            // @ts-ignore
-            parentStock /= (currentUnit.conversionFactor || 1);
-            // @ts-ignore
-            const parent = units.find(u => u.name === currentUnit.parentUnit);
-            if (parent) {
-                 return { parent: `${parentStock.toFixed(2)} ${parent.name}` };
-            }
-            currentUnit = parent!;
-        }
+    const unitInfo = uomGroup.units.find(u => u.name === product.unit || u.abbreviation === product.unit);
+
+    if (!unitInfo) {
+      const baseUnitAsUnit: Unit | undefined = uomGroup.units.find(u => u.abbreviation === uomGroup.baseUnit && u.isBaseUnit);
+       if (baseUnitAsUnit) {
+           const childUnit = uomGroup.units.find(u => u.parentUnit === baseUnitAsUnit.name);
+           if (childUnit && childUnit.factor) {
+               const childStock = product.stock * childUnit.factor;
+               return { child: `${childStock.toFixed(0)} ${childUnit.name}`};
+           }
+       }
+       return {};
     }
-    
-    // Find equivalent in smallest child unit
-    // @ts-ignore
-    else if (unitInfo.isBaseUnit) {
+
+    if (!unitInfo.isBaseUnit && unitInfo.parentUnit && unitInfo.conversionFactor) {
+        const parentStock = product.stock / unitInfo.conversionFactor;
+        const parentUnitInfo = uomGroup.units.find(u => u.name === unitInfo.parentUnit);
+        if (parentUnitInfo) {
+            return { parent: `${parentStock.toFixed(2)} ${parentUnitInfo.name}` };
+        }
+    } else if (unitInfo.isBaseUnit) {
         const findSmallestChild = (parentName: string): { unit: Unit, factor: number } | null => {
-            const children = units.filter(u => u.parentUnit === parentName);
-            if (children.length === 0) return null;
-            // Assuming the first child is the next step down
-            const child = children[0];
+            const child = uomGroup.units.find(u => u.parentUnit === parentName);
+            if (!child) return null;
+            
             const nextLevel = findSmallestChild(child.name);
             if (nextLevel) {
                 return { unit: nextLevel.unit, factor: (child.conversionFactor || 1) * nextLevel.factor };
             }
             return { unit: child, factor: child.conversionFactor || 1 };
-        }
-        
+        };
+
         const smallestChildInfo = findSmallestChild(unitInfo.name);
         if (smallestChildInfo) {
              const childStock = product.stock * smallestChildInfo.factor;
@@ -126,22 +126,23 @@ function getEquivalentStock(product: Product, units: Unit[]): { parent?: string,
     return {};
 }
 
-
 function ProductCard({ 
     product, 
     formatCurrency, 
     onEdit, 
     onDelete,
-    units,
+    allUoms,
+    units
 }: { 
     product: Product, 
     formatCurrency: (amount: number) => string,
     onEdit: (product: Product) => void;
     onDelete: (product: Product) => void;
+    allUoms: UnitOfMeasure[];
     units: Unit[];
 }) {
     const stockValue = product.stock * product.purchasePrice;
-    const { parent: parentStockDisplay, child: childStockDisplay } = getEquivalentStock(product, units);
+    const { parent: parentStockDisplay, child: childStockDisplay } = getEquivalentStock(product, allUoms, units);
 
     return (
         <Card className="flex flex-col overflow-hidden transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
@@ -208,19 +209,22 @@ export function ProductsList({ data, categories }: ProductsListProps) {
   const [expanded, setExpanded] = React.useState<ExpandedState>({});
   const [expandedGroups, setExpandedGroups] = React.useState<Set<string>>(new Set());
   
+  const [allUoms, setAllUoms] = React.useState<UnitOfMeasure[]>([]);
   const [units, setUnits] = React.useState<Unit[]>([]);
   const router = useRouter();
 
   const { currency } = useModules();
 
    React.useEffect(() => {
-    const allUnits = categories.flatMap(cat => [
-        { name: cat.baseUnit, abbreviation: cat.baseUnit, isBaseUnit: true },
-        ...cat.units,
-    ]);
-    const uniqueUnits = Array.from(new Map(allUnits.map(item => [item['name'], item])).values());
-    setUnits(uniqueUnits);
-  }, [categories]);
+    async function fetchUnitsData() {
+        const uoms = await getUnits();
+        setAllUoms(uoms);
+        const allUnits = uoms.flatMap(uom => uom.units);
+        const uniqueUnits = Array.from(new Map(allUnits.map(item => [item['name'], item])).values());
+        setUnits(uniqueUnits);
+    }
+    fetchUnitsData();
+  }, []);
 
   const formatCurrency = React.useCallback((amount: number) => {
     if (!currency) {
@@ -249,25 +253,28 @@ export function ProductsList({ data, categories }: ProductsListProps) {
         return acc;
     }, {} as Record<string, GroupedConsumable>);
     
-    const list: ListItem[] = [ ...otherProducts, ...Object.values(groupedConsumables) ];
+    let list: ListItem[] = [ ...otherProducts, ...Object.values(groupedConsumables) ];
 
-    return list.filter(item => {
-        const type = 'isGroup' in item ? 'Consumables' : item.type;
-        const name = 'isGroup' in item ? item.category : item.name;
-        
-        let typeMatches = typeFilter === 'all';
-        if (typeFilter === 'Raw Material') {
-          typeMatches = type === 'Raw Material' || type === 'Consumables';
-        } else if (typeFilter !== 'all') {
-          typeMatches = type === typeFilter;
-        }
+    if (typeFilter !== 'all') {
+        list = list.filter(item => {
+            const itemType = 'isGroup' in item ? 'Consumables' : item.type;
+            if (typeFilter === 'Raw Material') {
+                return itemType === 'Raw Material' || itemType === 'Consumables';
+            }
+            return itemType === typeFilter;
+        });
+    }
 
-        const searchMatches = name.toLowerCase().includes(searchTerm.toLowerCase()) 
-            || ('items' in item && item.items.some(p => p.name.toLowerCase().includes(searchTerm.toLowerCase())));
+    if (searchTerm) {
+        list = list.filter(item => {
+            const name = 'isGroup' in item ? item.category : item.name;
+            const searchMatches = name.toLowerCase().includes(searchTerm.toLowerCase()) 
+                || ('items' in item && item.items.some(p => p.name.toLowerCase().includes(searchTerm.toLowerCase())));
+            return searchMatches;
+        });
+    }
 
-        return searchMatches && typeMatches;
-    });
-
+    return list;
   }, [data, searchTerm, typeFilter]);
   
   const toggleGroup = (groupId: string) => {
@@ -372,7 +379,7 @@ export function ProductsList({ data, categories }: ProductsListProps) {
              const item = row.original;
             if ('isGroup' in item) return null;
             
-            const { parent: parentStockDisplay, child: childStockDisplay } = getEquivalentStock(item, units);
+            const { parent: parentStockDisplay, child: childStockDisplay } = getEquivalentStock(item, allUoms, units);
 
             return (
                  <Badge variant="outline" className={cn("flex flex-col items-start h-auto", getStockColor(item.stock, item.reorderLevel))}>
@@ -393,18 +400,54 @@ export function ProductsList({ data, categories }: ProductsListProps) {
         }
     },
     {
-        id: 'actions',
+        accessorKey: 'purchasePrice',
+        header: ({ column }) => (
+            <Button
+              variant="ghost"
+              onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+              className="p-0 hover:bg-transparent text-right w-full justify-end"
+            >
+              Purchase Price
+              <CaretSortIcon className="ml-2 h-4 w-4" />
+            </Button>
+        ),
         cell: ({ row }) => {
             const item = row.original;
             if ('isGroup' in item) return null;
             return (
-              <div className="text-right">
-                  <Button variant="ghost" size="icon"><DotsHorizontalIcon className="h-4 w-4" /></Button>
-              </div>
+                <div className="text-right font-mono">
+                    <span>{formatCurrency(item.purchasePrice)}</span>
+                </div>
             )
         }
+    },
+    {
+        accessorKey: 'salesPrice',
+        header: ({ column }) => (
+            <Button
+              variant="ghost"
+              onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+              className="p-0 hover:bg-transparent text-right w-full justify-end"
+            >
+              Sales Price
+              <CaretSortIcon className="ml-2 h-4 w-4" />
+            </Button>
+        ),
+        cell: ({ row }) => {
+            const item = row.original;
+            if ('isGroup' in item) return null;
+            return <div className="text-right font-mono font-semibold">{formatCurrency(item.salesPrice)}</div>
+        }
+    },
+    {
+      id: 'actions',
+      cell: () => (
+          <div className="text-right">
+              <Button variant="ghost" size="icon"><DotsHorizontalIcon className="h-4 w-4" /></Button>
+          </div>
+      )
     }
-  ], [formatCurrency, units]);
+  ], [formatCurrency, units, allUoms]);
   
    const [pagination, setPagination] = React.useState({
     pageIndex: 0,
@@ -524,13 +567,13 @@ export function ProductsList({ data, categories }: ProductsListProps) {
                             {expandedGroups.has(item.id) && (
                                 <div className="p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
                                     {item.items.map(product => (
-                                        <ProductCard key={product.id} product={product} formatCurrency={formatCurrency} onEdit={() => {}} onDelete={() => {}} units={units} />
+                                        <ProductCard key={product.id} product={product} formatCurrency={formatCurrency} onEdit={() => {}} onDelete={() => {}} units={units} allUoms={allUoms}/>
                                     ))}
                                 </div>
                             )}
                         </Card>
                     ) : (
-                        <ProductCard key={item.id} product={item} formatCurrency={formatCurrency} onEdit={() => {}} onDelete={() => {}} units={units} />
+                        <ProductCard key={item.id} product={item} formatCurrency={formatCurrency} onEdit={() => {}} onDelete={() => {}} units={units} allUoms={allUoms} />
                     )
                 ))}
                 </div>
@@ -546,9 +589,9 @@ export function ProductsList({ data, categories }: ProductsListProps) {
                     <Table>
                         <TableHeader>
                         {table.getHeaderGroups().map((headerGroup) => (
-                            <TableRow key={headerGroup.id} className="bg-sky-900 hover:bg-sky-800">
+                            <TableRow key={headerGroup.id}>
                             {headerGroup.headers.map((header) => (
-                                <TableHead key={header.id} className="p-2 h-10 text-white">
+                                <TableHead key={header.id} className="p-2 h-10">
                                 {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
                                 </TableHead>
                             ))}
@@ -557,14 +600,15 @@ export function ProductsList({ data, categories }: ProductsListProps) {
                         </TableHeader>
                         <TableBody>
                         {table.getRowModel().rows?.length ? (
-                            table.getRowModel().rows.map((row, index) => (
+                            table.getRowModel().rows.map((row) => (
                               <React.Fragment key={row.id}>
                                 <TableRow
                                     data-state={row.getIsSelected() && 'selected'}
-                                    className={'isGroup' in row.original ? 'bg-muted/50 font-bold' : (index % 2 === 0 ? 'bg-sky-100/50' : 'bg-gray-100/50')}
+                                    className={'isGroup' in row.original ? 'bg-muted/50 font-bold' : ''}
                                     onClick={() => {
-                                        if (!('isGroup' in row.original)) {
-                                            router.push(`/purchase/products/${row.original.id}`);
+                                        const item = row.original;
+                                        if (!('isGroup' in item)) {
+                                            router.push(`/purchase/products/${item.id}`);
                                         }
                                     }}
                                 >
@@ -572,6 +616,7 @@ export function ProductsList({ data, categories }: ProductsListProps) {
                                     <TableCell key={cell.id} className="py-1 p-2" onClick={(e) => {
                                         if (cell.column.id === 'expander') {
                                             e.stopPropagation();
+                                            row.toggleExpanded();
                                         }
                                     }}>
                                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -613,6 +658,8 @@ export function ProductsList({ data, categories }: ProductsListProps) {
                                                                 </Badge>
                                                             </TableCell>
                                                              <TableCell className="text-right font-mono text-xs">{formatCurrency(subItem.stock * subItem.purchasePrice)}</TableCell>
+                                                             <TableCell>{formatCurrency(subItem.purchasePrice)}</TableCell>
+                                                             <TableCell>{formatCurrency(subItem.salesPrice)}</TableCell>
                                                             <TableCell className="text-right"><Button variant="ghost" size="icon" className="h-6 w-6"><DotsHorizontalIcon className="h-4 w-4" /></Button></TableCell>
                                                         </TableRow>
                                                     ))}
