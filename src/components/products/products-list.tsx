@@ -214,14 +214,13 @@ export function ProductsList({ data, categories }: ProductsListProps) {
   const { currency } = useModules();
 
    React.useEffect(() => {
-    async function fetchUnitsData() {
-      const uoms = await getUnits();
-      const allUnits = uoms.flatMap(uom => uom.units);
-      const uniqueUnits = Array.from(new Map(allUnits.map(item => [item['name'], item])).values());
-      setUnits(uniqueUnits);
-    }
-    fetchUnitsData();
-  }, []);
+    const allUnits = categories.flatMap(cat => [
+        { name: cat.baseUnit, abbreviation: cat.baseUnit, isBaseUnit: true },
+        ...cat.units,
+    ]);
+    const uniqueUnits = Array.from(new Map(allUnits.map(item => [item['name'], item])).values());
+    setUnits(uniqueUnits);
+  }, [categories]);
 
   const formatCurrency = React.useCallback((amount: number) => {
     if (!currency) {
@@ -291,7 +290,7 @@ export function ProductsList({ data, categories }: ProductsListProps) {
             const item = row.original;
             if ('isGroup' in item) {
                  return (
-                    <Button variant="ghost" size="icon" {...row.getToggleExpandedHandler()} className="h-6 w-6">
+                    <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); row.toggleExpanded(); }} className="h-6 w-6">
                         <ChevronRight className={cn("h-4 w-4 transition-transform", row.getIsExpanded() && "rotate-90")} />
                     </Button>
                 )
@@ -562,10 +561,19 @@ export function ProductsList({ data, categories }: ProductsListProps) {
                               <React.Fragment key={row.id}>
                                 <TableRow
                                     data-state={row.getIsSelected() && 'selected'}
-                                    className={cn('isGroup' in row.original && 'bg-muted/50 font-bold')}
+                                    className={'isGroup' in row.original ? 'bg-muted/50 font-bold' : (index % 2 === 0 ? 'bg-sky-100/50' : 'bg-gray-100/50')}
+                                    onClick={() => {
+                                        if (!('isGroup' in row.original)) {
+                                            router.push(`/purchase/products/${row.original.id}`);
+                                        }
+                                    }}
                                 >
                                     {row.getVisibleCells().map((cell) => (
-                                    <TableCell key={cell.id} className="py-1 p-2">
+                                    <TableCell key={cell.id} className="py-1 p-2" onClick={(e) => {
+                                        if (cell.column.id === 'expander') {
+                                            e.stopPropagation();
+                                        }
+                                    }}>
                                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
                                     </TableCell>
                                     ))}
