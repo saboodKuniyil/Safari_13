@@ -80,6 +80,22 @@
         "reorderLevel": 10,
         "billOfMaterials": [],
         "billOfServices": []
+      },
+      {
+        "id": "RM_WD_7001",
+        "name": "Beach wood 8\" 2feet",
+        "description": "",
+        "imageUrl": "",
+        "type": "Raw Material",
+        "category": "Wood",
+        "subcategory": "Beeach wood",
+        "purchasePrice": 123,
+        "salesPrice": 129,
+        "stock": 0,
+        "unit": "Pieces",
+        "reorderLevel": 5,
+        "billOfMaterials": [],
+        "billOfServices": []
       }
     ],
     "productCategories": [
@@ -245,6 +261,12 @@
             "name": "Bundle",
             "abbreviation": "Bnd",
             "factor": 50
+          },
+          {
+            "id": "unit-1761391541766",
+            "name": "Half Pieces",
+            "abbreviation": "1/2",
+            "factor": 0.5
           }
         ]
       },

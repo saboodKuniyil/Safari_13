@@ -229,16 +229,27 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
   }, [selectedCategoryName, availableCategories]);
 
   React.useEffect(() => {
-      if(selectedTypeName && selectedCategoryName) {
-        const type = productTypes.find(t => t.name === selectedTypeName);
-        const category = availableCategories.find(c => c.name === selectedCategoryName);
-        if (type && category) {
-            getNextProductId(type.abbreviation, category.abbreviation).then(setNextId);
+    const type = productTypes.find(t => t.name === selectedTypeName);
+    if (type) {
+        let categoryAbbr = 'GEN'; // Default for types without categories
+        if (type.name === 'Raw Material') {
+            const category = availableCategories.find(c => c.name === selectedCategoryName);
+            if (category) {
+                categoryAbbr = category.abbreviation;
+            } else {
+                setNextId('');
+                return;
+            }
+        } else {
+             // For FG, MISC, SVC, we can use the type abbreviation directly
+             categoryAbbr = type.abbreviation;
         }
-      } else {
+
+        getNextProductId(type.abbreviation, categoryAbbr).then(setNextId);
+    } else {
         setNextId('');
-      }
-  }, [selectedTypeName, selectedCategoryName, availableCategories]);
+    }
+}, [selectedTypeName, selectedCategoryName, availableCategories]);
 
   React.useEffect(() => {
     if (selectedTypeName === 'Finished Good') {
