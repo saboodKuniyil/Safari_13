@@ -1,5 +1,3 @@
-
-
 'use client';
 
 import * as React from 'react';
@@ -108,7 +106,7 @@ export function QuotationsList({ data, estimations, products }: QuotationsListPr
         </Button>
     ),
     cell: ({ row }) => (
-      <Link href={`/sales/quotations/${row.original.id}`} className="font-medium hover:underline">
+      <Link href={`/sales/quotations/${row.original.id}`} className="font-medium hover:underline text-primary">
           {row.getValue('id')}
       </Link>
     ),

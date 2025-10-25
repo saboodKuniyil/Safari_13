@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -37,7 +36,9 @@ export function DeleteQuotationDialog({ quotation, isOpen, setIsOpen }: DeleteQu
           title: 'Success',
           description: result.message,
         });
-        router.push('/sales/quotations');
+        // The router.push was causing issues, so we'll just refresh
+        // to let Next.js handle the navigation state.
+        router.refresh();
       } else {
         toast({
           variant: 'destructive',
