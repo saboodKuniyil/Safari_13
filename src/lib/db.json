@@ -1,3 +1,4 @@
+
 {
   "projectManagement": {
     "projects": [
@@ -302,84 +303,50 @@
     ]
   },
   "sales": {
-    "estimations": [],
-    "quotations": [
+    "estimations": [
       {
-        "id": "QUO-1001",
-        "title": "Bench making ",
-        "estimationId": "EST-1002",
-        "items": [
+        "id": "EST-1001",
+        "customerId": "CUS-001",
+        "customerName": "sabood",
+        "reference": "",
+        "estimationDate": "2025-10-26",
+        "expiryDate": "",
+        "salesperson": "Sabood",
+        "estimationName": "Bench making ",
+        "tasks": [
           {
-            "id": "task-1761406768282",
-            "title": "Dtukkke",
-            "description": "this is speack tanks",
-            "quantity": 1,
-            "rate": 528,
-            "imageUrl": "",
-            "total": 528,
-            "marginPercent": 100,
-            "marginAmount": 264
-          }
-        ],
-        "totalCost": 528,
-        "status": "converted",
-        "customer": "sabood",
-        "createdDate": "2025-10-25"
-      },
-      {
-        "id": "QUO-1002",
-        "title": "Room Renewal",
-        "estimationId": "EST-1003",
-        "items": [
-          {
-            "id": "task-1761417588773",
-            "title": "Task_001",
-            "description": "this is a special task 001",
-            "quantity": 1,
-            "rate": 15515,
-            "imageUrl": "",
-            "total": 15515,
-            "marginPercent": 150,
-            "marginAmount": 9309
-          },
-          {
-            "id": "task-1761417728160",
-            "title": "Task_002",
-            "description": "this is submitted task to e",
-            "quantity": 1,
-            "rate": 2610,
-            "imageUrl": "",
-            "total": 2610,
-            "marginPercent": 125,
-            "marginAmount": 1450
-          }
-        ],
-        "totalCost": 18125,
-        "status": "converted",
-        "customer": "sabood",
-        "createdDate": "2025-10-25"
-      },
-      {
-        "id": "QUO-1003",
-        "title": "Bench making ",
-        "estimationId": "EST-1002",
-        "items": [
-          {
-            "id": "task-1761406768282",
+            "id": "task-1761423221520",
             "title": "Task_001",
             "description": "",
             "quantity": 1,
-            "rate": 264,
-            "imageUrl": "",
-            "total": 264
+            "items": [
+              {
+                "id": "RM_MDF_7001-1761423242451",
+                "name": "MDF 18mm",
+                "quantity": 15,
+                "cost": 60,
+                "type": "product"
+              },
+              {
+                "id": "misc-cat-adhensive-1761423251846",
+                "name": "Consumables: Adhensive",
+                "quantity": 1,
+                "cost": 350,
+                "type": "consumable"
+              }
+            ]
           }
         ],
-        "totalCost": 264,
-        "status": "draft",
-        "customer": "sabood",
-        "createdDate": "2025-10-25"
+        "subTotal": 1250,
+        "roundOff": 0,
+        "totalCost": 1250,
+        "customerNotes": "",
+        "termsAndConditions": "1. Payment to be made within 30 days of the invoice date.\\n2. This quotation is valid for 15 days.",
+        "title": "Bench making ",
+        "status": "draft"
       }
     ],
+    "quotations": [],
     "salesOrders": [],
     "payments": [],
     "invoices": []
@@ -460,3 +427,5 @@
     "attendance": []
   }
 }
+
+    
