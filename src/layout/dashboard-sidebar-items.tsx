@@ -30,14 +30,9 @@ function CollapsibleSidebarSection({
 }) {
   const pathname = usePathname();
   const isInitiallyOpen = pathname.startsWith(pathPrefix);
-  const [isOpen, setIsOpen] = React.useState(isInitiallyOpen);
-
-  React.useEffect(() => {
-    setIsOpen(isInitiallyOpen);
-  }, [isInitiallyOpen]);
 
   return (
-    <Collapsible open={isOpen} onOpenChange={setIsOpen}>
+    <Collapsible key={pathname} defaultOpen={isInitiallyOpen}>
       <CollapsibleTrigger asChild>
         <SidebarMenuButton className="w-full justify-between">
           <div className="flex items-center gap-2">
@@ -425,5 +420,6 @@ export function DashboardSidebarItems() {
     </SidebarMenu>
   );
 }
+
 
 
