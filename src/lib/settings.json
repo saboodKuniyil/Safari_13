@@ -138,21 +138,6 @@
         ]
       },
       {
-        "name": "Adhensive",
-        "abbreviation": "Adh",
-        "productType": "Miscellaneous Product",
-        "subcategories": [
-          {
-            "name": "Fewicol White",
-            "abbreviation": "FEW"
-          },
-          {
-            "name": "Fevicol (SR)",
-            "abbreviation": "FSR"
-          }
-        ]
-      },
-      {
         "name": "Wood",
         "abbreviation": "WD",
         "productType": "Raw Material",
