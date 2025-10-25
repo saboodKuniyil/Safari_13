@@ -381,7 +381,7 @@ export type BudgetItem = {
     name: string;
     quantity: number;
     cost: number;
-    type: 'product' | 'labor' | 'expense';
+    type: 'product' | 'labor' | 'expense' | 'consumable';
     description?: string;
 };
 
@@ -1116,6 +1116,12 @@ export async function deleteWorkHoursPreference(id: string): Promise<void> {
     await writeSettings(settingsDb);
 }
 
+export async function setDefaultWorkHoursPreference(id: string): Promise<void> {
+    const settingsDb = await readSettings();
+    settingsDb.appSettings.defaultWorkHoursPreferenceId = id;
+    await writeSettings(settingsDb);
+}
+
 export async function getDepartments(): Promise<Department[]> {
     const db = await readSettings();
     return db.departments;
@@ -1663,3 +1669,4 @@ export async function getUnits(): Promise<UnitOfMeasure[]> {
     const db = await readDb();
     return db.purchase.units || [];
 }
+

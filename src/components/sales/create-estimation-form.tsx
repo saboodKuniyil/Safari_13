@@ -111,7 +111,7 @@ function TaskItem({
                 name: `Consumables: ${miscCategory}`,
                 quantity: 1,
                 cost: miscCost,
-                type: 'expense'
+                type: 'consumable'
             }];
             handleItemsChange(newItems);
             setMiscCategory('');
