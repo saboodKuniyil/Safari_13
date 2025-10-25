@@ -145,6 +145,11 @@ export function DashboardSidebarItems() {
                         <Link href="/accounting/reports/vendor-ledger">Vendor Ledger</Link>
                     </SidebarMenuSubButton>
                 </SidebarMenuItem>
+                 <SidebarMenuItem>
+                    <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports/project-summary'}>
+                        <Link href="/accounting/reports/project-summary">Project Summary</Link>
+                    </SidebarMenuSubButton>
+                </SidebarMenuItem>
             </CollapsibleSidebarSection>
          </SidebarMenuItem>
       )}
@@ -189,7 +194,7 @@ export function DashboardSidebarItems() {
                 </SidebarMenuSubButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>
-                <SidebarMenuSubButton asChild isActive={pathname === '/sales/customers'}>
+                <SidebarMenuSubButton asChild isActive={pathname.startsWith('/sales/customers')}>
                     <Link href="/sales/customers"><UsersIcon />Customers</Link>
                 </SidebarMenuSubButton>
                 </SidebarMenuItem>
@@ -209,12 +214,12 @@ export function DashboardSidebarItems() {
                 </SidebarMenuSubButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>
-                <SidebarMenuSubButton asChild isActive={pathname === '/sales/sales-orders'}>
+                <SidebarMenuSubButton asChild isActive={pathname.startsWith('/sales/sales-orders')}>
                     <Link href="/sales/sales-orders"><ShoppingBag />Sales Orders</Link>
                 </SidebarMenuSubButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>
-                <SidebarMenuSubButton asChild isActive={pathname === '/sales/invoices'}>
+                <SidebarMenuSubButton asChild isActive={pathname.startsWith('/sales/invoices')}>
                     <Link href="/sales/invoices"><FileText />Invoices</Link>
                 </SidebarMenuSubButton>
                 </SidebarMenuItem>
@@ -415,3 +420,4 @@ export function DashboardSidebarItems() {
     </SidebarMenu>
   );
 }
+
