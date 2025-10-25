@@ -395,6 +395,9 @@ export type Unit = {
   name: string;
   abbreviation: string;
   factor: number; // Factor to convert to base unit
+  isBaseUnit?: boolean;
+  parentUnit?: string;
+  conversionType?: 'multiply' | 'divide';
 };
 
 export type UnitOfMeasure = {
@@ -1669,4 +1672,3 @@ export async function getUnits(): Promise<UnitOfMeasure[]> {
     const db = await readDb();
     return db.purchase.units || [];
 }
-

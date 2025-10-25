@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -11,8 +10,8 @@ import { Plus, Trash2, CalendarIcon, ChevronsUpDown, GripVertical, Check, X, Sea
 import { createEstimation, getNextEstimationId } from '@/app/sales/estimations/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useModules } from '@/context/modules-context';
-import type { Product, Customer, EstimationItem, ProductCategory, EstimationTask, Estimation, Employee, Position } from '@/lib/db';
-import { getProducts as fetchProducts, getProductCategories } from '@/lib/db';
+import type { Product, Customer, EstimationItem, ProductCategory, EstimationTask, Estimation, Employee, Position, Unit, UnitOfMeasure } from '@/lib/db';
+import { getProducts as fetchProducts, getProductCategories, getUnits as fetchUnits } from '@/lib/db';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../ui/card';
 import { Textarea } from '../ui/textarea';
@@ -25,9 +24,6 @@ import { cn } from '@/lib/utils';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { Skeleton } from '../ui/skeleton';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
-import { DataTable } from '../ui/data-table';
-import { Checkbox } from '../ui/checkbox';
-import type { ColumnDef } from '@tanstack/react-table';
 
 const initialState = { message: '', errors: {}, estimationId: '' };
 
@@ -44,6 +40,7 @@ function TaskItem({
     removeTask,
     allProducts,
     productCategories,
+    allUoms,
     formatCurrency,
 }: {
     task: EstimationTask;
@@ -51,10 +48,15 @@ function TaskItem({
     removeTask: (id: string) => void;
     allProducts: Product[];
     productCategories: ProductCategory[];
+    allUoms: UnitOfMeasure[];
     formatCurrency: (amount: number) => string;
 }) {
     const [selectedProduct, setSelectedProduct] = React.useState('');
     const [productQuantity, setProductQuantity] = React.useState(1);
+    const [productUnit, setProductUnit] = React.useState('');
+    const [availableUnits, setAvailableUnits] = React.useState<Unit[]>([]);
+    const [productRate, setProductRate] = React.useState(0);
+
     const [expenseName, setExpenseName] = React.useState('');
     const [expenseCost, setExpenseCost] = React.useState<number | ''>('');
     const [miscCategory, setMiscCategory] = React.useState('');
@@ -67,6 +69,45 @@ function TaskItem({
         return miscCat ? miscCat.subcategories : [];
     }, [productCategories]);
     
+    const getUnitFamily = React.useCallback((baseUnitName: string): Unit[] => {
+        if (!baseUnitName || allUoms.length === 0) return [];
+        const uomGroup = allUoms.find(uom => uom.baseUnit === baseUnitName);
+        return uomGroup ? uomGroup.units : [];
+    }, [allUoms]);
+
+    const getConversionFactor = React.useCallback((unitName: string, baseUnitName: string): number => {
+        if (unitName === baseUnitName) return 1;
+        const uomGroup = allUoms.find(uom => uom.baseUnit === baseUnitName);
+        if (!uomGroup) return 1;
+        const unit = uomGroup.units.find((u: Unit) => u.name === unitName);
+        return unit?.factor || 1;
+    }, [allUoms]);
+    
+    React.useEffect(() => {
+        const product = allProducts.find(p => p.id === selectedProduct);
+        if (product) {
+            setAvailableUnits(getUnitFamily(product.unit));
+            setProductUnit(product.unit);
+        } else {
+            setProductUnit('');
+            setAvailableUnits([]);
+        }
+    }, [selectedProduct, allProducts, getUnitFamily]);
+    
+    React.useEffect(() => {
+        const product = allProducts.find(p => p.id === selectedProduct);
+        if (!product || !productUnit) {
+            setProductRate(0);
+            return;
+        }
+        
+        const pricePerBaseUnit = product.type === 'Service' ? product.salesPrice : product.purchasePrice;
+        const conversionFactor = getConversionFactor(productUnit, product.unit);
+        
+        setProductRate(pricePerBaseUnit * conversionFactor);
+    }, [selectedProduct, productUnit, allProducts, getConversionFactor]);
+
+
     const handleItemsChange = (newItems: EstimationItem[]) => {
         updateTask(task.id, { items: newItems });
     };
@@ -75,12 +116,11 @@ function TaskItem({
         const product = allProducts.find(p => p.id === selectedProduct);
         if (!product) return;
 
-        const cost = product.type === 'Finished Good' ? product.salesPrice : product.purchasePrice;
         const newItems = [...task.items, {
             id: `${product.id}-${Date.now()}`,
             name: product.name,
             quantity: productQuantity,
-            cost: cost,
+            cost: productRate,
             type: product.type === 'Service' ? 'labor' : 'product',
             description: product.description || '',
         }];
@@ -216,8 +256,9 @@ function TaskItem({
                     <TabsContent value="materials" className="pt-4">
                         <div className="flex items-end gap-2">
                             <div className="flex-1 space-y-1"><Label htmlFor="budget-item-select">Product</Label><Select onValueChange={setSelectedProduct} value={selectedProduct}><SelectTrigger><SelectValue placeholder="Select a material" /></SelectTrigger><SelectContent>{materialProducts.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({p.id})</SelectItem>)}</SelectContent></Select></div>
-                            <div className="space-y-1"><Label>Price</Label><Input readOnly value={formatCurrency(allProducts.find(p => p.id === selectedProduct)?.purchasePrice || 0)} className="w-24 bg-muted" /></div>
-                            <div className="space-y-1"><Label>Qty</Label><Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-20" min="1" /></div>
+                             <div className="space-y-1"><Label>Qty</Label><Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-20" min="1" /></div>
+                            <div className="space-y-1"><Label>Unit</Label><Select value={productUnit} onValueChange={setProductUnit} disabled={!availableUnits || availableUnits.length === 0}><SelectTrigger className="w-24"><SelectValue placeholder="Unit" /></SelectTrigger><SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.id} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent></Select></div>
+                            <div className="space-y-1"><Label>Price</Label><Input readOnly value={formatCurrency(productRate)} className="w-24 bg-muted text-right" /></div>
                             <Button type="button" onClick={handleAddBudgetItem} size="icon"><Plus className="h-4 w-4" /></Button>
                         </div>
                     </TabsContent>
@@ -231,8 +272,9 @@ function TaskItem({
                     <TabsContent value="services" className="pt-4">
                             <div className="flex items-end gap-2">
                             <div className="flex-1 space-y-1"><Label htmlFor="budget-item-select">Service / Labor</Label><Select onValueChange={setSelectedProduct} value={selectedProduct}><SelectTrigger><SelectValue placeholder="Select a service" /></SelectTrigger><SelectContent>{serviceProducts.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({p.id})</SelectItem>)}</SelectContent></Select></div>
-                            <div className="space-y-1"><Label>Rate/hr</Label><Input readOnly value={formatCurrency(allProducts.find(p => p.id === selectedProduct)?.purchasePrice || 0)} className="w-24 bg-muted" /></div>
-                            <div className="space-y-1"><Label>Hours</Label><Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-20" min="1" /></div>
+                            <div className="space-y-1"><Label>Qty</Label><Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-20" min="1" /></div>
+                             <div className="space-y-1"><Label>Unit</Label><Select value={productUnit} onValueChange={setProductUnit} disabled={!availableUnits || availableUnits.length === 0}><SelectTrigger className="w-24"><SelectValue placeholder="Unit" /></SelectTrigger><SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.id} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent></Select></div>
+                            <div className="space-y-1"><Label>Rate</Label><Input readOnly value={formatCurrency(productRate)} className="w-24 bg-muted text-right" /></div>
                             <Button type="button" onClick={handleAddBudgetItem} size="icon"><Plus className="h-4 w-4" /></Button>
                         </div>
                     </TabsContent>
@@ -254,7 +296,7 @@ export function CreateEstimationForm({ customers, estimations, employees, positi
     const [state, dispatch] = useActionState(createEstimation, initialState);
     const [nextId, setNextId] = React.useState('');
     
-    const [tasks, setTasks] = React.useState<EstimationTask[]>([{id: `task-${Date.now()}`, title: 'Task_001', description: '', items: [], quantity: 1, marginAmount: 0, marginPercent: 0}]);
+    const [tasks, setTasks] = React.useState<EstimationTask[]>([{id: `task-${Date.now()}`, title: 'Task_001', description: '', items: [], quantity: 1}]);
     
     const [subTotal, setSubTotal] = React.useState(0);
     const [roundOff, setRoundOff] = React.useState(0);
@@ -270,6 +312,7 @@ export function CreateEstimationForm({ customers, estimations, employees, positi
 
     const [allProducts, setAllProducts] = React.useState<Product[]>([]);
     const [productCategories, setProductCategories] = React.useState<ProductCategory[]>([]);
+    const [allUoms, setAllUoms] = React.useState<UnitOfMeasure[]>([]);
     const [isLoading, setIsLoading] = React.useState(true);
 
     const salesEmployees = React.useMemo(() => {
@@ -288,12 +331,14 @@ export function CreateEstimationForm({ customers, estimations, employees, positi
     React.useEffect(() => {
         async function fetchData() {
             setIsLoading(true);
-            const [fetchedProducts, fetchedCategories] = await Promise.all([
+            const [fetchedProducts, fetchedCategories, fetchedUoms] = await Promise.all([
                 fetchProducts(),
                 getProductCategories(),
+                fetchUnits(),
             ]);
             setAllProducts(fetchedProducts);
             setProductCategories(fetchedCategories);
+            setAllUoms(fetchedUoms);
             setIsLoading(false);
         }
         fetchData();
@@ -316,7 +361,7 @@ export function CreateEstimationForm({ customers, estimations, employees, positi
         const newSubTotal = tasks.reduce((taskAcc, task) => {
             const itemsTotal = task.items.reduce((itemAcc, item) => itemAcc + item.cost * item.quantity, 0);
             const taskSubTotal = itemsTotal * (task.quantity || 1);
-            return taskAcc + taskSubTotal + (task.marginAmount || 0);
+            return taskAcc + taskSubTotal;
         }, 0);
         setSubTotal(newSubTotal);
         setTotalCost(newSubTotal + roundOff);
@@ -332,7 +377,7 @@ export function CreateEstimationForm({ customers, estimations, employees, positi
         const nextTaskNumber = tasks.length + 1;
         setTasks(currentTasks => [
             ...currentTasks,
-            { id: `task-${Date.now()}`, title: `Task_${String(nextTaskNumber).padStart(3, '0')}`, description: '', items: [], quantity: 1, marginAmount: 0, marginPercent: 0 }
+            { id: `task-${Date.now()}`, title: `Task_${String(nextTaskNumber).padStart(3, '0')}`, description: '', items: [], quantity: 1 }
         ]);
     };
 
@@ -440,6 +485,7 @@ export function CreateEstimationForm({ customers, estimations, employees, positi
                                         removeTask={handleRemoveTask}
                                         allProducts={allProducts}
                                         productCategories={productCategories}
+                                        allUoms={allUoms}
                                         formatCurrency={formatCurrency}
                                     />
                                 ))}
