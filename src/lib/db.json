@@ -6,7 +6,56 @@
     "taskBlueprints": []
   },
   "purchase": {
-    "products": [],
+    "products": [
+      {
+        "id": "RM_MDF_7001",
+        "name": "MDF 18mm",
+        "description": "",
+        "imageUrl": "",
+        "type": "Raw Material",
+        "category": "MDF",
+        "subcategory": "Plain",
+        "purchasePrice": 60,
+        "salesPrice": 90,
+        "stock": 0,
+        "unit": "pcs",
+        "reorderLevel": 5,
+        "billOfMaterials": [],
+        "billOfServices": []
+      },
+      {
+        "id": "MISC_ADH_7001",
+        "name": "DCC Fevicol 802",
+        "description": "",
+        "imageUrl": "",
+        "type": "Consumables",
+        "category": "Adhensive",
+        "subcategory": "Fevicol",
+        "purchasePrice": 55,
+        "salesPrice": 65,
+        "stock": 0,
+        "unit": "kg",
+        "reorderLevel": 5,
+        "billOfMaterials": [],
+        "billOfServices": []
+      },
+      {
+        "id": "MISC_ADH_7002",
+        "name": "PCF silicon",
+        "description": "",
+        "imageUrl": "",
+        "type": "Consumables",
+        "category": "Adhensive",
+        "subcategory": "Silicon",
+        "purchasePrice": 25,
+        "salesPrice": 35,
+        "stock": 0,
+        "unit": "pcs",
+        "reorderLevel": 10,
+        "billOfMaterials": [],
+        "billOfServices": []
+      }
+    ],
     "productCategories": [],
     "vendors": [],
     "purchaseOrders": [],
@@ -69,8 +118,13 @@
             "id": "unit-pcs",
             "name": "Pieces",
             "abbreviation": "pcs",
-            "factor": 1,
-            "isBaseUnit": true
+            "factor": 1
+          },
+          {
+            "id": "unit-1761399520514",
+            "name": "Dozen",
+            "abbreviation": "Doz",
+            "factor": 12
           }
         ]
       }

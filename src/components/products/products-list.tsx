@@ -20,6 +20,8 @@ import {
   getPaginationRowModel,
   getSortedRowModel,
   useReactTable,
+  getExpandedRowModel,
+  ExpandedState,
 } from '@tanstack/react-table';
 import { Upload, Download } from 'lucide-react';
 
@@ -49,7 +51,7 @@ import { AddProductDialog } from './add-product-dialog';
 import { useModules } from '@/context/modules-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import Image from 'next/image';
-import { Package, X, LayoutGrid, List } from 'lucide-react';
+import { Package, X, LayoutGrid, List, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   Tooltip,
@@ -66,7 +68,6 @@ import { DeleteProductDialog } from './delete-product-dialog';
 
 const productTypes = ["Raw Material", "Finished Good", "Consumables", "Service"];
 const MISC_STOCK_POOL_ID = 'RM_MISC_0001';
-
 
 interface ProductsListProps {
   data: Product[];
@@ -185,6 +186,16 @@ function ProductCard({
     )
 }
 
+type GroupedConsumable = {
+    isGroup: true;
+    category: string;
+    items: Product[];
+    totalStockValue: number;
+    id: string;
+};
+
+type ListItem = Product | GroupedConsumable;
+
 export function ProductsList({ data, categories }: ProductsListProps) {
   const [searchTerm, setSearchTerm] = React.useState('');
   const [typeFilter, setTypeFilter] = React.useState<string>('all');
@@ -194,6 +205,7 @@ export function ProductsList({ data, categories }: ProductsListProps) {
     React.useState<VisibilityState>({
         reorderLevel: false,
     });
+  const [expanded, setExpanded] = React.useState<ExpandedState>({});
   
   const [units, setUnits] = React.useState<Unit[]>([]);
   const router = useRouter();
@@ -217,30 +229,62 @@ export function ProductsList({ data, categories }: ProductsListProps) {
     return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
   }, [currency]);
   
-  const filteredData = React.useMemo(() => {
-    return data.filter(product => {
-        if(product.id === MISC_STOCK_POOL_ID) return false;
+  const processedData = React.useMemo(() => {
+    const consumables = data.filter(p => p.type === 'Consumables');
+    const otherProducts = data.filter(p => p.type !== 'Consumables');
+    
+    const groupedConsumables = consumables.reduce((acc, product) => {
+        const category = product.category || 'Uncategorized';
+        if (!acc[category]) {
+            acc[category] = {
+                isGroup: true,
+                id: `group-${category}`,
+                category: category,
+                items: [],
+                totalStockValue: 0
+            };
+        }
+        acc[category].items.push(product);
+        acc[category].totalStockValue += product.stock * product.purchasePrice;
+        return acc;
+    }, {} as Record<string, GroupedConsumable>);
+    
+    const list: ListItem[] = [ ...otherProducts, ...Object.values(groupedConsumables) ];
+
+    return list.filter(item => {
+        const type = 'isGroup' in item ? 'Consumables' : item.type;
+        const name = 'isGroup' in item ? item.category : item.name;
         
         let typeMatches = typeFilter === 'all';
         if (typeFilter === 'Raw Material') {
-          typeMatches = product.type === 'Raw Material' || product.type === 'Consumables';
+          typeMatches = type === 'Raw Material' || type === 'Consumables';
         } else if (typeFilter !== 'all') {
-          typeMatches = product.type === typeFilter;
+          typeMatches = type === typeFilter;
         }
 
-        const searchMatches = product.name.toLowerCase().includes(searchTerm.toLowerCase()) || product.id.toLowerCase().includes(searchTerm.toLowerCase());
-        
+        const searchMatches = name.toLowerCase().includes(searchTerm.toLowerCase()) 
+            || ('items' in item && item.items.some(p => p.name.toLowerCase().includes(searchTerm.toLowerCase())));
+
         return searchMatches && typeMatches;
     });
+
   }, [data, searchTerm, typeFilter]);
   
-  const columns: ColumnDef<Product>[] = React.useMemo(() => [
+  const columns: ColumnDef<ListItem>[] = React.useMemo(() => [
      {
-        id: 'slNo',
-        header: 'Sl. No.',
-        cell: ({ row }) => <span>{row.index + 1}</span>,
-        enableSorting: false,
-        enableHiding: false,
+        id: 'expander',
+        header: () => null,
+        cell: ({ row }) => {
+            const item = row.original;
+            if ('isGroup' in item) {
+                 return (
+                    <Button variant="ghost" size="icon" {...row.getToggleRowExpandedProps()} className="h-6 w-6">
+                        <ChevronRight className={cn("h-4 w-4 transition-transform", row.getIsExpanded() && "rotate-90")} />
+                    </Button>
+                )
+            }
+            return null;
+        }
     },
     {
         accessorKey: 'name',
@@ -254,25 +298,31 @@ export function ProductsList({ data, categories }: ProductsListProps) {
               <CaretSortIcon className="ml-2 h-4 w-4" />
             </Button>
         ),
-        cell: ({ row }) => (
-            <div className="flex items-center gap-4">
-                <div className="relative h-12 w-12 rounded-md overflow-hidden bg-muted">
-                    {row.original.imageUrl ? (
-                        <Image src={row.original.imageUrl} alt={row.original.name} fill className="object-cover" data-ai-hint="product image" />
-                    ) : (
-                        <div className="h-full w-full flex items-center justify-center">
-                            <Package className="h-6 w-6 text-muted-foreground/50" />
-                        </div>
-                    )}
+        cell: ({ row }) => {
+            const item = row.original;
+            if ('isGroup' in item) {
+                return <div className="font-bold text-base pl-2">{item.category}</div>
+            }
+            return (
+                <div className="flex items-center gap-4">
+                    <div className="relative h-12 w-12 rounded-md overflow-hidden bg-muted">
+                        {item.imageUrl ? (
+                            <Image src={item.imageUrl} alt={item.name} fill className="object-cover" data-ai-hint="product image" />
+                        ) : (
+                            <div className="h-full w-full flex items-center justify-center">
+                                <Package className="h-6 w-6 text-muted-foreground/50" />
+                            </div>
+                        )}
+                    </div>
+                    <div>
+                        <Link href={`/purchase/products/${item.id}`} className="font-medium hover:underline text-primary">
+                          {item.name}
+                        </Link>
+                        <div className="text-xs text-muted-foreground font-mono">{item.id}</div>
+                    </div>
                 </div>
-                <div>
-                    <Link href={`/purchase/products/${row.original.id}`} className="font-medium hover:underline text-primary">
-                      {row.original.name}
-                    </Link>
-                    <div className="text-xs text-muted-foreground font-mono">{row.original.id}</div>
-                </div>
-            </div>
-        )
+            )
+        }
     },
     {
         accessorKey: 'type',
@@ -286,7 +336,13 @@ export function ProductsList({ data, categories }: ProductsListProps) {
               <CaretSortIcon className="ml-2 h-4 w-4" />
             </Button>
         ),
-        cell: ({ row }) => <Badge variant="secondary">{row.original.type}</Badge>
+        cell: ({ row }) => {
+            const item = row.original;
+             if ('isGroup' in item) {
+                return <Badge variant="secondary">Consumables</Badge>
+            }
+            return <Badge variant="secondary">{item.type}</Badge>
+        }
     },
     {
         accessorKey: 'stock',
@@ -301,80 +357,40 @@ export function ProductsList({ data, categories }: ProductsListProps) {
             </Button>
         ),
         cell: ({ row }) => {
-            const product = row.original;
-            const { parent: parentStockDisplay, child: childStockDisplay } = getEquivalentStock(product, units);
+             const item = row.original;
+            if ('isGroup' in item) return null;
+            
+            const { parent: parentStockDisplay, child: childStockDisplay } = getEquivalentStock(item, units);
 
             return (
-                 <Badge variant="outline" className={cn("flex flex-col items-start h-auto", getStockColor(product.stock, product.reorderLevel))}>
-                    <span>{Number.isInteger(product.stock) ? product.stock : product.stock.toFixed(2)} {product.unit}</span>
-                    {parentStockDisplay && <span className="text-xs font-normal">({parentStockDisplay})</span>}
-                    {childStockDisplay && <span className="text-xs font-normal">({childStockDisplay})</span>}
+                 <Badge variant="outline" className={cn("flex flex-col items-start h-auto", getStockColor(item.stock, item.reorderLevel))}>
+                    <span>{Number.isInteger(item.stock) ? item.stock : item.stock.toFixed(2)} {item.unit}</span>
+                     {parentStockDisplay && <span className="text-xs font-normal">({parentStockDisplay})</span>}
+                     {childStockDisplay && <span className="text-xs font-normal">({childStockDisplay})</span>}
                 </Badge>
             )
         }
     },
-    {
-      accessorKey: 'reorderLevel',
-      header: 'Reorder Qty',
-      cell: ({ row }) => <div>{row.original.reorderLevel}</div>,
-    },
      {
         id: 'stockValue',
-        header: ({ column }) => (
-            <Button
-              variant="ghost"
-              onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
-              className="p-0 hover:bg-transparent text-right w-full justify-end"
-            >
-              Stock Value
-              <CaretSortIcon className="ml-2 h-4 w-4" />
-            </Button>
-        ),
+        header: 'Stock Value',
         cell: ({ row }) => {
-            const stockValue = row.original.stock * row.original.purchasePrice;
-            return <div className="text-right font-mono">{formatCurrency(stockValue)}</div>
+            const item = row.original;
+            const stockValue = 'isGroup' in item ? item.totalStockValue : item.stock * item.purchasePrice;
+            return <div className="text-right font-mono font-semibold">{formatCurrency(stockValue)}</div>
         }
     },
     {
-        accessorKey: 'purchasePrice',
-        header: ({ column }) => (
-            <Button
-              variant="ghost"
-              onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
-              className="p-0 hover:bg-transparent text-right w-full justify-end"
-            >
-              Purchase Price
-              <CaretSortIcon className="ml-2 h-4 w-4" />
-            </Button>
-        ),
-        cell: ({ row }) => (
-            <div className="text-right font-mono">
-                <span>{formatCurrency(row.original.purchasePrice)}</span>
-                <p className="text-xs text-blue-500">{formatCurrency(row.original.purchasePrice)}</p>
-            </div>
-        )
-    },
-    {
-        accessorKey: 'salesPrice',
-        header: ({ column }) => (
-            <Button
-              variant="ghost"
-              onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
-              className="p-0 hover:bg-transparent text-right w-full justify-end"
-            >
-              Sales Price
-              <CaretSortIcon className="ml-2 h-4 w-4" />
-            </Button>
-        ),
-        cell: ({ row }) => <div className="text-right font-mono font-semibold">{formatCurrency(row.original.salesPrice)}</div>
-    },
-    {
-      id: 'actions',
-      cell: () => (
-          <div className="text-right">
-              <Button variant="ghost" size="icon"><DotsHorizontalIcon className="h-4 w-4" /></Button>
-          </div>
-      )
+        id: 'actions',
+        cell: ({ row }) => {
+            const item = row.original;
+            if ('isGroup' in item) return null;
+            return (
+              <div className="text-right">
+                  <Button variant="ghost" size="icon"><DotsHorizontalIcon className="h-4 w-4" /></Button>
+              </div>
+            )
+        }
     }
   ], [formatCurrency, units]);
   
@@ -384,7 +400,7 @@ export function ProductsList({ data, categories }: ProductsListProps) {
   });
 
    const table = useReactTable({
-    data: filteredData,
+    data: processedData,
     columns,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
@@ -394,11 +410,15 @@ export function ProductsList({ data, categories }: ProductsListProps) {
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     onColumnVisibilityChange: setColumnVisibility,
+    onExpandedChange: setExpanded,
+    getRowCanExpand: row => 'isGroup' in row.original,
+    getExpandedRowModel: getExpandedRowModel(),
     state: {
       sorting,
       columnFilters,
       columnVisibility,
       pagination,
+      expanded,
     },
   });
 
@@ -477,11 +497,32 @@ export function ProductsList({ data, categories }: ProductsListProps) {
 
             <TabsContent value="grid">
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-                {filteredData.map(product => (
-                        <ProductCard key={product.id} product={product} formatCurrency={formatCurrency} onEdit={() => {}} onDelete={() => {}} units={units} />
+                {processedData.map(item => (
+                    'isGroup' in item ? (
+                        <Card key={item.id} className="flex flex-col col-span-full overflow-hidden">
+                           <button onClick={() => table.getRow(item.id).toggleExpanded()} className="w-full text-left">
+                                <div className="p-4 bg-muted/50 border-b flex justify-between items-center">
+                                    <h3 className="font-semibold text-lg">{item.category} ({item.items.length} items)</h3>
+                                    <div className="text-right">
+                                        <p className="font-mono text-sm font-semibold">{formatCurrency(item.totalStockValue)}</p>
+                                        <p className="text-xs text-muted-foreground">Stock Value</p>
+                                    </div>
+                                </div>
+                            </button>
+                            {table.getRow(item.id)?.getIsExpanded() && (
+                                <div className="p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                                    {item.items.map(product => (
+                                        <ProductCard key={product.id} product={product} formatCurrency={formatCurrency} onEdit={() => {}} onDelete={() => {}} units={units} />
+                                    ))}
+                                </div>
+                            )}
+                        </Card>
+                    ) : (
+                        <ProductCard key={item.id} product={item} formatCurrency={formatCurrency} onEdit={() => {}} onDelete={() => {}} units={units} />
+                    )
                 ))}
                 </div>
-                {filteredData.length === 0 && (
+                {processedData.length === 0 && (
                     <div className="text-center text-muted-foreground py-20">
                         <p>No products found.</p>
                     </div>
@@ -493,9 +534,9 @@ export function ProductsList({ data, categories }: ProductsListProps) {
                     <Table>
                         <TableHeader>
                         {table.getHeaderGroups().map((headerGroup) => (
-                            <TableRow key={headerGroup.id} className="bg-sky-900 hover:bg-sky-800">
+                            <TableRow key={headerGroup.id}>
                             {headerGroup.headers.map((header) => (
-                                <TableHead key={header.id} className="p-2 h-10 text-white">
+                                <TableHead key={header.id} className="p-2">
                                 {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
                                 </TableHead>
                             ))}
@@ -504,17 +545,63 @@ export function ProductsList({ data, categories }: ProductsListProps) {
                         </TableHeader>
                         <TableBody>
                         {table.getRowModel().rows?.length ? (
-                            table.getRowModel().rows.map((row, index) => (
-                            <TableRow
-                                key={row.id}
-                                className={index % 2 === 0 ? 'bg-sky-100/50' : 'bg-gray-100/50'}
-                            >
-                                {row.getVisibleCells().map((cell) => (
-                                <TableCell key={cell.id} className="py-1 p-2">
-                                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                                </TableCell>
-                                ))}
-                            </TableRow>
+                            table.getRowModel().rows.map((row) => (
+                              <React.Fragment key={row.id}>
+                                <TableRow
+                                    data-state={row.getIsSelected() && 'selected'}
+                                    className={cn('isGroup' in row.original && 'bg-muted/50 font-bold')}
+                                >
+                                    {row.getVisibleCells().map((cell) => (
+                                    <TableCell key={cell.id} className="py-1 p-2">
+                                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                                    </TableCell>
+                                    ))}
+                                </TableRow>
+                                {row.getIsExpanded() && 'items' in row.original && (
+                                    <TableRow className="bg-background hover:bg-background">
+                                        <TableCell colSpan={columns.length} className="p-0">
+                                            <div className="p-2 pl-12">
+                                                <Table>
+                                                    <TableBody>
+                                                    {row.original.items.map(subItem => (
+                                                        <TableRow key={subItem.id} className="hover:bg-muted/20">
+                                                            <TableCell className="w-10"></TableCell>
+                                                            <TableCell className="w-[400px]">
+                                                                <div className="flex items-center gap-4">
+                                                                    <div className="relative h-10 w-10 rounded-md overflow-hidden bg-muted/50">
+                                                                        {subItem.imageUrl ? (
+                                                                            <Image src={subItem.imageUrl} alt={subItem.name} fill className="object-cover" data-ai-hint="product image" />
+                                                                        ) : (
+                                                                            <div className="h-full w-full flex items-center justify-center">
+                                                                                <Package className="h-5 w-5 text-muted-foreground/50" />
+                                                                            </div>
+                                                                        )}
+                                                                    </div>
+                                                                    <div>
+                                                                        <Link href={`/purchase/products/${subItem.id}`} className="font-medium hover:underline text-primary text-xs">
+                                                                          {subItem.name}
+                                                                        </Link>
+                                                                        <div className="text-xs text-muted-foreground font-mono">{subItem.id}</div>
+                                                                    </div>
+                                                                </div>
+                                                            </TableCell>
+                                                            <TableCell><Badge variant="secondary">{subItem.type}</Badge></TableCell>
+                                                            <TableCell>
+                                                                <Badge variant="outline" className={cn("flex flex-col items-start h-auto text-xs", getStockColor(subItem.stock, subItem.reorderLevel))}>
+                                                                    <span>{Number.isInteger(subItem.stock) ? subItem.stock : subItem.stock.toFixed(2)} {subItem.unit}</span>
+                                                                </Badge>
+                                                            </TableCell>
+                                                             <TableCell className="text-right font-mono text-xs">{formatCurrency(subItem.stock * subItem.purchasePrice)}</TableCell>
+                                                            <TableCell className="text-right"><Button variant="ghost" size="icon" className="h-6 w-6"><DotsHorizontalIcon className="h-4 w-4" /></Button></TableCell>
+                                                        </TableRow>
+                                                    ))}
+                                                    </TableBody>
+                                                </Table>
+                                            </div>
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                              </React.Fragment>
                             ))
                         ) : (
                             <TableRow>
