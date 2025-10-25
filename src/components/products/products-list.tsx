@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -292,7 +291,7 @@ export function ProductsList({ data, categories }: ProductsListProps) {
             const item = row.original;
             if ('isGroup' in item) {
                  return (
-                    <Button variant="ghost" size="icon" {...row.getToggleRowExpandedProps()} className="h-6 w-6">
+                    <Button variant="ghost" size="icon" {...row.getToggleExpandedHandler()} className="h-6 w-6">
                         <ChevronRight className={cn("h-4 w-4 transition-transform", row.getIsExpanded() && "rotate-90")} />
                     </Button>
                 )
