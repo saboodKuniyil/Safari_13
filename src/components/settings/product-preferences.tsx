@@ -214,7 +214,7 @@ function CategoryCard({ title, categories }: { title: ProductCategory['productTy
     <Card>
       <CardHeader className="flex flex-row items-center justify-between p-4">
         <div>
-          <CardTitle>{title}</CardTitle>
+          <CardTitle>{title === 'Miscellaneous Product' ? 'Consumables' : title}</CardTitle>
           <CardDescription>Manage categories and subcategories for {title.toLowerCase()} products.</CardDescription>
         </div>
         <Button onClick={handleAddNew}>
@@ -265,10 +265,10 @@ function CategoryCard({ title, categories }: { title: ProductCategory['productTy
             </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDelete} className="bg-destructive hover:bg-destructive/90">
-                Delete
-            </AlertDialogAction>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={confirmDelete} className="bg-destructive hover:bg-destructive/90">
+                    Delete
+                </AlertDialogAction>
             </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
