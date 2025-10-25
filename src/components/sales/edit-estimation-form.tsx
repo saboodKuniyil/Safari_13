@@ -225,19 +225,19 @@ function TaskItem({
                 <div className="space-y-2 mt-4">
                     <div className="grid grid-cols-[1fr_80px_80px_80px_80px_40px] gap-x-2 px-2 text-xs text-muted-foreground font-medium border-b pb-2">
                         <span>Item Details</span>
-                        <span className="text-right">Qty</span>
-                        <span className="text-right">Unit</span>
-                        <span className="text-right">Rate</span>
-                        <span className="text-right">Total</span>
+                        <span className="text-center">Qty</span>
+                        <span className="text-center">Unit</span>
+                        <span className="text-center">Rate</span>
+                        <span className="text-center">Total</span>
                         <span></span>
                     </div>
                     {task.items.map(item => (
                          <div key={item.id} className="grid grid-cols-[1fr_80px_80px_80px_80px_40px] gap-x-2 items-center py-1">
                             <p className="font-semibold text-sm">{item.name} <span className="text-muted-foreground text-xs">({item.type})</span></p>
-                            <Input type="number" value={item.quantity} onChange={(e) => handleItemFieldChange(item.id, 'quantity', Number(e.target.value))} className="h-8 text-right" />
-                            <span>{item.unit || 'N/A'}</span>
-                            <Input type="number" value={item.cost} onChange={(e) => handleItemFieldChange(item.id, 'cost', Number(e.target.value))} className="h-8 text-right" />
-                            <p className="font-medium h-8 flex items-center justify-end text-sm pr-2">{formatCurrency(item.quantity * item.cost)}</p>
+                            <Input type="number" value={item.quantity} onChange={(e) => handleItemFieldChange(item.id, 'quantity', Number(e.target.value))} className="h-8 text-center" />
+                            <span className="text-center text-sm">{item.unit || 'N/A'}</span>
+                            <Input type="number" value={item.cost} onChange={(e) => handleItemFieldChange(item.id, 'cost', Number(e.target.value))} className="h-8 text-center" />
+                            <p className="font-medium h-8 flex items-center justify-center text-sm pr-2">{formatCurrency(item.quantity * item.cost)}</p>
                             <Button type="button" variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleRemoveItem(item.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                         </div>
                     ))}
@@ -333,7 +333,6 @@ function TaskItem({
     )
 }
 
-
 export function EditEstimationForm({ estimation, customers }: EditEstimationFormProps) {
     const [state, dispatch] = useActionState(updateEstimation, initialState);
     const [tasks, setTasks] = React.useState<EstimationTask[]>(estimation.tasks || []);
@@ -385,7 +384,7 @@ export function EditEstimationForm({ estimation, customers }: EditEstimationForm
             router.push(`/sales/estimations/${state.estimationId}`);
         }
     }, [state, toast, router]);
-
+    
     React.useEffect(() => {
         const newSubTotal = tasks.reduce((taskAcc, task) => {
             const itemsTotal = task.items.reduce((itemAcc, item) => itemAcc + item.cost * item.quantity, 0);
@@ -395,17 +394,6 @@ export function EditEstimationForm({ estimation, customers }: EditEstimationForm
         setSubTotal(newSubTotal);
         setTotalCost(newSubTotal + roundOff);
     }, [tasks, roundOff]);
-    
-    React.useEffect(() => {
-        setTasks(estimation.tasks);
-        setSelectedCustomerId(estimation.customerId);
-        setEstimationDate(new Date(estimation.estimationDate));
-        setExpiryDate(estimation.expiryDate ? new Date(estimation.expiryDate) : undefined);
-        setSubTotal(estimation.subTotal);
-        setRoundOff(estimation.roundOff || 0);
-        setTotalCost(estimation.totalCost);
-    }, [estimation]);
-
 
     const handleUpdateTask = (taskId: string, updatedTask: Partial<EstimationTask>) => {
         setTasks(currentTasks => currentTasks.map(task => 
@@ -416,7 +404,7 @@ export function EditEstimationForm({ estimation, customers }: EditEstimationForm
     const handleAddTask = () => {
         setTasks(currentTasks => [
             ...currentTasks,
-            { id: `task-${Date.now()}`, title: `New Scope #${currentTasks.length + 1}`, description: '', items: [], quantity: 1 }
+            { id: `task-${Date.now()}`, title: 'New Scope', description: '', items: [], quantity: 1 }
         ]);
     };
 
@@ -474,7 +462,7 @@ export function EditEstimationForm({ estimation, customers }: EditEstimationForm
                             </div>
                             <div className="space-y-1">
                                 <Label htmlFor="reference">Reference#</Label>
-                                <Input id="reference" name="reference" defaultValue={estimation.reference}/>
+                                <Input id="reference" name="reference" defaultValue={estimation.reference} />
                             </div>
                              <div className="space-y-1">
                                 <Label>Estimation Date*</Label>
@@ -496,8 +484,9 @@ export function EditEstimationForm({ estimation, customers }: EditEstimationForm
                             </div>
                          </div>
                         <div className="space-y-1">
-                            <Label htmlFor="estimationName">Estimation Name</Label>
-                            <Input id="estimationName" name="estimationName" placeholder="Let your customer know what this Estimation is for" defaultValue={estimation.estimationName}/>
+                            <Label htmlFor="estimationName">Estimation Name*</Label>
+                            <Input id="estimationName" name="estimationName" placeholder="Let your customer know what this Estimation is for" defaultValue={estimation.estimationName} />
+                            {state.errors?.estimationName && <p className="text-red-500 text-xs">{state.errors.estimationName[0]}</p>}
                         </div>
                     </CardContent>
                 </Card>
@@ -523,6 +512,7 @@ export function EditEstimationForm({ estimation, customers }: EditEstimationForm
                                 ))}
                             </Accordion>
                         )}
+                         {state.errors?.tasks && <p className="text-red-500 text-xs">{state.errors.tasks[0]}</p>}
                         <Button type="button" variant="outline" onClick={handleAddTask} className="mt-4"><Plus className="h-4 w-4 mr-2"/>Add Task/Scope</Button>
                         <div className="flex justify-end mt-4">
                            <div className="w-80 text-sm space-y-2">

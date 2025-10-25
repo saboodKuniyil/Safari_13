@@ -279,6 +279,53 @@
         "customerNotes": "",
         "termsAndConditions": "1. Payment to be made within 30 days of the invoice date.\\n2. This quotation is valid for 15 days.",
         "title": "Estimation for sabood"
+      },
+      {
+        "id": "EST-1002",
+        "customerId": "CUS-001",
+        "customerName": "sabood",
+        "reference": "",
+        "estimationDate": "2025-10-25",
+        "expiryDate": "",
+        "salesperson": "Sabood",
+        "estimationName": "Bench making ",
+        "tasks": [
+          {
+            "id": "task-1761406768282",
+            "title": "Task_001",
+            "description": "",
+            "quantity": 1,
+            "items": [
+              {
+                "id": "RM_MDF_7001-1761406778753",
+                "name": "MDF 18mm",
+                "quantity": 1,
+                "cost": 60,
+                "type": "product"
+              },
+              {
+                "id": "misc-cat-adhensive-1761406790977",
+                "name": "Consumables: Adhensive",
+                "quantity": 1,
+                "cost": 100,
+                "type": "consumable"
+              },
+              {
+                "id": "SVC_LAB_7001-1761406814937",
+                "name": "Main Carpenter s",
+                "quantity": 1,
+                "cost": 104,
+                "type": "labor"
+              }
+            ]
+          }
+        ],
+        "subTotal": 264,
+        "roundOff": 0,
+        "totalCost": 264,
+        "customerNotes": "",
+        "termsAndConditions": "1. Payment to be made within 30 days of the invoice date.\\n2. This quotation is valid for 15 days.",
+        "title": "Bench making "
       }
     ],
     "quotations": [],

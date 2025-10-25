@@ -227,19 +227,19 @@ function TaskItem({
                 <div className="space-y-2 mt-4">
                     <div className="grid grid-cols-[1fr_80px_80px_80px_80px_40px] gap-x-2 px-2 text-xs text-muted-foreground font-medium border-b pb-2">
                         <span>Item Details</span>
-                        <span className="text-right">Qty</span>
-                        <span className="text-right">Unit</span>
-                        <span className="text-right">Rate</span>
-                        <span className="text-right">Total</span>
+                        <span className="text-center">Qty</span>
+                        <span className="text-center">Unit</span>
+                        <span className="text-center">Rate</span>
+                        <span className="text-center">Total</span>
                         <span></span>
                     </div>
                     {task.items.map(item => (
                          <div key={item.id} className="grid grid-cols-[1fr_80px_80px_80px_80px_40px] gap-x-2 items-center py-1">
                             <p className="font-semibold text-sm">{item.name} <span className="text-muted-foreground text-xs">({item.type})</span></p>
-                            <Input type="number" value={item.quantity} onChange={(e) => handleItemFieldChange(item.id, 'quantity', Number(e.target.value))} className="h-8 text-right" />
-                            <span>{item.unit || 'N/A'}</span>
-                            <Input type="number" value={item.cost} onChange={(e) => handleItemFieldChange(item.id, 'cost', Number(e.target.value))} className="h-8 text-right" />
-                            <p className="font-medium h-8 flex items-center justify-end text-sm pr-2">{formatCurrency(item.quantity * item.cost)}</p>
+                            <Input type="number" value={item.quantity} onChange={(e) => handleItemFieldChange(item.id, 'quantity', Number(e.target.value))} className="h-8 text-center" />
+                            <span className="text-center text-sm">{item.unit || 'N/A'}</span>
+                            <Input type="number" value={item.cost} onChange={(e) => handleItemFieldChange(item.id, 'cost', Number(e.target.value))} className="h-8 text-center" />
+                            <p className="font-medium h-8 flex items-center justify-center text-sm pr-2">{formatCurrency(item.quantity * item.cost)}</p>
                             <Button type="button" variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleRemoveItem(item.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                         </div>
                     ))}
