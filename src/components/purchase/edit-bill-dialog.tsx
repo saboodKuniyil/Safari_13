@@ -125,43 +125,19 @@ export function EditBillDialog({ bill, vendors: initialVendors, products: initia
     setTotalAmount(total);
   }, [items]);
   
-  const getUnitFamily = React.useCallback((productUnitName: string): Unit[] => {
-    if (!productUnitName || allUoms.length === 0) return [];
-    const uomGroup = allUoms.find(uom => uom.baseUnit === productUnitName);
-    return uomGroup ? uomGroup.units : [];
+  const getUnitFamily = React.useCallback((baseUnitName: string): Unit[] => {
+      if (!baseUnitName || allUoms.length === 0) return [];
+      const uomGroup = allUoms.find(uom => uom.baseUnit === baseUnitName);
+      return uomGroup ? uomGroup.units : [];
   }, [allUoms]);
 
-  const getPriceInBase = React.useCallback((price: number, unitName: string, uoms: UnitOfMeasure[]): number => {
-    const uomGroup = uoms.find(uom => uom.units.some((u: Unit) => u.name === unitName));
-    if (!uomGroup) return price;
-
-    const findUnit = (name: string): Unit | undefined => uomGroup.units.find(u => u.name === name);
-    let currentUnit = findUnit(unitName);
-    if (!currentUnit) return price;
-
-    let basePrice = price;
-    while(currentUnit && !currentUnit.isBaseUnit && (currentUnit as any).parentUnit) {
-        basePrice /= (currentUnit.conversionFactor || 1);
-        currentUnit = findUnit((currentUnit as any).parentUnit);
-    }
-    return basePrice;
-}, []);
-
-const getConversionFactorFromBase = React.useCallback((unitName: string, baseUnitName: string, uoms: UnitOfMeasure[]): number => {
-    const uomGroup = uoms.find(uom => uom.baseUnit === baseUnitName);
-    if (!uomGroup) return 1;
-
-    let factor = 1;
-    let currentUnit = uomGroup.units.find(u => u.name === unitName);
-    
-    while(currentUnit && currentUnit.name !== baseUnitName) {
-        factor *= currentUnit.factor;
-        const parentUnit = uomGroup.units.find(u => u.name === (currentUnit as any).parentUnit);
-        if (!parentUnit) break; // Should not happen in a well-formed UoM group
-        currentUnit = parentUnit;
-    }
-    return factor;
-}, []);
+  const getConversionFactor = React.useCallback((unitName: string, baseUnitName: string): number => {
+      if (unitName === baseUnitName) return 1;
+      const uomGroup = allUoms.find(uom => uom.baseUnit === baseUnitName);
+      if (!uomGroup) return 1;
+      const unit = uomGroup.units.find((u: Unit) => u.name === unitName);
+      return unit?.factor || 1;
+  }, [allUoms]);
 
   React.useEffect(() => {
     const product = allProducts.find(p => p.id === selectedProduct);
@@ -182,10 +158,10 @@ const getConversionFactorFromBase = React.useCallback((unitName: string, baseUni
         }
         
         const pricePerBaseUnit = product.purchasePrice;
-        const conversionFactor = getConversionFactorFromBase(productUnit, product.unit, allUoms);
+        const conversionFactor = getConversionFactor(productUnit, product.unit);
 
         setUnitPrice(pricePerBaseUnit * conversionFactor);
-    }, [selectedProduct, productUnit, allProducts, allUoms, getConversionFactorFromBase]);
+    }, [selectedProduct, productUnit, allProducts, getConversionFactor]);
   
   React.useEffect(() => {
     if (selectedAdhocItemId) {
@@ -196,27 +172,35 @@ const getConversionFactorFromBase = React.useCallback((unitName: string, baseUni
     }
   }, [selectedAdhocItemId, adhocItems]);
 
+  const convertToUnit = (quantity: number, fromUnit: string, toUnit: string, baseUnit: string): number => {
+    const fromFactor = getConversionFactor(fromUnit, baseUnit);
+    const toFactor = getConversionFactor(toUnit, baseUnit);
+    if (toFactor === 0) return quantity; // Avoid division by zero
+    const quantityInBase = quantity * fromFactor;
+    return quantityInBase / toFactor;
+  };
+
   const handleAddProduct = () => {
     const product = allProducts.find(p => p.id === selectedProduct);
     if (!product || productQuantity <= 0 || !productUnit) return;
 
-    const existingItemIndex = items.findIndex(
-      (item) => item.productId === product.id && item.unit === productUnit
-    );
+    const existingItemIndex = items.findIndex(item => item.productId === product.id);
 
     if (existingItemIndex > -1) {
-      const newItems = [...items];
-      newItems[existingItemIndex].quantity += productQuantity;
-      setItems(newItems);
+        const newItems = [...items];
+        const existingItem = newItems[existingItemIndex];
+        const convertedQuantity = convertToUnit(productQuantity, productUnit, existingItem.unit, product.unit);
+        existingItem.quantity += convertedQuantity;
+        setItems(newItems);
     } else {
-      const newItem: BillItem = {
-        productId: product.id,
-        name: product.name,
-        quantity: productQuantity,
-        unitPrice: unitPrice,
-        unit: productUnit,
-      };
-      setItems(prevItems => [...prevItems, newItem]);
+        const newItem: BillItem = {
+            productId: product.id,
+            name: product.name,
+            quantity: productQuantity,
+            unitPrice: unitPrice,
+            unit: productUnit,
+        };
+        setItems(prevItems => [...prevItems, newItem]);
     }
     
     setSelectedProduct('');
@@ -226,10 +210,8 @@ const getConversionFactorFromBase = React.useCallback((unitName: string, baseUni
   };
   
   const handleAddAdhocItem = () => {
-    if (!selectedAdhocItemId || adhocQuantity <= 0 || adhocRate < 0) return;
-    const adhocItem = adhocItems.find(item => item.id === selectedAdhocItemId);
-    if(!adhocItem) return;
-
+    const adhocItem = adhocItems.find(i => i.id === selectedAdhocItemId);
+    if (!adhocItem || adhocQuantity <= 0 || adhocRate < 0) return;
     const newItem: BillItem = {
         productId: adhocItem.id,
         name: adhocItem.name,
@@ -238,7 +220,6 @@ const getConversionFactorFromBase = React.useCallback((unitName: string, baseUni
         unit: 'unit',
     };
     setItems(prevItems => [...prevItems, newItem]);
-
     setSelectedAdhocItemId('');
     setAdhocQuantity(1);
     setAdhocRate(0);
@@ -400,3 +381,5 @@ const getConversionFactorFromBase = React.useCallback((unitName: string, baseUni
     </>
   );
 }
+
+    

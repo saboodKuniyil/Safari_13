@@ -149,43 +149,19 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
     setTotalAmount(total);
   }, [items]);
   
-  const getUnitFamily = React.useCallback((productUnitName: string): Unit[] => {
-    if (!productUnitName || allUoms.length === 0) return [];
-    const uomGroup = allUoms.find(uom => uom.baseUnit === productUnitName);
-    return uomGroup ? uomGroup.units : [];
+  const getUnitFamily = React.useCallback((baseUnitName: string): Unit[] => {
+      if (!baseUnitName || allUoms.length === 0) return [];
+      const uomGroup = allUoms.find(uom => uom.baseUnit === baseUnitName);
+      return uomGroup ? uomGroup.units : [];
   }, [allUoms]);
-    
-  const getPriceInBase = React.useCallback((price: number, unitName: string, uoms: UnitOfMeasure[]): number => {
-    const uomGroup = uoms.find(uom => uom.units.some((u: Unit) => u.name === unitName));
-    if (!uomGroup) return price;
 
-    const findUnit = (name: string): Unit | undefined => uomGroup.units.find(u => u.name === name);
-    let currentUnit = findUnit(unitName);
-    if (!currentUnit) return price;
-
-    let basePrice = price;
-    while(currentUnit && !currentUnit.isBaseUnit && (currentUnit as any).parentUnit) {
-        basePrice /= (currentUnit.conversionFactor || 1);
-        currentUnit = findUnit((currentUnit as any).parentUnit);
-    }
-    return basePrice;
-  }, []);
-  
-  const getConversionFactorFromBase = React.useCallback((unitName: string, baseUnitName: string, uoms: UnitOfMeasure[]): number => {
-      const uomGroup = uoms.find(uom => uom.baseUnit === baseUnitName);
+  const getConversionFactor = React.useCallback((unitName: string, baseUnitName: string): number => {
+      if (unitName === baseUnitName) return 1;
+      const uomGroup = allUoms.find(uom => uom.baseUnit === baseUnitName);
       if (!uomGroup) return 1;
-
-      let factor = 1;
-      let currentUnit = uomGroup.units.find(u => u.name === unitName);
-      
-      while(currentUnit && currentUnit.name !== baseUnitName) {
-          factor *= currentUnit.factor;
-          const parentUnit = uomGroup.units.find(u => u.name === (currentUnit as any).parentUnit);
-          if (!parentUnit) break; // Should not happen in a well-formed UoM group
-          currentUnit = parentUnit;
-      }
-      return factor;
-  }, []);
+      const unit = uomGroup.units.find((u: Unit) => u.name === unitName);
+      return unit?.factor || 1;
+  }, [allUoms]);
 
   React.useEffect(() => {
     const product = products.find(p => p.id === selectedProduct);
@@ -199,17 +175,17 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
   }, [selectedProduct, products, getUnitFamily]);
   
   React.useEffect(() => {
-    const product = products.find(p => p.id === selectedProduct);
-    if (!product || !productUnit) {
-        setProductUnitPrice(0);
-        return;
-    }
-    
-    const pricePerBaseUnit = product.purchasePrice;
-    const conversionFactor = getConversionFactorFromBase(productUnit, product.unit, allUoms);
-
-    setProductUnitPrice(pricePerBaseUnit * conversionFactor);
-  }, [selectedProduct, productUnit, products, allUoms, getConversionFactorFromBase]);
+      const product = products.find(p => p.id === selectedProduct);
+      if (!product || !productUnit) {
+          setProductUnitPrice(0);
+          return;
+      }
+      
+      const pricePerBaseUnit = product.purchasePrice;
+      const conversionFactor = getConversionFactor(productUnit, product.unit);
+      
+      setProductUnitPrice(pricePerBaseUnit * conversionFactor);
+  }, [selectedProduct, productUnit, products, getConversionFactor]);
   
   React.useEffect(() => {
     if (selectedAdhocItemId) {
@@ -220,18 +196,29 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
     }
   }, [selectedAdhocItemId, adhocItems]);
 
+  const convertToUnit = (quantity: number, fromUnit: string, toUnit: string, baseUnit: string): number => {
+    const fromFactor = getConversionFactor(fromUnit, baseUnit);
+    const toFactor = getConversionFactor(toUnit, baseUnit);
+    if (toFactor === 0) return quantity; // Avoid division by zero
+    const quantityInBase = quantity * fromFactor;
+    return quantityInBase / toFactor;
+  };
+  
   const handleAddProduct = () => {
     const product = products.find(p => p.id === selectedProduct);
     if (!product || productQuantity <= 0 || !productUnit) return;
-
-    const existingItemIndex = items.findIndex(
-      (item) => item.productId === product.id && item.unit === productUnit
-    );
-
+  
+    const existingItemIndex = items.findIndex(item => item.productId === product.id);
+  
     if (existingItemIndex > -1) {
       const newItems = [...items];
-      newItems[existingItemIndex].quantity += productQuantity;
+      const existingItem = newItems[existingItemIndex];
+      
+      // Convert new quantity to the existing item's unit and add it
+      const convertedQuantity = convertToUnit(productQuantity, productUnit, existingItem.unit, product.unit);
+      existingItem.quantity += convertedQuantity;
       setItems(newItems);
+
     } else {
       const newItem: PurchaseOrderItem = {
         productId: product.id,
@@ -443,3 +430,5 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
     </>
   );
 }
+
+    

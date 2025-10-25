@@ -15,14 +15,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { CalendarIcon, Plus, Trash2, PlusCircle } from 'lucide-react';
+import { CalendarIcon, Trash2, Plus, PlusCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '../ui/textarea';
 import type { Vendor, Product, PurchaseOrderItem, Unit, AdhocItem, ProductCategory, UnitOfMeasure } from '@/lib/db';
@@ -34,6 +27,7 @@ import { cn } from '@/lib/utils';
 import { ScrollArea } from '../ui/scroll-area';
 import { updatePurchaseOrder } from '@/app/purchase/orders/actions';
 import { Table, TableBody, TableCell, TableHeader, TableHead, TableRow } from '../ui/table';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { getProductCategories, getAdhocItems, getVendors as fetchVendors, getProducts as fetchProducts, getUnits as fetchUnits } from '@/lib/db';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { Card } from '../ui/card';
@@ -139,43 +133,19 @@ export function EditPurchaseOrderDialog({ orderToEdit, vendors: initialVendors, 
     setTotalAmount(total);
   }, [items]);
   
-  const getUnitFamily = React.useCallback((productUnitName: string): Unit[] => {
-    if (!productUnitName || allUoms.length === 0) return [];
-    const uomGroup = allUoms.find(uom => uom.baseUnit === productUnitName);
-    return uomGroup ? uomGroup.units : [];
+  const getUnitFamily = React.useCallback((baseUnitName: string): Unit[] => {
+      if (!baseUnitName || allUoms.length === 0) return [];
+      const uomGroup = allUoms.find(uom => uom.baseUnit === baseUnitName);
+      return uomGroup ? uomGroup.units : [];
   }, [allUoms]);
 
-  const getPriceInBase = React.useCallback((price: number, unitName: string, uoms: UnitOfMeasure[]): number => {
-    const uomGroup = uoms.find(uom => uom.units.some((u: Unit) => u.name === unitName));
-    if (!uomGroup) return price;
-
-    const findUnit = (name: string): Unit | undefined => uomGroup.units.find(u => u.name === name);
-    let currentUnit = findUnit(unitName);
-    if (!currentUnit) return price;
-
-    let basePrice = price;
-    while(currentUnit && !currentUnit.isBaseUnit && (currentUnit as any).parentUnit) {
-        basePrice /= (currentUnit.conversionFactor || 1);
-        currentUnit = findUnit((currentUnit as any).parentUnit);
-    }
-    return basePrice;
-}, []);
-
-const getConversionFactorFromBase = React.useCallback((unitName: string, baseUnitName: string, uoms: UnitOfMeasure[]): number => {
-    const uomGroup = uoms.find(uom => uom.baseUnit === baseUnitName);
-    if (!uomGroup) return 1;
-
-    let factor = 1;
-    let currentUnit = uomGroup.units.find(u => u.name === unitName);
-    
-    while(currentUnit && currentUnit.name !== baseUnitName) {
-        factor *= currentUnit.factor;
-        const parentUnit = uomGroup.units.find(u => u.name === (currentUnit as any).parentUnit);
-        if (!parentUnit) break; // Should not happen in a well-formed UoM group
-        currentUnit = parentUnit;
-    }
-    return factor;
-}, []);
+  const getConversionFactor = React.useCallback((unitName: string, baseUnitName: string): number => {
+      if (unitName === baseUnitName) return 1;
+      const uomGroup = allUoms.find(uom => uom.baseUnit === baseUnitName);
+      if (!uomGroup) return 1;
+      const unit = uomGroup.units.find((u: Unit) => u.name === unitName);
+      return unit?.factor || 1;
+  }, [allUoms]);
 
   React.useEffect(() => {
     const product = products.find(p => p.id === selectedProduct);
@@ -196,10 +166,10 @@ const getConversionFactorFromBase = React.useCallback((unitName: string, baseUni
         }
         
         const pricePerBaseUnit = product.purchasePrice;
-        const conversionFactor = getConversionFactorFromBase(productUnit, product.unit, allUoms);
+        const conversionFactor = getConversionFactor(productUnit, product.unit);
 
         setProductUnitPrice(pricePerBaseUnit * conversionFactor);
-    }, [selectedProduct, productUnit, products, allUoms, getConversionFactorFromBase]);
+    }, [selectedProduct, productUnit, products, getConversionFactor]);
   
   React.useEffect(() => {
     if (selectedAdhocItemId) {
@@ -210,29 +180,37 @@ const getConversionFactorFromBase = React.useCallback((unitName: string, baseUni
     }
   }, [selectedAdhocItemId, adhocItems]);
 
+  const convertToUnit = (quantity: number, fromUnit: string, toUnit: string, baseUnit: string): number => {
+    const fromFactor = getConversionFactor(fromUnit, baseUnit);
+    const toFactor = getConversionFactor(toUnit, baseUnit);
+    if (toFactor === 0) return quantity; // Avoid division by zero
+    const quantityInBase = quantity * fromFactor;
+    return quantityInBase / toFactor;
+  };
+
   const handleAddProduct = () => {
     const product = products.find(p => p.id === selectedProduct);
     if (!product || productQuantity <= 0 || !productUnit) return;
 
-    const existingItemIndex = items.findIndex(
-      (item) => item.productId === product.id && item.unit === productUnit
-    );
+    const existingItemIndex = items.findIndex(item => item.productId === product.id);
 
     if (existingItemIndex > -1) {
-      const newItems = [...items];
-      newItems[existingItemIndex].quantity += productQuantity;
-      setItems(newItems);
+        const newItems = [...items];
+        const existingItem = newItems[existingItemIndex];
+        const convertedQuantity = convertToUnit(productQuantity, productUnit, existingItem.unit, product.unit);
+        existingItem.quantity += convertedQuantity;
+        setItems(newItems);
     } else {
-      const newItem: PurchaseOrderItem = {
-        productId: product.id,
-        name: product.name,
-        quantity: productQuantity,
-        unitPrice: productUnitPrice,
-        unit: productUnit,
-      };
-      setItems(prevItems => [...prevItems, newItem]);
+        const newItem: PurchaseOrderItem = {
+            productId: product.id,
+            name: product.name,
+            quantity: productQuantity,
+            unitPrice: productUnitPrice,
+            unit: productUnit,
+        };
+        setItems(prevItems => [...prevItems, newItem]);
     }
-
+    
     setSelectedProduct('');
     setProductQuantity(1);
     setProductUnit('');
@@ -310,7 +288,6 @@ const getConversionFactorFromBase = React.useCallback((unitName: string, baseUni
                             </Button>
                         </div>
                     </div>
-                    <div className="space-y-2"><Label>PO Number</Label><Input value={orderToEdit.id} readOnly className="bg-muted" /></div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2"><Label>Order Date</Label><Popover><PopoverTrigger asChild><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !orderDate && 'text-muted-foreground')}><CalendarIcon className="mr-2 h-4 w-4" />{orderDate ? format(orderDate, 'PPP') : <span>Pick a date</span>}</Button></PopoverTrigger><PopoverContent className="w-auto p-0"><Calendar mode="single" selected={orderDate} onSelect={setOrderDate} initialFocus /></PopoverContent></Popover></div>
@@ -413,3 +390,5 @@ const getConversionFactorFromBase = React.useCallback((unitName: string, baseUni
     </>
   );
 }
+
+    
