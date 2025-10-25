@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -183,7 +182,7 @@ function TaskItem({
         handleItemsChange(newItems);
     };
 
-    const handleItemFieldChange = (itemId: string, field: 'description' | 'quantity' | 'cost', value: string | number) => {
+    const handleItemFieldChange = (itemId: string, field: 'quantity' | 'cost', value: string | number) => {
         const newItems = task.items.map(item => {
             if (item.id === itemId) {
                 return { ...item, [field]: value };
@@ -223,39 +222,24 @@ function TaskItem({
                 <Button variant="ghost" size="icon" onClick={() => removeTask(task.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
             </div>
             <AccordionContent className="pl-8 pr-2">
-                <div className="space-y-2 mb-4">
-                    <Label htmlFor={`task-desc-${task.id}`}>Task Description</Label>
-                    <Textarea 
-                        id={`task-desc-${task.id}`}
-                        placeholder="Add a description for this scope of work..."
-                        value={task.description || ''}
-                        onChange={(e) => updateTask(task.id, { description: e.target.value })}
-                    />
-                </div>
-                 <div className="space-y-2 mt-4">
+                <div className="space-y-2 mt-4">
+                    <div className="grid grid-cols-[1fr_80px_80px_80px_80px_40px] gap-x-2 px-2 text-xs text-muted-foreground font-medium border-b pb-2">
+                        <span>Item Details</span>
+                        <span className="text-right">Qty</span>
+                        <span className="text-right">Unit</span>
+                        <span className="text-right">Rate</span>
+                        <span className="text-right">Total</span>
+                        <span></span>
+                    </div>
                     {task.items.map(item => (
-                        <Card key={item.id} className="p-2">
-                            <div className="flex items-center justify-between text-sm">
-                                <div className="flex-1 pr-4">
-                                    <p className="font-semibold">{item.name} <span className="text-muted-foreground text-xs">({item.type})</span></p>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                     <div className="w-20">
-                                         <Label className="text-xs font-normal">Qty</Label>
-                                        <Input type="number" value={item.quantity} onChange={(e) => handleItemFieldChange(item.id, 'quantity', Number(e.target.value))} className="h-8 text-right" />
-                                     </div>
-                                      <div className="w-24">
-                                         <Label className="text-xs font-normal">Rate</Label>
-                                        <Input type="number" value={item.cost} onChange={(e) => handleItemFieldChange(item.id, 'cost', Number(e.target.value))} className="h-8 text-right" />
-                                      </div>
-                                    <div className="w-28 text-right">
-                                        <Label className="text-xs font-normal">Total</Label>
-                                        <p className="font-medium h-8 flex items-center justify-end">{formatCurrency(item.quantity * item.cost)}</p>
-                                    </div>
-                                    <Button type="button" variant="ghost" size="icon" className="h-8 w-8 mt-4" onClick={() => handleRemoveItem(item.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
-                                </div>
-                            </div>
-                        </Card>
+                         <div key={item.id} className="grid grid-cols-[1fr_80px_80px_80px_80px_40px] gap-x-2 items-center py-1">
+                            <p className="font-semibold text-sm">{item.name} <span className="text-muted-foreground text-xs">({item.type})</span></p>
+                            <Input type="number" value={item.quantity} onChange={(e) => handleItemFieldChange(item.id, 'quantity', Number(e.target.value))} className="h-8 text-right" />
+                            <span>{allProducts.find(p => p.id === item.id)?.unit || 'N/A'}</span>
+                            <Input type="number" value={item.cost} onChange={(e) => handleItemFieldChange(item.id, 'cost', Number(e.target.value))} className="h-8 text-right" />
+                            <p className="font-medium h-8 flex items-center justify-end text-sm pr-2">{formatCurrency(item.quantity * item.cost)}</p>
+                            <Button type="button" variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleRemoveItem(item.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                        </div>
                     ))}
                 </div>
 
@@ -313,8 +297,8 @@ function TaskItem({
                         </div>
                     </TabsContent>
                     <TabsContent value="services" className="pt-4">
-                        <div className="flex items-end gap-2">
-                            <div className="flex-1 space-y-1">
+                        <div className="grid grid-cols-[1fr_auto_auto_auto_auto] items-end gap-2">
+                            <div className="space-y-1">
                                 <Label className="text-xs">Service / Labor</Label>
                                 <Select onValueChange={setSelectedProduct} value={selectedProduct}>
                                     <SelectTrigger><SelectValue placeholder="Select a service" /></SelectTrigger>
