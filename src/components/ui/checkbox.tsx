@@ -12,6 +12,8 @@ const Checkbox = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof CheckboxPrimitive.Root>
 >(({ className, ...props }, ref) => {
   const { checked, ...rest } = props;
+  const indeterminate = checked === 'indeterminate';
+
   return (
     <CheckboxPrimitive.Root
       ref={ref}
@@ -21,6 +23,7 @@ const Checkbox = React.forwardRef<
       )}
       checked={checked}
       {...rest}
+      {...(indeterminate && { 'data-state': 'indeterminate' })}
     >
       <CheckboxPrimitive.Indicator
         className={cn("flex items-center justify-center text-current")}

@@ -1,6 +1,18 @@
 {
   "projectManagement": {
-    "projects": [],
+    "projects": [
+      {
+        "id": "PR_9001",
+        "title": "thickthanara",
+        "description": "",
+        "manager": "Unassigned",
+        "customer": "Unassigned",
+        "startDate": "2025-10-25",
+        "endDate": "2025-10-25",
+        "status": "in-progress",
+        "taskBlueprintId": "bp-construction"
+      }
+    ],
     "tasks": [],
     "issues": [],
     "taskBlueprints": []
