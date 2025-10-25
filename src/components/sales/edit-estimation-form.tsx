@@ -71,7 +71,7 @@ function TaskItem({
         const uomGroup = allUoms.find(uom => uom.baseUnit === baseUnitName);
         return uomGroup ? uomGroup.units : [];
     }, [allUoms]);
-    
+
     const getTimeUnitFamily = React.useCallback((): Unit[] => {
         const timeUom = allUoms.find(uom => uom.name === 'Time');
         return timeUom ? timeUom.units : [];
@@ -134,7 +134,7 @@ function TaskItem({
             quantity: productQuantity,
             cost: productRate,
             type: product.type === 'Service' ? 'labor' : 'product',
-            description: product.description || '',
+            description: '',
         }];
         handleItemsChange(newItems);
         setSelectedProduct('');
@@ -266,8 +266,8 @@ function TaskItem({
                         <TabsTrigger value="sales_expenses">Sales Expenses</TabsTrigger>
                     </TabsList>
                     <TabsContent value="materials" className="pt-4">
-                        <div className="flex items-end gap-2">
-                            <div className="flex-1 space-y-1">
+                        <div className="grid grid-cols-[1fr_auto_auto_auto_auto_auto] items-end gap-2">
+                            <div className="space-y-1">
                                 <Label className="text-xs">Product</Label>
                                 <Select onValueChange={setSelectedProduct} value={selectedProduct}>
                                     <SelectTrigger><SelectValue placeholder="Select a material" /></SelectTrigger>
@@ -285,6 +285,10 @@ function TaskItem({
                             <div className="space-y-1">
                                 <Label className="text-xs">Rate</Label>
                                 <Input readOnly value={formatCurrency(productRate)} className="w-24 bg-muted text-right" />
+                            </div>
+                            <div className="space-y-1">
+                                <Label className="text-xs">Subtotal</Label>
+                                <Input value={formatCurrency(productQuantity * productRate)} readOnly className="font-semibold bg-muted text-right w-32" />
                             </div>
                             <Button type="button" onClick={handleAddBudgetItem} size="icon"><Plus className="h-4 w-4" /></Button>
                         </div>
