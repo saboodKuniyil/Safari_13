@@ -151,6 +151,21 @@
             "abbreviation": "FSR"
           }
         ]
+      },
+      {
+        "name": "Wood",
+        "abbreviation": "WD",
+        "productType": "Raw Material",
+        "subcategories": [
+          {
+            "name": "Beeach wood",
+            "abbreviation": "BW"
+          },
+          {
+            "name": "Ash Wood",
+            "abbreviation": "AW"
+          }
+        ]
       }
     ]
   },

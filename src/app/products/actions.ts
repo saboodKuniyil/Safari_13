@@ -31,14 +31,6 @@ const productSchema = z.object({
   reorderLevel: z.coerce.number().int().min(0, 'Reorder level must be a positive integer').optional(),
   billOfMaterials: z.array(billOfMaterialItemSchema).optional(),
   billOfServices: z.array(billOfServiceItemSchema).optional(),
-}).refine(data => {
-    if (data.type === 'Raw Material' && (!data.category || !data.subcategory)) {
-        return false;
-    }
-    return true;
-}, {
-    message: 'Category and Subcategory are required for Raw Materials.',
-    path: ['category'],
 });
 
 
@@ -48,10 +40,9 @@ export type ProductFormState = {
 };
 
 export async function getNextProductId(typeAbbr: string, categoryAbbr: string): Promise<string> {
-    if (!typeAbbr || !categoryAbbr) {
-        return '';
-    }
-    const prefix = `${typeAbbr.toUpperCase()}_${categoryAbbr.toUpperCase()}_`;
+    const typePrefix = typeAbbr?.toUpperCase() || "MISC";
+    const categoryPrefix = categoryAbbr?.toUpperCase() || "GEN";
+    const prefix = `${typePrefix}_${categoryPrefix}_`;
     
     const products = await getProducts();
     const productIds = products
