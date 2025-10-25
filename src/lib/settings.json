@@ -166,6 +166,21 @@
             "abbreviation": "SIL"
           }
         ]
+      },
+      {
+        "name": "Fasteners",
+        "abbreviation": "FST",
+        "productType": "Consumables",
+        "subcategories": [
+          {
+            "name": "Screw",
+            "abbreviation": "SCR"
+          },
+          {
+            "name": "Nails",
+            "abbreviation": "NLS"
+          }
+        ]
       }
     ]
   },

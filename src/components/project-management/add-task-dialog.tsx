@@ -97,7 +97,7 @@ export function AddTaskDialog({
   const materialProducts = React.useMemo(() => allProducts.filter(p => p.type === 'Raw Material'), [allProducts]);
   const serviceProducts = React.useMemo(() => allProducts.filter(p => p.type === 'Service'), [allProducts]);
   const miscSubcategories = React.useMemo(() => {
-    const miscCat = productCategories.find(c => c.productType === 'Miscellaneous Product');
+    const miscCat = productCategories.find(c => c.productType === 'Consumables');
     return miscCat ? miscCat.subcategories : [];
   }, [productCategories]);
 
@@ -313,9 +313,9 @@ export function AddTaskDialog({
                             <Tabs defaultValue="materials" className="w-full pt-4">
                                 <TabsList className="grid w-full grid-cols-4">
                                     <TabsTrigger value="materials">Materials</TabsTrigger>
-                                    <TabsTrigger value="labor">Labor</TabsTrigger>
                                     <TabsTrigger value="consumables">Consumables</TabsTrigger>
-                                    <TabsTrigger value="expenses">Other Expenses</TabsTrigger>
+                                    <TabsTrigger value="services">Services</TabsTrigger>
+                                    <TabsTrigger value="sales_expenses">Sales Expenses</TabsTrigger>
                                 </TabsList>
                                 <TabsContent value="materials" className="pt-4">
                                     <div className="flex items-end gap-2">
@@ -339,7 +339,25 @@ export function AddTaskDialog({
                                         <Button type="button" onClick={handleAddBudgetItem} size="icon"><Plus className="h-4 w-4" /></Button>
                                     </div>
                                 </TabsContent>
-                                <TabsContent value="labor" className="pt-4">
+                                <TabsContent value="consumables" className="pt-4 space-y-2">
+                                <div className="flex items-end gap-2">
+                                  <div className="flex-1 space-y-1">
+                                    <Label htmlFor="misc-category">Category</Label>
+                                    <Select onValueChange={setMiscCategory} value={miscCategory}>
+                                        <SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger>
+                                        <SelectContent>
+                                            {miscSubcategories.map(s => <SelectItem key={s.name} value={s.name}>{s.name}</SelectItem>)}
+                                        </SelectContent>
+                                    </Select>
+                                  </div>
+                                  <div className="space-y-1">
+                                    <Label htmlFor="misc-cost">Budgeted Amount</Label>
+                                    <Input id="misc-cost" type="number" value={miscCost} onChange={e => setMiscCost(parseFloat(e.target.value) || '')} placeholder="e.g. 100.00" />
+                                  </div>
+                                  <Button type="button" onClick={handleAddMiscItem} size="icon"><Plus className="h-4 w-4" /></Button>
+                                </div>
+                                </TabsContent>
+                                <TabsContent value="services" className="pt-4">
                                      <div className="flex items-end gap-2">
                                         <div className="flex-1 space-y-1">
                                             <Label htmlFor="budget-item-select">Service / Labor</Label>
@@ -361,37 +379,19 @@ export function AddTaskDialog({
                                         <Button type="button" onClick={handleAddBudgetItem} size="icon"><Plus className="h-4 w-4" /></Button>
                                     </div>
                                 </TabsContent>
-                                <TabsContent value="consumables" className="pt-4 space-y-2">
-                                <div className="flex items-end gap-2">
-                                  <div className="flex-1 space-y-1">
-                                    <Label htmlFor="misc-category">Category</Label>
-                                    <Select onValueChange={setMiscCategory} value={miscCategory}>
-                                        <SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger>
-                                        <SelectContent>
-                                            {miscSubcategories.map(s => <SelectItem key={s.name} value={s.name}>{s.name}</SelectItem>)}
-                                        </SelectContent>
-                                    </Select>
-                                  </div>
-                                  <div className="space-y-1">
-                                    <Label htmlFor="misc-cost">Budgeted Amount</Label>
-                                    <Input id="misc-cost" type="number" value={miscCost} onChange={e => setMiscCost(parseFloat(e.target.value) || '')} placeholder="e.g. 100.00" />
-                                  </div>
-                                  <Button type="button" onClick={handleAddMiscItem} size="icon"><Plus className="h-4 w-4" /></Button>
-                                </div>
-                            </TabsContent>
-                           <TabsContent value="expenses" className="pt-4 space-y-2">
-                                <div className="flex items-end gap-2">
-                                  <div className="flex-1 space-y-1">
-                                    <Label htmlFor="expense-name">Expense Name</Label>
-                                    <Input id="expense-name" value={expenseName} onChange={e => setExpenseName(e.target.value)} placeholder="e.g. Permit Fees"/>
-                                  </div>
-                                  <div className="space-y-1">
-                                    <Label htmlFor="expense-cost">Amount</Label>
-                                    <Input id="expense-cost" type="number" value={expenseCost} onChange={e => setExpenseCost(parseFloat(e.target.value) || '')} placeholder="e.g. 250.00" />
-                                  </div>
-                                  <Button type="button" onClick={handleAddOtherExpense} size="icon"><Plus className="h-4 w-4" /></Button>
-                                </div>
-                            </TabsContent>
+                                <TabsContent value="sales_expenses" className="pt-4 space-y-2">
+                                    <div className="flex items-end gap-2">
+                                      <div className="flex-1 space-y-1">
+                                        <Label htmlFor="expense-name">Expense Name</Label>
+                                        <Input id="expense-name" value={expenseName} onChange={e => setExpenseName(e.target.value)} placeholder="e.g. Permit Fees"/>
+                                      </div>
+                                      <div className="space-y-1">
+                                        <Label htmlFor="expense-cost">Amount</Label>
+                                        <Input id="expense-cost" type="number" value={expenseCost} onChange={e => setExpenseCost(parseFloat(e.target.value) || '')} placeholder="e.g. 250.00" />
+                                      </div>
+                                      <Button type="button" onClick={handleAddOtherExpense} size="icon"><Plus className="h-4 w-4" /></Button>
+                                    </div>
+                                </TabsContent>
                             </Tabs>
                             <div className="space-y-2 mt-4">
                                 {budgetItems.map(item => (

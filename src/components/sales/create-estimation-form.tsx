@@ -63,7 +63,7 @@ function TaskItem({
     const materialProducts = React.useMemo(() => allProducts.filter(p => p.type === 'Raw Material' || p.type === 'Finished Good'), [allProducts]);
     const serviceProducts = React.useMemo(() => allProducts.filter(p => p.type === 'Service'), [allProducts]);
     const miscSubcategories = React.useMemo(() => {
-        const miscCat = productCategories.find(c => c.productType === 'Miscellaneous Product');
+        const miscCat = productCategories.find(c => c.productType === 'Consumables');
         return miscCat ? miscCat.subcategories : [];
     }, [productCategories]);
     
@@ -209,23 +209,15 @@ function TaskItem({
                 <Tabs defaultValue="materials" className="w-full pt-4">
                     <TabsList className="grid w-full grid-cols-4">
                         <TabsTrigger value="materials">Materials</TabsTrigger>
-                        <TabsTrigger value="labor">Labor</TabsTrigger>
                         <TabsTrigger value="consumables">Consumables</TabsTrigger>
-                        <TabsTrigger value="expenses">Other Expenses</TabsTrigger>
+                        <TabsTrigger value="services">Services</TabsTrigger>
+                        <TabsTrigger value="sales_expenses">Sales Expenses</TabsTrigger>
                     </TabsList>
                     <TabsContent value="materials" className="pt-4">
                         <div className="flex items-end gap-2">
                             <div className="flex-1 space-y-1"><Label htmlFor="budget-item-select">Product</Label><Select onValueChange={setSelectedProduct} value={selectedProduct}><SelectTrigger><SelectValue placeholder="Select a material" /></SelectTrigger><SelectContent>{materialProducts.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({p.id})</SelectItem>)}</SelectContent></Select></div>
                             <div className="space-y-1"><Label>Price</Label><Input readOnly value={formatCurrency(allProducts.find(p => p.id === selectedProduct)?.purchasePrice || 0)} className="w-24 bg-muted" /></div>
                             <div className="space-y-1"><Label>Qty</Label><Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-20" min="1" /></div>
-                            <Button type="button" onClick={handleAddBudgetItem} size="icon"><Plus className="h-4 w-4" /></Button>
-                        </div>
-                    </TabsContent>
-                    <TabsContent value="labor" className="pt-4">
-                            <div className="flex items-end gap-2">
-                            <div className="flex-1 space-y-1"><Label htmlFor="budget-item-select">Service / Labor</Label><Select onValueChange={setSelectedProduct} value={selectedProduct}><SelectTrigger><SelectValue placeholder="Select a service" /></SelectTrigger><SelectContent>{serviceProducts.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({p.id})</SelectItem>)}</SelectContent></Select></div>
-                            <div className="space-y-1"><Label>Rate/hr</Label><Input readOnly value={formatCurrency(allProducts.find(p => p.id === selectedProduct)?.purchasePrice || 0)} className="w-24 bg-muted" /></div>
-                            <div className="space-y-1"><Label>Hours</Label><Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-20" min="1" /></div>
                             <Button type="button" onClick={handleAddBudgetItem} size="icon"><Plus className="h-4 w-4" /></Button>
                         </div>
                     </TabsContent>
@@ -236,7 +228,15 @@ function TaskItem({
                             <Button type="button" onClick={handleAddMiscItem} size="icon"><Plus className="h-4 w-4" /></Button>
                         </div>
                     </TabsContent>
-                    <TabsContent value="expenses" className="pt-4 space-y-2">
+                    <TabsContent value="services" className="pt-4">
+                            <div className="flex items-end gap-2">
+                            <div className="flex-1 space-y-1"><Label htmlFor="budget-item-select">Service / Labor</Label><Select onValueChange={setSelectedProduct} value={selectedProduct}><SelectTrigger><SelectValue placeholder="Select a service" /></SelectTrigger><SelectContent>{serviceProducts.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({p.id})</SelectItem>)}</SelectContent></Select></div>
+                            <div className="space-y-1"><Label>Rate/hr</Label><Input readOnly value={formatCurrency(allProducts.find(p => p.id === selectedProduct)?.purchasePrice || 0)} className="w-24 bg-muted" /></div>
+                            <div className="space-y-1"><Label>Hours</Label><Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-20" min="1" /></div>
+                            <Button type="button" onClick={handleAddBudgetItem} size="icon"><Plus className="h-4 w-4" /></Button>
+                        </div>
+                    </TabsContent>
+                    <TabsContent value="sales_expenses" className="pt-4 space-y-2">
                         <div className="flex items-end gap-2">
                             <div className="flex-1 space-y-1"><Label htmlFor="expense-name">Expense Name</Label><Input id="expense-name" value={expenseName} onChange={e => setExpenseName(e.target.value)} placeholder="e.g. Permit Fees"/></div>
                             <div className="space-y-1"><Label htmlFor="expense-cost">Amount</Label><Input id="expense-cost" type="number" value={expenseCost} onChange={e => setExpenseCost(parseFloat(e.target.value) || '')} placeholder="e.g. 250.00" /></div>
@@ -381,7 +381,12 @@ export function CreateEstimationForm({ customers, estimations, employees, positi
                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                             <div className="space-y-1">
                                 <Label htmlFor="id-display">Estimation#*</Label>
+                                <div className="flex">
                                 <Input id="id-display" value={nextId} readOnly className="font-mono bg-muted" />
+                                 <Button variant="outline" className="ml-2">
+                                        <Settings className="h-4 w-4" />
+                                    </Button>
+                                </div>
                             </div>
                             <div className="space-y-1">
                                 <Label htmlFor="reference">Reference#</Label>
