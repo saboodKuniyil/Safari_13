@@ -107,7 +107,7 @@
         "subcategory": "Pu Painted",
         "purchasePrice": 687,
         "salesPrice": 780,
-        "stock": 1,
+        "stock": 0,
         "unit": "Pieces",
         "reorderLevel": 10,
         "billOfMaterials": [
@@ -277,24 +277,6 @@
         "totalAmount": 210,
         "notes": "",
         "status": "open"
-      },
-      {
-        "id": "BILL-1004",
-        "vendorId": "VND-002",
-        "billDate": "2025-10-25",
-        "dueDate": "2025-10-25",
-        "items": [
-          {
-            "productId": "FG_BED_7001",
-            "name": "Bed 180*200",
-            "quantity": 1,
-            "unitPrice": 687,
-            "unit": "Pieces"
-          }
-        ],
-        "totalAmount": 687,
-        "notes": "",
-        "status": "open"
       }
     ],
     "payments": [],
@@ -422,7 +404,7 @@
         "name": "Inventory",
         "type": "Current Assets",
         "description": "Value of raw materials and finished goods",
-        "balance": 9087
+        "balance": 8400
       },
       {
         "id": "ASS-1101",
@@ -450,7 +432,7 @@
         "name": "Accounts Payable",
         "type": "Current Liability",
         "description": "Money owed to suppliers",
-        "balance": 9087
+        "balance": 8400
       },
       {
         "id": "CU-LIA-2002",
@@ -619,23 +601,6 @@
         ],
         "type": "purchase",
         "relatedDocumentId": "BILL-1003"
-      },
-      {
-        "id": "JRN-1004",
-        "date": "2025-10-25",
-        "notes": "Vendor Bill #BILL-1004",
-        "entries": [
-          {
-            "accountId": "CU-LIA-2001",
-            "credit": 687
-          },
-          {
-            "accountId": "CU-ASS-1003",
-            "debit": 687
-          }
-        ],
-        "type": "purchase",
-        "relatedDocumentId": "BILL-1004"
       }
     ],
     "expenses": [],
