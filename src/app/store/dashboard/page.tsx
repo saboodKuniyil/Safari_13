@@ -1,19 +1,22 @@
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { getProducts } from '@/lib/db';
-import type { Product } from '@/components/products/products-list';
+import { getProducts, getProductCategories } from '@/lib/db';
+import type { Product, ProductCategory } from '@/lib/db';
 import { ProductsList } from '@/components/products/products-list';
 import DespatchesPage from "../despatches/page";
 import { Package, Truck, LayoutDashboard } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 
 async function fetchData() {
-  const products = await getProducts();
-  return { products };
+  const [products, categories] = await Promise.all([
+    getProducts(),
+    getProductCategories()
+  ]);
+  return { products, categories };
 }
 
 export default async function StoreDashboardPage() {
-  const { products } = await fetchData();
+  const { products, categories } = await fetchData();
 
   return (
     <div className="flex-1 space-y-4 p-2 md:p-4 pt-4">
@@ -43,7 +46,7 @@ export default async function StoreDashboardPage() {
             </Card>
           </TabsContent>
           <TabsContent value="products">
-            <ProductsList data={products} />
+            <ProductsList data={products} categories={categories} />
           </TabsContent>
            <TabsContent value="despatches">
             <DespatchesPage />

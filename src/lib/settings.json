@@ -170,6 +170,14 @@
     ]
   },
   "payroll": {
-    "positions": []
+    "positions": [
+      {
+        "id": "POS-001",
+        "title": "Sales Man",
+        "department": "Sales",
+        "section": "Administration",
+        "baseSalary": 0
+      }
+    ]
   }
 }

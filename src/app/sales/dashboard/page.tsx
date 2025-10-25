@@ -1,6 +1,6 @@
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { getQuotations, getEstimations, getProducts, getCustomers, getSalesOrders, getInvoices, getPayments, getProjects } from '@/lib/db';
+import { getQuotations, getEstimations, getProducts, getCustomers, getSalesOrders, getInvoices, getPayments, getProjects, getProductCategories } from '@/lib/db';
 import { CustomersList } from '@/components/customers/customers-list';
 import { EstimationsList } from "@/components/sales/estimations-list";
 import { QuotationsList } from "@/components/sales/quotations-list";
@@ -14,7 +14,7 @@ import { SalesDashboard } from "@/components/sales/sales-dashboard";
 
 
 async function fetchData() {
-  const [quotations, estimations, products, customers, salesOrders, invoices, payments, projects] = await Promise.all([
+  const [quotations, estimations, products, customers, salesOrders, invoices, payments, projects, categories] = await Promise.all([
     getQuotations(),
     getEstimations(),
     getProducts(),
@@ -23,13 +23,14 @@ async function fetchData() {
     getInvoices(),
     getPayments(),
     getProjects(),
+    getProductCategories(),
   ]);
-  return { quotations, estimations, products, customers, salesOrders, invoices, payments, projects };
+  return { quotations, estimations, products, customers, salesOrders, invoices, payments, projects, categories };
 }
 
 
 export default async function SalesDashboardPage() {
-  const { quotations, estimations, products, customers, salesOrders, invoices, payments, projects } = await fetchData();
+  const { quotations, estimations, products, customers, salesOrders, invoices, payments, projects, categories } = await fetchData();
   
   return (
     <div className="flex-1 space-y-4 p-2 md:p-4 pt-4">
@@ -82,7 +83,7 @@ export default async function SalesDashboardPage() {
             <CustomersList data={customers} invoices={invoices} payments={payments} />
           </TabsContent>
            <TabsContent value="products">
-            <ProductsList data={products} />
+            <ProductsList data={products} categories={categories} />
           </TabsContent>
           <TabsContent value="estimations">
             <EstimationsList data={estimations} products={products} customers={customers} projects={projects} />
