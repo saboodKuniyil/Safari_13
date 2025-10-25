@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -8,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { SalesOrder, Product, Customer, Estimation, Project } from "@/lib/db"
 import { Button } from "../ui/button"
-import { Pencil, Trash2, FileText, CalendarIcon, Briefcase, CheckCircle2, Redo, Send, ShoppingBag } from "lucide-react"
+import { Pencil, Trash2, FileText, CalendarIcon, Briefcase, CheckCircle2, Redo, Send, ShoppingBag, XCircle } from "lucide-react"
 import { useModules } from '@/context/modules-context';
 import { format, parseISO } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
