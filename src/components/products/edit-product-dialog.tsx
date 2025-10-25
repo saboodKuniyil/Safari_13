@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -248,18 +249,20 @@ export function EditProductDialog({ isOpen, setIsOpen, productToEdit }: EditProd
                         <input type="hidden" name="type" value={productToEdit.type} />
                     </div>
                     
-                     <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                            <Label htmlFor="category">Category</Label>
-                            <Input readOnly value={productToEdit.category} className="bg-muted" />
-                            <input type="hidden" name="category" value={productToEdit.category} />
+                     {selectedTypeName === 'Raw Material' && (
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="category">Category</Label>
+                                <Input readOnly value={productToEdit.category} className="bg-muted" />
+                                <input type="hidden" name="category" value={productToEdit.category} />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="subcategory">Subcategory</Label>
+                                <Input readOnly value={productToEdit.subcategory} className="bg-muted" />
+                                <input type="hidden" name="subcategory" value={productToEdit.subcategory} />
+                            </div>
                         </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="subcategory">Subcategory</Label>
-                            <Input readOnly value={productToEdit.subcategory} className="bg-muted" />
-                             <input type="hidden" name="subcategory" value={productToEdit.subcategory} />
-                        </div>
-                    </div>
+                    )}
                     
                     <div className="space-y-2">
                         <Label htmlFor="id">Product ID</Label>
@@ -386,5 +389,6 @@ export function EditProductDialog({ isOpen, setIsOpen, productToEdit }: EditProd
           </form>
       </DialogContent>
     </Dialog>
+    </>
   );
 }

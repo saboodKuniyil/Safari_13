@@ -395,8 +395,8 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
                               </Label>
                           ))}
                           </RadioGroup>
-                          {state.errors?.type && (
-                          <p className="text-red-500 text-xs">{state.errors.type[0]}</p>
+                          {state.errors?.find(e => e.path.includes('type')) && (
+                          <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('type'))?.message}</p>
                           )}
                       </div>
                       
@@ -419,8 +419,8 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
                                   </Button>
                               </SelectContent>
                               </Select>
-                              {state.errors?.category && (
-                              <p className="text-red-500 text-xs">{state.errors.category[0]}</p>
+                              {state.errors?.find(e => e.path.includes('category')) && (
+                              <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('category'))?.message}</p>
                               )}
                           </div>
                           
@@ -438,8 +438,8 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
                                       ))}
                                   </SelectContent>
                               </Select>
-                              {state.errors?.subcategory && (
-                                  <p className="text-red-500 text-xs">{state.errors.subcategory[0]}</p>
+                              {state.errors?.find(e => e.path.includes('subcategory')) && (
+                                  <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('subcategory'))?.message}</p>
                               )}
                           </div>
                       </div>
@@ -478,16 +478,16 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
                                     Size: {formatFileSize(imageSize)}
                                 </div>
                             )}
-                            {state.errors?.imageUrl && (
-                              <p className="text-red-500 text-xs">{state.errors.imageUrl[0]}</p>
+                            {state.errors?.find(e => e.path.includes('imageUrl')) && (
+                              <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('imageUrl'))?.message}</p>
                             )}
                         </div>
                         <div className="space-y-2">
                           <div className="space-y-2">
                               <Label htmlFor="name">Product Name</Label>
                               <Input id="name" name="name" />
-                              {state.errors?.name && (
-                              <p className="text-red-500 text-xs">{state.errors.name[0]}</p>
+                              {state.errors?.find(e => e.path.includes('name')) && (
+                              <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('name'))?.message}</p>
                               )}
                           </div>
                           <div className="space-y-2">
@@ -542,8 +542,8 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
                                           )
                                       })}
                                   </div>
-                                  {state.errors?.billOfMaterials && (
-                                      <p className="text-red-500 text-xs">{state.errors.billOfMaterials[0]}</p>
+                                  {state.errors?.find(e => e.path.includes('billOfMaterials')) && (
+                                      <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('billOfMaterials'))?.message}</p>
                                   )}
                               </Card>
                               
@@ -581,8 +581,8 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
                                           )
                                       })}
                                   </div>
-                                  {state.errors?.billOfServices && (
-                                      <p className="text-red-500 text-xs">{state.errors.billOfServices[0]}</p>
+                                  {state.errors?.find(e => e.path.includes('billOfServices')) && (
+                                      <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('billOfServices'))?.message}</p>
                                   )}
                               </Card>
                           </>
@@ -602,23 +602,23 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
                                     ))}
                                 </SelectContent>
                             </Select>
-                            {state.errors?.unit && (
-                                <p className="text-red-500 text-xs">{state.errors.unit[0]}</p>
+                            {state.errors?.find(e => e.path.includes('unit')) && (
+                                <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('unit'))?.message}</p>
                             )}
                         </div>
                         <div className="space-y-2">
                           <Label htmlFor="stock">Opening Stock</Label>
                           <Input id="stock" name="stock" type="number" step="1" />
-                          {state.errors?.stock && (
-                            <p className="text-red-500 text-xs">{state.errors.stock[0]}</p>
+                          {state.errors?.find(e => e.path.includes('stock')) && (
+                            <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('stock'))?.message}</p>
                           )}
                         </div>
                       </div>
                        <div className="space-y-2">
                           <Label htmlFor="reorderLevel">Reorder Level</Label>
                           <Input id="reorderLevel" name="reorderLevel" type="number" step="1" placeholder="e.g., 10" />
-                          {state.errors?.reorderLevel && (
-                            <p className="text-red-500 text-xs">{state.errors.reorderLevel[0]}</p>
+                          {state.errors?.find(e => e.path.includes('reorderLevel')) && (
+                            <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('reorderLevel'))?.message}</p>
                           )}
                         </div>
                       <div className="grid grid-cols-2 gap-4">
@@ -633,8 +633,8 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
                                   readOnly={selectedTypeName === 'Finished Good'}
                                   className={selectedTypeName === 'Finished Good' ? 'font-semibold bg-muted' : ''}
                               />
-                              {state.errors?.purchasePrice && (
-                                  <p className="text-red-500 text-xs">{state.errors.purchasePrice[0]}</p>
+                              {state.errors?.find(e => e.path.includes('purchasePrice')) && (
+                                  <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('purchasePrice'))?.message}</p>
                               )}
                           </div>
                           <div className="space-y-2">
@@ -646,8 +646,8 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
                                   value={salesPrice}
                                   onChange={(e) => setSalesPrice(parseFloat(e.target.value) || 0)}
                               />
-                               {state.errors?.salesPrice && (
-                                  <p className="text-red-500 text-xs">{state.errors.salesPrice[0]}</p>
+                               {state.errors?.find(e => e.path.includes('salesPrice')) && (
+                                  <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('salesPrice'))?.message}</p>
                               )}
                           </div>
                       </div>
