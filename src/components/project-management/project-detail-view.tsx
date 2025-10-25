@@ -1,4 +1,5 @@
 
+
 'use client'
 
 import { Badge } from "@/components/ui/badge"
@@ -19,6 +20,7 @@ import { TaskBlueprint } from "./task-blueprints-list"
 import { AddTaskDialog } from "./add-task-dialog"
 import type { Estimation } from "@/lib/db"
 import { AddTaskFromEstimationDialog } from "./add-task-from-estimation-dialog"
+import { getProjects as fetchProjects } from '@/lib/db';
 
 interface ProjectDetailViewProps {
     project: Project
@@ -59,12 +61,19 @@ const formatDate = (dateString: string | undefined) => {
     return new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(date);
 };
 
-export function ProjectDetailView({ project, tasks, taskBlueprints, estimations }: ProjectDetailViewProps) {
+export function ProjectDetailView({ project, tasks, taskBlueprints, estimations: initialEstimations }: ProjectDetailViewProps) {
     const totalTasks = tasks.length;
     const totalCompletion = tasks.reduce((sum, task) => sum + (task.completionPercentage ?? 0), 0);
     const overallProgress = totalTasks > 0 ? totalCompletion / totalTasks : 0;
     const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
+    const [estimations, setEstimations] = React.useState(initialEstimations);
+
+    const refreshProjects = async () => {
+        // This function would re-fetch projects and update the state in a real app,
+        // but for now we'll just log it. The page will need a full refresh to see the new project in the dropdown.
+        console.log("Project list should be refreshed.")
+    };
 
     return (
         <div className="space-y-6">
@@ -139,6 +148,7 @@ export function ProjectDetailView({ project, tasks, taskBlueprints, estimations 
                         <AddTaskFromEstimationDialog
                             projectId={project.id}
                             estimations={estimations}
+                            onProjectCreated={refreshProjects}
                          />
                     </div>
                 </CardHeader>

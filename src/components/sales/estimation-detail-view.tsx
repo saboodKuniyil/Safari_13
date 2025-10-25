@@ -17,6 +17,7 @@ import { createQuotationFromEstimation } from '@/app/sales/quotations/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { CreateTasksFromEstimationDialog } from './create-tasks-from-estimation-dialog';
+import { getProjects as fetchProjects } from '@/lib/db';
 
 interface EstimationDetailViewProps {
     estimation: Estimation;
@@ -25,13 +26,19 @@ interface EstimationDetailViewProps {
     projects: Project[];
 }
 
-export function EstimationDetailView({ estimation, products, customers, projects }: EstimationDetailViewProps) {
+export function EstimationDetailView({ estimation, products, customers, projects: initialProjects }: EstimationDetailViewProps) {
     const { currency } = useModules();
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
     const [isCreateTasksDialogOpen, setIsCreateTasksDialogOpen] = React.useState(false);
     const [isCreatingQuote, setIsCreatingQuote] = React.useState(false);
+    const [projects, setProjects] = React.useState(initialProjects);
     const { toast } = useToast();
     const router = useRouter();
+
+    const refreshProjects = async () => {
+        const updatedProjects = await fetchProjects();
+        setProjects(updatedProjects);
+    };
     
     const formatCurrency = React.useCallback((amount: number) => {
         if (!currency) {
@@ -149,6 +156,7 @@ export function EstimationDetailView({ estimation, products, customers, projects
                 setIsOpen={setIsCreateTasksDialogOpen}
                 estimation={estimation}
                 projects={projects}
+                onProjectCreated={refreshProjects}
             />
         </div>
     )
