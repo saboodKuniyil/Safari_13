@@ -31,24 +31,21 @@ export function DeleteQuotationDialog({ quotation, isOpen, setIsOpen }: DeleteQu
 
   const handleDelete = () => {
     startTransition(async () => {
-      try {
-        await deleteQuotationAction(quotation.id);
+      const result = await deleteQuotationAction(quotation.id);
+      if (result.message.includes('success')) {
         toast({
           title: 'Success',
-          description: 'Quotation deleted successfully.',
+          description: result.message,
         });
-        // The redirect in the action will navigate away
-      } catch (error: any) {
-        if (!error.message.includes('NEXT_REDIRECT')) {
-          toast({
-            variant: 'destructive',
-            title: 'Error',
-            description: 'Failed to delete quotation.',
-          });
-        }
-      } finally {
-        setIsOpen(false);
+        router.push('/sales/quotations');
+      } else {
+        toast({
+          variant: 'destructive',
+          title: 'Error',
+          description: result.message,
+        });
       }
+      setIsOpen(false);
     });
   };
 

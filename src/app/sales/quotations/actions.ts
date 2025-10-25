@@ -267,9 +267,9 @@ export async function deleteQuotationAction(quotationId: string): Promise<{ mess
         
         revalidatePath('/sales/quotations');
         revalidatePath('/sales/estimations');
+        return { message: 'Quotation deleted successfully.' };
     } catch (error) {
         console.error('Database Error:', error);
         return { message: 'Failed to delete quotation.' };
     }
-    redirect('/sales/quotations');
 }
