@@ -198,7 +198,7 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
         }
     };
     
-    const termsAndConditions = appSettings?.quotationSettings?.termsAndConditions || "1. Payment in 50% advance 40% in progress and 10% in delivery\n2. Variation should be calculated and charged accordingly\n3. Delivery of goods as per approved schedule by both party\n4. All Material included in quotation are as per approval of customer";
+    const termsAndConditions = appSettings?.quotationSettings?.termsAndConditions || "1. Payment to be made within 30 days of the invoice date.\\n2. This quotation is valid for 15 days.";
     
     const formatCurrency = React.useCallback((amount: number) => {
         if (!currency) {
@@ -245,6 +245,7 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
         const result = await updateQuotationStatus(quotation.id, newStatus);
         if (result.message.includes('success')) {
             toast({ variant: 'success', title: 'Success', description: result.message });
+            router.refresh();
         } else {
             toast({ variant: 'destructive', title: 'Error', description: result.message });
         }
@@ -387,7 +388,7 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
                         <Table>
                             <TableHeader>
                                 <TableRow>
-                                    <TableHead className="w-2/5 p-3">ITEM</TableHead>
+                                    <TableHead className="w-2/5 p-3">ITEM DETAILS</TableHead>
                                     <TableHead className="w-[100px] text-right p-3">QTY</TableHead>
                                     <TableHead className="w-[120px] text-right p-3">RATE</TableHead>
                                     {isEditing && <TableHead className="w-[120px] text-right p-3">MARGIN %</TableHead>}

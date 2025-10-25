@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -45,31 +44,11 @@ import type { Product } from '../purchase/products-list';
 import { useModules } from '@/context/modules-context';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
-import type { Estimation, EstimationItem } from './estimations-list';
+import type { Estimation, EstimationItem, Quotation } from '@/lib/db';
 import { Badge } from '../ui/badge';
 import { CreateQuotationDialog } from './create-quotation-dialog';
 import { PlusCircle } from 'lucide-react';
-
-export type QuotationItem = {
-    id: string; 
-    title: string;
-    description?: string;
-    quantity: number;
-    rate: number; 
-    total: number;
-    imageUrl?: string;
-};
-
-export type Quotation = {
-    id: string;
-    title: string;
-    estimationId: string;
-    items: QuotationItem[];
-    totalCost: number;
-    status: 'draft' | 'sent' | 'approved' | 'rejected' | 'converted';
-    customer: string;
-    createdDate: string;
-};
+import { DeleteQuotationDialog } from './delete-quotation-dialog';
 
 interface QuotationsListProps {
   data: Quotation[];
@@ -90,11 +69,17 @@ export function QuotationsList({ data, estimations, products }: QuotationsListPr
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});
   const [rowSelection, setRowSelection] = React.useState({});
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
+  const [selectedQuotation, setSelectedQuotation] = React.useState<Quotation | null>(null);
 
   const { currency } = useModules();
   
   const totalQuotationsValue = React.useMemo(() => data.reduce((acc, q) => acc + q.totalCost, 0), [data]);
 
+  const handleDelete = (quotation: Quotation) => {
+    setSelectedQuotation(quotation);
+    setIsDeleteDialogOpen(true);
+  };
 
   const formatCurrency = React.useCallback((amount: number) => {
     if (!currency) {
@@ -189,7 +174,7 @@ export function QuotationsList({ data, estimations, products }: QuotationsListPr
             </DropdownMenuItem>
             <DropdownMenuItem>Edit Quotation</DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem className="text-red-600">
+            <DropdownMenuItem className="text-red-600" onClick={() => handleDelete(quotation)}>
                 Delete Quotation
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -320,6 +305,13 @@ export function QuotationsList({ data, estimations, products }: QuotationsListPr
         </div>
       </CardContent>
     </Card>
+    {selectedQuotation && (
+      <DeleteQuotationDialog
+        isOpen={isDeleteDialogOpen}
+        setIsOpen={setIsDeleteDialogOpen}
+        quotation={selectedQuotation}
+      />
+    )}
     </>
   );
 }
