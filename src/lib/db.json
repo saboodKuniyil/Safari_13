@@ -349,7 +349,7 @@
         "customerNotes": "",
         "termsAndConditions": "1. Payment to be made within 30 days of the invoice date.\\n2. This quotation is valid for 15 days.",
         "title": "Bench making ",
-        "status": "draft"
+        "status": "approved"
       }
     ],
     "quotations": [
@@ -405,6 +405,26 @@
         ],
         "totalCost": 18125,
         "status": "converted",
+        "customer": "sabood",
+        "createdDate": "2025-10-25"
+      },
+      {
+        "id": "QUO-1003",
+        "title": "Bench making ",
+        "estimationId": "EST-1002",
+        "items": [
+          {
+            "id": "task-1761406768282",
+            "title": "Task_001",
+            "description": "",
+            "quantity": 1,
+            "rate": 264,
+            "imageUrl": "",
+            "total": 264
+          }
+        ],
+        "totalCost": 264,
+        "status": "draft",
         "customer": "sabood",
         "createdDate": "2025-10-25"
       }
@@ -547,4 +567,3 @@
     "attendance": []
   }
 }
-    

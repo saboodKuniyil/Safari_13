@@ -31,6 +31,8 @@ const statusColors: Record<Estimation['status'], string> = {
     draft: 'bg-gray-500/20 text-gray-700 dark:text-gray-300',
     approved: 'bg-green-500/20 text-green-700 dark:text-green-300',
     converted: 'bg-purple-500/20 text-purple-700 dark:text-purple-300',
+    sent: 'bg-blue-500/20 text-blue-700 dark:text-blue-300',
+    rejected: 'bg-red-500/20 text-red-700 dark:text-red-300',
 };
 
 
@@ -111,13 +113,13 @@ export function EstimationDetailView({ estimation, products, customers, projects
                                 </Button>
                                 </>
                              )}
-                             <Button variant="outline" size="icon" asChild>
+                             <Button variant="outline" size="icon" asChild disabled={currentStatus === 'converted'}>
                                 <Link href={`/sales/estimations/edit/${estimation.id}`}>
                                     <Pencil className="h-4 w-4" />
                                     <span className="sr-only">Edit Estimation</span>
                                 </Link>
                             </Button>
-                            <Button variant="destructive" size="icon" onClick={() => setIsDeleteDialogOpen(true)}>
+                            <Button variant="destructive" size="icon" onClick={() => setIsDeleteDialogOpen(true)} disabled={currentStatus === 'converted'}>
                                 <Trash2 className="h-4 w-4" />
                                 <span className="sr-only">Delete Estimation</span>
                             </Button>
@@ -131,7 +133,7 @@ export function EstimationDetailView({ estimation, products, customers, projects
                         {currentStatus === 'draft' && (
                             <Button type="button" size="sm" onClick={() => handleChangeStatus('approved')} disabled={isChangingStatus}><CheckCircle2 className="mr-2 h-4 w-4" />Approve</Button>
                         )}
-                         {(currentStatus === 'approved' || currentStatus === 'converted') && (
+                         {(currentStatus === 'approved') && (
                                 <Button type="button" size="sm" variant="outline" onClick={() => handleChangeStatus('draft')} disabled={isChangingStatus}><Redo className="mr-2 h-4 w-4" />Re-draft</Button>
                          )}
                     </div>

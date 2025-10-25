@@ -65,6 +65,8 @@ const statusColors: Record<Estimation['status'], string> = {
     draft: 'bg-gray-500/20 text-gray-700 dark:text-gray-300',
     approved: 'bg-green-500/20 text-green-700 dark:text-green-300',
     converted: 'bg-purple-500/20 text-purple-700 dark:text-purple-300',
+    sent: 'bg-blue-500/20 text-blue-700 dark:text-blue-300',
+    rejected: 'bg-red-500/20 text-red-700 dark:text-red-300',
 };
 
 
@@ -174,7 +176,7 @@ export function EstimationsList({ data, products, customers, projects }: Estimat
           <CaretSortIcon className="ml-2 h-4 w-4" />
         </Button>
     ),
-    cell: ({ row }) => <div>{formatCurrency(row.getValue('totalCost'))}</div>,
+    cell: ({ row }) => <div className="text-right">{formatCurrency(row.getValue('totalCost'))}</div>,
   },
   {
     accessorKey: 'estimationDate',
@@ -201,6 +203,7 @@ export function EstimationsList({ data, products, customers, projects }: Estimat
             <DropdownMenuItem
               onClick={() => router.push(`/sales/estimations/edit/${estimation.id}`)}
               className="text-blue-600"
+              disabled={estimation.status === 'converted'}
             >
               Edit Estimation
             </DropdownMenuItem>
@@ -212,7 +215,7 @@ export function EstimationsList({ data, products, customers, projects }: Estimat
                 Create Tasks
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem className="text-red-600" onClick={() => handleDelete(estimation)}>
+            <DropdownMenuItem className="text-red-600" onClick={() => handleDelete(estimation)} disabled={estimation.status === 'converted'}>
                 Delete Estimation
             </DropdownMenuItem>
           </DropdownMenuContent>

@@ -3,7 +3,7 @@
 'use server';
 
 import { z } from 'zod';
-import { getQuotations, createQuotation as createDbQuotation, updateQuotation as updateDbQuotation, getCustomers, deleteQuotation as deleteDbQuotation, getEstimationById } from '@/lib/db';
+import { getQuotations, createQuotation as createDbQuotation, updateQuotation as updateDbQuotation, getCustomers, deleteQuotation as deleteDbQuotation, getEstimationById, updateEstimation as updateDbEstimation } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { QuotationItem, EstimationItem, Quotation, EstimationTask } from '@/lib/db';
@@ -122,6 +122,11 @@ export async function createQuotationFromEstimation(
   if (!estimation) {
     return { message: 'Failed to create quotation. Estimation not found.' };
   }
+  
+  if (estimation.status !== 'approved') {
+    return { message: 'Only approved estimations can be converted to a quotation.' };
+  }
+
 
   const newId = await getNextQuotationId();
 
@@ -156,9 +161,12 @@ export async function createQuotationFromEstimation(
     };
 
     await createDbQuotation(newQuotation);
+    await updateDbEstimation({ ...estimation, status: 'converted' });
+
 
     revalidatePath('/sales/quotations');
     revalidatePath(`/sales/estimations/${estimationId}`); // Revalidate estimation to maybe show a link
+    revalidatePath('/sales/estimations');
     return { message: 'Quotation created successfully.', quotationId: newId, errors: {} };
   } catch (error) {
     console.error('Database Error:', error);
