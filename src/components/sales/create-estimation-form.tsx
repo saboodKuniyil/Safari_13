@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -141,7 +142,6 @@ function TaskItem({
             quantity: productQuantity,
             cost: productRate,
             type: product.type === 'Service' ? 'labor' : 'product',
-            description: '',
         }];
         handleItemsChange(newItems);
         setSelectedProduct('');
@@ -482,7 +482,7 @@ export function CreateEstimationForm({ customers, estimations, employees, positi
 
                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                             <div className="space-y-1">
-                                <Label htmlFor="id-display">Estimation#*</Label>
+                                <Label htmlFor="id-display">Estimation#</Label>
                                 <div className="flex">
                                 <Input id="id-display" value={nextId} readOnly className="font-mono bg-muted" />
                                  <Button variant="outline" className="ml-2">
@@ -495,7 +495,7 @@ export function CreateEstimationForm({ customers, estimations, employees, positi
                                 <Input id="reference" name="reference" />
                             </div>
                              <div className="space-y-1">
-                                <Label>Estimation Date*</Label>
+                                <Label>Estimation Date</Label>
                                 <Popover>
                                     <PopoverTrigger asChild><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !estimationDate && 'text-muted-foreground')}><CalendarIcon className="mr-2 h-4 w-4" />{estimationDate ? format(estimationDate, 'dd MMM yyyy') : <span>Pick a date</span>}</Button></PopoverTrigger>
                                     <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={estimationDate} onSelect={setEstimationDate} initialFocus /></PopoverContent>
@@ -521,8 +521,9 @@ export function CreateEstimationForm({ customers, estimations, employees, positi
                             </div>
                          </div>
                         <div className="space-y-1">
-                            <Label htmlFor="estimationName">Estimation Name</Label>
+                            <Label htmlFor="estimationName">Estimation Name*</Label>
                             <Input id="estimationName" name="estimationName" placeholder="Let your customer know what this Estimation is for" />
+                             {state.errors?.estimationName && <p className="text-red-500 text-xs">{state.errors.estimationName[0]}</p>}
                         </div>
                     </CardContent>
                 </Card>
@@ -548,6 +549,7 @@ export function CreateEstimationForm({ customers, estimations, employees, positi
                                 ))}
                             </Accordion>
                         )}
+                         {state.errors?.tasks && <p className="text-red-500 text-xs">{state.errors.tasks[0]}</p>}
                         <Button type="button" variant="outline" onClick={handleAddTask} className="mt-4"><Plus className="h-4 w-4 mr-2"/>Add Task/Scope</Button>
                         <div className="flex justify-end mt-4">
                            <div className="w-80 text-sm space-y-2">

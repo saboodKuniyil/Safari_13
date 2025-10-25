@@ -3,7 +3,7 @@
 'use server';
 
 import { z } from 'zod';
-import { getEstimations, createEstimation as createDbEstimation, updateEstimation as updateDbEstimation, getCustomers } from '@/lib/db';
+import { getEstimations, createEstimation as createDbEstimation, updateEstimation as updateDbEstimation, getCustomers, deleteEstimation as deleteDbEstimation, getEstimationById } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { EstimationItem, EstimationTask } from '@/lib/db';
@@ -13,7 +13,7 @@ const estimationItemSchema = z.object({
   name: z.string(),
   quantity: z.coerce.number(),
   cost: z.coerce.number(),
-  type: z.enum(['product', 'labor', 'expense']),
+  type: z.enum(['product', 'labor', 'expense', 'consumable']),
   description: z.string().optional(),
 });
 
@@ -31,13 +31,16 @@ const estimationSchema = z.object({
   customerId: z.string().min(1, 'Customer is required'),
   customerName: z.string().optional(),
   reference: z.string().optional(),
-  estimationDate: z.string(),
+  estimationDate: z.string().optional(),
   expiryDate: z.string().optional(),
   salesperson: z.string().optional(),
-  estimationName: z.string().optional(),
+  estimationName: z.string().min(1, 'Estimation Name is required'),
   tasks: z.string()
     .transform(val => val ? JSON.parse(val) : [])
-    .pipe(z.array(estimationTaskSchema)),
+    .pipe(z.array(estimationTaskSchema).min(1, 'At least one task is required.'))
+    .refine(tasks => tasks.some(task => task.items.length > 0), {
+      message: "At least one task must contain at least one item.",
+    }),
   subTotal: z.coerce.number(),
   roundOff: z.coerce.number().optional(),
   totalCost: z.coerce.number(),
@@ -109,6 +112,7 @@ export async function createEstimation(
     const dataToSave = {
       ...validatedFields.data,
       title: validatedFields.data.estimationName || `Estimation for ${validatedFields.data.customerName}`,
+      estimationDate: validatedFields.data.estimationDate || new Date().toISOString().split('T')[0],
     };
 
     await createDbEstimation(dataToSave);
@@ -156,6 +160,7 @@ export async function updateEstimation(
      const dataToSave = {
       ...validatedFields.data,
       title: validatedFields.data.estimationName || `Estimation for ${validatedFields.data.customerName}`,
+      estimationDate: validatedFields.data.estimationDate || new Date().toISOString().split('T')[0],
     };
     await updateDbEstimation(dataToSave);
 
@@ -178,5 +183,6 @@ export async function deleteEstimationAction(estimationId: string): Promise<{ me
     revalidatePath('/sales/estimations');
     redirect('/sales/estimations');
 }
+
 
 
