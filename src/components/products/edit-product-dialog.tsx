@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -16,13 +15,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Plus, Trash2, Upload } from 'lucide-react';
 import { updateProduct } from '@/app/products/actions';
 import { useToast } from '@/hooks/use-toast';
@@ -36,6 +28,7 @@ import type { Product } from './products-list';
 import { Card } from '../ui/card';
 import { useModules } from '@/context/modules-context';
 import Image from 'next/image';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 
 const initialState = { message: '', errors: {} };
 
@@ -145,7 +138,7 @@ export function EditProductDialog({ isOpen, setIsOpen, productToEdit }: EditProd
 
   React.useEffect(() => {
     if (state.message) {
-      if (state.errors && state.errors.length > 0) {
+      if (state.errors && Object.keys(state.errors).length > 0) {
         toast({ variant: 'destructive', title: 'Error', description: state.message });
       } else {
         toast({ title: 'Success', description: state.message });
@@ -165,7 +158,7 @@ export function EditProductDialog({ isOpen, setIsOpen, productToEdit }: EditProd
         setSubcategories(cat?.subcategories || []);
         setSelectedSubcategory(productToEdit.subcategory);
     }
-}, [productToEdit, categories]);
+  }, [productToEdit, categories]);
 
 
   // Cost Calculation Effect
@@ -253,13 +246,21 @@ export function EditProductDialog({ isOpen, setIsOpen, productToEdit }: EditProd
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
                                 <Label htmlFor="category">Category</Label>
-                                <Input readOnly value={productToEdit.category} className="bg-muted" />
-                                <input type="hidden" name="category" value={productToEdit.category} />
+                                <Select name="category" defaultValue={productToEdit.category}>
+                                    <SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger>
+                                    <SelectContent>
+                                        {availableCategories.map(cat => <SelectItem key={cat.name} value={cat.name}>{cat.name}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="subcategory">Subcategory</Label>
-                                <Input readOnly value={productToEdit.subcategory} className="bg-muted" />
-                                <input type="hidden" name="subcategory" value={productToEdit.subcategory} />
+                                <Select name="subcategory" defaultValue={productToEdit.subcategory}>
+                                    <SelectTrigger><SelectValue placeholder="Select a subcategory" /></SelectTrigger>
+                                    <SelectContent>
+                                        {subcategories.map(sub => <SelectItem key={sub.name} value={sub.name}>{sub.name}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
                             </div>
                         </div>
                     )}
@@ -389,6 +390,5 @@ export function EditProductDialog({ isOpen, setIsOpen, productToEdit }: EditProd
           </form>
       </DialogContent>
     </Dialog>
-    </>
   );
 }
