@@ -255,8 +255,18 @@ export async function updateQuotationStatus(
 
 export async function deleteQuotationAction(quotationId: string): Promise<{ message: string }> {
     try {
+        const quotation = await getQuotationById(quotationId);
+        if (quotation && quotation.estimationId !== 'N/A') {
+            const estimation = await getEstimationById(quotation.estimationId);
+            if (estimation && estimation.status === 'converted') {
+                await updateDbEstimation({ ...estimation, status: 'approved' });
+            }
+        }
+        
         await deleteDbQuotation(quotationId);
+        
         revalidatePath('/sales/quotations');
+        revalidatePath('/sales/estimations');
     } catch (error) {
         console.error('Database Error:', error);
         return { message: 'Failed to delete quotation.' };

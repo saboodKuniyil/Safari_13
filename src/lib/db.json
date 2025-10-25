@@ -429,65 +429,7 @@
         "createdDate": "2025-10-25"
       }
     ],
-    "salesOrders": [
-      {
-        "id": "SO-1001",
-        "quotationId": "QUO-1001",
-        "title": "Bench making ",
-        "items": [
-          {
-            "id": "task-1761406768282",
-            "title": "Dtukkke",
-            "description": "this is speack tanks",
-            "quantity": 1,
-            "rate": 528,
-            "imageUrl": "",
-            "total": 528,
-            "marginPercent": 100,
-            "marginAmount": 264
-          }
-        ],
-        "totalCost": 528,
-        "status": "open",
-        "customer": "sabood",
-        "createdDate": "2025-10-25",
-        "orderDate": "2025-10-25"
-      },
-      {
-        "id": "SO-1002",
-        "quotationId": "QUO-1002",
-        "title": "Room Renewal",
-        "items": [
-          {
-            "id": "task-1761417588773",
-            "title": "Task_001",
-            "description": "this is a special task 001",
-            "quantity": 1,
-            "rate": 15515,
-            "imageUrl": "",
-            "total": 15515,
-            "marginPercent": 150,
-            "marginAmount": 9309
-          },
-          {
-            "id": "task-1761417728160",
-            "title": "Task_002",
-            "description": "this is submitted task to e",
-            "quantity": 1,
-            "rate": 2610,
-            "imageUrl": "",
-            "total": 2610,
-            "marginPercent": 125,
-            "marginAmount": 1450
-          }
-        ],
-        "totalCost": 18125,
-        "status": "open",
-        "customer": "sabood",
-        "createdDate": "2025-10-25",
-        "orderDate": "2025-10-25"
-      }
-    ],
+    "salesOrders": [],
     "payments": [],
     "invoices": []
   },

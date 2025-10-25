@@ -115,13 +115,28 @@ export async function updateSalesOrderStatus(
 
 export async function deleteSalesOrderAction(salesOrderId: string): Promise<{ message: string }> {
     try {
+        const salesOrder = await getSalesOrderById(salesOrderId);
+        if (!salesOrder) {
+            return { message: 'Sales Order not found.' };
+        }
+
         const invoices = await getInvoices();
         const isReferencedInInvoice = invoices.some(inv => inv.salesOrderId === salesOrderId);
         if (isReferencedInInvoice) {
             return { message: 'Cannot delete. This Sales Order is linked to one or more invoices.' };
         }
+        
+        if (salesOrder.quotationId && salesOrder.quotationId !== 'N/A') {
+            const quotation = await getQuotationById(salesOrder.quotationId);
+            if (quotation && quotation.status === 'converted') {
+                await updateQuotation({ ...quotation, status: 'approved' });
+            }
+        }
+        
         await deleteDbSalesOrder(salesOrderId);
+        
         revalidatePath('/sales/sales-orders');
+        revalidatePath('/sales/quotations');
     } catch (error) {
         console.error('Database error:', error);
         return { message: 'Failed to delete sales order.' };

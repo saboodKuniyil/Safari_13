@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { z } from 'zod';
@@ -242,7 +243,7 @@ export async function createInvoiceFromSalesOrder(
       return { message: 'Sales Order not found.' };
     }
     
-    if (salesOrder.status !== 'fulfilled' && salesOrder.status !== 'in-progress' && salesOrder.status !== 'open') {
+    if (salesOrder.status !== 'fulfilled' && salesOrder.status !== 'in-progress' && salesOrder.status !== 'open' && salesOrder.status !== 'in-production') {
         return { message: `Sales order has status "${salesOrder.status}" and cannot be invoiced.` };
     }
 
@@ -480,9 +481,22 @@ export async function deleteInvoice(invoiceId: string): Promise<{message: string
         // Reverse the journal entries and stock adjustments
         await reverseJournalEntry(invoiceId);
 
+        // Revert Sales Order status if applicable
+        if (invoice.salesOrderId && invoice.salesOrderId !== 'N/A') {
+            const salesOrder = await getSalesOrderById(invoice.salesOrderId);
+            if (salesOrder) {
+                const otherInvoicesForSO = (await getInvoices()).filter(inv => inv.salesOrderId === salesOrder.id && inv.id !== invoiceId);
+                const newStatus = otherInvoicesForSO.length > 0 ? 'in-progress' : 'open';
+                if (salesOrder.status !== newStatus) {
+                    await updateSalesOrder({ ...salesOrder, status: newStatus });
+                }
+            }
+        }
+        
         await deleteDbInvoice(invoiceId);
 
         revalidatePath('/sales/invoices');
+        revalidatePath('/sales/sales-orders');
         revalidatePath('/accounting/journals');
         revalidatePath('/accounting/chart-of-accounts');
         revalidatePath('/purchase/products');
