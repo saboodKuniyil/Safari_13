@@ -181,6 +181,21 @@
             "abbreviation": "NLS"
           }
         ]
+      },
+      {
+        "name": "Labour Charges",
+        "abbreviation": "LAB",
+        "productType": "Service",
+        "subcategories": [
+          {
+            "name": "Carpenters",
+            "abbreviation": "CRP"
+          },
+          {
+            "name": "Painters",
+            "abbreviation": "PNT"
+          }
+        ]
       }
     ]
   },

@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -46,8 +45,8 @@ const initialState = { message: '', errors: [] };
 
 const productTypes: { name: ProductCategory['productType']; abbreviation: string }[] = [
     { name: 'Raw Material', abbreviation: 'RM' },
-    { name: 'Finished Good', abbreviation: 'FG' },
     { name: 'Consumables', abbreviation: 'MISC' },
+    { name: 'Finished Good', abbreviation: 'FG' },
     { name: 'Service', abbreviation: 'SVC' },
 ];
 
@@ -388,9 +387,15 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
                           <Label>Type</Label>
                           <RadioGroup name="type" onValueChange={(value) => setSelectedTypeName(value as ProductCategory['productType'])} className="flex gap-2 flex-wrap">
                           {productTypes.map((type) => (
-                              <Label key={type.name} htmlFor={`type-${type.abbreviation}`} className={cn("flex items-center space-x-2 rounded-md border p-2 cursor-pointer", selectedTypeName === type.name && "border-primary")}>
-                              <RadioGroupItem value={type.name} id={`type-${type.abbreviation}`} className="sr-only"/>
-                              <span>{type.name}</span>
+                              <Label key={type.name} htmlFor={`type-${type.abbreviation}`} 
+                                className={cn("flex items-center space-x-2 rounded-md border p-2 cursor-pointer transition-colors", 
+                                selectedTypeName === type.name 
+                                  ? "bg-green-100 border-green-700 text-green-900" 
+                                  : "hover:bg-accent hover:text-accent-foreground"
+                                )}
+                              >
+                                  <RadioGroupItem value={type.name} id={`type-${type.abbreviation}`} className="sr-only"/>
+                                  <span>{type.name}</span>
                               </Label>
                           ))}
                           </RadioGroup>
