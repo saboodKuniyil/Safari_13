@@ -63,7 +63,7 @@ export function SalesOrderDetailView({ salesOrder, customer, products, estimatio
         salesOrder.completionDate ? parseISO(salesOrder.completionDate) : undefined
     );
     const [status, setStatus] = React.useState(salesOrder.status);
-    const [isChangingStatus, setIsChangingStatus] = React.useState(false);
+    const [isChangingStatus, startTransition] = React.useTransition();
 
 
     const formatCurrency = React.useCallback((amount: number) => {
@@ -94,28 +94,31 @@ export function SalesOrderDetailView({ salesOrder, customer, products, estimatio
 
     const handleDateChange = async (date: Date | undefined) => {
         setCompletionDate(date);
-        const result = await updateSalesOrderStatus(
-            salesOrder.id,
-            salesOrder.status,
-            date ? format(date, 'yyyy-MM-dd') : null
-        );
-        if (result.message.includes('success')) {
-            toast({ variant: 'success', title: 'Success', description: 'Completion date updated.' });
-        } else {
-            toast({ variant: 'destructive', title: 'Error', description: result.message });
-        }
+        startTransition(async () => {
+            const result = await updateSalesOrderStatus(
+                salesOrder.id,
+                salesOrder.status,
+                date ? format(date, 'yyyy-MM-dd') : null
+            );
+            if (result.message.includes('success')) {
+                toast({ variant: 'success', title: 'Success', description: 'Completion date updated.' });
+                router.refresh();
+            } else {
+                toast({ variant: 'destructive', title: 'Error', description: result.message });
+            }
+        });
     };
     
     const handleStatusChange = async (newStatus: SalesOrder['status']) => {
-        setIsChangingStatus(true);
-        const result = await updateSalesOrderStatus(salesOrder.id, newStatus);
-        if (result.message.includes('success')) {
-            toast({ variant: 'success', title: 'Success', description: `Status updated to ${newStatus}.` });
-            setStatus(newStatus); // Update local state on success
-        } else {
-            toast({ variant: 'destructive', title: 'Error', description: result.message });
-        }
-        setIsChangingStatus(false);
+        startTransition(async () => {
+            const result = await updateSalesOrderStatus(salesOrder.id, newStatus);
+            if (result.message.includes('success')) {
+                toast({ variant: 'success', title: 'Success', description: `Status updated to ${newStatus}.` });
+                setStatus(newStatus);
+            } else {
+                toast({ variant: 'destructive', title: 'Error', description: result.message });
+            }
+        });
     }
 
 
@@ -145,13 +148,13 @@ export function SalesOrderDetailView({ salesOrder, customer, products, estimatio
                 </CardHeader>
                 <CardContent className="space-y-6 p-4 pt-0">
                      <div className="border-t pt-4 flex items-center gap-2">
-                         {status === 'open' && (
+                        {status === 'open' && (
                             <>
                                 <Button onClick={() => handleStatusChange('in-production')} disabled={isChangingStatus}><Send className="mr-2 h-4 w-4"/>Go to Production</Button>
-                                 {estimation && (
+                                {estimation && (
                                     <Button variant="secondary" onClick={() => setIsCreateTasksDialogOpen(true)}>
                                         <Briefcase className="mr-2 h-4 w-4" />
-                                        Create Project
+                                        Create Project Tasks
                                     </Button>
                                 )}
                             </>
@@ -259,5 +262,3 @@ export function SalesOrderDetailView({ salesOrder, customer, products, estimatio
         </>
     )
 }
-
-    
