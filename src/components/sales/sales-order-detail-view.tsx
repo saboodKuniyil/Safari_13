@@ -148,6 +148,12 @@ export function SalesOrderDetailView({ salesOrder, customer, products, estimatio
                          {status === 'open' && (
                             <>
                                 <Button onClick={() => handleStatusChange('in-production')} disabled={isChangingStatus}><Send className="mr-2 h-4 w-4"/>Go to Production</Button>
+                                 {estimation && (
+                                    <Button variant="secondary" onClick={() => setIsCreateTasksDialogOpen(true)}>
+                                        <Briefcase className="mr-2 h-4 w-4" />
+                                        Create Project
+                                    </Button>
+                                )}
                             </>
                          )}
                          {(status === 'in-progress' || status === 'in-production') && (
@@ -165,12 +171,6 @@ export function SalesOrderDetailView({ salesOrder, customer, products, estimatio
                                 {isCreatingInvoice ? 'Creating...' : 'Create Invoice'}
                             </Button>
                          )}
-                          {estimation && status !== 'in-production' && (
-                            <Button variant="secondary" onClick={() => setIsCreateTasksDialogOpen(true)}>
-                                <Briefcase className="mr-2 h-4 w-4" />
-                                Create Project Tasks
-                            </Button>
-                        )}
                     </div>
 
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm border-t pt-4">
@@ -259,3 +259,5 @@ export function SalesOrderDetailView({ salesOrder, customer, products, estimatio
         </>
     )
 }
+
+    

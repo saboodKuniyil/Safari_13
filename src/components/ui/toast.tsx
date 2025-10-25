@@ -34,7 +34,7 @@ const toastVariants = cva(
         destructive:
           "destructive group border-destructive bg-destructive text-destructive-foreground",
         success:
-          "success group border-green-500/50 bg-green-500/10 text-green-700 dark:text-green-300",
+          "success group border-green-500 bg-green-50 text-green-700 dark:border-green-700 dark:bg-green-900/30 dark:text-green-200",
       },
     },
     defaultVariants: {
@@ -130,3 +130,5 @@ export {
   ToastClose,
   ToastAction,
 }
+
+    
