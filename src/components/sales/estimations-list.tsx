@@ -207,6 +207,7 @@ export function EstimationsList({ data, products, customers, projects }: Estimat
             <DropdownMenuItem
                 onClick={() => handleCreateTasks(estimation)}
                 className="text-green-600"
+                disabled={estimation.status !== 'approved'}
             >
                 Create Tasks
             </DropdownMenuItem>
@@ -353,3 +354,5 @@ export function EstimationsList({ data, products, customers, projects }: Estimat
     </>
   );
 }
+
+    

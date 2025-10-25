@@ -348,7 +348,8 @@
         "totalCost": 264,
         "customerNotes": "",
         "termsAndConditions": "1. Payment to be made within 30 days of the invoice date.\\n2. This quotation is valid for 15 days.",
-        "title": "Bench making "
+        "title": "Bench making ",
+        "status": "draft"
       }
     ],
     "quotations": [
@@ -502,7 +503,7 @@
         "email": "",
         "gender": "male",
         "dateOfBirth": "2025-10-28",
-        "address": "Jabalali\r\nNear lulu",
+        "address": "Jabalali\\r\\nNear lulu",
         "positionId": "POS-001",
         "department": "Administration",
         "hireDate": "2025-10-15",
@@ -546,3 +547,4 @@
     "attendance": []
   }
 }
+    
