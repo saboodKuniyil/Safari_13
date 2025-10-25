@@ -70,6 +70,22 @@
         "reorderLevel": 5,
         "billOfMaterials": [],
         "billOfServices": []
+      },
+      {
+        "id": "SVC_LAB_7001",
+        "name": "Main Carpenter s",
+        "description": "",
+        "imageUrl": "",
+        "type": "Service",
+        "category": "Labour Charges",
+        "subcategory": "Carpenters",
+        "purchasePrice": 0,
+        "salesPrice": 13,
+        "stock": 0,
+        "unit": "Per Hour",
+        "reorderLevel": 0,
+        "billOfMaterials": [],
+        "billOfServices": []
       }
     ],
     "productCategories": [],
@@ -197,7 +213,7 @@
           }
         ]
       },
-       {
+      {
         "id": "uom-time",
         "name": "Time",
         "baseUnit": "hr",

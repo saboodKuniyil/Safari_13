@@ -189,13 +189,24 @@ function ProductCard({
 
 type GroupedConsumable = {
     isGroup: true;
+    type: 'Consumables';
     category: string;
     items: Product[];
     totalStockValue: number;
     id: string;
 };
 
-type ListItem = Product | GroupedConsumable;
+type GroupedService = {
+    isGroup: true;
+    type: 'Service';
+    category: string;
+    items: Product[];
+    totalStockValue: number; // Will be 0 for services
+    id: string;
+};
+
+
+type ListItem = Product | GroupedConsumable | GroupedService;
 
 export function ProductsList({ data, categories }: ProductsListProps) {
   const [searchTerm, setSearchTerm] = React.useState('');
@@ -234,14 +245,28 @@ export function ProductsList({ data, categories }: ProductsListProps) {
   }, [currency]);
   
   const processedData = React.useMemo(() => {
+    const services = data.filter(p => p.type === 'Service');
     const consumables = data.filter(p => p.type === 'Consumables');
-    const otherProducts = data.filter(p => p.type !== 'Consumables');
+    const otherProducts = data.filter(p => p.type !== 'Consumables' && p.type !== 'Service');
     
-    const groupedConsumables = consumables.reduce((acc, product) => {
+    let serviceGroup: GroupedService[] = [];
+    if (services.length > 0) {
+        serviceGroup.push({
+            isGroup: true,
+            type: 'Service',
+            id: 'group-services',
+            category: 'Services',
+            items: services,
+            totalStockValue: 0
+        });
+    }
+
+    const groupedConsumables = Object.values(consumables.reduce((acc, product) => {
         const category = product.category || 'Uncategorized';
         if (!acc[category]) {
             acc[category] = {
                 isGroup: true,
+                type: 'Consumables',
                 id: `group-${category}`,
                 category: category,
                 items: [],
@@ -251,15 +276,21 @@ export function ProductsList({ data, categories }: ProductsListProps) {
         acc[category].items.push(product);
         acc[category].totalStockValue += product.stock * product.purchasePrice;
         return acc;
-    }, {} as Record<string, GroupedConsumable>);
+    }, {} as Record<string, GroupedConsumable>));
     
-    let list: ListItem[] = [ ...Object.values(groupedConsumables), ...otherProducts ];
+    let list: ListItem[] = [ ...serviceGroup, ...groupedConsumables, ...otherProducts ];
 
     if (typeFilter !== 'all') {
         list = list.filter(item => {
-            const itemType = 'isGroup' in item ? 'Consumables' : item.type;
+            const itemType = 'isGroup' in item ? item.type : item.type;
             if (typeFilter === 'Raw Material') {
-                return itemType === 'Raw Material' || itemType === 'Consumables';
+                return itemType === 'Raw Material';
+            }
+             if (typeFilter === 'Consumables') {
+                return itemType === 'Consumables';
+            }
+             if (typeFilter === 'Service') {
+                return itemType === 'Service';
             }
             return itemType === typeFilter;
         });
@@ -358,7 +389,7 @@ export function ProductsList({ data, categories }: ProductsListProps) {
         cell: ({ row }) => {
             const item = row.original;
              if ('isGroup' in item) {
-                return <Badge variant="secondary">Consumables</Badge>
+                return <Badge variant="secondary">{item.type}</Badge>
             }
             return <Badge variant="secondary">{item.type}</Badge>
         }
@@ -696,5 +727,3 @@ export function ProductsList({ data, categories }: ProductsListProps) {
     </div>
   );
 }
-
-    
