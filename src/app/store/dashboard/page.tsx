@@ -1,22 +1,43 @@
 
+'use client';
+
+import * as React from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { getProducts, getProductCategories } from '@/lib/db';
-import type { Product, ProductCategory } from '@/lib/db';
+import { getProducts, getProductCategories, getDespatches } from '@/lib/db';
+import type { Product, ProductCategory, Despatch } from '@/lib/db';
 import { ProductsList } from '@/components/products/products-list';
-import DespatchesPage from "../despatches/page";
+import { DespatchesList } from '@/components/store/despatches-list';
 import { Package, Truck, LayoutDashboard } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from '@/components/ui/skeleton';
+import { getTasks, getProjects } from '@/lib/db';
+import type { Task, Project } from '@/lib/db';
 
-async function fetchData() {
-  const [products, categories] = await Promise.all([
-    getProducts(),
-    getProductCategories()
-  ]);
-  return { products, categories };
-}
+export default function StoreDashboardPage() {
+  const [data, setData] = React.useState<{
+    products: Product[];
+    categories: ProductCategory[];
+    despatches: Despatch[];
+    tasks: Task[];
+    projects: Project[];
+  } | null>(null);
+  const [isLoading, setIsLoading] = React.useState(true);
 
-export default async function StoreDashboardPage() {
-  const { products, categories } = await fetchData();
+  React.useEffect(() => {
+    async function fetchData() {
+      setIsLoading(true);
+      const [products, categories, despatches, tasks, projects] = await Promise.all([
+        getProducts(),
+        getProductCategories(),
+        getDespatches(),
+        getTasks(),
+        getProjects()
+      ]);
+      setData({ products, categories, despatches, tasks, projects });
+      setIsLoading(false);
+    }
+    fetchData();
+  }, []);
 
   return (
     <div className="flex-1 space-y-4 p-2 md:p-4 pt-4">
@@ -46,10 +67,10 @@ export default async function StoreDashboardPage() {
             </Card>
           </TabsContent>
           <TabsContent value="products">
-            <ProductsList data={products} categories={categories} />
+            {isLoading || !data ? <Skeleton className="h-96 w-full" /> : <ProductsList data={data.products} categories={data.categories} />}
           </TabsContent>
            <TabsContent value="despatches">
-            <DespatchesPage />
+            {isLoading || !data ? <Skeleton className="h-96 w-full" /> : <DespatchesList data={data.despatches} tasks={data.tasks} products={data.products} projects={data.projects} />}
           </TabsContent>
         </Tabs>
     </div>

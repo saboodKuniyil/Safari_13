@@ -1,4 +1,7 @@
 
+'use client';
+
+import * as React from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Calendar, Users, Handshake, LayoutDashboard } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";

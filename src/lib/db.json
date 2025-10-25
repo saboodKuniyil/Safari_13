@@ -13,7 +13,43 @@
         "taskBlueprintId": "bp-construction"
       }
     ],
-    "tasks": [],
+    "tasks": [
+      {
+        "id": "TS_72001",
+        "title": "Task_001",
+        "description": "Created from estimation EST-1002.",
+        "label": "feature",
+        "status": "todo",
+        "priority": "medium",
+        "assignee": "Unassigned",
+        "projectId": "PR_9001",
+        "budget": 264,
+        "budgetItems": [
+          {
+            "id": "RM_MDF_7001-1761406778753",
+            "name": "MDF 18mm",
+            "quantity": 1,
+            "cost": 60,
+            "type": "product"
+          },
+          {
+            "id": "misc-cat-adhensive-1761406790977",
+            "name": "Consumables: Adhensive",
+            "quantity": 1,
+            "cost": 100,
+            "type": "consumable"
+          },
+          {
+            "id": "SVC_LAB_7001-1761406814937",
+            "name": "Main Carpenter s",
+            "quantity": 1,
+            "cost": 104,
+            "type": "labor"
+          }
+        ],
+        "completionPercentage": 0
+      }
+    ],
     "issues": [],
     "taskBlueprints": []
   },

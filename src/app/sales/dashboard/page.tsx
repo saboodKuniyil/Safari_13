@@ -1,6 +1,10 @@
 
+'use client';
+
+import * as React from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getQuotations, getEstimations, getProducts, getCustomers, getSalesOrders, getInvoices, getPayments, getProjects, getProductCategories } from '@/lib/db';
+import type { Quotation, Estimation, Product, Customer, SalesOrder, Invoice, Payment, Project, ProductCategory } from '@/lib/db';
 import { CustomersList } from '@/components/customers/customers-list';
 import { EstimationsList } from "@/components/sales/estimations-list";
 import { QuotationsList } from "@/components/sales/quotations-list";
@@ -11,27 +15,52 @@ import { Users, FileSignature, ClipboardList, ShoppingBag, FileText, Receipt, La
 import SalesSettingsPage from "../settings/page";
 import { ProductsList } from "@/components/products/products-list";
 import { SalesDashboard } from "@/components/sales/sales-dashboard";
+import { Skeleton } from '@/components/ui/skeleton';
 
+export default function SalesDashboardPage() {
+  const [data, setData] = React.useState<{
+    quotations: Quotation[];
+    estimations: Estimation[];
+    products: Product[];
+    customers: Customer[];
+    salesOrders: SalesOrder[];
+    invoices: Invoice[];
+    payments: Payment[];
+    projects: Project[];
+    categories: ProductCategory[];
+  } | null>(null);
+  const [isLoading, setIsLoading] = React.useState(true);
 
-async function fetchData() {
-  const [quotations, estimations, products, customers, salesOrders, invoices, payments, projects, categories] = await Promise.all([
-    getQuotations(),
-    getEstimations(),
-    getProducts(),
-    getCustomers(),
-    getSalesOrders(),
-    getInvoices(),
-    getPayments(),
-    getProjects(),
-    getProductCategories(),
-  ]);
-  return { quotations, estimations, products, customers, salesOrders, invoices, payments, projects, categories };
-}
-
-
-export default async function SalesDashboardPage() {
-  const { quotations, estimations, products, customers, salesOrders, invoices, payments, projects, categories } = await fetchData();
+  React.useEffect(() => {
+    async function fetchData() {
+      setIsLoading(true);
+      const [quotations, estimations, products, customers, salesOrders, invoices, payments, projects, categories] = await Promise.all([
+        getQuotations(),
+        getEstimations(),
+        getProducts(),
+        getCustomers(),
+        getSalesOrders(),
+        getInvoices(),
+        getPayments(),
+        getProjects(),
+        getProductCategories(),
+      ]);
+      setData({ quotations, estimations, products, customers, salesOrders, invoices, payments, projects, categories });
+      setIsLoading(false);
+    }
+    fetchData();
+  }, []);
   
+  if (isLoading || !data) {
+    return (
+      <div className="flex-1 space-y-4 p-2 md:p-4 pt-4">
+        <Skeleton className="h-9 w-48" />
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-96 w-full mt-4" />
+      </div>
+    );
+  }
+
   return (
     <div className="flex-1 space-y-4 p-2 md:p-4 pt-4">
         <div className="flex items-center justify-between space-y-2">
@@ -77,22 +106,22 @@ export default async function SalesDashboardPage() {
             </TabsTrigger>
           </TabsList>
           <TabsContent value="dashboard">
-             <SalesDashboard invoices={invoices} payments={payments} customers={customers} />
+             <SalesDashboard invoices={data.invoices} payments={data.payments} customers={data.customers} />
           </TabsContent>
           <TabsContent value="customers">
-            <CustomersList data={customers} invoices={invoices} payments={payments} />
+            <CustomersList data={data.customers} invoices={data.invoices} payments={data.payments} />
           </TabsContent>
            <TabsContent value="products">
-            <ProductsList data={products} categories={categories} />
+            <ProductsList data={data.products} categories={data.categories} />
           </TabsContent>
           <TabsContent value="estimations">
-            <EstimationsList data={estimations} products={products} customers={customers} projects={projects} />
+            <EstimationsList data={data.estimations} products={data.products} customers={data.customers} projects={data.projects} />
           </TabsContent>
           <TabsContent value="quotations">
-            <QuotationsList data={quotations} estimations={estimations} products={products} />
+            <QuotationsList data={data.quotations} estimations={data.estimations} products={data.products} />
           </TabsContent>
           <TabsContent value="sales-orders">
-            <SalesOrdersList data={salesOrders} quotations={quotations} />
+            <SalesOrdersList data={data.salesOrders} quotations={data.quotations} />
           </TabsContent>
           <TabsContent value="invoices">
              <InvoicesPage />
