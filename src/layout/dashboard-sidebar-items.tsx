@@ -1,5 +1,3 @@
-
-
 'use client';
 
 import * as React from 'react';
@@ -32,7 +30,7 @@ function CollapsibleSidebarSection({
   const isInitiallyOpen = pathname.startsWith(pathPrefix);
 
   return (
-    <Collapsible key={pathname} defaultOpen={isInitiallyOpen}>
+    <Collapsible defaultOpen={isInitiallyOpen}>
       <CollapsibleTrigger asChild>
         <SidebarMenuButton className="w-full justify-between">
           <div className="flex items-center gap-2">
@@ -420,6 +418,3 @@ export function DashboardSidebarItems() {
     </SidebarMenu>
   );
 }
-
-
-
