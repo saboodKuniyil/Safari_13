@@ -141,6 +141,8 @@ function TaskItem({
             quantity: productQuantity,
             cost: productRate,
             type: product.type === 'Service' ? 'labor' : 'product',
+            productId: product.id,
+            unit: productUnit,
         }];
         handleItemsChange(newItems);
         setSelectedProduct('');
@@ -235,7 +237,7 @@ function TaskItem({
                          <div key={item.id} className="grid grid-cols-[1fr_80px_80px_80px_80px_40px] gap-x-2 items-center py-1">
                             <p className="font-semibold text-sm">{item.name} <span className="text-muted-foreground text-xs">({item.type})</span></p>
                             <Input type="number" value={item.quantity} onChange={(e) => handleItemFieldChange(item.id, 'quantity', Number(e.target.value))} className="h-8 text-right" />
-                            <span>{allProducts.find(p => p.id === item.id)?.unit || 'N/A'}</span>
+                            <span>{item.unit || 'N/A'}</span>
                             <Input type="number" value={item.cost} onChange={(e) => handleItemFieldChange(item.id, 'cost', Number(e.target.value))} className="h-8 text-right" />
                             <p className="font-medium h-8 flex items-center justify-end text-sm pr-2">{formatCurrency(item.quantity * item.cost)}</p>
                             <Button type="button" variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleRemoveItem(item.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
