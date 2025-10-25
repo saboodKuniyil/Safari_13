@@ -166,7 +166,7 @@ export function SalesOrderDetailView({ salesOrder, customer, products, estimatio
                                 {isCreatingInvoice ? 'Creating...' : 'Create Invoice'}
                             </Button>
                          )}
-                          {estimation && (
+                          {estimation && status !== 'in-production' && (
                             <Button variant="secondary" onClick={() => setIsCreateTasksDialogOpen(true)}>
                                 <Briefcase className="mr-2 h-4 w-4" />
                                 Create Project Tasks
