@@ -253,7 +253,7 @@ export function ProductsList({ data, categories }: ProductsListProps) {
         return acc;
     }, {} as Record<string, GroupedConsumable>);
     
-    let list: ListItem[] = [ ...otherProducts, ...Object.values(groupedConsumables) ];
+    let list: ListItem[] = [ ...Object.values(groupedConsumables), ...otherProducts ];
 
     if (typeFilter !== 'all') {
         list = list.filter(item => {
@@ -605,10 +605,12 @@ export function ProductsList({ data, categories }: ProductsListProps) {
                                 <TableRow
                                     data-state={row.getIsSelected() && 'selected'}
                                     className={'isGroup' in row.original ? 'bg-muted/50 font-bold' : ''}
-                                    onClick={() => {
+                                    onClick={(e) => {
                                         const item = row.original;
                                         if (!('isGroup' in item)) {
-                                            router.push(`/purchase/products/${item.id}`);
+                                             if (!(e.target as HTMLElement).closest('button, a, [role="menu"]')) {
+                                                router.push(`/purchase/products/${item.id}`);
+                                            }
                                         }
                                     }}
                                 >
@@ -616,7 +618,7 @@ export function ProductsList({ data, categories }: ProductsListProps) {
                                     <TableCell key={cell.id} className="py-1 p-2" onClick={(e) => {
                                         if (cell.column.id === 'expander') {
                                             e.stopPropagation();
-                                            row.toggleExpanded();
+                                            row.getToggleExpandedHandler()();
                                         }
                                     }}>
                                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -694,3 +696,5 @@ export function ProductsList({ data, categories }: ProductsListProps) {
     </div>
   );
 }
+
+    
