@@ -148,7 +148,6 @@ export function SalesOrderDetailView({ salesOrder, customer, products, estimatio
                          {status === 'open' && (
                             <>
                                 <Button onClick={() => handleStatusChange('in-production')} disabled={isChangingStatus}><Send className="mr-2 h-4 w-4"/>Go to Production</Button>
-                                <Button variant="secondary" onClick={() => handleStatusChange('in-progress')} disabled={isChangingStatus}><Briefcase className="mr-2 h-4 w-4"/>Start Progress</Button>
                             </>
                          )}
                          {(status === 'in-progress' || status === 'in-production') && (

@@ -371,7 +371,7 @@
           }
         ],
         "totalCost": 528,
-        "status": "canceled",
+        "status": "open",
         "customer": "sabood",
         "createdDate": "2025-10-25",
         "orderDate": "2025-10-25"
