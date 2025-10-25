@@ -64,6 +64,8 @@ export function SalesOrderDetailView({ salesOrder, customer, products, estimatio
         salesOrder.completionDate ? parseISO(salesOrder.completionDate) : undefined
     );
     const [status, setStatus] = React.useState(salesOrder.status);
+    const [isChangingStatus, setIsChangingStatus] = React.useState(false);
+
 
     const formatCurrency = React.useCallback((amount: number) => {
         if (!currency) {
@@ -106,13 +108,15 @@ export function SalesOrderDetailView({ salesOrder, customer, products, estimatio
     };
     
     const handleStatusChange = async (newStatus: SalesOrder['status']) => {
-        setStatus(newStatus);
+        setIsChangingStatus(true);
         const result = await updateSalesOrderStatus(salesOrder.id, newStatus);
         if (result.message.includes('success')) {
             toast({ variant: 'success', title: 'Success', description: `Status updated to ${newStatus}.` });
+            setStatus(newStatus); // Update local state on success
         } else {
             toast({ variant: 'destructive', title: 'Error', description: result.message });
         }
+        setIsChangingStatus(false);
     }
 
 
@@ -126,23 +130,6 @@ export function SalesOrderDetailView({ salesOrder, customer, products, estimatio
                             <CardDescription>Sales Order #{salesOrder.id}</CardDescription>
                         </div>
                         <div className="flex items-center gap-2">
-                             {estimation && salesOrder.status !== 'in-production' && (
-                                <Button type="button" variant="secondary" onClick={() => setIsCreateTasksDialogOpen(true)}>
-                                    <Briefcase className="mr-2 h-4 w-4" />
-                                    Create Tasks for Project
-                                </Button>
-                            )}
-                             {salesOrder.status === 'open' && (
-                                 <Button onClick={() => handleStatusChange('in-production')}>
-                                    <Send className="mr-2 h-4 w-4" /> Go to Production
-                                </Button>
-                             )}
-                             {salesOrder.status === 'fulfilled' && (
-                                <Button onClick={handleCreateInvoice} disabled={isCreatingInvoice}>
-                                    <FileText className="mr-2 h-4 w-4" />
-                                    {isCreatingInvoice ? 'Creating...' : 'Create Invoice'}
-                                </Button>
-                             )}
                              <Button variant="outline" size="icon" onClick={() => setIsEditDialogOpen(true)}>
                                 <Pencil className="h-4 w-4" />
                                 <span className="sr-only">Edit Sales Order</span>
@@ -151,27 +138,44 @@ export function SalesOrderDetailView({ salesOrder, customer, products, estimatio
                                 <Trash2 className="h-4 w-4" />
                                 <span className="sr-only">Delete Sales Order</span>
                             </Button>
-                             <Select value={status} onValueChange={handleStatusChange}>
-                                 <SelectTrigger className="w-40">
-                                    <SelectValue>
-                                        <Badge variant="outline" className={`capitalize border-0 text-sm ${statusColors[status]}`}>
-                                            {status.replace('-', ' ')}
-                                        </Badge>
-                                    </SelectValue>
-                                 </SelectTrigger>
-                                 <SelectContent>
-                                     <SelectItem value="open">Open</SelectItem>
-                                     <SelectItem value="in-production">In Production</SelectItem>
-                                     <SelectItem value="in-progress">In Progress</SelectItem>
-                                     <SelectItem value="fulfilled">Fulfilled</SelectItem>
-                                     <SelectItem value="canceled">Canceled</SelectItem>
-                                 </SelectContent>
-                             </Select>
+                             <Badge variant="outline" className={`capitalize text-lg border-0 ${statusColors[status]}`}>
+                                {status.replace('-', ' ')}
+                            </Badge>
                         </div>
                     </div>
                 </CardHeader>
                 <CardContent className="space-y-6 p-4 pt-0">
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                     <div className="border-t pt-4 flex items-center gap-2">
+                         {status === 'open' && (
+                            <>
+                                <Button onClick={() => handleStatusChange('in-production')} disabled={isChangingStatus}><Send className="mr-2 h-4 w-4"/>Go to Production</Button>
+                                <Button variant="secondary" onClick={() => handleStatusChange('in-progress')} disabled={isChangingStatus}><Briefcase className="mr-2 h-4 w-4"/>Start Progress</Button>
+                            </>
+                         )}
+                         {(status === 'in-progress' || status === 'in-production') && (
+                            <>
+                                <Button onClick={() => handleStatusChange('fulfilled')} disabled={isChangingStatus}><CheckCircle2 className="mr-2 h-4 w-4"/>Mark as Fulfilled</Button>
+                                <Button variant="destructive" onClick={() => handleStatusChange('canceled')} disabled={isChangingStatus}><XCircle className="mr-2 h-4 w-4" />Cancel Order</Button>
+                            </>
+                         )}
+                         {(status === 'canceled' || status === 'fulfilled') && (
+                            <Button variant="outline" onClick={() => handleStatusChange('open')} disabled={isChangingStatus}><Redo className="mr-2 h-4 w-4"/>Re-open Order</Button>
+                         )}
+                         {status === 'fulfilled' && (
+                             <Button onClick={handleCreateInvoice} disabled={isCreatingInvoice}>
+                                <FileText className="mr-2 h-4 w-4" />
+                                {isCreatingInvoice ? 'Creating...' : 'Create Invoice'}
+                            </Button>
+                         )}
+                          {estimation && (
+                            <Button variant="secondary" onClick={() => setIsCreateTasksDialogOpen(true)}>
+                                <Briefcase className="mr-2 h-4 w-4" />
+                                Create Project Tasks
+                            </Button>
+                        )}
+                    </div>
+
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm border-t pt-4">
                         <div>
                             <p className="font-semibold">Customer</p>
                             <p>{salesOrder.customer}</p>
