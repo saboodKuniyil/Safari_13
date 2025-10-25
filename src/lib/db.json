@@ -1,4 +1,3 @@
-
 {
   "projectManagement": {
     "projects": [
@@ -343,10 +342,31 @@
         "customerNotes": "",
         "termsAndConditions": "1. Payment to be made within 30 days of the invoice date.\\n2. This quotation is valid for 15 days.",
         "title": "Bench making ",
-        "status": "draft"
+        "status": "converted"
       }
     ],
-    "quotations": [],
+    "quotations": [
+      {
+        "id": "QUO-1001",
+        "title": "Bench making ",
+        "estimationId": "EST-1001",
+        "items": [
+          {
+            "id": "task-1761423221520",
+            "title": "Task_001",
+            "description": "",
+            "quantity": 1,
+            "rate": 1250,
+            "imageUrl": "",
+            "total": 1250
+          }
+        ],
+        "totalCost": 1250,
+        "status": "draft",
+        "customer": "sabood",
+        "createdDate": "2025-10-25"
+      }
+    ],
     "salesOrders": [],
     "payments": [],
     "invoices": []
@@ -427,5 +447,3 @@
     "attendance": []
   }
 }
-
-    
