@@ -74,6 +74,12 @@ function TaskItem({
         return uomGroup ? uomGroup.units : [];
     }, [allUoms]);
 
+    const getTimeUnitFamily = React.useCallback((): Unit[] => {
+        const timeUom = allUoms.find(uom => uom.name === 'Time');
+        return timeUom ? timeUom.units : [];
+    }, [allUoms]);
+
+
     const getConversionFactor = React.useCallback((unitName: string, baseUnitName: string): number => {
         if (unitName === baseUnitName) return 1;
         const uomGroup = allUoms.find(uom => uom.baseUnit === baseUnitName);
@@ -85,13 +91,18 @@ function TaskItem({
     React.useEffect(() => {
         const product = allProducts.find(p => p.id === selectedProduct);
         if (product) {
-            setAvailableUnits(getUnitFamily(product.unit));
-            setProductUnit(product.unit);
+            if (product.type === 'Service') {
+                setAvailableUnits(getTimeUnitFamily());
+                setProductUnit('hr'); // Default to hour for services
+            } else {
+                setAvailableUnits(getUnitFamily(product.unit));
+                setProductUnit(product.unit);
+            }
         } else {
             setProductUnit('');
             setAvailableUnits([]);
         }
-    }, [selectedProduct, allProducts, getUnitFamily]);
+    }, [selectedProduct, allProducts, getUnitFamily, getTimeUnitFamily]);
     
     React.useEffect(() => {
         const product = allProducts.find(p => p.id === selectedProduct);
@@ -101,10 +112,15 @@ function TaskItem({
         }
         
         const pricePerBaseUnit = product.type === 'Service' ? product.salesPrice : product.purchasePrice;
-        const conversionFactor = getConversionFactor(productUnit, product.unit);
+        let baseUnit = product.unit;
+        if (product.type === 'Service') {
+            const timeUom = allUoms.find(uom => uom.name === 'Time');
+            baseUnit = timeUom?.baseUnit || 'hr';
+        }
+        const conversionFactor = getConversionFactor(productUnit, baseUnit);
         
         setProductRate(pricePerBaseUnit * conversionFactor);
-    }, [selectedProduct, productUnit, allProducts, getConversionFactor]);
+    }, [selectedProduct, productUnit, allProducts, allUoms, getConversionFactor]);
 
     const handleItemsChange = (newItems: EstimationItem[]) => {
         updateTask(task.id, { items: newItems });
