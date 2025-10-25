@@ -189,13 +189,13 @@ export function DashboardSidebarItems() {
                 </SidebarMenuSubButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>
-                <SidebarMenuSubButton asChild isActive={pathname.startsWith('/sales/products')}>
-                    <Link href="/sales/products"><Package />Products</Link>
-                </SidebarMenuSubButton>
-                </SidebarMenuItem>
-                <SidebarMenuItem>
                 <SidebarMenuSubButton asChild isActive={pathname === '/sales/customers'}>
                     <Link href="/sales/customers"><UsersIcon />Customers</Link>
+                </SidebarMenuSubButton>
+                </SidebarMenuItem>
+                 <SidebarMenuItem>
+                <SidebarMenuSubButton asChild isActive={pathname.startsWith('/sales/products')}>
+                    <Link href="/sales/products"><Package />Products</Link>
                 </SidebarMenuSubButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>
@@ -378,20 +378,15 @@ export function DashboardSidebarItems() {
                                 <Link href="/settings/preferences/dashboard"><LayoutDashboard />Dashboard</Link>
                             </SidebarMenuSubButton>
                         </SidebarMenuItem>
-                        {isUserManagementEnabled && (
-                          <SidebarMenuItem>
-                            <SidebarMenuSubButton asChild isActive={pathname.startsWith('/settings/preferences/user-management')}>
-                                <Link href="/settings/preferences/user-management">
-                                    <UsersIcon />
-                                    User Management
-                                </Link>
-                            </SidebarMenuSubButton>
-                          </SidebarMenuItem>
-                        )}
                         <SidebarMenuItem>
-                        <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/purchase'}>
-                            <Link href="/settings/preferences/purchase"><ShoppingCart />Purchase</Link>
-                        </SidebarMenuSubButton>
+                            <SidebarMenuSubButton asChild isActive={pathname.startsWith('/settings/preferences/user-management')}>
+                                <Link href="/settings/preferences/user-management"><UsersIcon />User Management</Link>
+                            </SidebarMenuSubButton>
+                        </SidebarMenuItem>
+                            <SidebarMenuItem>
+                            <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/purchase'}>
+                                <Link href="/settings/preferences/purchase"><ShoppingCart />Purchase</Link>
+                            </SidebarMenuSubButton>
                         </SidebarMenuItem>
                         <SidebarMenuItem>
                             <SidebarMenuSubButton asChild isActive={pathname.startsWith('/settings/preferences/project-management')}>
