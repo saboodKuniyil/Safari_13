@@ -56,6 +56,7 @@ function TaskItem({
     const [productUnit, setProductUnit] = React.useState('');
     const [availableUnits, setAvailableUnits] = React.useState<Unit[]>([]);
     const [productRate, setProductRate] = React.useState(0);
+    const [subTotal, setSubTotal] = React.useState(0);
 
     const [expenseName, setExpenseName] = React.useState('');
     const [expenseCost, setExpenseCost] = React.useState<number | ''>('');
@@ -121,6 +122,10 @@ function TaskItem({
         
         setProductRate(pricePerBaseUnit * conversionFactor);
     }, [selectedProduct, productUnit, allProducts, allUoms, getConversionFactor]);
+
+    React.useEffect(() => {
+        setSubTotal(productQuantity * productRate);
+    }, [productQuantity, productRate]);
 
     const handleItemsChange = (newItems: EstimationItem[]) => {
         updateTask(task.id, { items: newItems });
@@ -230,17 +235,11 @@ function TaskItem({
                  <div className="space-y-2 mt-4">
                     {task.items.map(item => (
                         <Card key={item.id} className="p-2">
-                            <div className="flex items-start justify-between text-sm">
+                            <div className="flex items-center justify-between text-sm">
                                 <div className="flex-1 pr-4">
                                     <p className="font-semibold">{item.name} <span className="text-muted-foreground text-xs">({item.type})</span></p>
-                                    <Textarea
-                                        placeholder="Add description..."
-                                        value={item.description || ''}
-                                        onChange={(e) => handleItemFieldChange(item.id, 'description', e.target.value)}
-                                        className="text-xs mt-1 h-16"
-                                    />
                                 </div>
-                                <div className="flex items-start gap-2">
+                                <div className="flex items-center gap-2">
                                      <div className="w-20">
                                          <Label className="text-xs font-normal">Qty</Label>
                                         <Input type="number" value={item.quantity} onChange={(e) => handleItemFieldChange(item.id, 'quantity', Number(e.target.value))} className="h-8 text-right" />
@@ -290,7 +289,7 @@ function TaskItem({
                             </div>
                             <div className="space-y-1">
                                 <Label className="text-xs">Subtotal</Label>
-                                <Input value={formatCurrency(productQuantity * productRate)} readOnly className="font-semibold bg-muted text-right w-32" />
+                                <Input value={formatCurrency(subTotal)} readOnly className="font-semibold bg-muted text-right w-32" />
                             </div>
                             <Button type="button" onClick={handleAddBudgetItem} size="icon"><Plus className="h-4 w-4" /></Button>
                         </div>

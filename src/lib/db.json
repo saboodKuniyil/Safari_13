@@ -310,7 +310,24 @@
     ]
   },
   "payroll": {
-    "employees": [],
+    "employees": [
+      {
+        "id": "EMP-001",
+        "name": "Sabood",
+        "phone": "0504787976",
+        "email": "",
+        "gender": "male",
+        "dateOfBirth": "2025-10-28",
+        "address": "Jabalali\r\nNear lulu",
+        "positionId": "POS-001",
+        "department": "Administration",
+        "hireDate": "2025-10-15",
+        "workScheduleId": "whp-default",
+        "baseSalary": 2500,
+        "allowances": 0,
+        "otherDeductions": 0
+      }
+    ],
     "positions": []
   },
   "accounting": {
