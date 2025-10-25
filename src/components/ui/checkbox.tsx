@@ -10,12 +10,22 @@ const Checkbox = React.forwardRef<
   React.ElementRef<typeof CheckboxPrimitive.Root>,
   React.ComponentPropsWithoutRef<typeof CheckboxPrimitive.Root>
 >(({ className, ...props }, ref) => {
-  const { checked } = props
-  const isIndeterminate = checked === "indeterminate"
+  const { checked } = props;
+  const isIndeterminate = checked === 'indeterminate';
 
+  const checkboxRef = React.useRef<React.ElementRef<typeof CheckboxPrimitive.Root>>(null);
+
+  React.useEffect(() => {
+    if (checkboxRef.current) {
+      checkboxRef.current.indeterminate = isIndeterminate;
+    }
+  }, [isIndeterminate]);
+
+  React.useImperativeHandle(ref, () => checkboxRef.current!, []);
+  
   return (
     <CheckboxPrimitive.Root
-      ref={ref}
+      ref={checkboxRef}
       {...props}
       checked={isIndeterminate ? false : checked}
       className={cn(
@@ -27,11 +37,7 @@ const Checkbox = React.forwardRef<
       <CheckboxPrimitive.Indicator
         className={cn("flex items-center justify-center text-current")}
       >
-        {isIndeterminate ? (
-          <div className="h-2 w-2 bg-primary-foreground rounded-sm" />
-        ) : (
-          <Check className="h-4 w-4" />
-        )}
+        <Check className="h-4 w-4" />
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   )
