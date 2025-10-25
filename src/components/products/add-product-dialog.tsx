@@ -590,70 +590,115 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
                               </Card>
                           </>
                       )}
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                            <Label htmlFor="unit">Unit</Label>
-                            <Select name="unit" value={selectedUnit} onValueChange={setSelectedUnit}>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Select a unit" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {allUoms.map((uom) => (
-                                      <SelectItem key={uom.id} value={uom.baseUnit}>
-                                        {uom.name} ({uom.baseUnit})
-                                      </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                            {state.errors?.find(e => e.path.includes('unit')) && (
-                                <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('unit'))?.message}</p>
+                      {selectedTypeName !== 'Service' && (
+                        <>
+                        <div className="grid grid-cols-2 gap-4">
+                          <div className="space-y-2">
+                              <Label htmlFor="unit">Unit</Label>
+                              <Select name="unit" value={selectedUnit} onValueChange={setSelectedUnit}>
+                                  <SelectTrigger>
+                                      <SelectValue placeholder="Select a unit" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                      {allUoms.map((uom) => (
+                                        <SelectItem key={uom.id} value={uom.baseUnit}>
+                                          {uom.name} ({uom.baseUnit})
+                                        </SelectItem>
+                                      ))}
+                                  </SelectContent>
+                              </Select>
+                              {state.errors?.find(e => e.path.includes('unit')) && (
+                                  <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('unit'))?.message}</p>
+                              )}
+                          </div>
+                          <div className="space-y-2">
+                            <Label htmlFor="stock">Opening Stock</Label>
+                            <Input id="stock" name="stock" type="number" step="1" />
+                            {state.errors?.find(e => e.path.includes('stock')) && (
+                              <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('stock'))?.message}</p>
                             )}
+                          </div>
                         </div>
                         <div className="space-y-2">
-                          <Label htmlFor="stock">Opening Stock</Label>
-                          <Input id="stock" name="stock" type="number" step="1" />
-                          {state.errors?.find(e => e.path.includes('stock')) && (
-                            <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('stock'))?.message}</p>
-                          )}
-                        </div>
-                      </div>
-                       <div className="space-y-2">
-                          <Label htmlFor="reorderLevel">Reorder Level</Label>
-                          <Input id="reorderLevel" name="reorderLevel" type="number" step="1" placeholder="e.g., 10" />
-                          {state.errors?.find(e => e.path.includes('reorderLevel')) && (
-                            <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('reorderLevel'))?.message}</p>
-                          )}
-                        </div>
-                      <div className="grid grid-cols-2 gap-4">
-                          <div className="space-y-2">
-                              <Label htmlFor="purchasePriceDisplay">Purchase Price</Label>
-                              <Input
-                                  id="purchasePriceDisplay"
-                                  type="number"
-                                  step="0.01"
-                                  value={purchasePrice}
-                                  onChange={(e) => setPurchasePrice(parseFloat(e.target.value) || 0)}
-                                  readOnly={selectedTypeName === 'Finished Good'}
-                                  className={selectedTypeName === 'Finished Good' ? 'font-semibold bg-muted' : ''}
-                              />
-                              {state.errors?.find(e => e.path.includes('purchasePrice')) && (
-                                  <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('purchasePrice'))?.message}</p>
-                              )}
+                            <Label htmlFor="reorderLevel">Reorder Level</Label>
+                            <Input id="reorderLevel" name="reorderLevel" type="number" step="1" placeholder="e.g., 10" />
+                            {state.errors?.find(e => e.path.includes('reorderLevel')) && (
+                              <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('reorderLevel'))?.message}</p>
+                            )}
                           </div>
-                          <div className="space-y-2">
-                              <Label htmlFor="salesPriceDisplay">Sales Price</Label>
-                              <Input
-                                  id="salesPriceDisplay"
-                                  type="number"
-                                  step="0.01"
-                                  value={salesPrice}
-                                  onChange={(e) => setSalesPrice(parseFloat(e.target.value) || 0)}
-                              />
-                               {state.errors?.find(e => e.path.includes('salesPrice')) && (
-                                  <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('salesPrice'))?.message}</p>
-                              )}
-                          </div>
-                      </div>
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="purchasePriceDisplay">Purchase Price</Label>
+                                <Input
+                                    id="purchasePriceDisplay"
+                                    type="number"
+                                    step="0.01"
+                                    value={purchasePrice}
+                                    onChange={(e) => setPurchasePrice(parseFloat(e.target.value) || 0)}
+                                    readOnly={selectedTypeName === 'Finished Good'}
+                                    className={selectedTypeName === 'Finished Good' ? 'font-semibold bg-muted' : ''}
+                                />
+                                {state.errors?.find(e => e.path.includes('purchasePrice')) && (
+                                    <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('purchasePrice'))?.message}</p>
+                                )}
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="salesPriceDisplay">Sales Price</Label>
+                                <Input
+                                    id="salesPriceDisplay"
+                                    type="number"
+                                    step="0.01"
+                                    value={salesPrice}
+                                    onChange={(e) => setSalesPrice(parseFloat(e.target.value) || 0)}
+                                />
+                                {state.errors?.find(e => e.path.includes('salesPrice')) && (
+                                    <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('salesPrice'))?.message}</p>
+                                )}
+                            </div>
+                        </div>
+                        </>
+                      )}
+                       {selectedTypeName === 'Service' && (
+                            <>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="space-y-2">
+                                        <Label htmlFor="unit">Unit</Label>
+                                        <Select name="unit" value={selectedUnit} onValueChange={setSelectedUnit}>
+                                            <SelectTrigger>
+                                                <SelectValue placeholder="Select a unit" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {allUoms.filter(uom => uom.name === 'Time').flatMap(uom => uom.units).map((unit: Unit) => (
+                                                    <SelectItem key={unit.id} value={unit.name}>
+                                                        {unit.name} ({unit.abbreviation})
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                        {state.errors?.find(e => e.path.includes('unit')) && (
+                                            <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('unit'))?.message}</p>
+                                        )}
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="salesPriceDisplay">Rate</Label>
+                                        <Input
+                                            id="salesPriceDisplay"
+                                            name="salesPrice"
+                                            type="number"
+                                            step="0.01"
+                                            value={salesPrice}
+                                            onChange={(e) => setSalesPrice(parseFloat(e.target.value) || 0)}
+                                        />
+                                        {state.errors?.find(e => e.path.includes('salesPrice')) && (
+                                            <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('salesPrice'))?.message}</p>
+                                        )}
+                                    </div>
+                                </div>
+                                <input type="hidden" name="purchasePrice" value="0" />
+                                <input type="hidden" name="stock" value="0" />
+                                <input type="hidden" name="reorderLevel" value="0" />
+                            </>
+                        )}
                   </div>
                 )}
               </ScrollArea>

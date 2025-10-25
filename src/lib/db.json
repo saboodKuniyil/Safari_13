@@ -186,13 +186,52 @@
             "id": "unit-pcs",
             "name": "Pieces",
             "abbreviation": "pcs",
-            "factor": 1
+            "factor": 1,
+            "isBaseUnit": true
           },
           {
             "id": "unit-1761399520514",
             "name": "Dozen",
             "abbreviation": "Doz",
             "factor": 12
+          }
+        ]
+      },
+       {
+        "id": "uom-time",
+        "name": "Time",
+        "baseUnit": "hr",
+        "units": [
+          {
+            "id": "unit-hr",
+            "name": "Per Hour",
+            "abbreviation": "hr",
+            "factor": 1,
+            "isBaseUnit": true
+          },
+          {
+            "id": "unit-day",
+            "name": "Per Day",
+            "abbreviation": "day",
+            "factor": 8
+          },
+          {
+            "id": "unit-week",
+            "name": "Per Week",
+            "abbreviation": "wk",
+            "factor": 40
+          },
+          {
+            "id": "unit-month",
+            "name": "Per Month",
+            "abbreviation": "mo",
+            "factor": 160
+          },
+          {
+            "id": "unit-year",
+            "name": "Per Year",
+            "abbreviation": "yr",
+            "factor": 1920
           }
         ]
       }
