@@ -211,7 +211,7 @@ export type Estimation = {
     customerNotes?: string;
     termsAndConditions?: string;
     subject?: string;
-    status: 'draft' | 'sent' | 'approved' | 'rejected' | 'converted';
+    status: 'draft' | 'approved' | 'converted';
 };
 
 
@@ -1675,3 +1675,4 @@ export async function getUnits(): Promise<UnitOfMeasure[]> {
     const db = await readDb();
     return db.purchase.units || [];
 }
+

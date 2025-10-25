@@ -109,11 +109,11 @@ export async function createEstimation(
   }
 
   try {
-    const dataToSave = {
+    const dataToSave: Estimation = {
       ...validatedFields.data,
       title: validatedFields.data.estimationName || `Estimation for ${validatedFields.data.customerName}`,
       estimationDate: validatedFields.data.estimationDate || new Date().toISOString().split('T')[0],
-      status: 'draft' as const,
+      status: 'draft',
     };
 
     await createDbEstimation(dataToSave);
@@ -162,7 +162,7 @@ export async function updateEstimation(
     if (!existingEstimation) {
       return { message: 'Estimation not found.' };
     }
-     const dataToSave = {
+     const dataToSave: Estimation = {
       ...validatedFields.data,
       title: validatedFields.data.estimationName || `Estimation for ${validatedFields.data.customerName}`,
       estimationDate: validatedFields.data.estimationDate || new Date().toISOString().split('T')[0],
@@ -208,4 +208,5 @@ export async function updateEstimationStatus(
     return { success: false, message: 'Failed to update estimation status.' };
   }
 }
+
 

@@ -1,4 +1,5 @@
 
+
 'use client'
 
 import * as React from 'react';
@@ -28,9 +29,7 @@ interface EstimationDetailViewProps {
 
 const statusColors: Record<Estimation['status'], string> = {
     draft: 'bg-gray-500/20 text-gray-700 dark:text-gray-300',
-    sent: 'bg-blue-500/20 text-blue-700 dark:text-blue-300',
     approved: 'bg-green-500/20 text-green-700 dark:text-green-300',
-    rejected: 'bg-red-500/20 text-red-700 dark:text-red-300',
     converted: 'bg-purple-500/20 text-purple-700 dark:text-purple-300',
 };
 
@@ -100,14 +99,18 @@ export function EstimationDetailView({ estimation, products, customers, projects
                             <CardDescription>{estimation.id}</CardDescription>
                         </div>
                         <div className="flex items-center gap-2">
-                            <Button type="button" onClick={() => setIsCreateTasksDialogOpen(true)}>
-                                <Briefcase className="mr-2 h-4 w-4" />
-                                Create Tasks for Project
-                             </Button>
-                             <Button type="button" onClick={handleCreateQuotation} disabled={isCreatingQuote}>
-                                <FileSignature className="mr-2 h-4 w-4" />
-                                {isCreatingQuote ? 'Creating...' : 'Create Quotation'}
-                             </Button>
+                             {currentStatus === 'approved' && (
+                                <>
+                                <Button type="button" onClick={() => setIsCreateTasksDialogOpen(true)}>
+                                    <Briefcase className="mr-2 h-4 w-4" />
+                                    Create Project Tasks
+                                </Button>
+                                <Button type="button" onClick={handleCreateQuotation} disabled={isCreatingQuote}>
+                                    <FileSignature className="mr-2 h-4 w-4" />
+                                    {isCreatingQuote ? 'Creating...' : 'Create Quotation'}
+                                </Button>
+                                </>
+                             )}
                              <Button variant="outline" size="icon" asChild>
                                 <Link href={`/sales/estimations/edit/${estimation.id}`}>
                                     <Pencil className="h-4 w-4" />
@@ -126,15 +129,9 @@ export function EstimationDetailView({ estimation, products, customers, projects
                      <div className="border-t my-4" />
                      <div className="flex items-center gap-2 flex-wrap">
                         {currentStatus === 'draft' && (
-                            <Button type="button" size="sm" onClick={() => handleChangeStatus('sent')} disabled={isChangingStatus}><Send className="mr-2 h-4 w-4" />Mark as Sent</Button>
+                            <Button type="button" size="sm" onClick={() => handleChangeStatus('approved')} disabled={isChangingStatus}><CheckCircle2 className="mr-2 h-4 w-4" />Approve</Button>
                         )}
-                        {currentStatus === 'sent' && (
-                            <>
-                                <Button type="button" size="sm" onClick={() => handleChangeStatus('approved')} disabled={isChangingStatus}><CheckCircle2 className="mr-2 h-4 w-4" />Approve</Button>
-                                <Button type="button" size="sm" variant="destructive" onClick={() => handleChangeStatus('rejected')} disabled={isChangingStatus}><XCircle className="mr-2 h-4 w-4" />Reject</Button>
-                            </>
-                        )}
-                         {(currentStatus === 'approved' || currentStatus === 'rejected') && (
+                         {(currentStatus === 'approved' || currentStatus === 'converted') && (
                                 <Button type="button" size="sm" variant="outline" onClick={() => handleChangeStatus('draft')} disabled={isChangingStatus}><Redo className="mr-2 h-4 w-4" />Re-draft</Button>
                          )}
                     </div>

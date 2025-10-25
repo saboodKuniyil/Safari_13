@@ -63,9 +63,7 @@ interface EstimationsListProps {
 
 const statusColors: Record<Estimation['status'], string> = {
     draft: 'bg-gray-500/20 text-gray-700 dark:text-gray-300',
-    sent: 'bg-blue-500/20 text-blue-700 dark:text-blue-300',
     approved: 'bg-green-500/20 text-green-700 dark:text-green-300',
-    rejected: 'bg-red-500/20 text-red-700 dark:text-red-300',
     converted: 'bg-purple-500/20 text-purple-700 dark:text-purple-300',
 };
 
