@@ -59,7 +59,7 @@ import {
 } from "@/components/ui/tooltip"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { useRouter } from 'next/navigation';
-import type { Unit, Product, ProductCategory } from '@/lib/db';
+import type { Unit, Product, ProductCategory, UnitOfMeasure } from '@/lib/db';
 import { getUnits } from '@/lib/db';
 import { EditProductDialog } from './edit-product-dialog';
 import { DeleteProductDialog } from './delete-product-dialog';
@@ -197,12 +197,13 @@ export function ProductsList({ data, categories }: ProductsListProps) {
   const { currency } = useModules();
 
    React.useEffect(() => {
-    const allUnits = categories.flatMap(cat => [
-        { name: cat.baseUnit, abbreviation: cat.baseUnit, isBaseUnit: true },
-        ...cat.units,
-    ]);
-    const uniqueUnits = Array.from(new Map(allUnits.map(item => [item['name'], item])).values());
-    setUnits(uniqueUnits);
+    async function fetchUnitsData() {
+      const uoms = await getUnits();
+      const allUnits = uoms.flatMap(uom => uom.units);
+      const uniqueUnits = Array.from(new Map(allUnits.map(item => [item['name'], item])).values());
+      setUnits(uniqueUnits);
+    }
+    fetchUnitsData();
   }, [categories]);
 
   const formatCurrency = React.useCallback((amount: number) => {
@@ -423,7 +424,7 @@ export function ProductsList({ data, categories }: ProductsListProps) {
                         </Button>
                     )}
                 </div>
-                 <div className="flex items-center gap-2">
+                 <div className="flex items-center gap-4">
                     <div className="text-right">
                         <p className="text-sm font-semibold">Total Stock Value</p>
                         <p className="text-lg font-bold text-primary">{formatCurrency(totalStockValue)}</p>
