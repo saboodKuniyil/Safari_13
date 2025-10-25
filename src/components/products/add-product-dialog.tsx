@@ -231,7 +231,7 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
     const type = productTypes.find(t => t.name === selectedTypeName);
     if (type) {
         let categoryAbbr = 'GEN'; // Default
-        if (type.name === 'Raw Material' || type.name === 'Finished Good') {
+        if (type.name === 'Raw Material' || type.name === 'Finished Good' || type.name === 'Miscellaneous Product') {
             const category = availableCategories.find(c => c.name === selectedCategoryName);
             if (category) {
                 categoryAbbr = category.abbreviation;
@@ -398,7 +398,7 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
                           )}
                       </div>
                       
-                      {(selectedTypeName === 'Raw Material' || selectedTypeName === 'Finished Good') && (
+                      {(selectedTypeName === 'Raw Material' || selectedTypeName === 'Finished Good' || selectedTypeName === 'Miscellaneous Product') && (
                         <div className="grid grid-cols-2 gap-4">
                           <div className="space-y-2">
                               <Label htmlFor="category">Category</Label>

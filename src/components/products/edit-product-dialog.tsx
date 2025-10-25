@@ -243,7 +243,7 @@ export function EditProductDialog({ isOpen, setIsOpen, productToEdit }: EditProd
                         <input type="hidden" name="type" value={productToEdit.type} />
                     </div>
                     
-                    {(selectedTypeName === 'Raw Material' || selectedTypeName === 'Finished Good') && (
+                    {(selectedTypeName === 'Raw Material' || selectedTypeName === 'Finished Good' || selectedTypeName === 'Miscellaneous Product') && (
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
                                 <Label htmlFor="category">Category</Label>
