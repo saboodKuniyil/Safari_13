@@ -30,7 +30,7 @@ function CollapsibleSidebarSection({
   const isInitiallyOpen = pathname.startsWith(pathPrefix);
 
   return (
-    <Collapsible defaultOpen={isInitiallyOpen}>
+    <Collapsible key={pathname} defaultOpen={isInitiallyOpen}>
       <CollapsibleTrigger asChild>
         <SidebarMenuButton className="w-full justify-between">
           <div className="flex items-center gap-2">
