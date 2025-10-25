@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { z } from 'zod';
@@ -10,7 +11,8 @@ import {
     getSalesOrderById, 
     updateSalesOrder as updateDbSalesOrder,
     deleteSalesOrder as deleteDbSalesOrder,
-    getCustomers
+    getCustomers,
+    getInvoices,
 } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import type { SalesOrder, SalesOrderItem } from '@/lib/db';
@@ -73,7 +75,7 @@ export async function createSalesOrderFromQuotation(
 
     revalidatePath('/sales/sales-orders');
     revalidatePath(`/sales/quotations/${quotationId}`);
-    revalidatePath('/sales/quotations');
+    revalidatePath('/sales/estimations');
 
     return { salesOrderId: newSalesOrderId, message: 'Sales Order created successfully.' };
   } catch (error) {
@@ -113,13 +115,17 @@ export async function updateSalesOrderStatus(
 
 export async function deleteSalesOrderAction(salesOrderId: string): Promise<{ message: string }> {
     try {
+        const invoices = await getInvoices();
+        const isReferencedInInvoice = invoices.some(inv => inv.salesOrderId === salesOrderId);
+        if (isReferencedInInvoice) {
+            return { message: 'Cannot delete. This Sales Order is linked to one or more invoices.' };
+        }
         await deleteDbSalesOrder(salesOrderId);
         revalidatePath('/sales/sales-orders');
     } catch (error) {
         console.error('Database error:', error);
         return { message: 'Failed to delete sales order.' };
     }
-    // This will be caught by the try-catch block but will still work as expected.
     redirect('/sales/sales-orders');
 }
 

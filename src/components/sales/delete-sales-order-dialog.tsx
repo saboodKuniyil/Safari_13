@@ -32,18 +32,32 @@ export function DeleteSalesOrderDialog({ salesOrder, isOpen, setIsOpen }: Delete
   const handleDelete = () => {
     startTransition(async () => {
       try {
-        await deleteSalesOrderAction(salesOrder.id);
-        toast({
-          title: 'Success',
-          description: 'Sales Order has been deleted.',
-        });
-        // The redirect in the action will navigate away
+        const result = await deleteSalesOrderAction(salesOrder.id);
+        if (result.message.includes('success')) {
+            toast({
+              title: 'Success',
+              description: result.message,
+            });
+        } else if (result.message) {
+             toast({
+              variant: 'destructive',
+              title: 'Error',
+              description: result.message,
+            });
+        }
       } catch (error) {
-         toast({
-          variant: 'destructive',
-          title: 'Error',
-          description: 'Failed to delete sales order.',
-        });
+         if (!(error as any).message.includes('NEXT_REDIRECT')) {
+            toast({
+                variant: 'destructive',
+                title: 'Error',
+                description: 'Failed to delete sales order.',
+            });
+         }
+      } finally {
+        setIsOpen(false);
+        // The router.refresh() might be needed if redirect doesn't trigger a full refresh
+        // that re-runs the server component data fetching.
+        router.refresh(); 
       }
     });
   };

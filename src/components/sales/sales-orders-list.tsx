@@ -48,6 +48,10 @@ import type { SalesOrder } from '@/lib/db';
 import type { Quotation } from './quotations-list';
 import { CreateSalesOrderDialog } from './create-sales-order-dialog';
 import { PlusCircle } from 'lucide-react';
+import { EditSalesOrderDialog } from './edit-sales-order-dialog';
+import { DeleteSalesOrderDialog } from './delete-sales-order-dialog';
+import { getProducts } from '@/lib/db';
+import type { Product } from '@/lib/db';
 
 interface SalesOrdersListProps {
   data: SalesOrder[];
@@ -59,6 +63,7 @@ const statusColors: Record<SalesOrder['status'], string> = {
     'in-progress': 'bg-yellow-500/20 text-yellow-700 dark:text-yellow-300',
     fulfilled: 'bg-green-500/20 text-green-700 dark:text-green-300',
     canceled: 'bg-red-500/20 text-red-700 dark:text-red-300',
+    'in-production': 'bg-purple-500/20 text-purple-700 dark:text-purple-300',
 };
 
 
@@ -66,11 +71,29 @@ export function SalesOrdersList({ data, quotations }: SalesOrdersListProps) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});
-
   const { currency } = useModules();
+
+  const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
+  const [selectedOrder, setSelectedOrder] = React.useState<SalesOrder | null>(null);
+  const [products, setProducts] = React.useState<Product[]>([]);
+
+  React.useEffect(() => {
+    getProducts().then(setProducts);
+  }, []);
 
   const totalSalesOrdersValue = React.useMemo(() => data.reduce((acc, so) => acc + so.totalCost, 0), [data]);
 
+
+  const handleEdit = (order: SalesOrder) => {
+    setSelectedOrder(order);
+    setIsEditDialogOpen(true);
+  };
+
+  const handleDelete = (order: SalesOrder) => {
+    setSelectedOrder(order);
+    setIsDeleteDialogOpen(true);
+  };
 
   const formatCurrency = React.useCallback((amount: number) => {
     if (!currency) {
@@ -98,7 +121,7 @@ export function SalesOrdersList({ data, quotations }: SalesOrdersListProps) {
         </Button>
     ),
     cell: ({ row }) => (
-      <Link href={`/sales/sales-orders/${row.original.id}`} className="font-medium hover:underline">
+      <Link href={`/sales/sales-orders/${row.original.id}`} className="font-medium hover:underline text-primary">
           {row.getValue('id')}
       </Link>
     ),
@@ -119,7 +142,7 @@ export function SalesOrdersList({ data, quotations }: SalesOrdersListProps) {
   {
     accessorKey: 'status',
     header: 'Status',
-    cell: ({ row }) => <Badge variant="outline" className={`capitalize border-0 ${statusColors[row.original.status]}`}>{row.original.status}</Badge>,
+    cell: ({ row }) => <Badge variant="outline" className={`capitalize border-0 ${statusColors[row.original.status]}`}>{row.original.status.replace('-', ' ')}</Badge>,
   },
   {
     accessorKey: 'totalCost',
@@ -132,7 +155,7 @@ export function SalesOrdersList({ data, quotations }: SalesOrdersListProps) {
           <CaretSortIcon className="ml-2 h-4 w-4" />
         </Button>
     ),
-    cell: ({ row }) => <div>{formatCurrency(row.getValue('totalCost'))}</div>,
+    cell: ({ row }) => <div className="text-right">{formatCurrency(row.getValue('totalCost'))}</div>,
   },
   {
     accessorKey: 'orderDate',
@@ -165,9 +188,9 @@ export function SalesOrdersList({ data, quotations }: SalesOrdersListProps) {
             <DropdownMenuItem asChild>
                 <Link href={`/sales/sales-orders/${salesOrder.id}`}>View Sales Order</Link>
             </DropdownMenuItem>
-            <DropdownMenuItem>Edit Sales Order</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => handleEdit(salesOrder)}>Edit Sales Order</DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem className="text-red-600">
+            <DropdownMenuItem className="text-red-600" onClick={() => handleDelete(salesOrder)}>
                 Delete Sales Order
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -278,6 +301,21 @@ export function SalesOrdersList({ data, quotations }: SalesOrdersListProps) {
         </div>
       </CardContent>
     </Card>
+     {selectedOrder && (
+        <>
+            <EditSalesOrderDialog 
+                isOpen={isEditDialogOpen}
+                setIsOpen={setIsEditDialogOpen}
+                salesOrder={selectedOrder}
+                products={products}
+            />
+            <DeleteSalesOrderDialog 
+                isOpen={isDeleteDialogOpen}
+                setIsOpen={setIsDeleteDialogOpen}
+                salesOrder={selectedOrder}
+            />
+        </>
+      )}
     </>
   );
 }
