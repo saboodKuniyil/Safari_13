@@ -119,7 +119,7 @@ export default async function TaskDetailPage({ params }: { params: { id: string 
 
 
   return (
-    <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
+    <div className="flex-1 space-y-4 p-2 md:p-4 pt-4">
       <div className="flex items-center justify-between space-y-2">
          <Button asChild variant="outline" size="sm">
             <Link href="/project-management/tasks">
@@ -129,6 +129,6 @@ export default async function TaskDetailPage({ params }: { params: { id: string 
         </Button>
       </div>
       <TaskDetailView task={task} project={project} issues={issues} projects={projects} taskBlueprints={taskBlueprints} costDetails={costDetails} />
-    </main>
+    </div>
   );
 }

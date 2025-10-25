@@ -16,7 +16,7 @@ async function fetchData() {
 export default async function CustomersPage() {
     const { customers, invoices, payments } = await fetchData();
     return (
-        <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
+        <div className="flex-1 space-y-4 p-2 md:p-4 pt-4">
             <Card>
                 <CardHeader>
                     <CardTitle>Customers</CardTitle>
@@ -26,6 +26,6 @@ export default async function CustomersPage() {
                     <CustomersList data={customers} invoices={invoices} payments={payments} />
                 </CardContent>
             </Card>
-        </main>
+        </div>
     );
 }

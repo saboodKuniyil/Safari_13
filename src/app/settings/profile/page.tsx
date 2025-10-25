@@ -22,7 +22,7 @@ export default async function ProfileSettingsPage() {
   const { profile, currencies, defaultCurrency } = await fetchData();
   
   return (
-    <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
+    <div className="flex-1 space-y-4 p-2 md:p-4 pt-4">
       <div className="flex items-center justify-between space-y-2">
         <h1 className="text-3xl font-bold tracking-tight font-headline">Profile & Currency</h1>
       </div>
@@ -44,6 +44,6 @@ export default async function ProfileSettingsPage() {
              <CurrencyManagement data={currencies} defaultCurrency={defaultCurrency} />
           </TabsContent>
         </Tabs>
-    </main>
+    </div>
   );
 }

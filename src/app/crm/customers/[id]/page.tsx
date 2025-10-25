@@ -28,7 +28,7 @@ export default async function CustomerDetailPage({ params }: { params: { id: str
   const customerPayments = payments.filter(p => p.customerId === customer.id);
 
   return (
-    <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
+    <div className="flex-1 space-y-4 p-2 md:p-4 pt-4">
       <div className="flex items-center justify-between space-y-2">
          <Button asChild variant="outline" size="sm">
             <Link href="/crm/customers">
@@ -42,6 +42,6 @@ export default async function CustomerDetailPage({ params }: { params: { id: str
         invoices={customerInvoices} 
         payments={customerPayments} 
       />
-    </main>
+    </div>
   );
 }

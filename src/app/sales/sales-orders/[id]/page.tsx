@@ -26,7 +26,7 @@ export default async function SalesOrderDetailPage({ params }: { params: { id: s
 
 
     return (
-        <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
+        <div className="flex-1 space-y-4 p-2 md:p-4 pt-4">
              <div className="flex items-center justify-between space-y-2">
                 <Button asChild variant="outline" size="sm">
                     <Link href="/sales/sales-orders">
@@ -42,6 +42,6 @@ export default async function SalesOrderDetailPage({ params }: { params: { id: s
                 estimation={estimation}
                 projects={projects}
             />
-        </main>
+        </div>
     )
 }

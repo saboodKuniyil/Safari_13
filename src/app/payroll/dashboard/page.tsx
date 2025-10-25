@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -231,7 +232,7 @@ export default function PayrollDashboardPage() {
     const months = Array.from({ length: 12 }, (_, i) => ({ value: i, label: format(new Date(0, i), 'MMMM') }));
 
     return (
-        <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
+        <div className="flex-1 space-y-4 p-2 md:p-4 pt-4">
             <div className="flex items-center justify-between space-y-2">
                 <h1 className="text-3xl font-bold tracking-tight font-headline">HR Dashboard</h1>
                 <div className="flex items-center gap-2">
@@ -246,6 +247,6 @@ export default function PayrollDashboardPage() {
                 </div>
             </div>
             {isLoading || !data ? <DashboardSkeleton /> : <PayrollDashboard data={data} />}
-        </main>
+        </div>
     );
 }

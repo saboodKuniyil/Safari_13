@@ -26,7 +26,7 @@ export default async function QuotationDetailPage({ params }: { params: { id: st
   
 
   return (
-    <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
+    <div className="flex-1 space-y-4 p-2 md:p-4 pt-4">
       <div className="flex items-center justify-between space-y-2">
          <Button asChild variant="outline" size="sm">
             <Link href="/sales/quotations">
@@ -36,6 +36,6 @@ export default async function QuotationDetailPage({ params }: { params: { id: st
         </Button>
       </div>
       <QuotationDetailView quotation={quotation} />
-    </main>
+    </div>
   );
 }

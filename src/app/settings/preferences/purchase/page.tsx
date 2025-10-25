@@ -2,7 +2,7 @@
 
 import { ProductPreferences } from "@/components/settings/product-preferences";
 import { getProductCategories, getAdhocItems, getUnits } from '@/lib/db';
-import type { ProductCategory, AdhocItem, Unit } from "@/lib/db";
+import type { ProductCategory, AdhocItem, UnitOfMeasure } from "@/lib/db";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { AdhocItemPreferences } from "@/components/settings/adhoc-item-preferences";
@@ -21,7 +21,7 @@ export default async function PurchaseSettingsPage() {
   const { categories, adhocItems, units } = await fetchData();
   
   return (
-    <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
+    <div className="flex-1 space-y-4 p-2 md:p-4 pt-4">
         <div className="flex items-center justify-between space-y-2">
             <h1 className="text-3xl font-bold tracking-tight font-headline">Purchase Preferences</h1>
         </div>
@@ -49,6 +49,6 @@ export default async function PurchaseSettingsPage() {
             </Card>
           </TabsContent>
         </Tabs>
-    </main>
+    </div>
   );
 }

@@ -20,7 +20,7 @@ export default async function PurchaseOrderDetailPage({ params }: { params: { id
     const vendor = vendors.find(v => v.id === purchaseOrder.vendorId);
 
     return (
-        <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
+        <div className="flex-1 space-y-4 p-2 md:p-4 pt-4">
              <div className="flex items-center justify-between space-y-2">
                 <Button asChild variant="outline" size="sm">
                     <Link href="/purchase/orders">
@@ -34,6 +34,6 @@ export default async function PurchaseOrderDetailPage({ params }: { params: { id
                 vendor={vendor}
                 products={products}
             />
-        </main>
+        </div>
     )
 }

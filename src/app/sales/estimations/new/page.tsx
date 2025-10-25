@@ -19,9 +19,8 @@ async function getData() {
 export default async function NewEstimationPage() {
     const { customers, products, estimations, employees, positions } = await getData();
     return (
-        <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
+        <div className="flex-1 space-y-4 p-2 md:p-4 pt-4">
             <CreateEstimationForm customers={customers} estimations={estimations} employees={employees} positions={positions} />
-        </main>
+        </div>
     )
 }
-

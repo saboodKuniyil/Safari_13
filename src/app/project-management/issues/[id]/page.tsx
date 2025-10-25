@@ -27,7 +27,7 @@ export default async function IssueDetailPage({ params }: { params: { id: string
   const task = await getTask(issue.taskId);
 
   return (
-    <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
+    <div className="flex-1 space-y-4 p-2 md:p-4 pt-4">
       <div className="flex items-center justify-between space-y-2">
          <Button asChild variant="outline" size="sm">
             <Link href="/project-management/issues">
@@ -37,6 +37,6 @@ export default async function IssueDetailPage({ params }: { params: { id: string
         </Button>
       </div>
       <IssueDetailView issue={issue} task={task} />
-    </main>
+    </div>
   );
 }

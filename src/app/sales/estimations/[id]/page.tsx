@@ -38,7 +38,7 @@ export default async function EstimationDetailPage({ params }: { params: { id: s
   }
 
   return (
-    <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
+    <div className="flex-1 space-y-4 p-2 md:p-4 pt-4">
       <div className="flex items-center justify-between space-y-2">
          <Button asChild variant="outline" size="sm">
             <Link href="/sales/estimations">
@@ -48,6 +48,6 @@ export default async function EstimationDetailPage({ params }: { params: { id: s
         </Button>
       </div>
       <EstimationDetailView estimation={estimation} products={products} customers={customers} projects={projects} />
-    </main>
+    </div>
   );
 }

@@ -20,7 +20,7 @@ export default async function PaymentDetailPage({ params }: { params: { id: stri
     const customer = customers.find(c => c.id === payment.customerId);
 
     return (
-        <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
+        <div className="flex-1 space-y-4 p-2 md:p-4 pt-4">
              <div className="flex items-center justify-between space-y-2">
                 <Button asChild variant="outline" size="sm">
                     <Link href="/sales/receipts">
@@ -34,6 +34,6 @@ export default async function PaymentDetailPage({ params }: { params: { id: stri
                 customer={customer}
                 invoices={invoices}
             />
-        </main>
+        </div>
     )
 }

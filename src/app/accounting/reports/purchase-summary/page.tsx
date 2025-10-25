@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -20,7 +21,7 @@ export default function PurchaseSummaryPage() {
     const [isLoading, setIsLoading] = React.useState(false);
 
     return (
-        <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
+        <div className="flex-1 space-y-4 p-2 md:p-4 pt-4">
              <Card>
                 <CardHeader>
                     <div className="flex flex-col md:flex-row gap-4 justify-between items-start md:items-center">
@@ -53,6 +54,6 @@ export default function PurchaseSummaryPage() {
                     </div>
                 </CardContent>
             </Card>
-        </main>
+        </div>
     );
 }

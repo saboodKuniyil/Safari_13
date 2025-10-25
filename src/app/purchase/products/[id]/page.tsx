@@ -1,3 +1,4 @@
+
 import { getProductById, getProducts, getBills, getInvoices, getDespatches } from "@/lib/db";
 import { notFound } from "next/navigation";
 import { ProductDetailView } from "@/components/purchase/product-detail-view";
@@ -19,7 +20,7 @@ export default async function ProductDetailPage({ params }: { params: { id: stri
     }
 
     return (
-        <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
+        <div className="flex-1 space-y-4 p-2 md:p-4 pt-4">
              <div className="flex items-center justify-between space-y-2">
                 <Button asChild variant="outline" size="sm">
                     <Link href="/purchase/products">
@@ -35,6 +36,6 @@ export default async function ProductDetailPage({ params }: { params: { id: stri
                 invoices={invoices}
                 despatches={despatches}
             />
-        </main>
+        </div>
     )
 }

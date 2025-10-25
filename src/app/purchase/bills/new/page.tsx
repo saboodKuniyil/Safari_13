@@ -28,15 +28,15 @@ export default function NewBillPage() {
 
     if (isLoading || !data) {
         return (
-            <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
+            <div className="flex-1 space-y-4 p-2 md:p-4 pt-4">
                 <Skeleton className="h-24 w-full" />
                 <Skeleton className="h-64 w-full" />
-            </main>
+            </div>
         )
     }
 
     return (
-        <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
+        <div className="flex-1 space-y-4 p-2 md:p-4 pt-4">
             <CreateManualBillForm 
                 vendors={data.vendors} 
                 products={data.products} 
@@ -44,6 +44,6 @@ export default function NewBillPage() {
                 onVendorCreated={fetchData}
                 onProductCreated={fetchData}
             />
-        </main>
+        </div>
     )
 }

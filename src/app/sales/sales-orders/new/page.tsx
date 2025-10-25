@@ -14,8 +14,8 @@ async function getData() {
 export default async function NewSalesOrderPage() {
     const { customers, products } = await getData();
     return (
-        <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
+        <div className="flex-1 space-y-4 p-2 md:p-4 pt-4">
             <CreateManualSalesOrderForm customers={customers} products={products} />
-        </main>
+        </div>
     )
 }

@@ -1,3 +1,4 @@
+
 import { getBillById, getProducts, getVendors } from "@/lib/db";
 import { notFound } from "next/navigation";
 import { BillDetailView } from "@/components/purchase/bill-detail-view";
@@ -17,7 +18,7 @@ export default async function BillDetailPage({ params }: { params: { id: string 
     }
 
     return (
-        <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
+        <div className="flex-1 space-y-4 p-2 md:p-4 pt-4">
              <div className="flex items-center justify-between space-y-2">
                 <Button asChild variant="outline" size="sm">
                     <Link href="/purchase/bills">
@@ -27,6 +28,6 @@ export default async function BillDetailPage({ params }: { params: { id: string 
                 </Button>
             </div>
             <BillDetailView bill={bill} products={products} vendors={vendors} />
-        </main>
+        </div>
     )
 }

@@ -18,13 +18,13 @@ async function getData() {
 export default async function NewQuotationPage() {
     const { customers, products, projects, estimations } = await getData();
     return (
-        <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
+        <div className="flex-1 space-y-4 p-2 md:p-4 pt-4">
             <CreateQuotationForm 
                 customers={customers} 
                 products={products} 
                 projects={projects}
                 estimations={estimations}
             />
-        </main>
+        </div>
     )
 }

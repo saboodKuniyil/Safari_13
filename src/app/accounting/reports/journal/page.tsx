@@ -42,7 +42,7 @@ export default async function JournalReportPage() {
 } = await fetchData();
 
   return (
-    <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
+    <div className="flex-1 space-y-4 p-2 md:p-4 pt-4">
         <Card>
             <CardHeader>
                 <CardTitle>Journal Report</CardTitle>
@@ -125,6 +125,6 @@ export default async function JournalReportPage() {
                 </Tabs>
             </CardContent>
         </Card>
-    </main>
+    </div>
   );
 }

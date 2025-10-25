@@ -19,7 +19,7 @@ async function getData() {
 export default async function NewVendorPaymentPage() {
     const { vendors, bills, accounts, customers, employees, allPayments } = await getData();
     return (
-        <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
+        <div className="flex-1 space-y-4 p-2 md:p-4 pt-4">
             <VendorPaymentForm 
                 vendors={vendors} 
                 bills={bills} 
@@ -28,6 +28,6 @@ export default async function NewVendorPaymentPage() {
                 employees={employees}
                 allPayments={allPayments}
             />
-        </main>
+        </div>
     )
 }

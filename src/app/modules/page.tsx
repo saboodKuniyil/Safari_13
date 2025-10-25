@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -49,7 +50,7 @@ export default function ModulesPage() {
   
   if (isInitialLoad || !modules) {
     return (
-        <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
+        <div className="flex-1 space-y-4 p-2 md:p-4 pt-4">
             <div className="flex items-center justify-between space-y-2">
                 <Skeleton className="h-9 w-48" />
             </div>
@@ -66,12 +67,12 @@ export default function ModulesPage() {
                     </Card>
                 ))}
             </div>
-        </main>
+        </div>
     )
   }
 
   return (
-    <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
+    <div className="flex-1 space-y-4 p-2 md:p-4 pt-4">
       <div className="flex items-center justify-between space-y-2">
         <h1 className="text-3xl font-bold tracking-tight font-headline">Modules</h1>
          <Button onClick={handleSaveChanges} disabled={isPending}>
@@ -315,6 +316,6 @@ export default function ModulesPage() {
           </CardContent>
         </Card>
       </div>
-    </main>
+    </div>
   );
 }

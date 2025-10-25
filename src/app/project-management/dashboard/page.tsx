@@ -55,7 +55,7 @@ export default async function ProjectManagementDashboardPage() {
     ];
 
   return (
-    <main className="flex-1 space-y-4 p-2 md:p-4 pt-4">
+    <div className="flex-1 space-y-4 p-2 md:p-4 pt-4">
         <div className="flex items-center justify-between space-y-2">
             <h1 className="text-3xl font-bold tracking-tight font-headline">Project Management Summary</h1>
         </div>
@@ -79,6 +79,6 @@ export default async function ProjectManagementDashboardPage() {
          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
              <ProjectsByPriorityChart tasks={tasks} />
         </div>
-    </main>
+    </div>
   );
 }
