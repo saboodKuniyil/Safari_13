@@ -75,7 +75,10 @@ export function DashboardLayout({ children, companyProfile }: { children: React.
                 </div>
             </div>
         </header>
-        {children}
+        <div className="flex-1">{children}</div>
+         <footer className="p-4">
+            <div className="h-1 bg-primary/20 rounded-full"></div>
+        </footer>
       </SidebarInset>
     </SidebarProvider>
   );
