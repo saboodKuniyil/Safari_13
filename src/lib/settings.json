@@ -151,6 +151,21 @@
             "abbreviation": "AW"
           }
         ]
+      },
+      {
+        "name": "Adhensive",
+        "abbreviation": "ADH",
+        "productType": "Consumables",
+        "subcategories": [
+          {
+            "name": "Fevicol",
+            "abbreviation": "FEV"
+          },
+          {
+            "name": "Silicon",
+            "abbreviation": "SIL"
+          }
+        ]
       }
     ]
   },

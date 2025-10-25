@@ -13,7 +13,68 @@
     "bills": [],
     "payments": [],
     "adhocItems": [],
-    "units": []
+    "units": [
+      {
+        "id": "uom-length",
+        "name": "Length",
+        "baseUnit": "m",
+        "units": [
+          {
+            "id": "unit-m",
+            "name": "Meter",
+            "abbreviation": "m",
+            "factor": 1,
+            "isBaseUnit": true
+          },
+          {
+            "id": "unit-cm",
+            "name": "Centimeter",
+            "abbreviation": "cm",
+            "factor": 0.01
+          },
+          {
+            "id": "unit-mm",
+            "name": "Millimeter",
+            "abbreviation": "mm",
+            "factor": 0.001
+          }
+        ]
+      },
+      {
+        "id": "uom-weight",
+        "name": "Weight",
+        "baseUnit": "kg",
+        "units": [
+          {
+            "id": "unit-kg",
+            "name": "Kilogram",
+            "abbreviation": "kg",
+            "factor": 1,
+            "isBaseUnit": true
+          },
+          {
+            "id": "unit-g",
+            "name": "Gram",
+            "abbreviation": "g",
+            "factor": 0.001
+          }
+        ]
+      },
+      {
+        "id": "uom-count",
+        "name": "Count",
+        "baseUnit": "pcs",
+        "units": [
+          {
+            "id": "unit-pcs",
+            "name": "Pieces",
+            "abbreviation": "pcs",
+            "factor": 1,
+            "isBaseUnit": true
+          }
+        ]
+      }
+    ]
   },
   "sales": {
     "estimations": [],
