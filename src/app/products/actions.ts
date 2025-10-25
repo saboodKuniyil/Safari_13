@@ -22,8 +22,8 @@ const productSchema = z.object({
   description: z.string().optional(),
   imageUrl: z.string().url().or(z.literal('')).optional(),
   type: z.string().min(1, 'Type is required'),
-  category: z.string().min(1, 'Category is required'),
-  subcategory: z.string().min(1, 'Subcategory is required'),
+  category: z.string().optional(),
+  subcategory: z.string().optional(),
   purchasePrice: z.coerce.number().min(0, 'Purchase price must be a positive number'),
   salesPrice: z.coerce.number().min(0, 'Sales price must be a positive number'),
   stock: z.coerce.number().int().min(0, 'Stock must be a positive integer'),
@@ -31,7 +31,16 @@ const productSchema = z.object({
   reorderLevel: z.coerce.number().int().min(0, 'Reorder level must be a positive integer').optional(),
   billOfMaterials: z.array(billOfMaterialItemSchema).optional(),
   billOfServices: z.array(billOfServiceItemSchema).optional(),
+}).refine(data => {
+    if (data.type === 'Raw Material' && (!data.category || !data.subcategory)) {
+        return false;
+    }
+    return true;
+}, {
+    message: 'Category and Subcategory are required for Raw Materials.',
+    path: ['category'],
 });
+
 
 export type ProductFormState = {
   message: string;

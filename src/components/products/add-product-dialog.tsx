@@ -389,7 +389,8 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
                           )}
                       </div>
                       
-                      <div className="grid grid-cols-2 gap-4">
+                      {selectedTypeName === 'Raw Material' && (
+                        <div className="grid grid-cols-2 gap-4">
                           <div className="space-y-2">
                               <Label htmlFor="category">Category</Label>
                               <Select name="category" onValueChange={setSelectedCategoryName} value={selectedCategoryName} disabled={!selectedTypeName}>
@@ -431,6 +432,8 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
                               )}
                           </div>
                       </div>
+                      )}
+                     
 
                       <div className="space-y-2">
                           <Label htmlFor="id-display">Product ID</Label>
