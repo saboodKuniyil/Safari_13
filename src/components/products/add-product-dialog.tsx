@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -231,17 +230,16 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
   React.useEffect(() => {
     const type = productTypes.find(t => t.name === selectedTypeName);
     if (type) {
-        let categoryAbbr = 'GEN'; // Default for types without categories
-        if (type.name === 'Raw Material') {
+        let categoryAbbr = 'GEN'; // Default
+        if (type.name === 'Raw Material' || type.name === 'Finished Good') {
             const category = availableCategories.find(c => c.name === selectedCategoryName);
             if (category) {
                 categoryAbbr = category.abbreviation;
             } else {
                 setNextId('');
-                return;
+                return; // Don't generate ID if category not yet selected
             }
         } else {
-             // For FG, MISC, SVC, we can use the type abbreviation directly
              categoryAbbr = type.abbreviation;
         }
 
@@ -400,7 +398,7 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
                           )}
                       </div>
                       
-                      {selectedTypeName === 'Raw Material' && (
+                      {(selectedTypeName === 'Raw Material' || selectedTypeName === 'Finished Good') && (
                         <div className="grid grid-cols-2 gap-4">
                           <div className="space-y-2">
                               <Label htmlFor="category">Category</Label>

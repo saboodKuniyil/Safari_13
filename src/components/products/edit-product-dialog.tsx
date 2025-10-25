@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -160,7 +159,7 @@ export function EditProductDialog({ isOpen, setIsOpen, productToEdit }: EditProd
         setSubcategories(cat?.subcategories || []);
         setSelectedSubcategory(productToEdit.subcategory);
     }
-  }, [productToEdit, categories]);
+}, [productToEdit, categories]);
 
 
   // Cost Calculation Effect
@@ -244,7 +243,7 @@ export function EditProductDialog({ isOpen, setIsOpen, productToEdit }: EditProd
                         <input type="hidden" name="type" value={productToEdit.type} />
                     </div>
                     
-                    {selectedTypeName === 'Raw Material' && (
+                    {(selectedTypeName === 'Raw Material' || selectedTypeName === 'Finished Good') && (
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
                                 <Label htmlFor="category">Category</Label>
