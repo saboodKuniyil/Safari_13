@@ -24,7 +24,7 @@ import {
 import { getNextJournalId } from '@/app/accounting/journals/actions';
 import { revalidatePath } from 'next/cache';
 import { addDays, format } from 'date-fns';
-import type { Invoice, InvoiceItem, Journal, JournalEntry, SalesOrderItem } from '@/lib/db';
+import type { Invoice, InvoiceItem, Journal, JournalEntry, SalesOrderItem, Product } from '@/lib/db';
 
 export async function getNextInvoiceId(): Promise<string> {
     const invoices = await getInvoices();
@@ -88,42 +88,75 @@ async function createJournalEntriesForInvoice(invoice: Invoice, customerId: stri
 
     // --- 2. Cost of Goods Sold Journal & Stock Update ---
     let totalCostOfGoods = 0;
+    const cogsJournalId = await getNextJournalId();
+    const cogsAccountId = 'COGS-5001'; // Main COGS account
+    const inventoryAccountId = 'CU-ASS-1003'; // Hardcoded Inventory Account ID
+    const directLaborExpenseId = 'COGS-5002'; // Direct Labor expense
+    const wagesPayableId = settings.accountingSettings?.defaultWagesPayableId || 'CU-LIA-2002';
+
+    const cogsEntries: JournalEntry[] = [];
+
     for (const item of invoice.items) {
         const product = allProducts.find(p => p.id === item.id);
-        if (product && product.type !== 'Service') { // Only for physical products
-            totalCostOfGoods += (product.purchasePrice * item.quantity);
+        if (!product) continue;
+
+        if (product.type === 'Finished Good') {
+            // For finished goods, cost is derived from BOM and BOS
+            if (product.billOfMaterials) {
+                for (const bomItem of product.billOfMaterials) {
+                    const material = allProducts.find(p => p.id === bomItem.productId);
+                    if (material) {
+                        const cost = material.purchasePrice * bomItem.quantity * item.quantity;
+                        totalCostOfGoods += cost;
+                        cogsEntries.push({ accountId: cogsAccountId, debit: cost });
+                        cogsEntries.push({ accountId: inventoryAccountId, credit: cost });
+                        // Update stock of raw material
+                        const newStock = material.stock - (bomItem.quantity * item.quantity);
+                        await updateProductStock(material.id, newStock);
+                    }
+                }
+            }
+            if (product.billOfServices) {
+                 for (const bosItem of product.billOfServices) {
+                    const service = allProducts.find(p => p.id === bosItem.productId);
+                    if (service) {
+                        const cost = service.purchasePrice * bosItem.quantity * item.quantity;
+                        // Service cost is a direct expense (e.g., labor)
+                        cogsEntries.push({ accountId: directLaborExpenseId, debit: cost });
+                        cogsEntries.push({ accountId: wagesPayableId, credit: cost }); // Credit Wages Payable
+                    }
+                }
+            }
+        } else if (product.type !== 'Service') { // For regular products (Raw Materials, etc.)
+            const cost = product.purchasePrice * item.quantity;
+            totalCostOfGoods += cost;
+            cogsEntries.push({ accountId: cogsAccountId, debit: cost });
+            cogsEntries.push({ accountId: inventoryAccountId, credit: cost });
             // Update stock
             const newStock = product.stock - item.quantity;
             await updateProductStock(product.id, newStock);
         }
+        // 'Service' type products typically don't have a COGS entry in this manner,
+        // their cost is usually part of overheads unless it's direct labor for a project.
     }
 
-    if (totalCostOfGoods > 0) {
-        const cogsJournalId = await getNextJournalId();
-        const cogsAccountId = accounts.find(a => a.type === 'Cost of Goods Sold')?.id || 'COGS-5001';
-        const inventoryAccountId = 'CU-ASS-1003'; // Hardcoded Inventory Account ID
-
-        const cogsJournalEntries = [
-            { accountId: cogsAccountId, debit: totalCostOfGoods },
-            { accountId: inventoryAccountId, credit: totalCostOfGoods },
-        ];
-
+    if (cogsEntries.length > 0) {
         const cogsJournal: Journal = {
             id: cogsJournalId,
             date: invoice.invoiceDate,
             notes: `COGS for Invoice #${invoice.id}`,
-            entries: cogsJournalEntries,
-            type: 'sales', // Link to the same transaction type
+            entries: cogsEntries,
+            type: 'sales',
             relatedDocumentId: invoice.id
         };
         await createJournal(cogsJournal);
 
-        for (const entry of cogsJournalEntries) {
+        for (const entry of cogsEntries) {
             const account = accounts.find(a => a.id === entry.accountId);
             if (account) {
                 const debit = entry.debit || 0;
                 const credit = entry.credit || 0;
-                 let newBalance = account.balance;
+                let newBalance = account.balance;
                 if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Inventory', 'Bank', 'Cash'].includes(account.type)) {
                     newBalance += debit - credit;
                 } else {

@@ -85,12 +85,25 @@ async function createJournalEntryForExpense(expense: z.infer<typeof expenseSchem
     const journalId = await getNextJournalId();
     
     const settings = await getAppSettings();
+    const allAccounts = await getAccounts();
     const defaultAccountsPayableId = settings.accountingSettings?.defaultAccountsPayableId || 'CU-LIA-2001';
 
     const finalCreditAccountId = expense.paymentMethod === 'credit' ? defaultAccountsPayableId : expense.creditAccountId!;
 
+    let debitAccountId = expense.expenseAccountId;
+    const debitAccount = allAccounts.find(a => a.id === debitAccountId);
+    
+    // If it's a direct expense, ensure it's hitting a COGS account.
+    if (expense.type === 'direct' && debitAccount && debitAccount.type !== 'Cost of Goods Sold') {
+      const directExpenseAccount = allAccounts.find(a => a.id === 'COGS-5004'); // Generic Direct Expense COGS
+      if (directExpenseAccount) {
+        debitAccountId = directExpenseAccount.id;
+      }
+    }
+
+
     const journalEntries = [
-        { accountId: expense.expenseAccountId, debit: expense.amount }, 
+        { accountId: debitAccountId, debit: expense.amount }, 
         { accountId: finalCreditAccountId, credit: expense.amount },
     ];
 
