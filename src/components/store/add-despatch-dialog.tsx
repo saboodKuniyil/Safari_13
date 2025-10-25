@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -26,7 +27,7 @@ import {
 import { CalendarIcon, PlusCircle, Plus, Trash2, AlertTriangle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '../ui/textarea';
-import type { Task, Product, DespatchItem, Project, BudgetItem, ProductCategory } from '@/lib/db';
+import type { Task, Product, DespatchItem, Project, BudgetItem, ProductCategory, SalesOrder } from '@/lib/db';
 import { useModules } from '@/context/modules-context';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
@@ -37,7 +38,7 @@ import { getNextDespatchId, createDespatch } from '@/app/store/despatches/action
 import { Card } from '../ui/card';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 import { Alert, AlertDescription } from '../ui/alert';
-import { getProductCategories } from '@/lib/db';
+import { getProductCategories, getSalesOrders } from '@/lib/db';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 
 const initialState = { message: '', errors: {} };
@@ -56,10 +57,16 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
   const [items, setItems] = React.useState<DespatchItem[]>([]);
   const [totalCost, setTotalCost] = React.useState(0);
   
+  const [despatchType, setDespatchType] = React.useState<'project' | 'sales-order'>('project');
   const [selectedProjectId, setSelectedProjectId] = React.useState<string | null>(null);
   const [availableTasks, setAvailableTasks] = React.useState<Task[]>([]);
   const [selectedTaskId, setSelectedTaskId] = React.useState<string | null>(null);
   const [selectedTask, setSelectedTask] = React.useState<Task | null>(null);
+
+  const [salesOrders, setSalesOrders] = React.useState<SalesOrder[]>([]);
+  const [selectedSOId, setSelectedSOId] = React.useState<string | null>(null);
+  const [selectedSO, setSelectedSO] = React.useState<SalesOrder | null>(null);
+  const [selectedSOLineItemId, setSelectedSOLineItemId] = React.useState<string | null>(null);
 
   const [selectedProduct, setSelectedProduct] = React.useState('');
   const [productQuantity, setProductQuantity] = React.useState(1);
@@ -100,16 +107,24 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
     setMiscCategory('');
     setMiscCost(0);
     setMiscDescription('');
+    setDespatchType('project');
+    setSelectedSOId(null);
+    setSelectedSO(null);
+    setSelectedSOLineItemId(null);
   }, []);
   
   React.useEffect(() => {
-    async function fetchCategories() {
+    async function fetchInitialData() {
         if(isOpen) {
-            const categories = await getProductCategories();
+            const [categories, fetchedSalesOrders] = await Promise.all([
+                getProductCategories(),
+                getSalesOrders(),
+            ]);
             setProductCategories(categories);
+            setSalesOrders(fetchedSalesOrders.filter(so => so.status === 'in-production'));
         }
     }
-    fetchCategories();
+    fetchInitialData();
   }, [isOpen]);
 
   React.useEffect(() => {
@@ -144,7 +159,7 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
     } else {
       setAvailableTasks([]);
       setSelectedTaskId(null);
-       setSelectedTask(null);
+      setSelectedTask(null);
     }
   }, [selectedProjectId, tasks]);
 
@@ -155,6 +170,15 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
       setSelectedTask(null);
     }
   }, [selectedTaskId, tasks]);
+  
+  React.useEffect(() => {
+    if (selectedSOId) {
+        setSelectedSO(salesOrders.find(so => so.id === selectedSOId) || null);
+    } else {
+        setSelectedSO(null);
+    }
+    setSelectedSOLineItemId(null);
+  }, [selectedSOId, salesOrders]);
   
   const handleAddProductItem = () => {
     const product = products.find(p => p.id === selectedProduct);
@@ -197,6 +221,12 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
   const handleRemoveItem = (productId: string) => {
     setItems(items.filter(item => item.productId !== productId));
   };
+  
+  const getTaskIdentifier = () => {
+    if (despatchType === 'project') return selectedTaskId;
+    if (despatchType === 'sales-order') return selectedSOLineItemId;
+    return '';
+  }
 
 
   return (
@@ -217,7 +247,8 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
           <input type="hidden" name="despatchDate" value={despatchDate?.toISOString() ?? ''} />
           <input type="hidden" name="items" value={JSON.stringify(items)} />
           <input type="hidden" name="totalCost" value={totalCost} />
-          <input type="hidden" name="taskId" value={selectedTaskId || ''} />
+          <input type="hidden" name="taskId" value={getTaskIdentifier() || ''} />
+           {despatchType === 'sales-order' && <input type="hidden" name="salesOrderId" value={selectedSOId || ''} />}
           <ScrollArea className="h-[70vh] pr-4">
             <div className="grid gap-4 py-4">
               <div className="grid grid-cols-2 gap-4">
@@ -242,27 +273,59 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
                     {state.errors?.despatchDate && <p className="text-red-500 text-xs">{state.errors.despatchDate[0]}</p>}
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>Project</Label>
-                  <Select onValueChange={setSelectedProjectId}>
-                      <SelectTrigger><SelectValue placeholder="Select a project" /></SelectTrigger>
-                      <SelectContent>
-                          {projects.map(project => <SelectItem key={project.id} value={project.id}>{project.title} ({project.id})</SelectItem>)}
-                      </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label>Job / Task</Label>
-                  <Select onValueChange={setSelectedTaskId} value={selectedTaskId || ''} disabled={!selectedProjectId}>
-                      <SelectTrigger><SelectValue placeholder={selectedProjectId ? "Select a task" : "Select a project first"} /></SelectTrigger>
-                      <SelectContent>
-                          {availableTasks.map(task => <SelectItem key={task.id} value={task.id}>{task.title} ({task.id})</SelectItem>)}
-                      </SelectContent>
-                  </Select>
-                  {state.errors?.taskId && <p className="text-red-500 text-xs">{state.errors.taskId[0]}</p>}
-                </div>
+               <div className="space-y-2">
+                  <Label>Despatch For</Label>
+                  <RadioGroup name="despatchType" value={despatchType} onValueChange={(v) => setDespatchType(v as 'project' | 'sales-order')} className="flex gap-4">
+                      <div className="flex items-center space-x-2"><RadioGroupItem value="project" id="project" /><Label htmlFor="project">Project Task</Label></div>
+                      <div className="flex items-center space-x-2"><RadioGroupItem value="sales-order" id="sales-order" /><Label htmlFor="sales-order">Sales Order</Label></div>
+                  </RadioGroup>
               </div>
+
+               {despatchType === 'project' ? (
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label>Project</Label>
+                      <Select onValueChange={setSelectedProjectId}>
+                          <SelectTrigger><SelectValue placeholder="Select a project" /></SelectTrigger>
+                          <SelectContent>
+                              {projects.map(project => <SelectItem key={project.id} value={project.id}>{project.title} ({project.id})</SelectItem>)}
+                          </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Job / Task</Label>
+                      <Select onValueChange={setSelectedTaskId} value={selectedTaskId || ''} disabled={!selectedProjectId}>
+                          <SelectTrigger><SelectValue placeholder={selectedProjectId ? "Select a task" : "Select a project first"} /></SelectTrigger>
+                          <SelectContent>
+                              {availableTasks.map(task => <SelectItem key={task.id} value={task.id}>{task.title} ({task.id})</SelectItem>)}
+                          </SelectContent>
+                      </Select>
+                      {state.errors?.taskId && <p className="text-red-500 text-xs">{state.errors.taskId[0]}</p>}
+                    </div>
+                  </div>
+              ) : (
+                 <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                        <Label>Sales Order</Label>
+                        <Select onValueChange={setSelectedSOId}>
+                            <SelectTrigger><SelectValue placeholder="Select an order" /></SelectTrigger>
+                            <SelectContent>
+                                {salesOrders.map(so => <SelectItem key={so.id} value={so.id}>{so.title} ({so.id})</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="space-y-2">
+                        <Label>Line Item</Label>
+                        <Select onValueChange={setSelectedSOLineItemId} value={selectedSOLineItemId || ''} disabled={!selectedSO}>
+                            <SelectTrigger><SelectValue placeholder={selectedSO ? "Select an item" : "Select an order first"} /></SelectTrigger>
+                            <SelectContent>
+                                {selectedSO?.items.map(item => <SelectItem key={item.id} value={item.id}>{item.title}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                         {state.errors?.taskId && <p className="text-red-500 text-xs">{state.errors.taskId[0]}</p>}
+                    </div>
+                 </div>
+              )}
 
              <div className="space-y-2">
                 <Label>Notes</Label>
@@ -374,7 +437,7 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
                         })}
                     </TooltipProvider>
                 </div>
-                 {state.errors?.items && <p className="text-red-500 text-xs">{state.errors.items[0]}</p>}
+                 {state.errors?.items && <p className="text-red-500 text-xs text-center pt-2">{state.errors.items[0]}</p>}
              </Card>
 
              <div className="flex justify-end mt-4">

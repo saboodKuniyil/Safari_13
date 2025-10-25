@@ -180,6 +180,8 @@ export type WorkHoursSettings = {
 export type EstimationItem = BudgetItem & {
     imageUrl?: string;
     description?: string;
+    productId?: string;
+    unit?: string;
 };
 
 export type EstimationTask = {
@@ -313,7 +315,7 @@ export type SalesOrder = {
     title: string;
     items: SalesOrderItem[];
     totalCost: number;
-    status: 'open' | 'in-progress' | 'fulfilled' | 'canceled';
+    status: 'open' | 'in-progress' | 'fulfilled' | 'canceled' | 'in-production';
     customer: string;
     createdDate: string;
     orderDate: string;
@@ -370,6 +372,7 @@ export type DespatchItem = {
 export type Despatch = {
     id: string;
     taskId: string;
+    salesOrderId?: string;
     items: DespatchItem[];
     despatchDate: string;
     totalCost: number;
@@ -382,7 +385,6 @@ export type BudgetItem = {
     quantity: number;
     cost: number;
     type: 'product' | 'labor' | 'expense' | 'consumable';
-    description?: string;
 };
 
 export type Subcategory = {

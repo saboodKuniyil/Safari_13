@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -7,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { SalesOrder, Product, Customer, Estimation, Project } from "@/lib/db"
 import { Button } from "../ui/button"
-import { Pencil, Trash2, FileText, CalendarIcon, Briefcase } from "lucide-react"
+import { Pencil, Trash2, FileText, CalendarIcon, Briefcase, CheckCircle2, Redo, Send, ShoppingBag } from "lucide-react"
 import { useModules } from '@/context/modules-context';
 import { format, parseISO } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
@@ -29,6 +30,7 @@ const statusColors: Record<SalesOrder['status'], string> = {
   'in-progress': 'bg-yellow-500/20 text-yellow-700 dark:text-yellow-300',
   fulfilled: 'bg-green-500/20 text-green-700 dark:text-green-300',
   canceled: 'bg-red-500/20 text-red-700 dark:text-red-300',
+  'in-production': 'bg-purple-500/20 text-purple-700 dark:text-purple-300',
 };
 
 const formatDate = (dateString: string | undefined) => {
@@ -124,12 +126,17 @@ export function SalesOrderDetailView({ salesOrder, customer, products, estimatio
                             <CardDescription>Sales Order #{salesOrder.id}</CardDescription>
                         </div>
                         <div className="flex items-center gap-2">
-                            {estimation && (
+                             {estimation && salesOrder.status !== 'in-production' && (
                                 <Button type="button" variant="secondary" onClick={() => setIsCreateTasksDialogOpen(true)}>
                                     <Briefcase className="mr-2 h-4 w-4" />
                                     Create Tasks for Project
                                 </Button>
                             )}
+                             {salesOrder.status === 'open' && (
+                                 <Button onClick={() => handleStatusChange('in-production')}>
+                                    <Send className="mr-2 h-4 w-4" /> Go to Production
+                                </Button>
+                             )}
                              {salesOrder.status === 'fulfilled' && (
                                 <Button onClick={handleCreateInvoice} disabled={isCreatingInvoice}>
                                     <FileText className="mr-2 h-4 w-4" />
@@ -154,6 +161,7 @@ export function SalesOrderDetailView({ salesOrder, customer, products, estimatio
                                  </SelectTrigger>
                                  <SelectContent>
                                      <SelectItem value="open">Open</SelectItem>
+                                     <SelectItem value="in-production">In Production</SelectItem>
                                      <SelectItem value="in-progress">In Progress</SelectItem>
                                      <SelectItem value="fulfilled">Fulfilled</SelectItem>
                                      <SelectItem value="canceled">Canceled</SelectItem>
