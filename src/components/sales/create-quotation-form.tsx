@@ -10,19 +10,20 @@ import { Plus, Trash2, CalendarIcon, ChevronsUpDown, GripVertical, Check, X, Sea
 import { createQuotationFromScratch, getNextQuotationId } from '@/app/sales/quotations/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useModules } from '@/context/modules-context';
-import type { QuotationItem } from '@/lib/db';
+import type { Product, Customer, EstimationItem, ProductCategory, EstimationTask, Estimation, Employee, Position, Unit, UnitOfMeasure } from '@/lib/db';
+import { getProducts as fetchProducts, getProductCategories, getUnits as fetchUnits } from '@/lib/db';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../ui/card';
 import { Textarea } from '../ui/textarea';
 import Link from 'next/link';
-import { Customer, Project, Product, Estimation, EstimationItem, EstimationTask } from '@/lib/db';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { useRouter } from 'next/navigation';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
-import Image from 'next/image';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
+import { Skeleton } from '../ui/skeleton';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
 
 const initialState = { message: '', errors: {}, quotationId: '' };
 
@@ -31,18 +32,321 @@ interface CreateQuotationFormProps {
     products: Product[];
     projects: Project[];
     estimations: Estimation[];
+    employees: Employee[];
+    positions: Position[];
 }
 
-export function CreateQuotationForm({ customers, products, projects, estimations }: CreateQuotationFormProps) {
-    const [state, dispatch] = useActionState(createQuotationFromScratch, initialState);
+function TaskItem({
+    task,
+    updateTask,
+    removeTask,
+    allProducts,
+    productCategories,
+    allUoms,
+    formatCurrency,
+}: {
+    task: EstimationTask;
+    updateTask: (taskId: string, updatedTask: Partial<EstimationTask>) => void;
+    removeTask: (id: string) => void;
+    allProducts: Product[];
+    productCategories: ProductCategory[];
+    allUoms: UnitOfMeasure[];
+    formatCurrency: (amount: number) => string;
+}) {
+    const [selectedProduct, setSelectedProduct] = React.useState('');
+    const [productQuantity, setProductQuantity] = React.useState(1);
+    const [productUnit, setProductUnit] = React.useState('');
+    const [availableUnits, setAvailableUnits] = React.useState<Unit[]>([]);
+    const [productRate, setProductRate] = React.useState(0);
+    const [subTotal, setSubTotal] = React.useState(0);
+
+    const [expenseName, setExpenseName] = React.useState('');
+    const [expenseCost, setExpenseCost] = React.useState<number | ''>('');
+    const [miscCategory, setMiscCategory] = React.useState('');
+    const [miscCost, setMiscCost] = React.useState<number | ''>('');
+
+    const materialProducts = React.useMemo(() => allProducts.filter(p => p.type === 'Raw Material' || p.type === 'Finished Good'), [allProducts]);
+    const serviceProducts = React.useMemo(() => allProducts.filter(p => p.type === 'Service'), [allProducts]);
+    const consumableCategories = React.useMemo(() => {
+        return productCategories.filter(c => c.productType === 'Consumables');
+    }, [productCategories]);
+    
+    const getUnitFamily = React.useCallback((baseUnitName: string): Unit[] => {
+        if (!baseUnitName || allUoms.length === 0) return [];
+        const uomGroup = allUoms.find(uom => uom.baseUnit === baseUnitName);
+        return uomGroup ? uomGroup.units : [];
+    }, [allUoms]);
+
+    const getTimeUnitFamily = React.useCallback((): Unit[] => {
+        const timeUom = allUoms.find(uom => uom.name === 'Time');
+        return timeUom ? timeUom.units : [];
+    }, [allUoms]);
+
+
+    const getConversionFactor = React.useCallback((unitName: string, baseUnitName: string): number => {
+        if (unitName === baseUnitName) return 1;
+        const uomGroup = allUoms.find(uom => uom.baseUnit === baseUnitName);
+        if (!uomGroup) return 1;
+        const unit = uomGroup.units.find((u: Unit) => u.name === unitName);
+        return unit?.factor || 1;
+    }, [allUoms]);
+    
+    React.useEffect(() => {
+        const product = allProducts.find(p => p.id === selectedProduct);
+        if (product) {
+             if (product.type === 'Service') {
+                setAvailableUnits(getTimeUnitFamily());
+                setProductUnit('hr'); // Default to hour for services
+            } else {
+                setAvailableUnits(getUnitFamily(product.unit));
+                setProductUnit(product.unit);
+            }
+        } else {
+            setProductUnit('');
+            setAvailableUnits([]);
+        }
+    }, [selectedProduct, allProducts, getUnitFamily, getTimeUnitFamily]);
+    
+    React.useEffect(() => {
+        const product = allProducts.find(p => p.id === selectedProduct);
+        if (!product || !productUnit) {
+            setProductRate(0);
+            return;
+        }
+        
+        const pricePerBaseUnit = product.type === 'Service' ? product.salesPrice : product.purchasePrice;
+        let baseUnit = product.unit;
+        if (product.type === 'Service') {
+            const timeUom = allUoms.find(uom => uom.name === 'Time');
+            baseUnit = timeUom?.baseUnit || 'hr';
+        }
+        const conversionFactor = getConversionFactor(productUnit, baseUnit);
+        
+        setProductRate(pricePerBaseUnit * conversionFactor);
+    }, [selectedProduct, productUnit, allProducts, allUoms, getConversionFactor]);
+
+    React.useEffect(() => {
+        setSubTotal(productQuantity * productRate);
+    }, [productQuantity, productRate]);
+
+    const handleItemsChange = (newItems: EstimationItem[]) => {
+        updateTask(task.id, { items: newItems });
+    };
+
+    const handleAddBudgetItem = () => {
+        const product = allProducts.find(p => p.id === selectedProduct);
+        if (!product) return;
+
+        const newItems = [...task.items, {
+            id: `${product.id}-${Date.now()}`,
+            name: product.name,
+            quantity: productQuantity,
+            cost: productRate,
+            type: product.type === 'Service' ? 'labor' : 'product',
+            productId: product.id,
+            unit: productUnit,
+        }];
+        handleItemsChange(newItems);
+        setSelectedProduct('');
+        setProductQuantity(1);
+    };
+
+    const handleAddOtherExpense = () => {
+        if(expenseName.trim() && typeof expenseCost === 'number' && expenseCost > 0) {
+            const newItems = [...task.items, {
+                id: `expense-${Date.now()}`,
+                name: expenseName,
+                quantity: 1,
+                cost: expenseCost,
+                type: 'expense'
+            }];
+            handleItemsChange(newItems);
+            setExpenseName('');
+            setExpenseCost('');
+        }
+    };
+
+    const handleAddMiscItem = () => {
+        if(miscCategory.trim() && typeof miscCost === 'number' && miscCost > 0) {
+            const newItems = [...task.items, {
+                id: `misc-cat-${miscCategory.toLowerCase().replace(/\s/g, '-')}-${Date.now()}`,
+                name: `Consumables: ${miscCategory}`,
+                quantity: 1,
+                cost: miscCost,
+                type: 'consumable'
+            }];
+            handleItemsChange(newItems);
+            setMiscCategory('');
+            setMiscCost('');
+        }
+    };
+    
+    const handleRemoveItem = (itemId: string) => {
+        const newItems = task.items.filter(item => item.id !== itemId);
+        handleItemsChange(newItems);
+    };
+
+    const handleItemFieldChange = (itemId: string, field: 'quantity' | 'cost', value: string | number) => {
+        const newItems = task.items.map(item => {
+            if (item.id === itemId) {
+                return { ...item, [field]: value };
+            }
+            return item;
+        });
+        handleItemsChange(newItems);
+    };
+    
+    
+    const itemsSubtotal = task.items.reduce((acc, item) => acc + item.cost * item.quantity, 0);
+    const taskTotal = itemsSubtotal * (task.quantity || 1);
+
+    return (
+        <AccordionItem value={task.id}>
+            <div className="flex items-center">
+                <AccordionTrigger className="flex-1">
+                    <div className="flex items-center gap-2 flex-1">
+                        <ChevronsUpDown className="h-4 w-4" />
+                        <Input value={task.title} onChange={(e) => updateTask(task.id, { title: e.target.value })} className="font-semibold text-lg border-none shadow-none focus-visible:ring-0 p-0 h-auto" onClick={(e) => e.stopPropagation()} />
+                         <div className="flex items-center gap-1 text-sm font-normal w-24">
+                            <Label htmlFor={`task-qty-${task.id}`} className="sr-only">Qty</Label>
+                            <Input
+                                id={`task-qty-${task.id}`}
+                                type="number"
+                                value={task.quantity}
+                                onChange={(e) => updateTask(task.id, { quantity: Number(e.target.value) })}
+                                className="h-7 w-full text-center"
+                                onClick={(e) => e.stopPropagation()}
+                            />
+                        </div>
+                    </div>
+                     <div className="flex items-center gap-2">
+                        <span className="font-semibold text-lg mr-4">{formatCurrency(taskTotal)}</span>
+                    </div>
+                </AccordionTrigger>
+                <Button variant="ghost" size="icon" onClick={() => removeTask(task.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+            </div>
+            <AccordionContent className="pl-8 pr-2">
+                <div className="space-y-2 mt-4">
+                    <div className="grid grid-cols-[1fr_80px_80px_80px_80px_40px] gap-x-2 px-2 text-xs text-muted-foreground font-medium border-b pb-2">
+                        <span>Item Details</span>
+                        <span className="text-center">Qty</span>
+                        <span className="text-center">Unit</span>
+                        <span className="text-center">Rate</span>
+                        <span className="text-center">Total</span>
+                        <span></span>
+                    </div>
+                    {task.items.map(item => (
+                         <div key={item.id} className="grid grid-cols-[1fr_80px_80px_80px_80px_40px] gap-x-2 items-center py-1">
+                            <p className="font-semibold text-sm">{item.name} <span className="text-muted-foreground text-xs">({item.type})</span></p>
+                            <Input type="number" value={item.quantity} onChange={(e) => handleItemFieldChange(item.id, 'quantity', Number(e.target.value))} className="h-8 text-center" />
+                            <span className="text-center text-sm">{item.unit || 'N/A'}</span>
+                            <Input type="number" value={item.cost} onChange={(e) => handleItemFieldChange(item.id, 'cost', Number(e.target.value))} className="h-8 text-center" />
+                            <p className="font-medium h-8 flex items-center justify-center text-sm pr-2">{formatCurrency(item.quantity * item.cost)}</p>
+                            <Button type="button" variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleRemoveItem(item.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                        </div>
+                    ))}
+                </div>
+
+                <Tabs defaultValue="materials" className="w-full pt-4">
+                    <TabsList className="grid w-full grid-cols-4">
+                        <TabsTrigger value="materials">Materials</TabsTrigger>
+                        <TabsTrigger value="consumables">Consumables</TabsTrigger>
+                        <TabsTrigger value="services">Services</TabsTrigger>
+                        <TabsTrigger value="sales_expenses">Sales Expenses</TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="materials" className="pt-4">
+                        <div className="grid grid-cols-[1fr_auto_auto_auto_auto_auto] items-end gap-2">
+                            <div className="space-y-1">
+                                <Label className="text-xs">Product</Label>
+                                <Select onValueChange={setSelectedProduct} value={selectedProduct}>
+                                    <SelectTrigger><SelectValue placeholder="Select a material" /></SelectTrigger>
+                                    <SelectContent>{materialProducts.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({p.id})</SelectItem>)}</SelectContent>
+                                </Select>
+                            </div>
+                            <div className="space-y-1">
+                                <Label className="text-xs">Qty</Label>
+                                <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-20" min="1" />
+                            </div>
+                            <div className="space-y-1">
+                                <Label className="text-xs">Unit</Label>
+                                <Select value={productUnit} onValueChange={setProductUnit} disabled={!availableUnits || availableUnits.length === 0}><SelectTrigger className="w-24"><SelectValue placeholder="Unit" /></SelectTrigger><SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.id} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent></Select>
+                            </div>
+                            <div className="space-y-1">
+                                <Label className="text-xs">Rate</Label>
+                                <Input readOnly value={formatCurrency(productRate)} className="w-24 bg-muted text-right" />
+                            </div>
+                            <div className="space-y-1">
+                                <Label className="text-xs">Subtotal</Label>
+                                <Input value={formatCurrency(subTotal)} readOnly className="font-semibold bg-muted text-right w-32" />
+                            </div>
+                            <Button type="button" onClick={handleAddBudgetItem} size="icon"><Plus className="h-4 w-4" /></Button>
+                        </div>
+                    </TabsContent>
+                    <TabsContent value="consumables" className="pt-4 space-y-2">
+                        <div className="flex items-end gap-2">
+                            <div className="flex-1 space-y-1">
+                                <Label htmlFor="misc-category">Category</Label>
+                                <Select onValueChange={setMiscCategory} value={miscCategory}>
+                                    <SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger>
+                                    <SelectContent>
+                                        {consumableCategories.map(c => <SelectItem key={c.name} value={c.name}>{c.name}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="space-y-1">
+                                <Label htmlFor="misc-cost">Budgeted Amount</Label>
+                                <Input id="misc-cost" type="number" value={miscCost} onChange={e => setMiscCost(parseFloat(e.target.value) || '')} placeholder="e.g. 100.00" />
+                            </div>
+                            <Button type="button" onClick={handleAddMiscItem} size="icon"><Plus className="h-4 w-4" /></Button>
+                        </div>
+                    </TabsContent>
+                    <TabsContent value="services" className="pt-4">
+                        <div className="grid grid-cols-[1fr_auto_auto_auto_auto] items-end gap-2">
+                            <div className="space-y-1">
+                                <Label className="text-xs">Service / Labor</Label>
+                                <Select onValueChange={setSelectedProduct} value={selectedProduct}>
+                                    <SelectTrigger><SelectValue placeholder="Select a service" /></SelectTrigger>
+                                    <SelectContent>{serviceProducts.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({p.id})</SelectItem>)}</SelectContent>
+                                </Select>
+                            </div>
+                            <div className="space-y-1">
+                                <Label className="text-xs">Qty</Label>
+                                <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-20" min="1" />
+                            </div>
+                             <div className="space-y-1">
+                                <Label className="text-xs">Unit</Label>
+                                <Select value={productUnit} onValueChange={setProductUnit} disabled={!availableUnits || availableUnits.length === 0}><SelectTrigger className="w-24"><SelectValue placeholder="Unit" /></SelectTrigger><SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.id} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent></Select>
+                            </div>
+                            <div className="space-y-1">
+                                <Label className="text-xs">Rate</Label>
+                                <Input readOnly value={formatCurrency(productRate)} className="w-24 bg-muted text-right" />
+                            </div>
+                            <Button type="button" onClick={handleAddBudgetItem} size="icon"><Plus className="h-4 w-4" /></Button>
+                        </div>
+                    </TabsContent>
+                    <TabsContent value="sales_expenses" className="pt-4 space-y-2">
+                        <div className="flex items-end gap-2">
+                            <div className="flex-1 space-y-1"><Label htmlFor="expense-name">Expense Name</Label><Input id="expense-name" value={expenseName} onChange={e => setExpenseName(e.target.value)} placeholder="e.g. Permit Fees"/></div>
+                            <div className="space-y-1"><Label htmlFor="expense-cost">Amount</Label><Input id="expense-cost" type="number" value={expenseCost} onChange={e => setExpenseCost(parseFloat(e.target.value) || '')} placeholder="e.g. 250.00" /></div>
+                            <Button type="button" onClick={handleAddOtherExpense} size="icon"><Plus className="h-4 w-4" /></Button>
+                        </div>
+                    </TabsContent>
+                </Tabs>
+            </AccordionContent>
+        </AccordionItem>
+    )
+}
+
+export function CreateEstimationForm({ customers, estimations, employees, positions }: CreateEstimationFormProps) {
+    const [state, dispatch] = useActionState(createEstimation, initialState);
     const [nextId, setNextId] = React.useState('');
-    const [items, setItems] = React.useState<Omit<QuotationItem, 'margin'>[]>([
-        { id: `item-${Date.now()}`, title: '', description: '', quantity: 1, rate: 0, total: 0, imageUrl: '' },
-    ]);
+    
+    const [tasks, setTasks] = React.useState<EstimationTask[]>([{id: `task-${Date.now()}`, title: 'Task_001', description: '', items: [], quantity: 1}]);
+    
     const [subTotal, setSubTotal] = React.useState(0);
     const [roundOff, setRoundOff] = React.useState(0);
     const [totalCost, setTotalCost] = React.useState(0);
-    const [quoteDate, setQuoteDate] = React.useState<Date | undefined>(new Date());
+    const [estimationDate, setEstimationDate] = React.useState<Date | undefined>(new Date());
     const [expiryDate, setExpiryDate] = React.useState<Date | undefined>();
     const [selectedCustomerId, setSelectedCustomerId] = React.useState('');
     
@@ -50,8 +354,21 @@ export function CreateQuotationForm({ customers, products, projects, estimations
     const formRef = React.useRef<HTMLFormElement>(null);
     const { currency, appSettings } = useModules();
     const router = useRouter();
-    
-    const finishedGoods = React.useMemo(() => products.filter(p => p.type === 'Finished Good'), [products]);
+
+    const [allProducts, setAllProducts] = React.useState<Product[]>([]);
+    const [productCategories, setProductCategories] = React.useState<ProductCategory[]>([]);
+    const [allUoms, setAllUoms] = React.useState<UnitOfMeasure[]>([]);
+    const [isLoading, setIsLoading] = React.useState(true);
+
+    const salesEmployees = React.useMemo(() => {
+        const salesDepartment = "Sales";
+        const salesPositions = positions.filter(p => p.department === salesDepartment).map(p => p.id);
+        return employees.filter(e => salesPositions.includes(e.positionId));
+    }, [employees, positions]);
+
+    const approvedEstimations = React.useMemo(() => {
+        return estimations.filter(e => e.status === 'approved');
+    }, [estimations]);
 
     const formatCurrency = React.useCallback((amount: number) => {
         if (!currency) {
@@ -59,186 +376,105 @@ export function CreateQuotationForm({ customers, products, projects, estimations
         }
         return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
     }, [currency]);
+    
+    React.useEffect(() => {
+        async function fetchData() {
+            setIsLoading(true);
+            const [fetchedProducts, fetchedCategories, fetchedUoms] = await Promise.all([
+                fetchProducts(),
+                getProductCategories(),
+                fetchUnits(),
+            ]);
+            setAllProducts(fetchedProducts);
+            setProductCategories(fetchedCategories);
+            setAllUoms(fetchedUoms);
+            setIsLoading(false);
+        }
+        fetchData();
+    }, []);
 
     React.useEffect(() => {
         if (state.message && state.errors && Object.keys(state.errors).length > 0) {
             toast({ variant: 'destructive', title: 'Error', description: state.message });
-        } else if (state.message) {
+        } else if (state.message && state.estimationId) {
             toast({ title: 'Success', description: state.message });
-            if (state.quotationId) {
-                router.push(`/sales/quotations/${state.quotationId}`);
-            }
+            router.push(`/sales/estimations/${state.estimationId}`);
         }
     }, [state, toast, router]);
 
     React.useEffect(() => {
-        getNextQuotationId().then(setNextId);
+        getNextEstimationId().then(setNextId);
     }, []);
 
     React.useEffect(() => {
-        const newSubTotal = items.reduce((acc, item) => acc + item.total, 0);
+        const newSubTotal = tasks.reduce((taskAcc, task) => {
+            const itemsTotal = task.items.reduce((itemAcc, item) => itemAcc + item.cost * item.quantity, 0);
+            const taskSubTotal = itemsTotal * (task.quantity || 1);
+            return taskAcc + taskSubTotal;
+        }, 0);
         setSubTotal(newSubTotal);
         setTotalCost(newSubTotal + roundOff);
-    }, [items, roundOff]);
-    
-    const handleItemChange = (itemId: string, field: keyof Omit<QuotationItem, 'margin'>, value: string | number) => {
-        setItems(prevItems =>
-            prevItems.map(item => {
-                if (item.id === itemId) {
-                    const updatedValue = typeof value === 'string' && (field === 'quantity' || field === 'rate' || field === 'marginPercent' || field === 'marginAmount') ? parseFloat(value) || 0 : value;
-                    const updatedItem = { ...item, [field]: updatedValue };
-                    
-                    const product = finishedGoods.find(p => p.id === item.id);
-                    const cost = product?.salesPrice || (field === 'rate' ? updatedItem.rate : item.rate);
-                    
-                    if (field === 'marginPercent') {
-                        const newMarginAmount = cost * (updatedItem.marginPercent! / 100);
-                        updatedItem.marginAmount = parseFloat(newMarginAmount.toFixed(2));
-                    } else if (field === 'marginAmount') {
-                         if (cost > 0) {
-                            const newMarginPercent = (updatedItem.marginAmount! / cost) * 100;
-                            updatedItem.marginPercent = parseFloat(newMarginPercent.toFixed(2));
-                        } else {
-                            updatedItem.marginPercent = 0;
-                        }
-                    }
-                    
-                    updatedItem.rate = cost + (updatedItem.marginAmount || 0);
-                    updatedItem.total = updatedItem.quantity * updatedItem.rate;
-                    
-                    return updatedItem;
-                }
-                return item;
-            })
-        );
+    }, [tasks, roundOff]);
+
+    const handleUpdateTask = (taskId: string, updatedTask: Partial<EstimationTask>) => {
+        setTasks(currentTasks => currentTasks.map(task => 
+            task.id === taskId ? {...task, ...updatedTask } : task
+        ));
     };
 
-    const handleProductSelect = (itemId: string, productId: string) => {
-        const product = finishedGoods.find(p => p.id === productId);
-        if (product) {
-            setItems(prevItems =>
-                prevItems.map(item => {
-                    if (item.id === itemId) {
-                        const rate = product.salesPrice;
-                        const total = item.quantity * rate;
-                        return {
-                            ...item,
-                            id: product.id,
-                            title: product.name,
-                            description: product.description || '',
-                            rate,
-                            imageUrl: product.imageUrl || '',
-                            total,
-                            marginAmount: 0,
-                            marginPercent: 0,
-                        };
-                    }
-                    return item;
-                })
-            );
-        }
-    }
-    
-    const handleEstimationSelect = (estimationId: string) => {
-        const estimation = estimations.find(e => e.id === estimationId);
-        if (estimation) {
-            const customer = customers.find(c => c.id === estimation.customerId);
-            if (customer) {
-                setSelectedCustomerId(customer.id);
-            }
-            const newItems: Omit<QuotationItem, 'margin'>[] = estimation.tasks.flatMap((task: EstimationTask) => {
-                const taskTotal = (task.items.reduce((acc, item) => acc + item.cost * item.quantity, 0) * task.quantity) + (task.marginAmount || 0);
-                return {
-                    id: task.id,
-                    title: task.title,
-                    description: task.description || '',
-                    quantity: task.quantity,
-                    rate: task.quantity > 0 ? taskTotal / task.quantity : 0,
-                    imageUrl: '',
-                    total: taskTotal
-                }
-            });
-            setItems(newItems);
-        } else {
-            setItems([ { id: `item-${Date.now()}`, title: '', description: '', quantity: 1, rate: 0, total: 0, imageUrl: '' } ]);
-        }
+    const handleAddTask = () => {
+        const nextTaskNumber = tasks.length + 1;
+        setTasks(currentTasks => [
+            ...currentTasks,
+            { id: `task-${Date.now()}`, title: `Task_${String(nextTaskNumber).padStart(3, '0')}`, description: '', items: [], quantity: 1 }
+        ]);
     };
 
-    const handleAddItem = () => {
-        const newItem: Omit<QuotationItem, 'margin'> = {
-            id: `item-${Date.now()}`,
-            title: '',
-            description: '',
-            quantity: 1,
-            rate: 0,
-            total: 0,
-            imageUrl: '',
-        };
-        setItems(prev => [...prev, newItem]);
+    const handleRemoveTask = (taskId: string) => {
+        setTasks(currentTasks => currentTasks.filter(task => task.id !== taskId));
     };
-    
-    const handleRemoveItem = (itemId: string) => {
-        if (items.length > 1) {
-            setItems(items.filter(item => item.id !== itemId));
-        }
-    };
-    
-    const termsAndConditions = appSettings?.quotationSettings?.termsAndConditions || "1. Payment in 50% advance 40% in progress and 10% in delivery\n2. Variation should be calculated and charged accordingly\n3. Delivery of goods as per approved schedule by both party\n4. All Material included in quotation are as per approval of customer";
+
+    const termsAndConditions = appSettings?.quotationSettings?.termsAndConditions || "Default terms and conditions.";
 
     return (
-        <form ref={formRef} action={dispatch}>
+        <form ref={formRef} action={(formData) => {
+            formData.set('tasks', JSON.stringify(tasks));
+            dispatch(formData);
+        }}>
             <div className="space-y-4">
-                <h1 className="text-2xl font-bold font-headline">New Quote</h1>
+                <h1 className="text-2xl font-bold font-headline">New Estimation</h1>
                 <Card>
                     <CardContent className="p-6 space-y-6">
                         <input type="hidden" name="id" value={nextId} />
-                        <input type="hidden" name="items" value={JSON.stringify(items)} />
                         <input type="hidden" name="totalCost" value={totalCost} />
-                        <input type="hidden" name="createdDate" value={quoteDate ? format(quoteDate, 'yyyy-MM-dd') : ''} />
-                        
+                        <input type="hidden" name="subTotal" value={subTotal} />
+                        <input type="hidden" name="roundOff" value={roundOff} />
+                        <input type="hidden" name="estimationDate" value={estimationDate ? format(estimationDate, 'yyyy-MM-dd') : ''} />
+                        <input type="hidden" name="expiryDate" value={expiryDate ? format(expiryDate, 'yyyy-MM-dd') : ''} />
+                        <input type="hidden" name="termsAndConditions" value={termsAndConditions} />
+
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                             <div className="lg:col-span-2">
-                                <Label htmlFor="customer">Customer Name*</Label>
-                                <div className="flex">
-                                    <Select name="customer" value={selectedCustomerId} onValueChange={setSelectedCustomerId}>
-                                        <SelectTrigger>
-                                            <SelectValue placeholder="Select or add a customer" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {customers.map((customer) => (
-                                                <SelectItem key={customer.id} value={customer.id}>
-                                                    {customer.displayName || customer.name}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                     <Button variant="outline" className="ml-2">
-                                        <Search className="h-4 w-4" />
-                                    </Button>
-                                </div>
-                                {state.errors?.customer && <p className="text-red-500 text-xs">{state.errors.customer[0]}</p>}
-                            </div>
-                             <div className="space-y-1 lg:col-span-2">
-                                <Label htmlFor="estimation">From Estimation (Optional)</Label>
-                                <Select onValueChange={handleEstimationSelect}>
+                                <Label htmlFor="customerId">Customer Name*</Label>
+                                <Select name="customerId" value={selectedCustomerId} onValueChange={setSelectedCustomerId}>
                                     <SelectTrigger>
-                                        <SelectValue placeholder="Select an estimation to populate items" />
+                                        <SelectValue placeholder="Select or add a customer" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="none">None</SelectItem>
-                                        {estimations.map((est) => (
-                                            <SelectItem key={est.id} value={est.id}>
-                                                {est.title} ({est.id})
+                                        {customers.map((customer) => (
+                                            <SelectItem key={customer.id} value={customer.id}>
+                                                {customer.displayName || customer.name}
                                             </SelectItem>
                                         ))}
                                     </SelectContent>
                                 </Select>
+                                {state.errors?.customerId && <p className="text-red-500 text-xs">{state.errors.customerId[0]}</p>}
                             </div>
                         </div>
 
                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                             <div className="space-y-1">
-                                <Label htmlFor="id-display">Quote#*</Label>
+                                <Label htmlFor="id-display">Estimation#</Label>
                                 <div className="flex">
                                 <Input id="id-display" value={nextId} readOnly className="font-mono bg-muted" />
                                  <Button variant="outline" className="ml-2">
@@ -246,11 +482,15 @@ export function CreateQuotationForm({ customers, products, projects, estimations
                                     </Button>
                                 </div>
                             </div>
+                            <div className="space-y-1">
+                                <Label htmlFor="reference">Reference#</Label>
+                                <Input id="reference" name="reference" />
+                            </div>
                              <div className="space-y-1">
-                                <Label>Quote Date*</Label>
+                                <Label>Estimation Date</Label>
                                 <Popover>
-                                    <PopoverTrigger asChild><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !quoteDate && 'text-muted-foreground')}><CalendarIcon className="mr-2 h-4 w-4" />{quoteDate ? format(quoteDate, 'dd MMM yyyy') : <span>Pick a date</span>}</Button></PopoverTrigger>
-                                    <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={quoteDate} onSelect={setQuoteDate} initialFocus /></PopoverContent>
+                                    <PopoverTrigger asChild><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !estimationDate && 'text-muted-foreground')}><CalendarIcon className="mr-2 h-4 w-4" />{estimationDate ? format(estimationDate, 'dd MMM yyyy') : <span>Pick a date</span>}</Button></PopoverTrigger>
+                                    <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={estimationDate} onSelect={setEstimationDate} initialFocus /></PopoverContent>
                                 </Popover>
                             </div>
                             <div className="space-y-1">
@@ -262,125 +502,52 @@ export function CreateQuotationForm({ customers, products, projects, estimations
                             </div>
                              <div className="space-y-1">
                                 <Label>Salesperson</Label>
-                                <Select name="salesperson"><SelectTrigger><SelectValue placeholder="Select Salesperson" /></SelectTrigger><SelectContent><SelectItem value="john_doe">John Doe</SelectItem></SelectContent></Select>
-                            </div>
-                             <div className="space-y-1">
-                                <Label>Project Name</Label>
-                                <Select name="projectName">
-                                    <SelectTrigger><SelectValue placeholder="Select a project" /></SelectTrigger>
+                                <Select name="salesperson">
+                                    <SelectTrigger><SelectValue placeholder="Select Salesperson" /></SelectTrigger>
                                     <SelectContent>
-                                         {projects.map((project) => (
-                                            <SelectItem key={project.id} value={project.title}>
-                                                {project.title}
-                                            </SelectItem>
+                                        {salesEmployees.map(emp => (
+                                            <SelectItem key={emp.id} value={emp.name}>{emp.name}</SelectItem>
                                         ))}
                                     </SelectContent>
                                 </Select>
                             </div>
                          </div>
                         <div className="space-y-1">
-                            <Label htmlFor="projectName">Subject</Label>
-                            <Textarea id="subject" name="subject" placeholder="Let your customer know what this Quote is for" />
+                            <Label htmlFor="estimationName">Estimation Name*</Label>
+                            <Input id="estimationName" name="estimationName" placeholder="Let your customer know what this Estimation is for" />
+                             {state.errors?.estimationName && <p className="text-red-500 text-xs">{state.errors.estimationName[0]}</p>}
                         </div>
                     </CardContent>
                 </Card>
 
                 <Card>
-                    <CardHeader><CardTitle>Item Table</CardTitle></CardHeader>
+                    <CardHeader><CardTitle>Estimation Breakdown</CardTitle></CardHeader>
                      <CardContent>
-                        <div className="rounded-md border">
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead className="w-2/5 p-3">ITEM DETAILS</TableHead>
-                                        <TableHead className="w-[100px] text-right p-3">QUANTITY</TableHead>
-                                        <TableHead className="w-[120px] text-right p-3">RATE</TableHead>
-                                        <TableHead className="w-[120px] text-right p-3">MARGIN %</TableHead>
-                                        <TableHead className="w-[120px] text-right p-3">MARGIN AMT</TableHead>
-                                        <TableHead className="w-[120px] text-right p-3">TOTAL</TableHead>
-                                        <TableHead className="w-[50px]"></TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {items.map(item => (
-                                        <TableRow key={item.id}>
-                                            <TableCell className="p-2 align-top space-y-1">
-                                                <Select onValueChange={(productId) => handleProductSelect(item.id, productId)}>
-                                                    <SelectTrigger className="h-8">
-                                                        <SelectValue placeholder="Type or click to select an item" />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                        {finishedGoods.map(product => (
-                                                            <SelectItem key={product.id} value={product.id}>
-                                                                {product.name}
-                                                            </SelectItem>
-                                                        ))}
-                                                    </SelectContent>
-                                                </Select>
-                                                <Textarea 
-                                                    placeholder="Description"
-                                                    value={item.description}
-                                                    onChange={(e) => handleItemChange(item.id, 'description', e.target.value)}
-                                                    className="h-16"
-                                                />
-                                            </TableCell>
-                                            <TableCell className="p-2 align-top text-right">
-                                                <Input
-                                                    type="number"
-                                                    value={item.quantity}
-                                                    onChange={(e) => handleItemChange(item.id, 'quantity', e.target.value)}
-                                                    className="text-right h-8"
-                                                />
-                                            </TableCell>
-                                            <TableCell className="p-2 align-top text-right">
-                                                <Input
-                                                    type="number"
-                                                    step="0.01"
-                                                    value={item.rate}
-                                                    onChange={(e) => handleItemChange(item.id, 'rate', e.target.value)}
-                                                    className="text-right h-8"
-                                                />
-                                            </TableCell>
-                                            <TableCell className="p-2 align-top text-right">
-                                                <Input
-                                                    type="number"
-                                                    step="0.01"
-                                                    value={item.marginPercent}
-                                                    onChange={(e) => handleItemChange(item.id, 'marginPercent', e.target.value)}
-                                                    className="text-right h-8"
-                                                />
-                                            </TableCell>
-                                            <TableCell className="p-2 align-top text-right">
-                                                <Input
-                                                    type="number"
-                                                    step="0.01"
-                                                    value={item.marginAmount}
-                                                    onChange={(e) => handleItemChange(item.id, 'marginAmount', e.target.value)}
-                                                    className="text-right h-8"
-                                                />
-                                            </TableCell>
-                                            <TableCell className="p-2 align-top text-right font-medium">
-                                                {formatCurrency(item.total)}
-                                            </TableCell>
-                                            <TableCell className="p-2 align-top text-right">
-                                                <Button variant="ghost" size="icon" type="button" onClick={() => handleRemoveItem(item.id)}>
-                                                    <X className="h-4 w-4" />
-                                                </Button>
-                                            </TableCell>
-                                        </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
-                        </div>
-                         {state.errors?.items && <p className="text-red-500 text-xs text-center pt-2">{state.errors.items[0]}</p>}
-                        <div className="flex justify-between mt-4">
-                            <div>
-                                <Button type="button" variant="outline" onClick={handleAddItem}><Plus className="h-4 w-4 mr-2"/>Add New Row</Button>
-                            </div>
-                            <div className="w-80 text-sm space-y-2">
+                        {isLoading ? (
+                            <Skeleton className="h-48 w-full" />
+                        ) : (
+                            <Accordion type="multiple" className="w-full space-y-2" defaultValue={tasks.map(t => t.id)}>
+                                {tasks.map((task) => (
+                                    <TaskItem
+                                        key={task.id}
+                                        task={task}
+                                        updateTask={handleUpdateTask}
+                                        removeTask={handleRemoveTask}
+                                        allProducts={allProducts}
+                                        productCategories={productCategories}
+                                        allUoms={allUoms}
+                                        formatCurrency={formatCurrency}
+                                    />
+                                ))}
+                            </Accordion>
+                        )}
+                         {state.errors?.tasks && <p className="text-red-500 text-xs">{state.errors.tasks[0]}</p>}
+                        <Button type="button" variant="outline" onClick={handleAddTask} className="mt-4"><Plus className="h-4 w-4 mr-2"/>Add Task/Scope</Button>
+                        <div className="flex justify-end mt-4">
+                           <div className="w-80 text-sm space-y-2">
                                 <div className="flex justify-between items-center"><span className="text-muted-foreground">Sub Total</span><span>{formatCurrency(subTotal)}</span></div>
                                 <div className="flex justify-between items-center"><span className="text-muted-foreground">Round Off</span><Input className="h-7 w-24 text-right" type="number" value={roundOff} onChange={e => setRoundOff(Number(e.target.value))} /></div>
-                                <div className="flex justify-between items-center font-bold text-base border-t pt-2 mt-2"><span >Total (AED)</span><span>{formatCurrency(totalCost)}</span></div>
+                                <div className="flex justify-between items-center font-bold text-base border-t pt-2 mt-2"><span >Total</span><span>{formatCurrency(totalCost)}</span></div>
                             </div>
                         </div>
                     </CardContent>
@@ -394,7 +561,7 @@ export function CreateQuotationForm({ customers, products, projects, estimations
              <CardFooter className="justify-start gap-2 pt-6">
                 <Button type="submit">Save and Send</Button>
                 <Button variant="secondary" type="submit">Save as Draft</Button>
-                <Button variant="ghost" asChild><Link href="/sales/quotations">Cancel</Link></Button>
+                <Button variant="ghost" asChild><Link href="/sales/estimations">Cancel</Link></Button>
             </CardFooter>
         </form>
     )
