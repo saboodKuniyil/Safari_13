@@ -10,7 +10,7 @@ import { Plus, Trash2, CalendarIcon, ChevronsUpDown, GripVertical, Check, X, Sea
 import { createQuotationFromScratch, getNextQuotationId } from '@/app/sales/quotations/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useModules } from '@/context/modules-context';
-import type { Product, Customer, EstimationItem, ProductCategory, EstimationTask, Estimation, Employee, Position, Unit, UnitOfMeasure } from '@/lib/db';
+import type { Product, Customer, EstimationItem, ProductCategory, EstimationTask, Estimation, Employee, Position, Unit, UnitOfMeasure, Project } from '@/lib/db';
 import { getProducts as fetchProducts, getProductCategories, getUnits as fetchUnits } from '@/lib/db';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../ui/card';
@@ -337,232 +337,114 @@ function TaskItem({
     )
 }
 
-export function CreateEstimationForm({ customers, estimations, employees, positions }: CreateEstimationFormProps) {
-    const [state, dispatch] = useActionState(createEstimation, initialState);
+export function CreateQuotationForm({ customers, products, projects, estimations, employees, positions }: CreateQuotationFormProps) {
+    const [state, dispatch] = useActionState(createQuotationFromScratch, initialState);
     const [nextId, setNextId] = React.useState('');
-    
-    const [tasks, setTasks] = React.useState<EstimationTask[]>([{id: `task-${Date.now()}`, title: 'Task_001', description: '', items: [], quantity: 1}]);
-    
-    const [subTotal, setSubTotal] = React.useState(0);
-    const [roundOff, setRoundOff] = React.useState(0);
+    const [items, setItems] = React.useState<EstimationItem[]>([]);
     const [totalCost, setTotalCost] = React.useState(0);
-    const [estimationDate, setEstimationDate] = React.useState<Date | undefined>(new Date());
-    const [expiryDate, setExpiryDate] = React.useState<Date | undefined>();
-    const [selectedCustomerId, setSelectedCustomerId] = React.useState('');
-    
     const { toast } = useToast();
     const formRef = React.useRef<HTMLFormElement>(null);
-    const { currency, appSettings } = useModules();
+    const { currency } = useModules();
     const router = useRouter();
 
-    const [allProducts, setAllProducts] = React.useState<Product[]>([]);
-    const [productCategories, setProductCategories] = React.useState<ProductCategory[]>([]);
-    const [allUoms, setAllUoms] = React.useState<UnitOfMeasure[]>([]);
-    const [isLoading, setIsLoading] = React.useState(true);
-
-    const salesEmployees = React.useMemo(() => {
-        const salesDepartment = "Sales";
-        const salesPositions = positions.filter(p => p.department === salesDepartment).map(p => p.id);
-        return employees.filter(e => salesPositions.includes(e.positionId));
-    }, [employees, positions]);
-
-    const approvedEstimations = React.useMemo(() => {
-        return estimations.filter(e => e.status === 'approved');
-    }, [estimations]);
-
-    const formatCurrency = React.useCallback((amount: number) => {
-        if (!currency) {
-            return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
-        }
-        return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
-    }, [currency]);
-    
     React.useEffect(() => {
-        async function fetchData() {
-            setIsLoading(true);
-            const [fetchedProducts, fetchedCategories, fetchedUoms] = await Promise.all([
-                fetchProducts(),
-                getProductCategories(),
-                fetchUnits(),
-            ]);
-            setAllProducts(fetchedProducts);
-            setProductCategories(fetchedCategories);
-            setAllUoms(fetchedUoms);
-            setIsLoading(false);
-        }
-        fetchData();
-    }, []);
-
-    React.useEffect(() => {
-        if (state.message && state.errors && Object.keys(state.errors).length > 0) {
-            toast({ variant: 'destructive', title: 'Error', description: state.message });
-        } else if (state.message && state.estimationId) {
-            toast({ title: 'Success', description: state.message });
-            router.push(`/sales/estimations/${state.estimationId}`);
+        if (state.message) {
+            if (state.errors && Object.keys(state.errors).length > 0) {
+                toast({ variant: 'destructive', title: 'Error', description: state.message });
+            } else if (state.message) {
+                toast({ title: 'Success', description: state.message });
+                if (state.quotationId) {
+                    router.push(`/sales/quotations`);
+                }
+            }
         }
     }, [state, toast, router]);
 
     React.useEffect(() => {
-        getNextEstimationId().then(setNextId);
+        getNextQuotationId().then(setNextId);
     }, []);
 
     React.useEffect(() => {
-        const newSubTotal = tasks.reduce((taskAcc, task) => {
-            const itemsTotal = task.items.reduce((itemAcc, item) => itemAcc + item.cost * item.quantity, 0);
-            const taskSubTotal = itemsTotal * (task.quantity || 1);
-            return taskAcc + taskSubTotal;
-        }, 0);
-        setSubTotal(newSubTotal);
-        setTotalCost(newSubTotal + roundOff);
-    }, [tasks, roundOff]);
+        const newTotal = items.reduce((acc, item) => acc + (item.quantity * item.cost), 0);
+        setTotalCost(newTotal);
+    }, [items]);
 
-    const handleUpdateTask = (taskId: string, updatedTask: Partial<EstimationTask>) => {
-        setTasks(currentTasks => currentTasks.map(task => 
-            task.id === taskId ? {...task, ...updatedTask } : task
-        ));
+    const handleAddItem = (item: EstimationItem) => {
+        setItems(prev => [...prev, item]);
     };
-
-    const handleAddTask = () => {
-        const nextTaskNumber = tasks.length + 1;
-        setTasks(currentTasks => [
-            ...currentTasks,
-            { id: `task-${Date.now()}`, title: `Task_${String(nextTaskNumber).padStart(3, '0')}`, description: '', items: [], quantity: 1 }
-        ]);
+    
+    const handleRemoveItem = (itemId: string) => {
+        setItems(items.filter(item => item.id !== itemId));
     };
-
-    const handleRemoveTask = (taskId: string) => {
-        setTasks(currentTasks => currentTasks.filter(task => task.id !== taskId));
-    };
-
-    const termsAndConditions = appSettings?.quotationSettings?.termsAndConditions || "Default terms and conditions.";
 
     return (
-        <form ref={formRef} action={(formData) => {
-            formData.set('tasks', JSON.stringify(tasks));
-            dispatch(formData);
-        }}>
-            <div className="space-y-4">
-                <h1 className="text-2xl font-bold font-headline">New Estimation</h1>
-                <Card>
-                    <CardContent className="p-6 space-y-6">
-                        <input type="hidden" name="id" value={nextId} />
-                        <input type="hidden" name="totalCost" value={totalCost} />
-                        <input type="hidden" name="subTotal" value={subTotal} />
-                        <input type="hidden" name="roundOff" value={roundOff} />
-                        <input type="hidden" name="estimationDate" value={estimationDate ? format(estimationDate, 'yyyy-MM-dd') : ''} />
-                        <input type="hidden" name="expiryDate" value={expiryDate ? format(expiryDate, 'yyyy-MM-dd') : ''} />
-                        <input type="hidden" name="termsAndConditions" value={termsAndConditions} />
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
-                            <div className="lg:col-span-2">
-                                <Label htmlFor="customerId">Customer Name*</Label>
-                                <Select name="customerId" value={selectedCustomerId} onValueChange={setSelectedCustomerId}>
-                                    <SelectTrigger>
-                                        <SelectValue placeholder="Select or add a customer" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {customers.map((customer) => (
-                                            <SelectItem key={customer.id} value={customer.id}>
-                                                {customer.displayName || customer.name}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                {state.errors?.customerId && <p className="text-red-500 text-xs">{state.errors.customerId[0]}</p>}
-                            </div>
+        <form ref={formRef} action={dispatch}>
+            <Card>
+                <CardHeader>
+                    <CardTitle>Create Quotation from Scratch</CardTitle>
+                    <CardDescription>Build a quotation by adding products or custom line items.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                    <input type="hidden" name="id" value={nextId} />
+                    <input type="hidden" name="items" value={JSON.stringify(items)} />
+                    <input type="hidden" name="totalCost" value={totalCost} />
+                    
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="projectName">Project Name</Label>
+                            <Input id="projectName" name="projectName" />
                         </div>
+                         <div className="space-y-2">
+                           <Label htmlFor="customer">Customer</Label>
+                           <Select name="customer">
+                               <SelectTrigger><SelectValue placeholder="Select a customer" /></SelectTrigger>
+                               <SelectContent>{customers.map(c => <SelectItem key={c.id} value={c.id}>{c.displayName || c.name}</SelectItem>)}</SelectContent>
+                           </Select>
+                       </div>
+                    </div>
 
-                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
-                            <div className="space-y-1">
-                                <Label htmlFor="id-display">Estimation#</Label>
-                                <div className="flex">
-                                <Input id="id-display" value={nextId} readOnly className="font-mono bg-muted" />
-                                 <Button variant="outline" className="ml-2">
-                                        <Settings className="h-4 w-4" />
-                                    </Button>
+                    <div className="space-y-2">
+                        <Label>Quotation Items</Label>
+                        <div className="rounded-md border p-2 space-y-2">
+                            {items.map((item, index) => (
+                                <div key={index} className="flex items-center justify-between p-2 bg-muted/50 rounded-md">
+                                    <span>{item.name}</span>
+                                    <div className="flex items-center gap-4">
+                                        <span>{item.quantity} x {formatCurrency(item.cost)} = {formatCurrency(item.quantity * item.cost)}</span>
+                                        <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveItem(item.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                                    </div>
                                 </div>
-                            </div>
-                            <div className="space-y-1">
-                                <Label htmlFor="reference">Reference#</Label>
-                                <Input id="reference" name="reference" />
-                            </div>
-                             <div className="space-y-1">
-                                <Label>Estimation Date</Label>
-                                <Popover>
-                                    <PopoverTrigger asChild><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !estimationDate && 'text-muted-foreground')}><CalendarIcon className="mr-2 h-4 w-4" />{estimationDate ? format(estimationDate, 'dd MMM yyyy') : <span>Pick a date</span>}</Button></PopoverTrigger>
-                                    <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={estimationDate} onSelect={setEstimationDate} initialFocus /></PopoverContent>
-                                </Popover>
-                            </div>
-                            <div className="space-y-1">
-                                <Label>Expiry Date</Label>
-                                <Popover>
-                                    <PopoverTrigger asChild><Button variant={'outline'} className={cn('w-full justify-start text-left font-normal', !expiryDate && 'text-muted-foreground')}><CalendarIcon className="mr-2 h-4 w-4" />{expiryDate ? format(expiryDate, 'dd MMM yyyy') : <span>dd MMM yyyy</span>}</Button></PopoverTrigger>
-                                    <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={expiryDate} onSelect={setExpiryDate} initialFocus /></PopoverContent>
-                                </Popover>
-                            </div>
-                             <div className="space-y-1">
-                                <Label>Salesperson</Label>
-                                <Select name="salesperson">
-                                    <SelectTrigger><SelectValue placeholder="Select Salesperson" /></SelectTrigger>
-                                    <SelectContent>
-                                        {salesEmployees.map(emp => (
-                                            <SelectItem key={emp.id} value={emp.name}>{emp.name}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                         </div>
-                        <div className="space-y-1">
-                            <Label htmlFor="estimationName">Estimation Name*</Label>
-                            <Input id="estimationName" name="estimationName" placeholder="Let your customer know what this Estimation is for" />
-                             {state.errors?.estimationName && <p className="text-red-500 text-xs">{state.errors.estimationName[0]}</p>}
+                            ))}
+                            {items.length === 0 && <p className="text-sm text-center text-muted-foreground p-4">No items added yet.</p>}
                         </div>
-                    </CardContent>
-                </Card>
+                    </div>
 
-                <Card>
-                    <CardHeader><CardTitle>Estimation Breakdown</CardTitle></CardHeader>
-                     <CardContent>
-                        {isLoading ? (
-                            <Skeleton className="h-48 w-full" />
-                        ) : (
-                            <Accordion type="multiple" className="w-full space-y-2" defaultValue={tasks.map(t => t.id)}>
-                                {tasks.map((task) => (
-                                    <TaskItem
-                                        key={task.id}
-                                        task={task}
-                                        updateTask={handleUpdateTask}
-                                        removeTask={handleRemoveTask}
-                                        allProducts={allProducts}
-                                        productCategories={productCategories}
-                                        allUoms={allUoms}
-                                        formatCurrency={formatCurrency}
-                                    />
-                                ))}
-                            </Accordion>
-                        )}
-                         {state.errors?.tasks && <p className="text-red-500 text-xs">{state.errors.tasks[0]}</p>}
-                        <Button type="button" variant="outline" onClick={handleAddTask} className="mt-4"><Plus className="h-4 w-4 mr-2"/>Add Task/Scope</Button>
-                        <div className="flex justify-end mt-4">
-                           <div className="w-80 text-sm space-y-2">
-                                <div className="flex justify-between items-center"><span className="text-muted-foreground">Sub Total</span><span>{formatCurrency(subTotal)}</span></div>
-                                <div className="flex justify-between items-center"><span className="text-muted-foreground">Round Off</span><Input className="h-7 w-24 text-right" type="number" value={roundOff} onChange={e => setRoundOff(Number(e.target.value))} /></div>
-                                <div className="flex justify-between items-center font-bold text-base border-t pt-2 mt-2"><span >Total</span><span>{formatCurrency(totalCost)}</span></div>
-                            </div>
+                     <Tabs defaultValue="product" className="rounded-md border p-4">
+                        <TabsList className="grid w-full grid-cols-2">
+                            <TabsTrigger value="product">Add Product</TabsTrigger>
+                            <TabsTrigger value="adhoc">Add Ad-hoc Item</TabsTrigger>
+                        </TabsList>
+                        <TabsContent value="product" className="pt-4">
+                            {/* ... Product adding UI ... */}
+                        </TabsContent>
+                        <TabsContent value="adhoc" className="pt-4 space-y-2">
+                             {/* ... Ad-hoc adding UI ... */}
+                        </TabsContent>
+                    </Tabs>
+                    
+                    <div className="flex justify-end">
+                        <div className="text-right space-y-1 p-4 rounded-md border w-64 bg-background">
+                            <div className="flex justify-between font-bold text-lg"><span>Total:</span><span>{formatCurrency(totalCost)}</span></div>
                         </div>
-                    </CardContent>
-                </Card>
-
-                <div className="grid grid-cols-2 gap-4">
-                     <Card><CardHeader><CardTitle>Customer Notes</CardTitle></CardHeader><CardContent><Textarea name="customerNotes" placeholder="Looking forward for your business." rows={5} /></CardContent></Card>
-                     <Card><CardHeader><CardTitle>Terms & Conditions</CardTitle></CardHeader><CardContent><Textarea name="termsAndConditions" defaultValue={termsAndConditions} rows={5} /></CardContent></Card>
-                </div>
-            </div>
-             <CardFooter className="justify-start gap-2 pt-6">
-                <Button type="submit">Save and Send</Button>
-                <Button variant="secondary" type="submit">Save as Draft</Button>
-                <Button variant="ghost" asChild><Link href="/sales/estimations">Cancel</Link></Button>
-            </CardFooter>
+                    </div>
+                </CardContent>
+                <CardFooter className="justify-end gap-2">
+                     <Button variant="outline" asChild>
+                        <Link href="/sales/quotations">Cancel</Link>
+                    </Button>
+                    <Button type="submit">Save Quotation</Button>
+                </CardFooter>
+            </Card>
         </form>
-    )
+    );
 }
