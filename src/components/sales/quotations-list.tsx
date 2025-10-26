@@ -48,6 +48,9 @@ import { Badge } from '../ui/badge';
 import { CreateQuotationDialog } from './create-quotation-dialog';
 import { PlusCircle } from 'lucide-react';
 import { DeleteQuotationDialog } from './delete-quotation-dialog';
+import { EditQuotationDialog } from './edit-quotation-dialog';
+import { getCustomers } from '@/lib/db';
+import type { Customer } from '@/lib/db';
 
 interface QuotationsListProps {
   data: Quotation[];
@@ -68,13 +71,24 @@ export function QuotationsList({ data, estimations, products }: QuotationsListPr
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});
   const [rowSelection, setRowSelection] = React.useState({});
+  const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
   const [selectedQuotation, setSelectedQuotation] = React.useState<Quotation | null>(null);
+  const [customers, setCustomers] = React.useState<Customer[]>([]);
 
   const { currency } = useModules();
   
+  React.useEffect(() => {
+    getCustomers().then(setCustomers);
+  }, []);
+  
   const totalQuotationsValue = React.useMemo(() => data.reduce((acc, q) => acc + q.totalCost, 0), [data]);
 
+  const handleEdit = (quotation: Quotation) => {
+    setSelectedQuotation(quotation);
+    setIsEditDialogOpen(true);
+  };
+  
   const handleDelete = (quotation: Quotation) => {
     setSelectedQuotation(quotation);
     setIsDeleteDialogOpen(true);
@@ -171,7 +185,7 @@ export function QuotationsList({ data, estimations, products }: QuotationsListPr
             <DropdownMenuItem asChild>
                 <Link href={`/sales/quotations/${quotation.id}`}>View Quotation</Link>
             </DropdownMenuItem>
-            <DropdownMenuItem>Edit Quotation</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => handleEdit(quotation)}>Edit Quotation</DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem className="text-red-600" onClick={() => handleDelete(quotation)}>
                 Delete Quotation
@@ -310,6 +324,15 @@ export function QuotationsList({ data, estimations, products }: QuotationsListPr
         setIsOpen={setIsDeleteDialogOpen}
         quotation={selectedQuotation}
       />
+    )}
+    {selectedQuotation && (
+        <EditQuotationDialog
+            isOpen={isEditDialogOpen}
+            setIsOpen={setIsEditDialogOpen}
+            quotation={selectedQuotation}
+            products={products}
+            customers={customers}
+        />
     )}
     </>
   );
