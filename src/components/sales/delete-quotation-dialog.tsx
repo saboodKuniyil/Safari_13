@@ -36,8 +36,8 @@ export function DeleteQuotationDialog({ quotation, isOpen, setIsOpen }: DeleteQu
           title: 'Success',
           description: result.message,
         });
-        // The router.push was causing issues, so we'll just refresh
-        // to let Next.js handle the navigation state.
+        // The router.refresh() might be needed if redirect doesn't trigger a full refresh
+        // that re-runs the server component data fetching.
         router.refresh();
       } else {
         toast({

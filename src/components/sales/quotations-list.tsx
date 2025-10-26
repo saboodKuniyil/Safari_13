@@ -20,6 +20,7 @@ import {
 } from '@tanstack/react-table';
 
 import { Button, buttonVariants } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -39,7 +40,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
-import type { Product } from '../purchase/products-list';
+import type { Product, Project } from '../purchase/products-list';
 import { useModules } from '@/context/modules-context';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
@@ -241,12 +242,12 @@ export function QuotationsList({ data, estimations, products }: QuotationsListPr
               className="max-w-sm h-8"
             />
             <div className="flex space-x-2">
-                <Button asChild>
-                    <Link href="/sales/quotations/new">
-                        <PlusCircle className="mr-2 h-4 w-4" />
-                        Create Quotation
-                    </Link>
-                </Button>
+              <Button asChild>
+                  <Link href="/sales/quotations/new">
+                      <PlusCircle className="mr-2 h-4 w-4" />
+                      Create Quotation
+                  </Link>
+              </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="outline" className="ml-auto h-8">

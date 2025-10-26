@@ -149,53 +149,6 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
             })
         );
     };
-
-    const handleProductSelect = (itemId: string, productId: string) => {
-        const product = products.find(p => p.id === productId);
-        if (product) {
-            setItems(prevItems =>
-                prevItems.map(item => {
-                    if (item.id === itemId) {
-                        const rate = product.salesPrice;
-                        const total = item.quantity * rate;
-                        return {
-                            ...item,
-                            id: product.id,
-                            title: product.name,
-                            description: product.description || '',
-                            rate,
-                            imageUrl: product.imageUrl || '',
-                            total,
-                            marginAmount: 0,
-                            marginPercent: 0,
-                        };
-                    }
-                    return item;
-                })
-            );
-        }
-    }
-    
-    const handleAddItem = () => {
-        const newItem: QuotationItem = {
-            id: `manual-${Date.now()}`,
-            title: 'New Item',
-            description: '',
-            quantity: 1,
-            rate: 0,
-            total: 0,
-            imageUrl: '',
-            marginAmount: 0,
-            marginPercent: 0,
-        };
-        setItems(prevItems => [...prevItems, newItem]);
-    };
-    
-    const handleRemoveItem = (itemId: string) => {
-        if (items.length > 1) {
-            setItems(items.filter(item => item.id !== itemId));
-        }
-    };
     
     const termsAndConditions = appSettings?.quotationSettings?.termsAndConditions || "1. Payment to be made within 30 days of the invoice date.\\n2. This quotation is valid for 15 days.";
     
