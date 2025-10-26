@@ -345,28 +345,7 @@
         "status": "converted"
       }
     ],
-    "quotations": [
-      {
-        "id": "QUO-1001",
-        "title": "Bench making ",
-        "estimationId": "EST-1001",
-        "items": [
-          {
-            "id": "task-1761423221520",
-            "title": "Task_001",
-            "description": "",
-            "quantity": 1,
-            "rate": 1250,
-            "imageUrl": "",
-            "total": 1250
-          }
-        ],
-        "totalCost": 1250,
-        "status": "draft",
-        "customer": "sabood",
-        "createdDate": "2025-10-25"
-      }
-    ],
+    "quotations": [],
     "salesOrders": [],
     "payments": [],
     "invoices": []
