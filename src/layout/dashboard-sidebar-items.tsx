@@ -28,8 +28,7 @@ function CollapsibleSidebarSection({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const isInitiallyOpen = pathname.startsWith(pathPrefix);
-  const [isOpen, setIsOpen] = React.useState(isInitiallyOpen);
+  const [isOpen, setIsOpen] = React.useState(false);
 
   React.useEffect(() => {
     setIsOpen(pathname.startsWith(pathPrefix));
