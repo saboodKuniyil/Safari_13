@@ -179,15 +179,15 @@ export async function updateEstimation(
   }
 }
 
-export async function deleteEstimationAction(estimationId: string): Promise<{ message: string }> {
+export async function deleteEstimationAction(estimationId: string): Promise<{ success: boolean; message: string }> {
     try {
         await deleteDbEstimation(estimationId);
+        revalidatePath('/sales/estimations');
+        return { success: true, message: 'Estimation deleted successfully.' };
     } catch (error) {
         console.error('Database Error:', error);
-        return { message: 'Failed to delete estimation.' };
+        return { success: false, message: 'Failed to delete estimation.' };
     }
-    revalidatePath('/sales/estimations');
-    redirect('/sales/estimations');
 }
 
 export async function updateEstimationStatus(

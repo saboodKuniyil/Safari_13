@@ -31,21 +31,21 @@ export function DeleteEstimationDialog({ estimation, isOpen, setIsOpen }: Delete
 
   const handleDelete = () => {
     startTransition(async () => {
-      try {
-        await deleteEstimationAction(estimation.id);
+      const result = await deleteEstimationAction(estimation.id);
+      if (result.success) {
         toast({
           title: 'Success',
-          description: 'Estimation has been deleted.',
+          description: result.message,
         });
-        // The redirect in the action will navigate away
-      } catch (error) {
+        setIsOpen(false);
+        router.refresh();
+      } else {
         toast({
           variant: 'destructive',
           title: 'Error',
-          description: 'Failed to delete estimation.',
+          description: result.message,
         });
-      } finally {
-         setIsOpen(false);
+        setIsOpen(false);
       }
     });
   };
