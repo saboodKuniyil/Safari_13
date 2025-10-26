@@ -302,49 +302,7 @@
     ]
   },
   "sales": {
-    "estimations": [
-      {
-        "id": "EST-1001",
-        "customerId": "CUS-001",
-        "customerName": "sabood",
-        "reference": "",
-        "estimationDate": "2025-10-26",
-        "expiryDate": "",
-        "salesperson": "Sabood",
-        "estimationName": "Bench making ",
-        "tasks": [
-          {
-            "id": "task-1761423221520",
-            "title": "Task_001",
-            "description": "",
-            "quantity": 1,
-            "items": [
-              {
-                "id": "RM_MDF_7001-1761423242451",
-                "name": "MDF 18mm",
-                "quantity": 15,
-                "cost": 60,
-                "type": "product"
-              },
-              {
-                "id": "misc-cat-adhensive-1761423251846",
-                "name": "Consumables: Adhensive",
-                "quantity": 1,
-                "cost": 350,
-                "type": "consumable"
-              }
-            ]
-          }
-        ],
-        "subTotal": 1250,
-        "roundOff": 0,
-        "totalCost": 1250,
-        "customerNotes": "",
-        "termsAndConditions": "1. Payment to be made within 30 days of the invoice date.\\n2. This quotation is valid for 15 days.",
-        "title": "Bench making ",
-        "status": "converted"
-      }
-    ],
+    "estimations": [],
     "quotations": [],
     "salesOrders": [],
     "payments": [],
