@@ -6,17 +6,19 @@ import { ProductDetailView } from "@/components/purchase/product-detail-view";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft } from "lucide-react";
-import type { Unit, UnitOfMeasure, StockTransaction, LastPurchase } from "@/lib/db";
+import type { Unit, UnitOfMeasure, StockTransaction, LastPurchase, Product, ProductCategory } from "@/lib/db";
 import { parseISO } from "date-fns";
+import { getProductCategories } from "@/lib/db";
 
 export default async function ProductDetailPage({ params }: { params: { id: string } }) {
-    const [product, allProducts, bills, invoices, despatches, allUoms] = await Promise.all([
+    const [product, allProducts, bills, invoices, despatches, allUoms, productCategories] = await Promise.all([
         getProductById(params.id),
         getProducts(),
         getBills(),
         getInvoices(),
         getDespatches(),
         getUnits(),
+        getProductCategories()
     ]);
 
     if (!product) {
@@ -75,8 +77,42 @@ export default async function ProductDetailPage({ params }: { params: { id: stri
                     documentId: despatch.id,
                     quantityIn: 0,
                     quantityOut: item.quantity,
-                    value: item.quantity * item.cost,
+                    value: item.cost,
                 });
+            } else if (item.productId.startsWith('misc-cat-') && product.category && item.productId.includes(product.category.toLowerCase().replace(/\s/g, '-'))) {
+                // This is a grouped consumable despatch, and our current product is in that group.
+                // We need to calculate the proportional value reduction for this specific product.
+                const categoryName = item.productId.replace('misc-cat-', '').replace(/-/g, ' ');
+                const mainCategory = productCategories.find(c => c.name.toLowerCase() === categoryName.toLowerCase() && c.productType === 'Consumables');
+                
+                if (mainCategory?.subcategories.some(sub => sub.name === product.subcategory)) {
+                    const subcategoryValues: { name: string, totalValue: number }[] = mainCategory.subcategories.map(sub => {
+                        const productsInSub = allProducts.filter(p => p.category === mainCategory.name && p.subcategory === sub.name);
+                        const totalValue = productsInSub.reduce((acc, p) => acc + (p.stock * p.purchasePrice), 0);
+                        return { name: sub.name, totalValue };
+                    });
+
+                    const groupTotalValue = subcategoryValues.reduce((acc, s) => acc + s.totalValue, 0);
+                    
+                    if (groupTotalValue > 0) {
+                        const productSubcategory = subcategoryValues.find(sv => sv.name === product.subcategory);
+                        if (productSubcategory && productSubcategory.totalValue > 0) {
+                             const proportionOfTotalCost = (item.cost / groupTotalValue) * productSubcategory.totalValue;
+                             const productProportionOfSub = (product.stock * product.purchasePrice) / productSubcategory.totalValue;
+                             const valueToReduceForProduct = proportionOfTotalCost * productProportionOfSub;
+                             const quantityToReduce = product.purchasePrice > 0 ? valueToReduceForProduct / product.purchasePrice : 0;
+                             
+                             stockTransactions.push({
+                                date: parseISO(despatch.despatchDate),
+                                type: 'Despatch',
+                                documentId: `${despatch.id} (Grouped)`,
+                                quantityIn: 0,
+                                quantityOut: quantityToReduce,
+                                value: valueToReduceForProduct,
+                            });
+                        }
+                    }
+                }
             }
         });
     });
