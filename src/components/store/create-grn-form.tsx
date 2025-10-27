@@ -2,12 +2,12 @@
 'use client';
 
 import * as React from 'react';
-import { useActionState, useTransition } from 'react';
+import { useActionState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { CalendarIcon } from 'lucide-react';
-import { getNextGrnId, createGrnAction } from '@/app/store/receipts/actions';
+import { createGrnAction, getNextGrnId } from '@/app/store/receipts/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useModules } from '@/context/modules-context';
 import type { Bill, Product, GoodsReceivedNoteItem } from '@/lib/db';
@@ -21,6 +21,8 @@ import { Calendar } from '../ui/calendar';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { Checkbox } from '../ui/checkbox';
+import { Textarea } from '../ui/textarea';
+
 
 const initialState = { message: '', errors: [], grnId: '' };
 
