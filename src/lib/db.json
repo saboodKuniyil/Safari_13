@@ -81,7 +81,7 @@
         "subcategory": "Fevicol",
         "purchasePrice": 55,
         "salesPrice": 65,
-        "stock": 25,
+        "stock": 0,
         "unit": "kg",
         "reorderLevel": 5,
         "billOfMaterials": [],
@@ -223,7 +223,7 @@
         ],
         "totalAmount": 881.12,
         "notes": "",
-        "status": "verified"
+        "status": "pending-verification"
       },
       {
         "id": "BILL-1002",
@@ -241,7 +241,7 @@
         ],
         "totalAmount": 13.5,
         "notes": "",
-        "status": "verified"
+        "status": "pending-verification"
       }
     ],
     "payments": [],
@@ -440,40 +440,6 @@
         ],
         "type": "purchase",
         "relatedDocumentId": "BILL-1002"
-      },
-      {
-        "id": "JRN-1006",
-        "date": "2025-10-27",
-        "notes": "Stock Receipt from GRN #GRN-1001 (Bill: BILL-1001)",
-        "entries": [
-          {
-            "accountId": "CU-ASS-1003",
-            "debit": 881.12
-          },
-          {
-            "accountId": "COGS-5001",
-            "credit": 881.12
-          }
-        ],
-        "type": "purchase",
-        "relatedDocumentId": "GRN-1001"
-      },
-      {
-        "id": "JRN-1007",
-        "date": "2025-10-28",
-        "notes": "Stock Receipt from GRN #GRN-1002 (Bill: BILL-1002)",
-        "entries": [
-          {
-            "accountId": "CU-ASS-1003",
-            "debit": 13.5
-          },
-          {
-            "accountId": "COGS-5001",
-            "credit": 13.5
-          }
-        ],
-        "type": "purchase",
-        "relatedDocumentId": "GRN-1002"
       }
     ],
     "expenses": [],
@@ -482,38 +448,7 @@
   },
   "store": {
     "despatches": [],
-    "goodsReceivedNotes": [
-      {
-        "id": "GRN-1001",
-        "billId": "BILL-1001",
-        "grnDate": "2025-10-27",
-        "items": [
-          {
-            "productId": "MISC_ADH_7001",
-            "name": "DCC Fevicol 802",
-            "billedQuantity": 16,
-            "receivedQuantity": 16,
-            "unit": "Kilogram"
-          }
-        ],
-        "notes": ""
-      },
-      {
-        "id": "GRN-1002",
-        "billId": "BILL-1002",
-        "grnDate": "2025-10-28",
-        "items": [
-          {
-            "productId": "MISC_ADH_7001",
-            "name": "DCC Fevicol 802",
-            "billedQuantity": 9,
-            "receivedQuantity": 9,
-            "unit": "Gram"
-          }
-        ],
-        "notes": ""
-      }
-    ]
+    "goodsReceivedNotes": []
   },
   "attendance": {
     "attendance": []
