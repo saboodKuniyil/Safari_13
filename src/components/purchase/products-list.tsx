@@ -161,7 +161,7 @@ function ProductCard({
                      <Link href={`/purchase/products/${product.id}`}>{product.name}</Link>
                 </h3>
                 <p className="text-xs text-muted-foreground mt-1">{product.id}</p>
-                <div className="flex gap-1 mt-1">
+                 <div className="flex gap-1 mt-1">
                     {product.category && <Badge variant="outline">{product.category}</Badge>}
                     {product.subcategory && <Badge variant="outline">{product.subcategory}</Badge>}
                 </div>
@@ -624,9 +624,9 @@ export function ProductsList({ data, categories }: ProductsListProps) {
                     <Table>
                         <TableHeader>
                         {table.getHeaderGroups().map((headerGroup) => (
-                            <TableRow key={headerGroup.id} className="bg-sky-900 hover:bg-sky-800">
+                            <TableRow key={headerGroup.id}>
                             {headerGroup.headers.map((header) => (
-                                <TableHead key={header.id} className="p-2 h-10 text-white">
+                                <TableHead key={header.id} className="p-2 h-10">
                                 {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
                                 </TableHead>
                             ))}
@@ -635,7 +635,7 @@ export function ProductsList({ data, categories }: ProductsListProps) {
                         </TableHeader>
                         <TableBody>
                         {table.getRowModel().rows?.length ? (
-                            table.getRowModel().rows.map((row, index) => (
+                            table.getRowModel().rows.map((row) => (
                               <React.Fragment key={row.id}>
                                 <TableRow
                                     data-state={row.getIsSelected() && 'selected'}

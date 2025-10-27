@@ -65,7 +65,7 @@
         "subcategory": "Plain",
         "purchasePrice": 60,
         "salesPrice": 90,
-        "stock": 0,
+        "stock": -4,
         "unit": "pcs",
         "reorderLevel": 5,
         "billOfMaterials": [],
@@ -393,6 +393,21 @@
         "despatchDate": "2025-10-27T08:43:07.859Z",
         "notes": "",
         "totalCost": 500
+      },
+      {
+        "id": "DES-1002",
+        "taskId": "TS_72001",
+        "items": [
+          {
+            "productId": "RM_MDF_7001",
+            "quantity": 4,
+            "cost": 60,
+            "name": "MDF 18mm"
+          }
+        ],
+        "despatchDate": "2025-10-27T08:52:55.813Z",
+        "notes": "",
+        "totalCost": 240
       }
     ]
   },
