@@ -378,7 +378,23 @@
     "depreciationEntries": []
   },
   "store": {
-    "despatches": []
+    "despatches": [
+      {
+        "id": "DES-1001",
+        "taskId": "TS_72001",
+        "items": [
+          {
+            "productId": "misc-cat-fevicol",
+            "quantity": 1,
+            "cost": 500,
+            "name": "Fevicol: Miscellaneous Cost"
+          }
+        ],
+        "despatchDate": "2025-10-27T08:43:07.859Z",
+        "notes": "",
+        "totalCost": 500
+      }
+    ]
   },
   "attendance": {
     "attendance": []
