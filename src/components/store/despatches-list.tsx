@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -19,7 +20,8 @@ import {
   useReactTable,
 } from '@tanstack/react-table';
 
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import {
   Table,
   TableBody,
@@ -30,11 +32,19 @@ import {
 } from '@/components/ui/table';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import { useModules } from '@/context/modules-context';
-import { cn } from '@/lib/utils';
 import Link from 'next/link';
-import { Badge } from '../ui/badge';
 import type { Despatch, Task, Product, Project } from '@/lib/db';
 import { AddDespatchDialog } from './add-despatch-dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { EditDespatchDialog } from './edit-despatch-dialog';
+import { DeleteDespatchDialog } from './delete-despatch-dialog';
 
 interface DespatchesListProps {
   data: Despatch[];
@@ -46,8 +56,21 @@ interface DespatchesListProps {
 export function DespatchesList({ data, tasks, products, projects }: DespatchesListProps) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
-  
+  const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
+  const [selectedDespatch, setSelectedDespatch] = React.useState<Despatch | null>(null);
+
   const { currency } = useModules();
+
+  const handleEdit = (despatch: Despatch) => {
+    setSelectedDespatch(despatch);
+    setIsEditDialogOpen(true);
+  };
+
+  const handleDelete = (despatch: Despatch) => {
+    setSelectedDespatch(despatch);
+    setIsDeleteDialogOpen(true);
+  };
 
   const formatCurrency = React.useCallback((amount: number) => {
     if (!currency) {
@@ -88,12 +111,33 @@ export function DespatchesList({ data, tasks, products, projects }: DespatchesLi
             <CaretSortIcon className="ml-2 h-4 w-4" />
           </Button>
       ),
-      cell: ({ row }) => <div>{formatCurrency(row.getValue('totalCost'))}</div>,
+      cell: ({ row }) => <div>{formatCurrency(row.getValue('totalCost'))}</div>
     },
     {
       accessorKey: 'notes',
       header: 'Notes',
       cell: ({ row }) => <div className="max-w-xs truncate">{row.original.notes}</div>
+    },
+     {
+      id: 'actions',
+      cell: ({ row }) => (
+        <div className="text-right">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="h-8 w-8 p-0">
+                  <span className="sr-only">Open menu</span>
+                  <DotsHorizontalIcon className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                <DropdownMenuItem onClick={() => handleEdit(row.original)}>Edit Despatch</DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => handleDelete(row.original)} className="text-red-600">Delete Despatch</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+        </div>
+      ),
     },
   ], [formatCurrency, tasks]);
 
@@ -113,16 +157,19 @@ export function DespatchesList({ data, tasks, products, projects }: DespatchesLi
   });
 
   return (
+    <>
     <Card>
       <CardHeader>
-        <CardTitle>Material Despatches</CardTitle>
-        <CardDescription>A log of all materials despatched from the store for jobs.</CardDescription>
+        <div className="flex justify-between items-center">
+            <div>
+                 <CardTitle>Material Despatches</CardTitle>
+                <CardDescription>A log of all materials despatched from the store for jobs.</CardDescription>
+            </div>
+             <AddDespatchDialog tasks={tasks} products={products} projects={projects} />
+        </div>
       </CardHeader>
       <CardContent>
         <div className="w-full">
-          <div className="flex items-center justify-end py-4">
-            <AddDespatchDialog tasks={tasks} products={products} projects={projects} />
-          </div>
           <div className="rounded-md border">
             <Table>
               <TableHeader>
@@ -168,5 +215,23 @@ export function DespatchesList({ data, tasks, products, projects }: DespatchesLi
         </div>
       </CardContent>
     </Card>
+    {selectedDespatch && (
+        <>
+            <EditDespatchDialog
+                isOpen={isEditDialogOpen}
+                setIsOpen={setIsEditDialogOpen}
+                despatch={selectedDespatch}
+                tasks={tasks}
+                products={products}
+                projects={projects}
+            />
+            <DeleteDespatchDialog
+                isOpen={isDeleteDialogOpen}
+                setIsOpen={setIsDeleteDialogOpen}
+                despatch={selectedDespatch}
+            />
+        </>
+    )}
+    </>
   );
 }

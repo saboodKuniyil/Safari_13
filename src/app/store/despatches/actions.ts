@@ -2,8 +2,18 @@
 'use server';
 
 import { z } from 'zod';
-import { createDespatch as createDbDespatch, getDespatches, getProducts, updateProductStock, getAdhocItems, updateAdhocItem } from '@/lib/db';
+import { 
+    createDespatch as createDbDespatch, 
+    getDespatches, 
+    getProducts, 
+    updateProductStock, 
+    getAdhocItems, 
+    updateAdhocItem,
+    updateDespatch as updateDbDespatch,
+    deleteDespatch as deleteDbDespatch,
+} from '@/lib/db';
 import { revalidatePath } from 'next/cache';
+import type { Despatch, DespatchItem } from '@/lib/db';
 
 const despatchItemSchema = z.object({
   productId: z.string(),
@@ -56,6 +66,30 @@ export async function getNextDespatchId(): Promise<string> {
     return `${prefix}${nextNumber}`;
 }
 
+async function applyStockUpdates(items: DespatchItem[], operation: 'add' | 'subtract') {
+    const allProducts = await getProducts();
+    const allAdhocItems = await getAdhocItems();
+
+    for (const item of items) {
+        const product = allProducts.find(p => p.id === item.productId);
+        if (product) {
+            const change = operation === 'add' ? -item.quantity : item.quantity;
+            const newStock = (product.stock || 0) + change;
+            await updateProductStock(product.id, newStock);
+        } else {
+            const adhocItem = allAdhocItems.find(a => a.id === item.productId);
+            if (adhocItem) {
+                const change = operation === 'add' ? -item.quantity : item.quantity;
+                const newStock = (adhocItem.stock || 0) + change;
+                await updateAdhocItem({ ...adhocItem, stock: newStock });
+            } else {
+                 console.warn(`Product or Item with ID ${item.productId} not found. Could not update stock.`);
+            }
+        }
+    }
+}
+
+
 export async function createDespatch(
   prevState: DespatchFormState,
   formData: FormData
@@ -78,49 +112,102 @@ export async function createDespatch(
   }
   
   try {
-    const { items } = validatedFields.data;
-
-    // Start transaction: Create despatch and update stock
-    await createDbDespatch({
+    const dataToSave: Despatch = {
         id: validatedFields.data.id,
         taskId: validatedFields.data.taskId,
         items: validatedFields.data.items,
         despatchDate: validatedFields.data.despatchDate,
         notes: validatedFields.data.notes,
         totalCost: validatedFields.data.totalCost,
-    });
+    };
     
-    // Update stock levels
-    const allProducts = await getProducts();
-    const allAdhocItems = await getAdhocItems();
-
-    for (const item of items) {
-        // Check if it's a regular product
-        const product = allProducts.find(p => p.id === item.productId);
-        if (product) {
-            const newStock = product.stock - item.quantity;
-            await updateProductStock(product.id, newStock);
-        } else {
-            // Check if it's a consumable/ad-hoc item
-            const adhocItem = allAdhocItems.find(a => a.id === item.productId);
-            if (adhocItem) {
-                const newStock = (adhocItem.stock || 0) - item.quantity;
-                await updateAdhocItem({ ...adhocItem, stock: newStock });
-            } else {
-                 console.warn(`Product or Item with ID ${item.productId} not found. Could not update stock.`);
-            }
-        }
-    }
+    await createDbDespatch(dataToSave);
+    await applyStockUpdates(dataToSave.items, 'add');
 
 
     revalidatePath('/store/despatches');
-    revalidatePath('/purchase/products'); // Revalidate products page to show updated stock
-    revalidatePath('/settings/preferences/purchase'); // Revalidate adhoc items
-    revalidatePath(`/project-management/tasks/${validatedFields.data.taskId}`); // Revalidate task detail view
+    revalidatePath('/purchase/products');
+    revalidatePath('/settings/preferences/purchase');
+    revalidatePath(`/project-management/tasks/${validatedFields.data.taskId}`);
     return { message: 'Despatch created and stock updated successfully.' };
   } catch (error) {
     console.error('Database Error:', error);
-    // TODO: In a real app, you would implement a transaction rollback here
     return { message: 'Failed to create despatch.' };
   }
 }
+
+export async function updateDespatch(
+  prevState: DespatchFormState,
+  formData: FormData
+): Promise<DespatchFormState> {
+  const validatedFields = despatchSchema.safeParse({
+    id: formData.get('id'),
+    taskId: formData.get('taskId'),
+    items: formData.get('items'),
+    despatchDate: formData.get('despatchDate'),
+    notes: formData.get('notes'),
+    totalCost: formData.get('totalCost'),
+  });
+
+  if (!validatedFields.success) {
+    return {
+      message: 'Failed to update despatch.',
+      errors: validatedFields.error.flatten().fieldErrors,
+    };
+  }
+  
+  try {
+    const allDespatches = await getDespatches();
+    const originalDespatch = allDespatches.find(d => d.id === validatedFields.data.id);
+    if (!originalDespatch) {
+        return { message: 'Original despatch not found.' };
+    }
+
+    // Reverse old stock changes
+    await applyStockUpdates(originalDespatch.items, 'subtract');
+
+    const dataToSave: Despatch = validatedFields.data;
+    
+    await updateDbDespatch(dataToSave);
+    
+    // Apply new stock changes
+    await applyStockUpdates(dataToSave.items, 'add');
+
+    revalidatePath('/store/despatches');
+    revalidatePath('/purchase/products');
+    revalidatePath('/settings/preferences/purchase');
+    revalidatePath(`/project-management/tasks/${validatedFields.data.taskId}`);
+    return { message: 'Despatch updated and stock adjusted successfully.' };
+  } catch (error) {
+    console.error('Database Error:', error);
+    return { message: 'Failed to update despatch.' };
+  }
+}
+
+export async function deleteDespatchAction(despatchId: string): Promise<{ success: boolean; message: string }> {
+  try {
+    const allDespatches = await getDespatches();
+    const despatchToDelete = allDespatches.find(d => d.id === despatchId);
+    if (!despatchToDelete) {
+      return { success: false, message: 'Despatch not found.' };
+    }
+
+    // Reverse stock changes
+    await applyStockUpdates(despatchToDelete.items, 'subtract');
+
+    // Delete the despatch record
+    await deleteDbDespatch(despatchId);
+
+    revalidatePath('/store/despatches');
+    revalidatePath('/purchase/products');
+    revalidatePath('/settings/preferences/purchase');
+    if (despatchToDelete.taskId) {
+        revalidatePath(`/project-management/tasks/${despatchToDelete.taskId}`);
+    }
+    return { success: true, message: 'Despatch deleted and stock restored.' };
+  } catch (error) {
+    console.error("Delete Despatch Error:", error);
+    return { success: false, message: 'Failed to delete despatch.' };
+  }
+}
+
