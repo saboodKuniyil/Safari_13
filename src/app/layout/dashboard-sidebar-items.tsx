@@ -424,5 +424,3 @@ export function DashboardSidebarItems() {
     </SidebarMenu>
   );
 }
-
-    
