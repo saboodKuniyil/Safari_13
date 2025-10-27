@@ -12,6 +12,7 @@ import {
     updateAdhocItem,
     updateDespatch as updateDbDespatch,
     deleteDespatch as deleteDbDespatch,
+    getProductCategories,
 } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import type { Despatch, DespatchItem } from '@/lib/db';
@@ -70,6 +71,7 @@ export async function getNextDespatchId(): Promise<string> {
 async function applyStockUpdates(items: DespatchItem[], operation: 'add' | 'subtract') {
     const allProducts = await getProducts();
     const allAdhocItems = await getAdhocItems();
+    const productCategories = await getProductCategories();
 
     for (const item of items) {
         const product = allProducts.find(p => p.id === item.productId);
@@ -77,6 +79,33 @@ async function applyStockUpdates(items: DespatchItem[], operation: 'add' | 'subt
             const change = operation === 'add' ? -item.quantity : item.quantity;
             const newStock = (product.stock || 0) + change;
             await updateProductStock(product.id, newStock);
+        } else if (item.productId.startsWith('misc-cat-')) {
+            // This is a consumable group despatch
+            const categoryName = item.name.split(': ')[1];
+            const mainCategory = productCategories.find(c => c.subcategories.some(s => s.name === categoryName));
+            
+            if (mainCategory) {
+                 const subcategory = mainCategory.subcategories.find(s => s.name === categoryName);
+                 const productsInSubcategory = allProducts.filter(p => p.category === mainCategory.name && p.subcategory === subcategory?.name);
+                 
+                 if (productsInSubcategory.length > 0) {
+                     // Distribute cost among products based on proportion or equally
+                     const totalProportion = mainCategory.subcategories.reduce((acc, s) => acc + (s.proportion || 0), 0);
+                     
+                     for (const product of productsInSubcategory) {
+                         let costToReduce = 0;
+                         if (totalProportion > 0 && subcategory?.proportion) {
+                             costToReduce = item.cost * (subcategory.proportion / totalProportion);
+                         } else {
+                             costToReduce = item.cost / productsInSubcategory.length;
+                         }
+                         const quantityToReduce = product.purchasePrice > 0 ? costToReduce / product.purchasePrice : 0;
+                         const change = operation === 'add' ? -quantityToReduce : quantityToReduce;
+                         const newStock = (product.stock || 0) + change;
+                         await updateProductStock(product.id, newStock);
+                     }
+                 }
+            }
         } else {
             const adhocItem = allAdhocItems.find(a => a.id === item.productId);
             if (adhocItem) {
@@ -211,4 +240,3 @@ export async function deleteDespatchAction(despatchId: string): Promise<{ succes
     return { success: false, message: 'Failed to delete despatch.' };
   }
 }
-

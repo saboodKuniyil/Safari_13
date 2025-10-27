@@ -9,6 +9,7 @@ import { revalidatePath } from 'next/cache';
 const subcategorySchema = z.object({
   name: z.string().min(1, 'Subcategory name cannot be empty'),
   abbreviation: z.string().min(1, 'Subcategory abbreviation cannot be empty').max(3, 'Abbreviation cannot exceed 3 characters'),
+  proportion: z.coerce.number().optional(),
 });
 
 const categorySchema = z.object({

@@ -134,6 +134,22 @@
         "reorderLevel": 0,
         "billOfMaterials": [],
         "billOfServices": []
+      },
+      {
+        "id": "MISC_FST_7002",
+        "name": "BM nails bondage",
+        "description": "",
+        "imageUrl": "",
+        "type": "Consumables",
+        "category": "Fasteners",
+        "subcategory": "Nails",
+        "purchasePrice": 265,
+        "salesPrice": 305,
+        "stock": 0,
+        "unit": "kg",
+        "reorderLevel": 2,
+        "billOfMaterials": [],
+        "billOfServices": []
       }
     ],
     "productCategories": [],

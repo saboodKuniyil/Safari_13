@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -31,13 +30,6 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { createProductCategory, updateProductCategory, deleteProductCategory } from '@/app/settings/preferences/product/actions';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import type { Subcategory } from '@/lib/db';
 import { Badge } from '../ui/badge';
 import type { Unit, ProductCategory } from '@/lib/db';
@@ -94,7 +86,7 @@ export function CategoryDialog({
 
     const handleAddSubcategory = () => {
         if (newSubcatName.trim() && newSubcatAbbr.trim() && !subcategories.some(s => s.name === newSubcatName.trim())) {
-            setSubcategories([...subcategories, { name: newSubcatName.trim(), abbreviation: newSubcatAbbr.trim().toUpperCase() }]);
+            setSubcategories([...subcategories, { name: newSubcatName.trim(), abbreviation: newSubcatAbbr.trim().toUpperCase(), proportion: 0 }]);
             setNewSubcatName('');
             setNewSubcatAbbr('');
         }
@@ -102,6 +94,12 @@ export function CategoryDialog({
 
     const handleRemoveSubcategory = (subcatToRemove: string) => {
         setSubcategories(subcategories.filter(sub => sub.name !== subcatToRemove));
+    };
+
+    const handleSubcategoryChange = (index: number, field: keyof Subcategory, value: string | number) => {
+        const newSubcategories = [...subcategories];
+        (newSubcategories[index] as any)[field] = value;
+        setSubcategories(newSubcategories);
     };
 
 
@@ -135,9 +133,21 @@ export function CategoryDialog({
                     <div className="space-y-2">
                         <Label>Subcategories</Label>
                         <div className="space-y-2 rounded-md border p-2">
-                             {subcategories.map(sub => (
-                                <div key={sub.name} className="flex items-center justify-between p-1 bg-muted/50 rounded-md">
+                             {subcategories.map((sub, index) => (
+                                <div key={sub.name} className="flex items-center justify-between p-1 bg-muted/50 rounded-md gap-2">
                                     <span>{sub.name} ({sub.abbreviation})</span>
+                                     {productType === 'Consumables' && subcategories.length > 1 && (
+                                        <div className="flex items-center gap-1">
+                                            <Input
+                                                type="number"
+                                                placeholder="%"
+                                                value={sub.proportion || ''}
+                                                onChange={(e) => handleSubcategoryChange(index, 'proportion', parseInt(e.target.value) || 0)}
+                                                className="w-16 h-7 text-right"
+                                            />
+                                            <Label className="text-xs">%</Label>
+                                        </div>
+                                    )}
                                     <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveSubcategory(sub.name)}>
                                         <X className="h-4 w-4"/>
                                     </Button>
@@ -229,7 +239,7 @@ function CategoryCard({ title, categories }: { title: ProductCategory['productTy
                 <h4 className="font-semibold">{cat.name} ({cat.abbreviation})</h4>
                 <div className="flex flex-wrap gap-1 mt-1">
                   {cat.subcategories.map(sub => (
-                    <Badge key={sub.name} variant="secondary">{sub.name} ({sub.abbreviation})</Badge>
+                    <Badge key={sub.name} variant="secondary">{sub.name} ({sub.abbreviation}) {sub.proportion ? ` - ${sub.proportion}%` : ''}</Badge>
                   ))}
                 </div>
               </div>

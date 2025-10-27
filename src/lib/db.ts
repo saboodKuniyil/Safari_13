@@ -391,6 +391,7 @@ export type BudgetItem = {
 export type Subcategory = {
     name: string;
     abbreviation: string;
+    proportion?: number;
 };
 
 export type Unit = {
@@ -1693,4 +1694,3 @@ export async function getUnits(): Promise<UnitOfMeasure[]> {
     const db = await readDb();
     return db.purchase.units || [];
 }
-
