@@ -1,6 +1,6 @@
 
 
-import { getProductById, getProducts, getBills, getInvoices, getDespatches, getUnits } from "@/lib/db";
+import { getProductById, getProducts, getBills, getInvoices, getDespatches, getUnits, getGoodsReceivedNotes } from "@/lib/db";
 import { notFound } from "next/navigation";
 import { ProductDetailView } from "@/components/purchase/product-detail-view";
 import Link from "next/link";
@@ -33,14 +33,15 @@ const convertToUnit = (quantity: number, fromUnitName: string, toUnitName: strin
 
 
 export default async function ProductDetailPage({ params }: { params: { id: string } }) {
-    const [product, allProducts, bills, invoices, despatches, allUoms, productCategories] = await Promise.all([
+    const [product, allProducts, bills, invoices, despatches, allUoms, productCategories, grns] = await Promise.all([
         getProductById(params.id),
         getProducts(),
         getBills(),
         getInvoices(),
         getDespatches(),
         getUnits(),
-        getProductCategories()
+        getProductCategories(),
+        getGoodsReceivedNotes(),
     ]);
 
     if (!product) {
@@ -60,17 +61,19 @@ export default async function ProductDetailPage({ params }: { params: { id: stri
 
     const stockTransactions: StockTransaction[] = [];
     
-    bills.forEach(bill => {
-        bill.items.forEach(item => {
+    grns.forEach(grn => {
+        const bill = bills.find(b => b.id === grn.billId);
+        grn.items.forEach(item => {
             if (item.productId === product.id) {
-                const quantityInBaseUnit = convertToUnit(item.quantity, item.unit, product.unit, allUoms, product.unit);
+                const billItem = bill?.items.find(bi => bi.productId === item.productId);
+                const unitPrice = billItem?.unitPrice || 0;
                 stockTransactions.push({
-                    date: parseISO(bill.billDate),
+                    date: parseISO(grn.grnDate),
                     type: 'Purchase',
-                    documentId: bill.id,
-                    quantityIn: quantityInBaseUnit,
+                    documentId: grn.id,
+                    quantityIn: item.receivedQuantity,
                     quantityOut: 0,
-                    value: item.quantity * item.unitPrice,
+                    value: item.receivedQuantity * unitPrice,
                 });
             }
         });
