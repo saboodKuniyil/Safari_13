@@ -81,7 +81,7 @@
         "subcategory": "Fevicol",
         "purchasePrice": 55,
         "salesPrice": 65,
-        "stock": 0.008184015249640493,
+        "stock": 10.00818401524964,
         "unit": "kg",
         "reorderLevel": 5,
         "billOfMaterials": [],
@@ -256,6 +256,24 @@
         "totalAmount": 7156.304999999999,
         "status": "open",
         "notes": ""
+      },
+      {
+        "id": "BILL-1003",
+        "vendorId": "VND-001",
+        "billDate": "2025-10-27",
+        "dueDate": "2025-10-27",
+        "items": [
+          {
+            "productId": "MISC_ADH_7001",
+            "name": "DCC Fevicol 802",
+            "quantity": 10,
+            "unitPrice": 55,
+            "unit": "Kilogram"
+          }
+        ],
+        "totalAmount": 550,
+        "notes": "",
+        "status": "open"
       }
     ],
     "payments": [],
@@ -454,6 +472,23 @@
         ],
         "type": "purchase",
         "relatedDocumentId": "BILL-1002"
+      },
+      {
+        "id": "JRN-1003",
+        "date": "2025-10-27",
+        "notes": "Vendor Bill #BILL-1003",
+        "entries": [
+          {
+            "accountId": "CU-LIA-2001",
+            "credit": 550
+          },
+          {
+            "accountId": "CU-ASS-1003",
+            "debit": 550
+          }
+        ],
+        "type": "purchase",
+        "relatedDocumentId": "BILL-1003"
       }
     ],
     "expenses": [],

@@ -10,6 +10,28 @@ import type { Unit, UnitOfMeasure, StockTransaction, LastPurchase, Product, Prod
 import { parseISO } from "date-fns";
 import { getProductCategories } from "@/lib/db";
 
+const getConversionFactor = (unitName: string, baseUnitName: string, allUoms: UnitOfMeasure[]): number => {
+    if (unitName === baseUnitName) return 1;
+    const uomGroup = allUoms.find(uom => uom.baseUnit === baseUnitName);
+    if (!uomGroup) return 1;
+    const unit = uomGroup.units.find((u: Unit) => u.name === unitName || u.abbreviation === unitName);
+    return unit?.factor || 1;
+};
+
+const convertToUnit = (quantity: number, fromUnitName: string, toUnitName: string, allUoms: UnitOfMeasure[], baseUnitName: string): number => {
+    const fromFactor = getConversionFactor(fromUnitName, baseUnitName, allUoms);
+    const toFactor = getConversionFactor(toUnitName, baseUnitName, allUoms);
+
+    if (toFactor === 0) {
+        console.error("Cannot convert to a unit with a factor of 0.");
+        return quantity;
+    }
+    
+    const quantityInBase = quantity * fromFactor;
+    return quantityInBase / toFactor;
+};
+
+
 export default async function ProductDetailPage({ params }: { params: { id: string } }) {
     const [product, allProducts, bills, invoices, despatches, allUoms, productCategories] = await Promise.all([
         getProductById(params.id),
@@ -41,11 +63,12 @@ export default async function ProductDetailPage({ params }: { params: { id: stri
     bills.forEach(bill => {
         bill.items.forEach(item => {
             if (item.productId === product.id) {
+                const quantityInBaseUnit = convertToUnit(item.quantity, item.unit, product.unit, allUoms, product.unit);
                 stockTransactions.push({
                     date: parseISO(bill.billDate),
                     type: 'Purchase',
                     documentId: bill.id,
-                    quantityIn: item.quantity,
+                    quantityIn: quantityInBaseUnit,
                     quantityOut: 0,
                     value: item.quantity * item.unitPrice,
                 });
@@ -56,12 +79,13 @@ export default async function ProductDetailPage({ params }: { params: { id: stri
     invoices.forEach(invoice => {
         invoice.items.forEach(item => {
             if (item.id === product.id) {
+                 const quantityInBaseUnit = item.quantity; // Assuming sales are always in base unit for now
                 stockTransactions.push({
                     date: parseISO(invoice.invoiceDate),
                     type: 'Sale',
                     documentId: invoice.id,
                     quantityIn: 0,
-                    quantityOut: item.quantity,
+                    quantityOut: quantityInBaseUnit,
                     value: item.quantity * product.purchasePrice, // Cost of goods sold
                 });
             }
@@ -71,17 +95,16 @@ export default async function ProductDetailPage({ params }: { params: { id: stri
     despatches.forEach(despatch => {
         despatch.items.forEach(item => {
             if (item.productId === product.id) {
+                const quantityInBaseUnit = item.quantity; // Assuming despatches are in base unit
                  stockTransactions.push({
                     date: parseISO(despatch.despatchDate),
                     type: 'Despatch',
                     documentId: despatch.id,
                     quantityIn: 0,
-                    quantityOut: item.quantity,
-                    value: item.cost,
+                    quantityOut: quantityInBaseUnit,
+                    value: item.quantity * item.cost,
                 });
             } else if (item.productId.startsWith('misc-cat-') && product.category && item.productId.includes(product.category.toLowerCase().replace(/\s/g, '-'))) {
-                // This is a grouped consumable despatch, and our current product is in that group.
-                // We need to calculate the proportional value reduction for this specific product.
                 const categoryName = item.productId.replace('misc-cat-', '').replace(/-/g, ' ');
                 const mainCategory = productCategories.find(c => c.name.toLowerCase() === categoryName.toLowerCase() && c.productType === 'Consumables');
                 
