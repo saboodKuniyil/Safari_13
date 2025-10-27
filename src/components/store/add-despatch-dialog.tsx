@@ -26,7 +26,7 @@ import {
 import { CalendarIcon, PlusCircle, Plus, Trash2, AlertTriangle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Textarea } from '../ui/textarea';
-import type { Task, Product, DespatchItem, Project, BudgetItem, ProductCategory, SalesOrder } from '@/lib/db';
+import type { Task, Product, DespatchItem, Project, BudgetItem, ProductCategory, SalesOrder, Unit, UnitOfMeasure } from '@/lib/db';
 import { useModules } from '@/context/modules-context';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
@@ -37,9 +37,10 @@ import { getNextDespatchId, createDespatch } from '@/app/store/despatches/action
 import { Card } from '../ui/card';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 import { Alert, AlertDescription } from '../ui/alert';
-import { getProductCategories, getSalesOrders } from '@/lib/db';
+import { getProductCategories, getSalesOrders, getUnits as fetchUnits } from '@/lib/db';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
+import { Table, TableBody, TableCell, TableRow } from '../ui/table';
 
 const initialState = { message: '', errors: {} };
 
@@ -76,7 +77,9 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
   const [miscCost, setMiscCost] = React.useState(0);
   const [miscDescription, setMiscDescription] = React.useState('');
 
-  const [unit, setUnit] = React.useState('');
+  const [allUoms, setAllUoms] = React.useState<UnitOfMeasure[]>([]);
+  const [productUnit, setProductUnit] = React.useState('');
+  const [availableUnits, setAvailableUnits] = React.useState<Unit[]>([]);
   const [rate, setRate] = React.useState(0);
 
 
@@ -89,7 +92,7 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
   const isTotalOverBudget = selectedTask?.budget ? totalCost > selectedTask.budget : false;
 
   const miscSubcategories = React.useMemo(() => {
-    const miscCat = productCategories.find(c => c.name === 'Miscellaneous');
+    const miscCat = productCategories.find(c => c.productType === 'Consumables');
     return miscCat ? miscCat.subcategories : [];
   }, [productCategories]);
 
@@ -121,12 +124,14 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
   React.useEffect(() => {
     async function fetchInitialData() {
         if(isOpen) {
-            const [categories, fetchedSalesOrders] = await Promise.all([
+            const [categories, fetchedSalesOrders, fetchedUoms] = await Promise.all([
                 getProductCategories(),
                 getSalesOrders(),
+                fetchUnits(),
             ]);
             setProductCategories(categories);
             setSalesOrders(fetchedSalesOrders.filter(so => so.status === 'in-production'));
+            setAllUoms(fetchedUoms);
         }
     }
     fetchInitialData();
@@ -156,16 +161,24 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
     setTotalCost(cost);
   }, [items]);
   
+   const getUnitFamily = React.useCallback((baseUnitName: string): Unit[] => {
+      if (!baseUnitName || allUoms.length === 0) return [];
+      const uomGroup = allUoms.find(uom => uom.baseUnit === baseUnitName);
+      return uomGroup ? uomGroup.units : [];
+  }, [allUoms]);
+
   React.useEffect(() => {
     const product = products.find(p => p.id === selectedProduct);
     if(product) {
-        setUnit(product.unit);
+        setAvailableUnits(getUnitFamily(product.unit));
+        setProductUnit(product.unit);
         setRate(product.purchasePrice);
     } else {
-        setUnit('');
+        setProductUnit('');
+        setAvailableUnits([]);
         setRate(0);
     }
-  }, [selectedProduct, products]);
+  }, [selectedProduct, products, getUnitFamily]);
 
   React.useEffect(() => {
     if (selectedProjectId) {
@@ -217,7 +230,7 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
     
     setSelectedProduct('');
     setProductQuantity(1);
-    setUnit('');
+    setProductUnit('');
     setRate(0);
   };
   
@@ -370,12 +383,35 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
                 </Card>
             )}
              
-             <Card className="p-4 space-y-4">
+             <div className="space-y-2">
                 <Label>Items to Despatch</Label>
+                <div className="rounded-md border p-2">
+                    <Table>
+                        <TableBody>
+                            {items.map(item => (
+                                <TableRow key={item.productId}>
+                                    <TableCell>{item.name}</TableCell>
+                                    <TableCell className="text-right">{item.quantity} x {formatCurrency(item.cost)}</TableCell>
+                                    <TableCell className="text-right font-medium">{formatCurrency(item.quantity * item.cost)}</TableCell>
+                                    <TableCell className="w-10 p-0">
+                                        <Button type="button" variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleRemoveItem(item.productId)}>
+                                            <Trash2 className="h-4 w-4 text-destructive" />
+                                        </Button>
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                            {items.length === 0 && (
+                                <TableRow><TableCell colSpan={4} className="h-10 text-center text-muted-foreground">No items added yet.</TableCell></TableRow>
+                            )}
+                        </TableBody>
+                    </Table>
+                </div>
+            </div>
+             <Card className="p-4 space-y-4">
                 <Tabs defaultValue="raw-material">
                     <TabsList className="grid w-full grid-cols-2">
                         <TabsTrigger value="raw-material">Raw Material</TabsTrigger>
-                        <TabsTrigger value="misc">Add Miscellaneous Cost</TabsTrigger>
+                        <TabsTrigger value="misc">Consumables</TabsTrigger>
                     </TabsList>
                     <TabsContent value="raw-material" className="pt-4">
                          <div className="grid grid-cols-[1fr_auto_auto_auto_auto] items-end gap-2">
@@ -384,25 +420,24 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
                                 <Select onValueChange={setSelectedProduct} value={selectedProduct}>
                                     <SelectTrigger><SelectValue placeholder="Select a raw material" /></SelectTrigger>
                                     <SelectContent>
-                                        {rawMaterials.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({p.id})</SelectItem>)}
+                                        {rawMaterials.map(p => <SelectItem key={p.id} value={p.id}>{p.name} (Stock: {p.stock} {p.unit})</SelectItem>)}
                                     </SelectContent>
                                 </Select>
                             </div>
                             <div className="space-y-1">
-                                <Label className="text-xs">Unit</Label>
-                                <Input readOnly value={unit} className="w-20 bg-muted" />
-                            </div>
-                             <div className="space-y-1">
-                                <Label className="text-xs">Qty</Label>
+                                <Label className="text-xs">Quantity</Label>
                                 <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-20" min="1" />
                             </div>
                             <div className="space-y-1">
-                                <Label className="text-xs">Rate</Label>
-                                <Input readOnly value={formatCurrency(rate)} className="w-28 bg-muted text-right" />
+                                <Label className="text-xs">Unit</Label>
+                                <Select value={productUnit} onValueChange={setProductUnit} disabled={!availableUnits || availableUnits.length === 0}>
+                                    <SelectTrigger className="w-24"><SelectValue placeholder="Unit" /></SelectTrigger>
+                                    <SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.id} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent>
+                                </Select>
                             </div>
                              <div className="space-y-1">
-                                <Label className="text-xs">Total</Label>
-                                <Input value={formatCurrency(productQuantity * rate)} readOnly className="font-semibold bg-muted text-right w-32" />
+                                <Label className="text-xs">Rate</Label>
+                                <Input readOnly value={formatCurrency(rate)} className="w-28 bg-muted text-right" />
                             </div>
                             <Button type="button" onClick={handleAddProductItem}><Plus className="h-4 w-4 mr-2" />Add</Button>
                         </div>
@@ -432,42 +467,7 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
                         </div>
                     </TabsContent>
                 </Tabs>
-
-
-                <div className="space-y-2 pt-4">
-                    <TooltipProvider>
-                        {items.map(item => {
-                            const isMisc = item.productId.startsWith('misc-cat-');
-                            const budgetItem = !isMisc ? selectedTask?.budgetItems?.find(bi => bi.id === item.productId) : undefined;
-                            const budgetedQty = budgetItem?.quantity ?? 0;
-                            const isOverBudget = budgetItem ? item.quantity > budgetedQty : false;
-                            
-                            return (
-                                <div key={item.productId} className={cn("flex items-center justify-between text-sm p-2 border rounded-md", isOverBudget && "border-destructive bg-destructive/10")}>
-                                    <span>{item.name}</span>
-                                    <div className="flex items-center gap-4">
-                                        <div className="flex items-center gap-1">
-                                            <span>{item.quantity} x {formatCurrency(item.cost)}</span>
-                                            {isOverBudget && (
-                                                <Tooltip>
-                                                    <TooltipTrigger>
-                                                        <AlertTriangle className="h-4 w-4 text-destructive" />
-                                                    </TooltipTrigger>
-                                                    <TooltipContent>
-                                                        <p>Budgeted quantity was {budgetedQty}.</p>
-                                                    </TooltipContent>
-                                                </Tooltip>
-                                            )}
-                                        </div>
-                                        <span className="font-medium">{formatCurrency(item.quantity * item.cost)}</span>
-                                        <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveItem(item.productId)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
-                                    </div>
-                                </div>
-                            )
-                        })}
-                    </TooltipProvider>
-                </div>
-                 {state.errors?.items && <p className="text-red-500 text-xs text-center pt-2">{state.errors.items[0]}</p>}
+                {state.errors?.items && <p className="text-red-500 text-xs text-center pt-2">{state.errors.items[0]}</p>}
              </Card>
 
              <div className="flex justify-end mt-4">
