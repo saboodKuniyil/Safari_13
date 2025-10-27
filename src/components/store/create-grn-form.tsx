@@ -2,7 +2,7 @@
 'use client';
 
 import * as React from 'react';
-import { useActionState } from 'react';
+import { useActionState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -32,7 +32,8 @@ interface CreateGrnFormProps {
 }
 
 export function CreateGrnForm({ bills, products }: CreateGrnFormProps) {
-    const [state, dispatch, isPending] = useActionState(createGrnAction, initialState);
+    const [state, dispatch] = useActionState(createGrnAction, initialState);
+    const [isPending, startTransition] = useTransition();
     const [nextId, setNextId] = React.useState('');
     const [items, setItems] = React.useState<GoodsReceivedNoteItem[]>([]);
     const [grnDate, setGrnDate] = React.useState<Date | undefined>(new Date());
@@ -45,7 +46,7 @@ export function CreateGrnForm({ bills, products }: CreateGrnFormProps) {
     const { currency } = useModules();
     
     const availableBills = React.useMemo(() => {
-        return bills.filter(b => b.status === 'pending-verification' || b.status === 'open' || b.status === 'partially-paid');
+        return bills.filter(b => b.status === 'pending-verification' || b.status === 'open' || b.status === 'partially-paid' || b.status === 'partially-received');
     }, [bills]);
 
     const formatCurrency = React.useCallback((amount: number) => {
@@ -98,9 +99,17 @@ export function CreateGrnForm({ bills, products }: CreateGrnFormProps) {
         ));
     };
     
+    const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        startTransition(() => {
+            const formData = new FormData(formRef.current!);
+            dispatch(formData);
+        });
+    };
+    
     return (
         <form ref={formRef} action={dispatch}>
-            <Card>
+             <Card>
                 <CardHeader>
                     <CardTitle>New Goods Received Note (GRN)</CardTitle>
                     <CardDescription>Confirm the receipt of items from a vendor bill to update your stock.</CardDescription>

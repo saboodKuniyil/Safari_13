@@ -81,7 +81,7 @@
         "subcategory": "Fevicol",
         "purchasePrice": 55,
         "salesPrice": 65,
-        "stock": 15,
+        "stock": 8,
         "unit": "kg",
         "reorderLevel": 5,
         "billOfMaterials": [],
@@ -223,7 +223,7 @@
         ],
         "totalAmount": 881.12,
         "notes": "",
-        "status": "verified"
+        "status": "partially-received"
       }
     ],
     "payments": [],
@@ -413,11 +413,11 @@
         "entries": [
           {
             "accountId": "CU-ASS-1003",
-            "debit": 826.05
+            "debit": 440.56
           },
           {
             "accountId": "COGS-5001",
-            "credit": 826.05
+            "credit": 440.56
           }
         ],
         "type": "purchase",
@@ -440,7 +440,7 @@
             "productId": "MISC_ADH_7001",
             "name": "DCC Fevicol 802",
             "billedQuantity": 16,
-            "receivedQuantity": 15,
+            "receivedQuantity": 8,
             "unit": "Kilogram"
           }
         ],
