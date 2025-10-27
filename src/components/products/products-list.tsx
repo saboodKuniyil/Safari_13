@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -286,7 +285,6 @@ export function ProductsList({ data, categories }: ProductsListProps) {
         const subcategoryKeys = Object.keys(subcategories);
 
         if (subcategoryKeys.length === 1 && subcategoryKeys[0] === 'Uncategorized') {
-            // If only 'Uncategorized', flatten the items
             const products = subcategories['Uncategorized'];
             subcategoryItems.push(...products);
             categoryTotalValue += products.reduce((sum, p) => sum + p.stock * p.purchasePrice, 0);
@@ -306,7 +304,7 @@ export function ProductsList({ data, categories }: ProductsListProps) {
                         category: subcategoryName,
                         items: products,
                         totalStockValue: subcategoryTotalValue,
-                        type: categoryType
+                        type: categoryType,
                     });
                  } else {
                      subcategoryItems.push(...products);
@@ -324,7 +322,6 @@ export function ProductsList({ data, categories }: ProductsListProps) {
     }
 
     return list;
-
   }, [data, searchTerm, typeFilter]);
   
 
@@ -519,74 +516,55 @@ export function ProductsList({ data, categories }: ProductsListProps) {
       return total + (product.stock * product.purchasePrice);
     }, 0);
   }, [data]);
-  
-  const renderRow = (row: Row<ListItem>) => {
+
+  const renderRowAndSubRows = (row: Row<ListItem>): React.ReactNode[] => {
     const item = row.original;
     const isGroup = 'isGroup' in item;
     const isSubgroup = isGroup && 'isSubgroup' in item;
-    
-    return (
-        <React.Fragment key={row.id}>
-            <TableRow
-                data-state={row.getIsSelected() && 'selected'}
-                className={cn(isGroup && !isSubgroup && "bg-muted/50 font-bold", isSubgroup && "bg-muted/30 font-semibold")}
-            >
-                {row.getVisibleCells().map((cell) => (
-                <TableCell key={cell.id} className="py-1 p-2" onClick={(e) => {
-                    if (cell.column.id === 'expander') {
-                        e.stopPropagation();
+
+    const mainRow = (
+        <TableRow
+            key={row.id}
+            data-state={row.getIsSelected() && 'selected'}
+            className={cn(isGroup && !isSubgroup && "bg-muted/50 font-bold", isSubgroup && "bg-muted/30 font-semibold")}
+        >
+            {row.getVisibleCells().map((cell) => (
+            <TableCell key={cell.id} className="py-1 p-2" onClick={(e) => {
+                if (cell.column.id === 'expander') {
+                    e.stopPropagation();
+                    row.toggleExpanded();
+                } else if (isGroup) {
                         row.toggleExpanded();
+                } else if (!('isGroup' in item)) {
+                        if (!(e.target as HTMLElement).closest('button, a, [role="menu"]')) {
+                        router.push(`/purchase/products/${item.id}`);
                     }
-                }}>
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                </TableCell>
-                ))}
-            </TableRow>
-            {row.getIsExpanded() && 'items' in item && (
-                item.items.map(subItem => {
-                    // This is a simplified render for sub-rows. A more robust solution would reuse the table logic.
-                    if ('isGroup' in subItem) {
-                        return <TableRow key={subItem.id}><TableCell colSpan={columns.length} className="p-0">{renderRow({ original: subItem, getVisibleCells: row.getVisibleCells, getIsExpanded: () => true, getIsSelected: () => false, id: subItem.id, toggleExpanded: () => {} })}</TableCell></TableRow>;
-                    }
-                    return (
-                        <TableRow key={subItem.id} className="hover:bg-muted/20">
-                            <TableCell className="pl-12 py-1 p-2"></TableCell>
-                            <TableCell className="py-1 p-2">
-                                <div className="flex items-center gap-4">
-                                    <div className="relative h-10 w-10 rounded-md overflow-hidden bg-muted/50">
-                                        {subItem.imageUrl ? (
-                                            <Image src={subItem.imageUrl} alt={subItem.name} fill className="object-cover" data-ai-hint="product image" />
-                                        ) : (
-                                            <div className="h-full w-full flex items-center justify-center">
-                                                <Package className="h-5 w-5 text-muted-foreground/50" />
-                                            </div>
-                                        )}
-                                    </div>
-                                    <div>
-                                        <Link href={`/purchase/products/${subItem.id}`} className="font-medium hover:underline text-primary text-xs">
-                                          {subItem.name}
-                                        </Link>
-                                        <div className="text-xs text-muted-foreground font-mono">{subItem.id}</div>
-                                    </div>
-                                </div>
-                            </TableCell>
-                            <TableCell className="py-1 p-2"><Badge variant="secondary">{subItem.type}</Badge></TableCell>
-                            <TableCell className="py-1 p-2">
-                                <Badge variant="outline" className={cn("flex flex-col items-start h-auto text-xs", getStockColor(subItem.stock, subItem.reorderLevel))}>
-                                    <span>{Number.isInteger(subItem.stock) ? subItem.stock : subItem.stock.toFixed(2)} {subItem.unit}</span>
-                                </Badge>
-                            </TableCell>
-                             <TableCell className="text-right font-mono text-xs py-1 p-2">{formatCurrency(subItem.stock * subItem.purchasePrice)}</TableCell>
-                             <TableCell className="py-1 p-2">{formatCurrency(subItem.purchasePrice)}</TableCell>
-                             <TableCell className="py-1 p-2">{formatCurrency(subItem.salesPrice)}</TableCell>
-                            <TableCell className="text-right py-1 p-2"><Button variant="ghost" size="icon" className="h-6 w-6"><DotsHorizontalIcon className="h-4 w-4" /></Button></TableCell>
-                        </TableRow>
-                    )
-                })
-            )}
-      </React.Fragment>
-    )
-  }
+                }
+            }}>
+                {flexRender(cell.column.columnDef.cell, cell.getContext())}
+            </TableCell>
+            ))}
+        </TableRow>
+    );
+
+    let subRows: React.ReactNode[] = [];
+    if (row.getIsExpanded() && 'items' in item) {
+      subRows = item.items.flatMap(subItem => {
+        const subRow: Row<ListItem> = {
+          id: subItem.id,
+          original: subItem,
+          getIsExpanded: () => expanded[subItem.id] || false,
+          toggleExpanded: (expanded) => {
+            setExpanded(prev => ({...prev, [subItem.id]: expanded === undefined ? !prev[subItem.id] : expanded}));
+          },
+          getVisibleCells: row.getVisibleCells,
+        } as unknown as Row<ListItem>;
+        return renderRowAndSubRows(subRow);
+      });
+    }
+
+    return [mainRow, ...subRows];
+  };
 
   return (
     <div className="w-full">
@@ -657,13 +635,12 @@ export function ProductsList({ data, categories }: ProductsListProps) {
 
             <TabsContent value="grid">
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-                {processedData.map(item => (
-                    'isGroup' in item ? (
-                       null // Simplified for grid view, not showing groups
-                    ) : (
-                        <ProductCard key={item.id} product={item} formatCurrency={formatCurrency} onEdit={() => {}} onDelete={() => {}} units={units} allUoms={allUoms} />
-                    )
-                ))}
+                {processedData.flatMap(item => 'isGroup' in item ? item.items : [item]).map(product => {
+                   if ('isGroup' in product) return null;
+                   return (
+                      <ProductCard key={product.id} product={product} formatCurrency={formatCurrency} onEdit={() => {}} onDelete={() => {}} units={units} allUoms={allUoms}/>
+                   )
+                })}
                 </div>
                 {processedData.length === 0 && (
                     <div className="text-center text-muted-foreground py-20">
@@ -688,7 +665,7 @@ export function ProductsList({ data, categories }: ProductsListProps) {
                         </TableHeader>
                         <TableBody>
                         {table.getRowModel().rows?.length ? (
-                            table.getRowModel().rows.map(row => renderRow(row))
+                            table.getRowModel().rows.flatMap(row => renderRowAndSubRows(row))
                         ) : (
                             <TableRow>
                             <TableCell colSpan={columns.length} className="h-24 text-center">
