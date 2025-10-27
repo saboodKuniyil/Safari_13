@@ -376,11 +376,10 @@
     "depreciationEntries": []
   },
   "store": {
-    "despatches": []
+    "despatches": [],
+    "goodsReceivedNotes": []
   },
   "attendance": {
     "attendance": []
   }
 }
-
-    

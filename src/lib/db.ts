@@ -451,7 +451,7 @@ export type Bill = {
   dueDate: string;
   items: BillItem[];
   totalAmount: number;
-  status: 'draft' | 'open' | 'partially-paid' | 'paid' | 'void';
+  status: 'draft' | 'pending-verification' | 'verified' | 'partially-paid' | 'paid' | 'void';
   purchaseOrderId?: string;
   notes?: string;
 };
@@ -491,6 +491,22 @@ export type StockTransaction = {
 
 export type LastPurchase = {
   unitPrice: number;
+};
+
+export type GoodsReceivedNoteItem = {
+  productId: string;
+  name: string;
+  billedQuantity: number;
+  receivedQuantity: number;
+  unit: string;
+};
+
+export type GoodsReceivedNote = {
+    id: string;
+    billId: string;
+    grnDate: string;
+    items: GoodsReceivedNoteItem[];
+    notes?: string;
 };
 
 
@@ -540,6 +556,7 @@ type AccountingDb = {
 
 type StoreDb = {
     despatches: Despatch[];
+    goodsReceivedNotes: GoodsReceivedNote[];
 };
 
 type AttendanceDb = {
@@ -565,7 +582,7 @@ const defaultDb: Database = {
     crm: { customers: [] },
     payroll: { employees: [], positions: [] },
     accounting: { accounts: [], journals: [], expenses: [], fixedAssets: [], depreciationEntries: [] },
-    store: { despatches: [] },
+    store: { despatches: [], goodsReceivedNotes: [] },
     attendance: { attendance: [] },
 };
 
@@ -1576,6 +1593,20 @@ export async function deleteDespatch(despatchId: string): Promise<void> {
     await writeDb(db);
 }
 
+export async function getGoodsReceivedNotes(): Promise<GoodsReceivedNote[]> {
+    const db = await readDb();
+    return db.store.goodsReceivedNotes || [];
+}
+
+export async function createGoodsReceivedNote(newGrn: GoodsReceivedNote): Promise<void> {
+    const db = await readDb();
+    if (!db.store.goodsReceivedNotes) {
+        db.store.goodsReceivedNotes = [];
+    }
+    db.store.goodsReceivedNotes.push(newGrn);
+    await writeDb(db);
+}
+
 // Attendance
 export async function getAttendance(): Promise<Attendance[]> {
     const db = await readDb();
@@ -1706,3 +1737,4 @@ export async function getUnits(): Promise<UnitOfMeasure[]> {
     const db = await readDb();
     return db.purchase.units || [];
 }
+

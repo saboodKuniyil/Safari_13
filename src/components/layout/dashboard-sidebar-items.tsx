@@ -145,6 +145,11 @@ export function DashboardSidebarItems() {
                         <Link href="/accounting/reports/vendor-ledger">Vendor Ledger</Link>
                     </SidebarMenuSubButton>
                 </SidebarMenuItem>
+                 <SidebarMenuItem>
+                    <SidebarMenuSubButton asChild isActive={pathname === '/accounting/reports/project-summary'}>
+                        <Link href="/accounting/reports/project-summary">Project Summary</Link>
+                    </SidebarMenuSubButton>
+                </SidebarMenuItem>
             </CollapsibleSidebarSection>
          </SidebarMenuItem>
       )}
@@ -189,8 +194,13 @@ export function DashboardSidebarItems() {
                 </SidebarMenuSubButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>
-                <SidebarMenuSubButton asChild isActive={pathname === '/sales/customers'}>
+                <SidebarMenuSubButton asChild isActive={pathname.startsWith('/sales/customers')}>
                     <Link href="/sales/customers"><UsersIcon />Customers</Link>
+                </SidebarMenuSubButton>
+                </SidebarMenuItem>
+                 <SidebarMenuItem>
+                <SidebarMenuSubButton asChild isActive={pathname.startsWith('/sales/products')}>
+                    <Link href="/sales/products"><Package />Products</Link>
                 </SidebarMenuSubButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>
@@ -204,12 +214,12 @@ export function DashboardSidebarItems() {
                 </SidebarMenuSubButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>
-                <SidebarMenuSubButton asChild isActive={pathname === '/sales/sales-orders'}>
+                <SidebarMenuSubButton asChild isActive={pathname.startsWith('/sales/sales-orders')}>
                     <Link href="/sales/sales-orders"><ShoppingBag />Sales Orders</Link>
                 </SidebarMenuSubButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>
-                <SidebarMenuSubButton asChild isActive={pathname === '/sales/invoices'}>
+                <SidebarMenuSubButton asChild isActive={pathname.startsWith('/sales/invoices')}>
                     <Link href="/sales/invoices"><FileText />Invoices</Link>
                 </SidebarMenuSubButton>
                 </SidebarMenuItem>
@@ -257,6 +267,21 @@ export function DashboardSidebarItems() {
       {isStoreEnabled && (
          <SidebarMenuItem>
             <CollapsibleSidebarSection title="Store" icon={<Warehouse />} pathPrefix="/store">
+                <SidebarMenuItem>
+                <SidebarMenuSubButton asChild isActive={pathname === '/store/dashboard'}>
+                    <Link href="/store/dashboard"><LayoutDashboard />Dashboard</Link>
+                </SidebarMenuSubButton>
+                </SidebarMenuItem>
+                 <SidebarMenuItem>
+                <SidebarMenuSubButton asChild isActive={pathname.startsWith('/store/receipts')}>
+                    <Link href="/store/receipts"><Receipt />Goods Received</Link>
+                </SidebarMenuSubButton>
+                </SidebarMenuItem>
+                 <SidebarMenuItem>
+                <SidebarMenuSubButton asChild isActive={pathname.startsWith('/store/products')}>
+                    <Link href="/store/products"><Package />Products</Link>
+                </SidebarMenuSubButton>
+                </SidebarMenuItem>
                 <SidebarMenuItem>
                 <SidebarMenuSubButton asChild isActive={pathname === '/store/despatches'}>
                     <Link href="/store/despatches"><Truck />Despatches</Link>
@@ -314,11 +339,6 @@ export function DashboardSidebarItems() {
                 <SidebarMenuItem>
                 <SidebarMenuSubButton asChild isActive={pathname === '/payroll/employees'}>
                     <Link href="/payroll/employees"><User />Employees</Link>
-                </SidebarMenuSubButton>
-                </SidebarMenuItem>
-                <SidebarMenuItem>
-                <SidebarMenuSubButton asChild isActive={pathname === '/payroll/positions'}>
-                    <Link href="/payroll/positions"><ClipboardSignature />Positions</Link>
                 </SidebarMenuSubButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>
@@ -394,8 +414,8 @@ export function DashboardSidebarItems() {
                             </SidebarMenuSubButton>
                         </SidebarMenuItem>
                         <SidebarMenuItem>
-                            <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/quotation'}>
-                                <Link href="/settings/preferences/quotation"><ClipboardList />Quotation</Link>
+                            <SidebarMenuSubButton asChild isActive={pathname === '/settings/preferences/sales'}>
+                                <Link href="/settings/preferences/sales"><DollarSign />Sales</Link>
                             </SidebarMenuSubButton>
                         </SidebarMenuItem>
                     </CollapsibleSidebarSection>
@@ -406,3 +426,6 @@ export function DashboardSidebarItems() {
   );
 }
 
+    
+
+    

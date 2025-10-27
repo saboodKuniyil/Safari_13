@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -60,7 +61,7 @@ export function AddBillDialog({ vendors, products, purchaseOrders, accounts }: A
   const { currency } = useModules();
 
   const availablePurchaseOrders = React.useMemo(() => {
-    return purchaseOrders.filter(po => po.status === 'approved');
+    return purchaseOrders.filter(po => po.status === 'approved' || po.status === 'ordered');
   }, [purchaseOrders]);
   
   const formatCurrency = React.useCallback((amount: number) => {
