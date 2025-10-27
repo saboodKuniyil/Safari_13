@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import { z } from 'zod';
@@ -126,6 +125,7 @@ const adhocItemSchema = z.object({
   id: z.string(),
   name: z.string().min(1, 'Item name is required'),
   defaultCost: z.coerce.number().min(0, 'Default cost must be a positive number'),
+  stock: z.coerce.number().int().min(0, 'Stock must be non-negative').optional(),
 });
 
 export type AdhocItemFormState = {
@@ -157,6 +157,7 @@ export async function createAdhocItem(
     id: formData.get('id'),
     name: formData.get('name'),
     defaultCost: formData.get('defaultCost'),
+    stock: formData.get('stock') || 0,
   });
 
   if (!validatedFields.success) {
@@ -183,6 +184,7 @@ export async function updateAdhocItem(
     id: formData.get('id'),
     name: formData.get('name'),
     defaultCost: formData.get('defaultCost'),
+    stock: formData.get('stock') || 0,
   });
 
   if (!validatedFields.success) {

@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -79,7 +78,7 @@ function AdhocItemFormDialog({
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogContent className="sm:max-w-md">
                 <DialogHeader>
-                    <DialogTitle>{itemToEdit ? 'Edit' : 'Create'} Ad-hoc Item</DialogTitle>
+                    <DialogTitle>{itemToEdit ? 'Edit' : 'Create'} Consumable/Ad-hoc Item</DialogTitle>
                 </DialogHeader>
                 <form ref={formRef} action={dispatch} className="space-y-4">
                     <input type="hidden" name="id" value={itemToEdit?.id || nextId} />
@@ -89,10 +88,17 @@ function AdhocItemFormDialog({
                         <Input id="name" name="name" defaultValue={itemToEdit?.name} />
                         {state.errors?.find(e => e.path.includes('name')) && <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('name'))?.message}</p>}
                     </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="defaultCost">Default Cost</Label>
-                        <Input id="defaultCost" name="defaultCost" type="number" step="0.01" defaultValue={itemToEdit?.defaultCost} />
-                        {state.errors?.find(e => e.path.includes('defaultCost')) && <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('defaultCost'))?.message}</p>}
+                     <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="defaultCost">Default Cost</Label>
+                            <Input id="defaultCost" name="defaultCost" type="number" step="0.01" defaultValue={itemToEdit?.defaultCost} />
+                            {state.errors?.find(e => e.path.includes('defaultCost')) && <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('defaultCost'))?.message}</p>}
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="stock">Stock</Label>
+                            <Input id="stock" name="stock" type="number" step="1" defaultValue={itemToEdit?.stock || 0} />
+                            {state.errors?.find(e => e.path.includes('stock')) && <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('stock'))?.message}</p>}
+                        </div>
                     </div>
 
                     <DialogFooter>
@@ -148,8 +154,8 @@ export function AdhocItemPreferences({ adhocItems }: AdhocItemPreferencesProps) 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
-            <CardTitle>Ad-hoc Items</CardTitle>
-            <CardDescription>Manage a predefined list of non-product, ad-hoc costs for purchase orders and bills.</CardDescription>
+            <CardTitle>Consumable / Ad-hoc Items</CardTitle>
+            <CardDescription>Manage a predefined list of consumable or ad-hoc costs.</CardDescription>
           </div>
           <Button onClick={handleAddNew}><PlusCircle className="h-4 w-4 mr-2" /> Add Item</Button>
         </CardHeader>
@@ -160,6 +166,7 @@ export function AdhocItemPreferences({ adhocItems }: AdhocItemPreferencesProps) 
                     <TableRow>
                         <TableHead>Item Name</TableHead>
                         <TableHead>Default Cost</TableHead>
+                        <TableHead>Stock</TableHead>
                         <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                 </TableHeader>
@@ -169,6 +176,7 @@ export function AdhocItemPreferences({ adhocItems }: AdhocItemPreferencesProps) 
                             <TableRow key={item.id}>
                                 <TableCell className="font-medium">{item.name}</TableCell>
                                 <TableCell>{item.defaultCost}</TableCell>
+                                 <TableCell>{item.stock || 0}</TableCell>
                                 <TableCell className="text-right">
                                      <Button variant="ghost" size="icon" onClick={() => handleEdit(item)}>
                                         <Edit className="h-4 w-4" />
@@ -181,7 +189,7 @@ export function AdhocItemPreferences({ adhocItems }: AdhocItemPreferencesProps) 
                         ))
                     ) : (
                         <TableRow>
-                            <TableCell colSpan={3} className="h-24 text-center">
+                            <TableCell colSpan={4} className="h-24 text-center">
                                 No ad-hoc items found.
                             </TableCell>
                         </TableRow>

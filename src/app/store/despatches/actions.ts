@@ -2,10 +2,8 @@
 'use server';
 
 import { z } from 'zod';
-import { createDespatch as createDbDespatch, getDespatches, getProducts, updateProductStock } from '@/lib/db';
+import { createDespatch as createDbDespatch, getDespatches, getProducts, updateProductStock, getAdhocItems, updateAdhocItem } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
-
-const MISC_STOCK_POOL_ID = 'RM_MISC_0001';
 
 const despatchItemSchema = z.object({
   productId: z.string(),
@@ -94,37 +92,30 @@ export async function createDespatch(
     
     // Update stock levels
     const allProducts = await getProducts();
-    let miscStockReduction = 0;
+    const allAdhocItems = await getAdhocItems();
 
     for (const item of items) {
-        const isMiscCategoryItem = item.productId.startsWith('misc-cat-');
-        
-        if (isMiscCategoryItem) {
-            miscStockReduction += item.cost * item.quantity;
+        // Check if it's a regular product
+        const product = allProducts.find(p => p.id === item.productId);
+        if (product) {
+            const newStock = product.stock - item.quantity;
+            await updateProductStock(product.id, newStock);
         } else {
-            const product = allProducts.find(p => p.id === item.productId);
-            if (product) {
-                const newStock = product.stock - item.quantity;
-                await updateProductStock(product.id, newStock);
+            // Check if it's a consumable/ad-hoc item
+            const adhocItem = allAdhocItems.find(a => a.id === item.productId);
+            if (adhocItem) {
+                const newStock = (adhocItem.stock || 0) - item.quantity;
+                await updateAdhocItem({ ...adhocItem, stock: newStock });
             } else {
-                console.warn(`Product with ID ${item.productId} not found. Could not update stock.`);
+                 console.warn(`Product or Item with ID ${item.productId} not found. Could not update stock.`);
             }
-        }
-    }
-
-    if (miscStockReduction > 0) {
-        const miscStockPool = allProducts.find(p => p.id === MISC_STOCK_POOL_ID);
-        if (miscStockPool) {
-            const newMiscStock = miscStockPool.stock - miscStockReduction;
-            await updateProductStock(MISC_STOCK_POOL_ID, newMiscStock);
-        } else {
-             console.warn(`Miscellaneous stock pool product (ID: ${MISC_STOCK_POOL_ID}) not found. Could not update shared stock.`);
         }
     }
 
 
     revalidatePath('/store/despatches');
     revalidatePath('/purchase/products'); // Revalidate products page to show updated stock
+    revalidatePath('/settings/preferences/purchase'); // Revalidate adhoc items
     revalidatePath(`/project-management/tasks/${validatedFields.data.taskId}`); // Revalidate task detail view
     return { message: 'Despatch created and stock updated successfully.' };
   } catch (error) {
@@ -133,5 +124,3 @@ export async function createDespatch(
     return { message: 'Failed to create despatch.' };
   }
 }
-
-    
