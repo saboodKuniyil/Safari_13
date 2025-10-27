@@ -42,7 +42,7 @@ const billSchema = z.object({
   dueDate: z.string().refine((val) => !isNaN(Date.parse(val)), { message: "Invalid date" }),
   items: z.array(billItemSchema).min(1, 'At least one item is required'),
   totalAmount: z.coerce.number(),
-  status: z.enum(['draft', 'open', 'partially-paid', 'paid', 'void']),
+  status: z.enum(['draft', 'open', 'partially-paid', 'paid', 'void', 'verified', 'pending-verification']),
   purchaseOrderId: z.string().optional(),
   notes: z.string().optional(),
 });
@@ -75,62 +75,17 @@ export async function getNextBillId(): Promise<string> {
     return `${prefix}${nextNumber}`;
 }
 
-const getBaseUnitFactor = (unitName: string, uomGroup: UnitOfMeasure): number => {
-    const unit = uomGroup.units.find(u => u.name === unitName || u.abbreviation === unitName);
-    if (!unit) return 1; // Or throw an error if unit not found
-    return unit.factor;
-};
-
-const convertToUnit = (quantity: number, fromUnitName: string, toUnitName: string, allUoms: UnitOfMeasure[], baseUnitName: string): number => {
-    const uomGroup = allUoms.find(uom => uom.baseUnit === baseUnitName);
-    if (!uomGroup || fromUnitName === toUnitName) {
-        return quantity;
-    }
-    
-    const fromFactor = getBaseUnitFactor(fromUnitName, uomGroup);
-    const toFactor = getBaseUnitFactor(toUnitName, uomGroup);
-
-    if (toFactor === 0) {
-        console.error("Cannot convert to a unit with a factor of 0.");
-        return quantity; // Avoid division by zero
-    }
-    
-    // Convert 'from' quantity to the base unit equivalent
-    const quantityInBase = quantity * fromFactor;
-    
-    // Then convert from the base unit equivalent to the 'to' unit
-    return quantityInBase / toFactor;
-};
-
-
-async function adjustStockLevels(items: BillItem[], operation: 'add' | 'subtract') {
-    const allProducts = await getProducts();
-    const allUoms = await getUnits();
-    
-    for (const item of items) {
-        const product = allProducts.find(p => p.id === item.productId);
-        if (product && product.type !== 'Service') {
-            const quantityInBaseUnit = convertToUnit(item.quantity, item.unit, product.unit, allUoms, product.unit);
-            const change = operation === 'add' ? quantityInBaseUnit : -quantityInBaseUnit;
-            const newStock = (product.stock || 0) + change;
-            await updateProductStock(product.id, newStock);
-        }
-    }
-}
-
-async function processBillJournalAndStock(bill: Bill, operation: 'create' | 'update' | 'delete') {
+async function processBillJournal(bill: Bill, operation: 'create' | 'update' | 'delete') {
     const settings = await getAppSettings();
-    const allProducts = await getProducts();
     const allAccounts = await getAccounts();
     const allJournals = await getJournals();
 
     const accountsPayableId = settings.accountingSettings?.defaultAccountsPayableId || 'CU-LIA-2001';
-    const inventoryAccountId = 'CU-ASS-1003';
-    const purchaseExpenseAccountId = 'COGS-5001';
+    const purchaseExpenseAccountId = settings.accountingSettings?.defaultPurchaseAccountId || 'COGS-5001';
 
     // Reverse existing entries if we are updating or deleting
     if (operation === 'update' || operation === 'delete') {
-        const relatedJournals = allJournals.filter(j => j.relatedDocumentId === bill.id);
+        const relatedJournals = allJournals.filter(j => j.relatedDocumentId === bill.id && j.type === 'purchase');
         if (relatedJournals.length > 0) {
             for (const originalJournal of relatedJournals) {
                 const reversedEntries: JournalEntry[] = originalJournal.entries.map(entry => ({
@@ -155,24 +110,15 @@ async function processBillJournalAndStock(bill: Bill, operation: 'create' | 'upd
                 }
                 await deleteJournal(originalJournal.id);
             }
-            await adjustStockLevels(bill.items, 'subtract');
         }
     }
     
     // Create new entries if we are creating or updating
-    if (operation === 'create' || operation === 'update') {
-        const stockableItems = bill.items.filter(item => {
-            const product = allProducts.find(p => p.id === item.productId);
-            return product && product.type !== 'Service';
-        });
-        const nonStockableTotal = bill.items
-            .filter(item => !stockableItems.some(si => si.productId === item.productId))
-            .reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
-        const stockableItemsTotal = stockableItems.reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
-        
-        const newEntries: JournalEntry[] = [{ accountId: accountsPayableId, credit: bill.totalAmount }];
-        if (stockableItemsTotal > 0) newEntries.push({ accountId: inventoryAccountId, debit: stockableItemsTotal });
-        if (nonStockableTotal > 0) newEntries.push({ accountId: purchaseExpenseAccountId, debit: nonStockableTotal });
+    if ((operation === 'create' || operation === 'update')) {
+        const newEntries: JournalEntry[] = [
+            { accountId: purchaseExpenseAccountId, debit: bill.totalAmount },
+            { accountId: accountsPayableId, credit: bill.totalAmount },
+        ];
         
         const journalId = await getNextJournalId();
         await createJournal({
@@ -184,7 +130,6 @@ async function processBillJournalAndStock(bill: Bill, operation: 'create' | 'upd
             relatedDocumentId: bill.id,
         });
 
-        // Apply new balance and stock changes
         for (const entry of newEntries) {
             const account = allAccounts.find(a => a.id === entry.accountId);
             if (account) {
@@ -199,7 +144,6 @@ async function processBillJournalAndStock(bill: Bill, operation: 'create' | 'upd
                 await updateAccountBalance(account.id, newBalance);
             }
         }
-        await adjustStockLevels(bill.items, 'add');
     }
 }
 
@@ -215,7 +159,7 @@ export async function createBillFromPO(
     dueDate: formData.get('dueDate'),
     items: JSON.parse(formData.get('items') as string || '[]'),
     totalAmount: formData.get('totalAmount'),
-    status: 'open', 
+    status: 'pending-verification', 
     purchaseOrderId: formData.get('purchaseOrderId') || undefined,
     notes: formData.get('notes'),
   };
@@ -232,7 +176,7 @@ export async function createBillFromPO(
   try {
     const billData: Bill = validatedFields.data;
     await createDbBill(billData);
-    await processBillJournalAndStock(billData, 'create');
+    await processBillJournal(billData, 'create');
 
     if (billData.purchaseOrderId) {
       const po = await getPurchaseOrderById(billData.purchaseOrderId);
@@ -245,7 +189,6 @@ export async function createBillFromPO(
     revalidatePath('/purchase/orders');
     revalidatePath('/accounting/journals');
     revalidatePath('/accounting/chart-of-accounts');
-    revalidatePath('/purchase/products');
     
     return { message: 'Bill created and posted to accounting successfully.', billId: billData.id };
   } catch (error) {
@@ -317,16 +260,15 @@ export async function createManualBill(
         items,
         totalAmount,
         notes: notes || '',
-        status: 'open'
+        status: 'pending-verification'
     };
 
     await createDbBill(billData);
-    await processBillJournalAndStock(billData, 'create');
+    await processBillJournal(billData, 'create');
 
     revalidatePath('/purchase/bills');
     revalidatePath('/accounting/journals');
     revalidatePath('/accounting/chart-of-accounts');
-    revalidatePath('/purchase/products');
     
     return { message: 'Manual bill created and posted successfully.', billId: id };
   } catch (error) {
@@ -361,18 +303,16 @@ export async function updateBill(
         const originalBill = await getBillById(validatedFields.data.id);
         if (!originalBill) return { message: 'Original bill not found.' };
 
-        // Process the update: reverse old state, apply new state
-        await processBillJournalAndStock(originalBill, 'delete'); 
+        await processBillJournal(originalBill, 'delete'); 
         
         const updatedBillData = validatedFields.data;
         await updateDbBill(updatedBillData);
-        await processBillJournalAndStock(updatedBillData, 'create');
+        await processBillJournal(updatedBillData, 'create');
 
         revalidatePath('/purchase/bills');
         revalidatePath(`/purchase/bills/${updatedBillData.id}`);
         revalidatePath('/accounting/journals');
         revalidatePath('/accounting/chart-of-accounts');
-        revalidatePath('/purchase/products');
 
         return { message: 'Bill updated successfully.' };
     } catch (error) {
@@ -392,13 +332,12 @@ export async function deleteBillAction(billId: string): Promise<{ message: strin
             return { message: 'Cannot delete a bill that has been partially or fully paid.', success: false };
         }
 
-        await processBillJournalAndStock(billToDelete, 'delete');
+        await processBillJournal(billToDelete, 'delete');
         await deleteDbBill(billToDelete.id);
 
         revalidatePath('/purchase/bills');
         revalidatePath('/accounting/journals');
         revalidatePath('/accounting/chart-of-accounts');
-        revalidatePath('/purchase/products');
         
         return { message: 'Bill deleted successfully.', success: true };
     } catch (error: any) {

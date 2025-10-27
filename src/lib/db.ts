@@ -869,16 +869,24 @@ export async function deleteProduct(productId: string): Promise<void> {
 }
 
 
-export async function updateProductStock(productId: string, newStock: number): Promise<void> {
+export async function updateProductStock(productId: string, quantityChange: number): Promise<void> {
     const db = await readDb();
     const index = db.purchase.products.findIndex(p => p.id === productId);
     if (index !== -1) {
-        db.purchase.products[index].stock = newStock;
+        db.purchase.products[index].stock = (db.purchase.products[index].stock || 0) + quantityChange;
         await writeDb(db);
     } else {
-        throw new Error(`Product with id ${productId} not found for stock update.`);
+        // Attempt to find and update in ad-hoc items as a fallback for consumables
+        const adhocIndex = db.purchase.adhocItems.findIndex(item => item.id === productId);
+        if (adhocIndex !== -1) {
+            db.purchase.adhocItems[adhocIndex].stock = (db.purchase.adhocItems[adhocIndex].stock || 0) + quantityChange;
+            await writeDb(db);
+        } else {
+            console.warn(`Product or item with id ${productId} not found for stock update.`);
+        }
     }
 }
+
 
 export async function getPurchaseOrders(): Promise<PurchaseOrder[]> {
     const db = await readDb();
@@ -1737,4 +1745,3 @@ export async function getUnits(): Promise<UnitOfMeasure[]> {
     const db = await readDb();
     return db.purchase.units || [];
 }
-

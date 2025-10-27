@@ -8,9 +8,14 @@ import {
     getBillById,
     updateBill,
     updateProductStock,
+    createJournal,
+    getAccounts,
+    updateAccountBalance,
+    getAppSettings,
 } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
-import type { GoodsReceivedNoteItem } from '@/lib/db';
+import type { GoodsReceivedNoteItem, JournalEntry, Journal } from '@/lib/db';
+import { getNextJournalId } from '@/app/accounting/journals/actions';
 
 const grnItemSchema = z.object({
   productId: z.string(),
@@ -56,12 +61,54 @@ export async function getNextGrnId(): Promise<string> {
 }
 
 
-async function updateStockFromGrn(items: GoodsReceivedNoteItem[]) {
-    for (const item of items) {
+async function processGrnJournalAndStock(grn: z.infer<typeof grnSchema>, bill: Bill) {
+    const settings = await getAppSettings();
+    const allAccounts = await getAccounts();
+    
+    const inventoryAccountId = 'CU-ASS-1003';
+    const purchaseExpenseAccountId = settings.accountingSettings?.defaultPurchaseAccountId || 'COGS-5001';
+
+    let totalReceivedValue = 0;
+    
+    for (const item of grn.items) {
         if (item.receivedQuantity > 0) {
-            // This is a simplified stock update. A real system would need to fetch the existing product
-            // and add to its stock. We'll assume a function that does that.
-             await updateProductStock(item.productId, item.receivedQuantity);
+            await updateProductStock(item.productId, item.receivedQuantity);
+            const billItem = bill.items.find(bi => bi.productId === item.productId);
+            if (billItem) {
+                totalReceivedValue += item.receivedQuantity * billItem.unitPrice;
+            }
+        }
+    }
+
+    if (totalReceivedValue > 0) {
+        const newEntries: JournalEntry[] = [
+            { accountId: inventoryAccountId, debit: totalReceivedValue },
+            { accountId: purchaseExpenseAccountId, credit: totalReceivedValue },
+        ];
+        
+        const journalId = await getNextJournalId();
+        await createJournal({
+            id: journalId,
+            date: grn.grnDate,
+            notes: `Stock Receipt from GRN #${grn.id} (Bill: ${grn.billId})`,
+            entries: newEntries,
+            type: 'purchase', // Could be a new type 'stock_receipt'
+            relatedDocumentId: grn.id,
+        });
+
+        for (const entry of newEntries) {
+            const account = allAccounts.find(a => a.id === entry.accountId);
+            if (account) {
+                const debit = entry.debit || 0;
+                const credit = entry.credit || 0;
+                let newBalance = account.balance;
+                if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Bank', 'Cash', 'Inventory'].includes(account.type)) {
+                    newBalance += debit - credit;
+                } else {
+                    newBalance += credit - debit;
+                }
+                await updateAccountBalance(account.id, newBalance);
+            }
         }
     }
 }
@@ -87,27 +134,22 @@ export async function createGrnAction(
 
   try {
     const grnData = validatedFields.data;
-    
-    // Create GRN
-    await createDbGrn(grnData);
-
-    // Update Stock
-    await updateStockFromGrn(grnData.items);
-
-    // Update Bill Status
     const bill = await getBillById(grnData.billId);
-    if (bill) {
-      // Logic to determine if bill is fully or partially received
-      // For now, we'll just mark it as verified
-      await updateBill({
-        ...bill,
-        status: 'verified',
-      });
+    
+    if (!bill) {
+        return { message: 'The selected bill does not exist.' };
     }
+    
+    await createDbGrn(grnData);
+    await processGrnJournalAndStock(grnData, bill);
+
+    await updateBill({ ...bill, status: 'verified' });
 
     revalidatePath('/store/receipts');
     revalidatePath('/purchase/bills');
     revalidatePath('/purchase/products');
+    revalidatePath('/accounting/journals');
+    revalidatePath('/accounting/chart-of-accounts');
 
     return { message: 'Goods Received Note created and stock updated.', grnId: grnData.id };
   } catch (error) {

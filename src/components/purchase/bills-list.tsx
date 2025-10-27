@@ -54,6 +54,8 @@ const statusColors: Record<Bill['status'], string> = {
   'partially-paid': 'bg-yellow-500/20 text-yellow-700 dark:text-yellow-300',
   paid: 'bg-green-500/20 text-green-700 dark:text-green-300',
   void: 'bg-red-500/20 text-red-700 dark:text-red-300',
+  verified: 'bg-teal-500/20 text-teal-700 dark:text-teal-300',
+  'pending-verification': 'bg-orange-500/20 text-orange-700 dark:text-orange-300',
 };
 
 interface BillsListProps {
