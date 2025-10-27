@@ -7,7 +7,7 @@ import { getProducts, getProductCategories, getDespatches, getGoodsReceivedNotes
 import type { Product, ProductCategory, Despatch, GoodsReceivedNote } from '@/lib/db';
 import { ProductsList } from '@/components/products/products-list';
 import { DespatchesList } from '@/components/store/despatches-list';
-import { Package, Truck, LayoutDashboard, Receipt, Boxes, ShoppingCart, AlertCircle } from "lucide-react";
+import { Package, Truck, LayoutDashboard, Receipt, Boxes, ShoppingCart, AlertCircle, DollarSign } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Skeleton } from '@/components/ui/skeleton';
 import { getTasks, getProjects, getBills } from '@/lib/db';
