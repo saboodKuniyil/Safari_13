@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -77,10 +76,15 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
   const [miscCost, setMiscCost] = React.useState(0);
   const [miscDescription, setMiscDescription] = React.useState('');
 
+  const [unit, setUnit] = React.useState('');
+  const [rate, setRate] = React.useState(0);
+
 
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
   const { currency } = useModules();
+  
+  const rawMaterials = React.useMemo(() => products.filter(p => p.type === 'Raw Material'), [products]);
 
   const isTotalOverBudget = selectedTask?.budget ? totalCost > selectedTask.budget : false;
 
@@ -151,6 +155,17 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
     const cost = items.reduce((acc, item) => acc + item.cost * item.quantity, 0);
     setTotalCost(cost);
   }, [items]);
+  
+  React.useEffect(() => {
+    const product = products.find(p => p.id === selectedProduct);
+    if(product) {
+        setUnit(product.unit);
+        setRate(product.purchasePrice);
+    } else {
+        setUnit('');
+        setRate(0);
+    }
+  }, [selectedProduct, products]);
 
   React.useEffect(() => {
     if (selectedProjectId) {
@@ -195,13 +210,15 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
             productId: product.id,
             name: product.name,
             quantity: productQuantity,
-            cost: product.purchasePrice,
+            cost: rate,
         };
         setItems([...items, newItem]);
     }
     
     setSelectedProduct('');
     setProductQuantity(1);
+    setUnit('');
+    setRate(0);
   };
   
   const handleAddMiscCostItem = () => {
@@ -355,25 +372,37 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
              
              <Card className="p-4 space-y-4">
                 <Label>Items to Despatch</Label>
-                <Tabs defaultValue="product">
+                <Tabs defaultValue="raw-material">
                     <TabsList className="grid w-full grid-cols-2">
-                        <TabsTrigger value="product">Add Product</TabsTrigger>
+                        <TabsTrigger value="raw-material">Raw Material</TabsTrigger>
                         <TabsTrigger value="misc">Add Miscellaneous Cost</TabsTrigger>
                     </TabsList>
-                    <TabsContent value="product" className="pt-4">
-                         <div className="flex items-end gap-2">
-                            <div className="flex-1 space-y-1">
+                    <TabsContent value="raw-material" className="pt-4">
+                         <div className="grid grid-cols-[1fr_auto_auto_auto_auto] items-end gap-2">
+                            <div className="space-y-1">
                                 <Label htmlFor="product-select" className="text-xs">Product</Label>
                                 <Select onValueChange={setSelectedProduct} value={selectedProduct}>
-                                    <SelectTrigger><SelectValue placeholder="Select a product" /></SelectTrigger>
+                                    <SelectTrigger><SelectValue placeholder="Select a raw material" /></SelectTrigger>
                                     <SelectContent>
-                                        {products.filter(p => p.category !== 'Miscellaneous').map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({p.id})</SelectItem>)}
+                                        {rawMaterials.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({p.id})</SelectItem>)}
                                     </SelectContent>
                                 </Select>
                             </div>
                             <div className="space-y-1">
-                                <Label className="text-xs">Quantity</Label>
+                                <Label className="text-xs">Unit</Label>
+                                <Input readOnly value={unit} className="w-20 bg-muted" />
+                            </div>
+                             <div className="space-y-1">
+                                <Label className="text-xs">Qty</Label>
                                 <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-20" min="1" />
+                            </div>
+                            <div className="space-y-1">
+                                <Label className="text-xs">Rate</Label>
+                                <Input readOnly value={formatCurrency(rate)} className="w-28 bg-muted text-right" />
+                            </div>
+                             <div className="space-y-1">
+                                <Label className="text-xs">Total</Label>
+                                <Input value={formatCurrency(productQuantity * rate)} readOnly className="font-semibold bg-muted text-right w-32" />
                             </div>
                             <Button type="button" onClick={handleAddProductItem}><Plus className="h-4 w-4 mr-2" />Add</Button>
                         </div>
