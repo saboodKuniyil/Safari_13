@@ -172,11 +172,9 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
     if(product) {
         setAvailableUnits(getUnitFamily(product.unit));
         setProductUnit(product.unit);
-        setRate(product.purchasePrice);
     } else {
         setProductUnit('');
         setAvailableUnits([]);
-        setRate(0);
     }
   }, [selectedProduct, products, getUnitFamily]);
   
@@ -236,7 +234,7 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
       productId: product.id,
       name: product.name,
       quantity: productQuantity,
-      cost: rate, // Use the calculated rate
+      cost: rate,
     };
     setItems([...items, newItem]);
     
@@ -251,7 +249,7 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
     const newItem: DespatchItem = {
       productId: `misc-cat-${miscCategory.toLowerCase().replace(/\s/g, '-')}`,
       name: `${miscCategory}: ${miscDescription || 'Miscellaneous Cost'}`,
-      quantity: 1, // Quantity is always 1 for cost-based entries
+      quantity: 1,
       cost: miscCost,
     };
     setItems([...items, newItem]);
@@ -270,6 +268,8 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
     if (despatchType === 'sales-order') return selectedSOLineItemId;
     return '';
   }
+  
+  const isTargetSelected = !!getTaskIdentifier();
 
 
   return (
@@ -394,8 +394,7 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
                     </div>
                 </Card>
             )}
-
-            <div className="space-y-2">
+             <div className="space-y-2">
                 <Label>Items to Despatch</Label>
                  <div className="rounded-md border p-2">
                     <Table>
@@ -420,7 +419,7 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
                 </div>
             </div>
              
-             <Card className="p-4 space-y-4">
+             <Card className="p-4 space-y-4" disabled={!isTargetSelected}>
                 <Tabs defaultValue="raw-material">
                     <TabsList className="grid w-full grid-cols-2">
                         <TabsTrigger value="raw-material">Raw Material</TabsTrigger>
@@ -430,7 +429,7 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
                          <div className="grid grid-cols-[1fr_auto_auto_auto_auto] items-end gap-2">
                             <div className="space-y-1">
                                 <Label htmlFor="product-select" className="text-xs">Product</Label>
-                                <Select onValueChange={setSelectedProduct} value={selectedProduct}>
+                                <Select onValueChange={setSelectedProduct} value={selectedProduct} disabled={!isTargetSelected}>
                                     <SelectTrigger><SelectValue placeholder="Select a raw material" /></SelectTrigger>
                                     <SelectContent>
                                         {rawMaterials.map(p => <SelectItem key={p.id} value={p.id}>{p.name} (Stock: {p.stock} {p.unit})</SelectItem>)}
@@ -439,27 +438,27 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
                             </div>
                             <div className="space-y-1">
                                 <Label className="text-xs">Quantity</Label>
-                                <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-20" min="1" />
+                                <Input type="number" value={productQuantity} onChange={e => setProductQuantity(Number(e.target.value))} className="w-20" min="1" disabled={!isTargetSelected} />
                             </div>
-                            <div className="space-y-1">
+                             <div className="space-y-1">
                                 <Label className="text-xs">Unit</Label>
-                                <Select value={productUnit} onValueChange={setProductUnit} disabled={!availableUnits || availableUnits.length === 0}>
+                                <Select value={productUnit} onValueChange={setProductUnit} disabled={!availableUnits || availableUnits.length === 0 || !isTargetSelected}>
                                     <SelectTrigger className="w-24"><SelectValue placeholder="Unit" /></SelectTrigger>
                                     <SelectContent>{availableUnits.map(unit => (<SelectItem key={unit.id} value={unit.name}>{unit.abbreviation}</SelectItem>))}</SelectContent>
                                 </Select>
                             </div>
                              <div className="space-y-1">
                                 <Label className="text-xs">Rate</Label>
-                                <Input readOnly value={formatCurrency(rate)} className="w-28 bg-muted text-right" />
+                                <Input readOnly value={formatCurrency(rate)} className="w-28 bg-muted text-right" disabled={!isTargetSelected} />
                             </div>
-                            <Button type="button" onClick={handleAddProductItem}><Plus className="h-4 w-4 mr-2" />Add</Button>
+                            <Button type="button" onClick={handleAddProductItem} disabled={!isTargetSelected}><Plus className="h-4 w-4 mr-2" />Add</Button>
                         </div>
                     </TabsContent>
                     <TabsContent value="misc" className="pt-4 space-y-2">
                          <div className="flex items-end gap-2">
                             <div className="flex-1 space-y-1">
                                 <Label className="text-xs">Category</Label>
-                                <Select onValueChange={setMiscCategory} value={miscCategory}>
+                                <Select onValueChange={setMiscCategory} value={miscCategory} disabled={!isTargetSelected}>
                                     <SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger>
                                     <SelectContent>
                                         {miscSubcategories.map(s => <SelectItem key={s.name} value={s.name}>{s.name}</SelectItem>)}
@@ -468,15 +467,15 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
                             </div>
                              <div className="space-y-1">
                                 <Label className="text-xs">Total Cost</Label>
-                                <Input type="number" value={miscCost} onChange={(e) => setMiscCost(Number(e.target.value))} className="w-32" />
+                                <Input type="number" value={miscCost} onChange={(e) => setMiscCost(Number(e.target.value))} className="w-32" disabled={!isTargetSelected} />
                             </div>
                         </div>
                         <div className="space-y-1">
                             <Label className="text-xs">Description (Optional)</Label>
-                            <Input placeholder="e.g., box of assorted screws" value={miscDescription} onChange={(e) => setMiscDescription(e.target.value)} />
+                            <Input placeholder="e.g., box of assorted screws" value={miscDescription} onChange={(e) => setMiscDescription(e.target.value)} disabled={!isTargetSelected} />
                         </div>
                          <div className="flex justify-end">
-                            <Button type="button" onClick={handleAddMiscCostItem}><Plus className="h-4 w-4 mr-2" />Add Cost</Button>
+                            <Button type="button" onClick={handleAddMiscCostItem} disabled={!isTargetSelected}><Plus className="h-4 w-4 mr-2" />Add Cost</Button>
                         </div>
                     </TabsContent>
                 </Tabs>
@@ -502,12 +501,10 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
           </ScrollArea>
           <DialogFooter>
             <DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose>
-            <Button type="submit">Create Despatch</Button>
+            <Button type="submit" disabled={!isTargetSelected}>Create Despatch</Button>
           </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
   );
 }
-
-    
