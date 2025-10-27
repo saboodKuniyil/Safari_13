@@ -1,23 +1,27 @@
 
-import { getProductById, getProducts, getBills, getInvoices, getDespatches } from "@/lib/db";
+import { getProductById, getProducts, getBills, getInvoices, getDespatches, getUnits } from "@/lib/db";
 import { notFound } from "next/navigation";
 import { ProductDetailView } from "@/components/purchase/product-detail-view";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft } from "lucide-react";
+import type { UnitOfMeasure } from "@/lib/db";
 
 export default async function ProductDetailPage({ params }: { params: { id: string } }) {
-    const [product, allProducts, bills, invoices, despatches] = await Promise.all([
+    const [product, allProducts, bills, invoices, despatches, allUoms] = await Promise.all([
         getProductById(params.id),
         getProducts(),
         getBills(),
         getInvoices(),
         getDespatches(),
+        getUnits(),
     ]);
 
     if (!product) {
         notFound();
     }
+    
+    const units = allUoms.flatMap(uom => uom.units);
 
     return (
         <div className="flex-1 space-y-4 p-2 md:p-4 pt-4">
@@ -35,6 +39,8 @@ export default async function ProductDetailPage({ params }: { params: { id: stri
                 bills={bills}
                 invoices={invoices}
                 despatches={despatches}
+                units={units}
+                allUoms={allUoms}
             />
         </div>
     )

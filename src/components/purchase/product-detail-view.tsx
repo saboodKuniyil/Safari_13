@@ -5,7 +5,7 @@ import * as React from 'react';
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import type { Product, Bill, Invoice, Despatch, Unit } from "@/lib/db"
+import type { Product, Bill, Invoice, Despatch, Unit, UnitOfMeasure } from "@/lib/db"
 import { Button } from "../ui/button"
 import { Pencil, Trash2, Package, DollarSign } from "lucide-react"
 import { useModules } from '@/context/modules-context';
@@ -14,7 +14,6 @@ import { EditProductDialog } from '../products/edit-product-dialog';
 import Image from 'next/image';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { format, parseISO } from 'date-fns';
-import { getUnits } from '@/lib/db';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 
@@ -38,17 +37,14 @@ interface ProductDetailViewProps {
     bills: Bill[];
     invoices: Invoice[];
     despatches: Despatch[];
+    units: Unit[];
+    allUoms: UnitOfMeasure[];
 }
 
-export function ProductDetailView({ product, allProducts, bills, invoices, despatches }: ProductDetailViewProps) {
+export function ProductDetailView({ product, allProducts, bills, invoices, despatches, units, allUoms }: ProductDetailViewProps) {
     const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
-    const [units, setUnits] = React.useState<Unit[]>([]);
     const { currency } = useModules();
-    
-    React.useEffect(() => {
-        getUnits().then(setUnits);
-    }, []);
 
     const formatCurrency = React.useCallback((amount: number) => {
         if (!currency) {
@@ -127,6 +123,16 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
             childStockDisplay = `${childStock.toFixed(0)} ${childUnit.name}`;
         }
     }
+
+    const calculateRunningBalance = () => {
+        let balance = 0;
+        return stockTransactions.map(tx => {
+            balance += tx.quantityIn - tx.quantityOut;
+            return { ...tx, balance };
+        });
+    };
+
+    const transactionsWithBalance = calculateRunningBalance();
 
 
     return (
@@ -258,23 +264,17 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                        {stockTransactions.length > 0 ? (
-                                            (() => {
-                                                let runningBalance = 0;
-                                                return stockTransactions.map((tx, index) => {
-                                                    runningBalance += tx.quantityIn - tx.quantityOut;
-                                                    return (
-                                                        <TableRow key={index}>
-                                                            <TableCell>{format(tx.date, 'dd MMM yyyy')}</TableCell>
-                                                            <TableCell><Badge variant="outline">{tx.type}</Badge></TableCell>
-                                                            <TableCell>{tx.documentId}</TableCell>
-                                                            <TableCell className="text-right text-green-600">{tx.quantityIn || '-'}</TableCell>
-                                                            <TableCell className="text-right text-red-600">{tx.quantityOut || '-'}</TableCell>
-                                                            <TableCell className="text-right font-medium">{runningBalance.toFixed(2)}</TableCell>
-                                                        </TableRow>
-                                                    );
-                                                });
-                                            })()
+                                        {transactionsWithBalance.length > 0 ? (
+                                            transactionsWithBalance.map((tx, index) => (
+                                                <TableRow key={index}>
+                                                    <TableCell>{format(tx.date, 'dd MMM yyyy')}</TableCell>
+                                                    <TableCell><Badge variant="outline">{tx.type}</Badge></TableCell>
+                                                    <TableCell>{tx.documentId}</TableCell>
+                                                    <TableCell className="text-right text-green-600">{tx.quantityIn || '-'}</TableCell>
+                                                    <TableCell className="text-right text-red-600">{tx.quantityOut || '-'}</TableCell>
+                                                    <TableCell className="text-right font-medium">{tx.balance.toFixed(2)}</TableCell>
+                                                </TableRow>
+                                            ))
                                         ) : (
                                             <TableRow>
                                                 <TableCell colSpan={6} className="h-24 text-center">No stock transactions found.</TableCell>
