@@ -81,13 +81,13 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
   const { currency } = useModules();
 
   const handleVendorCreated = async () => {
-    if(onVendorCreated) onVendorCreated();
     const updatedVendors = await fetchVendors();
     setVendors(updatedVendors);
     const newVendor = updatedVendors[updatedVendors.length - 1];
     if (newVendor) {
       setSelectedVendorId(newVendor.id);
     }
+    onOrderCreated?.();
   };
   
   const handleProductCreated = async () => {
@@ -302,15 +302,23 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
                 </div>
                  <div className="space-y-2">
                     <Label htmlFor="vendorId">Vendor</Label>
-                    <Select name="vendorId" value={selectedVendorId} onValueChange={setSelectedVendorId}>
-                        <SelectTrigger><SelectValue placeholder="Select a vendor" /></SelectTrigger>
-                        <SelectContent>
-                            {vendors.map(v => <SelectItem key={v.id} value={v.id}>{v.displayName || v.name}</SelectItem>)}
-                            <Button variant="ghost" className="w-full justify-start mt-1" type="button" onClick={() => setIsAddVendorOpen(true)}>
-                                <PlusCircle className="mr-2 h-4 w-4" /> Create new vendor...
-                            </Button>
-                        </SelectContent>
-                    </Select>
+                    <div className="flex items-center gap-2">
+                        <Select name="vendorId" value={selectedVendorId} onValueChange={setSelectedVendorId}>
+                            <SelectTrigger>
+                                <SelectValue placeholder="Select a vendor" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {vendors.map(v => (
+                                    <SelectItem key={v.id} value={v.id}>
+                                        {v.displayName || v.name}
+                                    </SelectItem>
+                                ))}
+                                <Button variant="ghost" className="w-full justify-start mt-1" type="button" onMouseDown={(e) => { e.preventDefault(); setIsAddVendorOpen(true);}}>
+                                    <PlusCircle className="mr-2 h-4 w-4" /> Create new vendor...
+                                </Button>
+                            </SelectContent>
+                        </Select>
+                    </div>
                     {findError('vendorId') && <p className="text-red-500 text-xs">{findError('vendorId')}</p>}
                 </div>
               </div>
@@ -357,12 +365,15 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
                                      <div className="grid grid-cols-[1fr_auto_auto_auto_auto_auto] items-end gap-2">
                                         <div className="space-y-1">
                                             <Label className="text-xs">Product</Label>
-                                            <Select onValueChange={setSelectedProduct} value={selectedProduct}>
-                                                <SelectTrigger><SelectValue placeholder="Select a product" /></SelectTrigger>
-                                                <SelectContent>
-                                                    {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
-                                                </SelectContent>
-                                            </Select>
+                                            <div className="flex items-center">
+                                                <Select onValueChange={setSelectedProduct} value={selectedProduct}>
+                                                    <SelectTrigger><SelectValue placeholder="Select a product" /></SelectTrigger>
+                                                    <SelectContent>
+                                                        {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+                                                    </SelectContent>
+                                                </Select>
+                                                 <AddProductDialog onProductCreated={handleProductCreated} />
+                                            </div>
                                         </div>
                                         <div className="space-y-1">
                                             <Label className="text-xs">Quantity</Label>
@@ -421,9 +432,6 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
       </DialogContent>
     </Dialog>
     <AddVendorDialog isOpen={isAddVendorOpen} setIsOpen={setIsAddVendorOpen} onVendorCreated={handleVendorCreated} />
-    <AddProductDialog onProductCreated={handleProductCreated} />
     </>
   );
 }
-
-    
