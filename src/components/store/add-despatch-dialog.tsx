@@ -179,6 +179,25 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
         setRate(0);
     }
   }, [selectedProduct, products, getUnitFamily]);
+  
+  const getConversionFactor = React.useCallback((unitName: string, baseUnitName: string): number => {
+    if (unitName === baseUnitName) return 1;
+    const uomGroup = allUoms.find(uom => uom.baseUnit === baseUnitName);
+    if (!uomGroup) return 1;
+    const unit = uomGroup.units.find((u: Unit) => u.name === unitName);
+    return unit?.factor || 1;
+  }, [allUoms]);
+
+  React.useEffect(() => {
+    const product = products.find(p => p.id === selectedProduct);
+    if (!product || !productUnit) {
+        setRate(0);
+        return;
+    }
+    const pricePerBaseUnit = product.purchasePrice;
+    const conversionFactor = getConversionFactor(productUnit, product.unit);
+    setRate(pricePerBaseUnit * conversionFactor);
+  }, [selectedProduct, productUnit, products, getConversionFactor]);
 
   React.useEffect(() => {
     if (selectedProjectId) {
@@ -213,20 +232,13 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
     const product = products.find(p => p.id === selectedProduct);
     if (!product || productQuantity <= 0) return;
     
-    const existingItemIndex = items.findIndex(item => item.productId === product.id);
-    if (existingItemIndex > -1) {
-        const newItems = [...items];
-        newItems[existingItemIndex].quantity += productQuantity;
-        setItems(newItems);
-    } else {
-        const newItem: DespatchItem = {
-            productId: product.id,
-            name: product.name,
-            quantity: productQuantity,
-            cost: rate,
-        };
-        setItems([...items, newItem]);
-    }
+    const newItem: DespatchItem = {
+      productId: product.id,
+      name: product.name,
+      quantity: productQuantity,
+      cost: rate, // Use the calculated rate
+    };
+    setItems([...items, newItem]);
     
     setSelectedProduct('');
     setProductQuantity(1);
@@ -382,10 +394,10 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
                     </div>
                 </Card>
             )}
-             
-             <div className="space-y-2">
+
+            <div className="space-y-2">
                 <Label>Items to Despatch</Label>
-                <div className="rounded-md border p-2">
+                 <div className="rounded-md border p-2">
                     <Table>
                         <TableBody>
                             {items.map(item => (
@@ -400,13 +412,14 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
                                     </TableCell>
                                 </TableRow>
                             ))}
-                            {items.length === 0 && (
+                             {items.length === 0 && (
                                 <TableRow><TableCell colSpan={4} className="h-10 text-center text-muted-foreground">No items added yet.</TableCell></TableRow>
                             )}
                         </TableBody>
                     </Table>
                 </div>
             </div>
+             
              <Card className="p-4 space-y-4">
                 <Tabs defaultValue="raw-material">
                     <TabsList className="grid w-full grid-cols-2">
@@ -496,3 +509,5 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
     </Dialog>
   );
 }
+
+    
