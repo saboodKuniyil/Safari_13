@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -62,7 +63,7 @@ export function InvoiceDetailView({ invoice, customer, products }: InvoiceDetail
                             <CardDescription>Invoice #{invoice.id}</CardDescription>
                         </div>
                         <div className="flex items-center gap-2">
-                             {invoice.status !== 'paid' && (
+                             {(invoice.status === 'sent' || invoice.status === 'overdue' || invoice.status === 'partially-paid') && (
                                 <Button asChild>
                                     <Link href={{
                                         pathname: '/sales/receipts/new',

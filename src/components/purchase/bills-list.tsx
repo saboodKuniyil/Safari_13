@@ -32,7 +32,7 @@ import { Badge } from '../ui/badge';
 import type { Bill, Vendor, Product, PurchaseOrder, Account } from '@/lib/db';
 import { AddBillDialog } from './add-bill-dialog';
 import { DotsHorizontalIcon } from '@radix-ui/react-icons';
-import { PlusCircle, Receipt } from 'lucide-react';
+import { PlusCircle, Receipt, Truck } from 'lucide-react';
 import Link from 'next/link';
 import {
   DropdownMenu,
@@ -145,29 +145,46 @@ export function BillsList({ bills, vendors, products, purchaseOrders, accounts }
     },
     {
         id: 'actions',
-        cell: ({ row }) => (
-            <div className="text-right">
-                <DropdownMenu>
-                  <DropdownMenuTrigger className={cn(buttonVariants({ variant: "ghost" }), "h-8 w-8 p-0")}>
-                    <span className="sr-only">Open menu</span>
-                    <DotsHorizontalIcon className="h-4 w-4" />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                    <DropdownMenuItem asChild><Link href={`/purchase/bills/${row.original.id}`}>View Bill</Link></DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => handleEdit(row.original)}>Edit Bill</DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link href={`/purchase/payment/new?vendorId=${row.original.vendorId}&billId=${row.original.id}&amount=${row.original.totalAmount}`}>
-                        <Receipt className="mr-2 h-4 w-4" />
-                        Record Payment
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem className="text-red-600" onClick={() => handleDelete(row.original)}>Delete Bill</DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+        cell: ({ row }) => {
+          const bill = row.original;
+          let primaryAction;
+          if (bill.status === 'pending-verification') {
+            primaryAction = (
+              <Button asChild size="sm">
+                <Link href={`/store/receipts/new?billId=${bill.id}`}>
+                  <Truck className="mr-2 h-4 w-4" /> Create GRN
+                </Link>
+              </Button>
+            );
+          } else if (bill.status === 'verified' || bill.status === 'partially-paid') {
+            primaryAction = (
+              <Button asChild size="sm">
+                <Link href={`/purchase/payment/new?vendorId=${bill.vendorId}&billId=${bill.id}&amount=${bill.totalAmount}`}>
+                  <Receipt className="mr-2 h-4 w-4" /> Record Payment
+                </Link>
+              </Button>
+            );
+          }
+
+          return (
+            <div className="text-right flex items-center justify-end gap-2">
+              {primaryAction}
+              <DropdownMenu>
+                <DropdownMenuTrigger className={cn(buttonVariants({ variant: "ghost" }), "h-8 w-8 p-0")}>
+                  <span className="sr-only">Open menu</span>
+                  <DotsHorizontalIcon className="h-4 w-4" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                  <DropdownMenuItem asChild><Link href={`/purchase/bills/${bill.id}`}>View Bill</Link></DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handleEdit(bill)}>Edit Bill</DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem className="text-red-600" onClick={() => handleDelete(bill)}>Delete Bill</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
-        )
+          );
+        }
     }
   ], [formatCurrency, vendors]);
 
@@ -291,5 +308,3 @@ export function BillsList({ bills, vendors, products, purchaseOrders, accounts }
     </>
   );
 }
-
-    

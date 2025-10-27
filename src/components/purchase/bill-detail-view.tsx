@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type { Bill, Product, Vendor } from "@/lib/db"
 import { Button } from "../ui/button"
-import { Pencil, Trash2, Receipt, Building, Mail, Phone, MapPin } from "lucide-react"
+import { Pencil, Trash2, Receipt, Building, Mail, Phone, MapPin, Truck } from "lucide-react"
 import { useModules } from '@/context/modules-context';
 import { DeleteBillDialog } from './delete-bill-dialog';
 import { EditBillDialog } from './edit-bill-dialog';
@@ -21,6 +21,8 @@ const statusColors: Record<Bill['status'], string> = {
   'partially-paid': 'bg-yellow-500/20 text-yellow-700 dark:text-yellow-300',
   paid: 'bg-green-500/20 text-green-700 dark:text-green-300',
   void: 'bg-red-500/20 text-red-700 dark:text-red-300',
+  verified: 'bg-teal-500/20 text-teal-700 dark:text-teal-300',
+  'pending-verification': 'bg-orange-500/20 text-orange-700 dark:text-orange-300',
 };
 
 const formatDate = (dateString: string) => {
@@ -54,6 +56,29 @@ export function BillDetailView({ bill, products, vendors }: BillDetailViewProps)
 
     const vendor = vendors.find(v => v.id === bill.vendorId);
 
+    const PrimaryAction = () => {
+        if (bill.status === 'pending-verification') {
+            return (
+                <Button asChild>
+                    <Link href={`/store/receipts/new?billId=${bill.id}`}>
+                        <Truck className="mr-2 h-4 w-4" /> Create GRN
+                    </Link>
+                </Button>
+            );
+        }
+        if (bill.status === 'verified' || bill.status === 'partially-paid') {
+            return (
+                 <Button asChild>
+                    <Link href={`/purchase/payment/new?vendorId=${bill.vendorId}&billId=${bill.id}&amount=${bill.totalAmount}`}>
+                        <Receipt className="mr-2 h-4 w-4" /> Record Payment
+                    </Link>
+                </Button>
+            )
+        }
+        return null;
+    };
+
+
     return (
          <>
             <Card>
@@ -64,14 +89,7 @@ export function BillDetailView({ bill, products, vendors }: BillDetailViewProps)
                             <CardDescription>Review the details of the bill from your vendor.</CardDescription>
                         </div>
                         <div className="flex items-center gap-2">
-                             {bill.status !== 'paid' && (
-                                <Button asChild>
-                                    <Link href={`/purchase/payment/new?vendorId=${bill.vendorId}&billId=${bill.id}&amount=${bill.totalAmount}`}>
-                                        <Receipt className="mr-2 h-4 w-4" />
-                                        Record Payment
-                                    </Link>
-                                </Button>
-                            )}
+                             <PrimaryAction />
                              <Button variant="outline" size="icon" onClick={() => setIsEditDialogOpen(true)}>
                                 <Pencil className="h-4 w-4" />
                                 <span className="sr-only">Edit Bill</span>
