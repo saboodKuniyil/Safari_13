@@ -81,7 +81,7 @@
         "subcategory": "Fevicol",
         "purchasePrice": 55,
         "salesPrice": 65,
-        "stock": 0,
+        "stock": 16,
         "unit": "kg",
         "reorderLevel": 5,
         "billOfMaterials": [],
@@ -223,7 +223,7 @@
         ],
         "totalAmount": 881.12,
         "notes": "",
-        "status": "pending-verification"
+        "status": "verified"
       }
     ],
     "payments": [],
@@ -405,6 +405,57 @@
         ],
         "type": "purchase",
         "relatedDocumentId": "BILL-1001"
+      },
+      {
+        "id": "JRN-1002",
+        "date": "2025-10-27",
+        "notes": "Stock Receipt from GRN #GRN-1001 (Bill: BILL-1001)",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1003",
+            "debit": 330.42
+          },
+          {
+            "accountId": "COGS-5001",
+            "credit": 330.42
+          }
+        ],
+        "type": "purchase",
+        "relatedDocumentId": "GRN-1001"
+      },
+      {
+        "id": "JRN-1003",
+        "date": "2025-10-27",
+        "notes": "Stock Receipt from GRN #GRN-1002 (Bill: BILL-1001)",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1003",
+            "debit": 165.21
+          },
+          {
+            "accountId": "COGS-5001",
+            "credit": 165.21
+          }
+        ],
+        "type": "purchase",
+        "relatedDocumentId": "GRN-1002"
+      },
+      {
+        "id": "JRN-1004",
+        "date": "2025-10-27",
+        "notes": "Stock Receipt from GRN #GRN-1003 (Bill: BILL-1001)",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1003",
+            "debit": 385.49
+          },
+          {
+            "accountId": "COGS-5001",
+            "credit": 385.49
+          }
+        ],
+        "type": "purchase",
+        "relatedDocumentId": "GRN-1003"
       }
     ],
     "expenses": [],
@@ -413,7 +464,53 @@
   },
   "store": {
     "despatches": [],
-    "goodsReceivedNotes": []
+    "goodsReceivedNotes": [
+      {
+        "id": "GRN-1001",
+        "billId": "BILL-1001",
+        "grnDate": "2025-10-27",
+        "items": [
+          {
+            "productId": "MISC_ADH_7001",
+            "name": "DCC Fevicol 802",
+            "billedQuantity": 16,
+            "receivedQuantity": 6,
+            "unit": "Kilogram"
+          }
+        ],
+        "notes": ""
+      },
+      {
+        "id": "GRN-1002",
+        "billId": "BILL-1001",
+        "grnDate": "2025-10-27",
+        "items": [
+          {
+            "productId": "MISC_ADH_7001",
+            "name": "DCC Fevicol 802",
+            "billedQuantity": 16,
+            "receivedQuantity": 3,
+            "unit": "Kilogram"
+          }
+        ],
+        "notes": ""
+      },
+      {
+        "id": "GRN-1003",
+        "billId": "BILL-1001",
+        "grnDate": "2025-10-27",
+        "items": [
+          {
+            "productId": "MISC_ADH_7001",
+            "name": "DCC Fevicol 802",
+            "billedQuantity": 16,
+            "receivedQuantity": 7,
+            "unit": "Kilogram"
+          }
+        ],
+        "notes": ""
+      }
+    ]
   },
   "attendance": {
     "attendance": []
