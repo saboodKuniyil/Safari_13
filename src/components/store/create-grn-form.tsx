@@ -1,9 +1,8 @@
 
-
 'use client';
 
 import * as React from 'react';
-import { useActionState } from 'react';
+import { useActionState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,7 +13,6 @@ import { useModules } from '@/context/modules-context';
 import type { Bill, Product, GoodsReceivedNoteItem } from '@/lib/db';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../ui/card';
-import { Textarea } from '../ui/textarea';
 import Link from 'next/link';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -22,6 +20,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { Checkbox } from '../ui/checkbox';
 
 const initialState = { message: '', errors: [], grnId: '' };
 
@@ -31,7 +30,7 @@ interface CreateGrnFormProps {
 }
 
 export function CreateGrnForm({ bills, products }: CreateGrnFormProps) {
-    const [state, dispatch] = useActionState(createGrnAction, initialState);
+    const [state, dispatch, isPending] = useActionState(createGrnAction, initialState);
     const [nextId, setNextId] = React.useState('');
     const [items, setItems] = React.useState<GoodsReceivedNoteItem[]>([]);
     const [grnDate, setGrnDate] = React.useState<Date | undefined>(new Date());
@@ -44,8 +43,15 @@ export function CreateGrnForm({ bills, products }: CreateGrnFormProps) {
     const { currency } = useModules();
     
     const availableBills = React.useMemo(() => {
-        return bills.filter(b => b.status === 'open' || b.status === 'partially-paid' || b.status === 'pending-verification');
+        return bills.filter(b => b.status === 'pending-verification' || b.status === 'open' || b.status === 'partially-paid');
     }, [bills]);
+
+    const formatCurrency = React.useCallback((amount: number) => {
+        if (!currency) {
+            return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+        }
+        return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
+    }, [currency]);
 
     React.useEffect(() => {
         if (state.message) {
@@ -158,11 +164,7 @@ export function CreateGrnForm({ bills, products }: CreateGrnFormProps) {
                                                 </TableRow>
                                             ))
                                         ) : (
-                                            <TableRow>
-                                                <TableCell colSpan={3} className="h-24 text-center">
-                                                    No items on this bill.
-                                                </TableCell>
-                                            </TableRow>
+                                            <TableRow><TableCell colSpan={3} className="h-24 text-center">No items on this bill.</TableCell></TableRow>
                                         )}
                                     </TableBody>
                                 </Table>
