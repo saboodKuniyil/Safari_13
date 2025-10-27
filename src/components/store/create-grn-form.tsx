@@ -6,11 +6,11 @@ import { useActionState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { CalendarIcon } from 'lucide-react';
+import { CalendarIcon, PlusCircle } from 'lucide-react';
 import { createGrnAction, getNextGrnId } from '@/app/store/receipts/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useModules } from '@/context/modules-context';
-import type { Bill, Product, GoodsReceivedNoteItem } from '@/lib/db';
+import type { Bill, Product, GoodsReceivedNoteItem, GoodsReceivedNote } from '@/lib/db';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../ui/card';
 import Link from 'next/link';
@@ -22,6 +22,7 @@ import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { Checkbox } from '../ui/checkbox';
 import { Textarea } from '../ui/textarea';
+import { getGoodsReceivedNotes } from '@/lib/db';
 
 
 const initialState = { message: '', errors: [], grnId: '' };
@@ -38,13 +39,15 @@ export function CreateGrnForm({ bills, products }: CreateGrnFormProps) {
     const [items, setItems] = React.useState<GoodsReceivedNoteItem[]>([]);
     const [grnDate, setGrnDate] = React.useState<Date | undefined>(new Date());
     const [selectedBillId, setSelectedBillId] = React.useState<string | null>(null);
+    const [allGrns, setAllGrns] = React.useState<GoodsReceivedNote[]>([]);
+
 
     const { toast } = useToast();
     const router = useRouter();
     const searchParams = useSearchParams();
-    const formRef = React.useRef<HTMLFormElement>(null);
     const { currency } = useModules();
-    
+    const formRef = React.useRef<HTMLFormElement>(null);
+
     const availableBills = React.useMemo(() => {
         return bills.filter(b => b.status === 'pending-verification' || b.status === 'open' || b.status === 'partially-paid' || b.status === 'partially-received');
     }, [bills]);
@@ -69,6 +72,7 @@ export function CreateGrnForm({ bills, products }: CreateGrnFormProps) {
     
     React.useEffect(() => {
         getNextGrnId().then(setNextId);
+        getGoodsReceivedNotes().then(setAllGrns);
         const billIdFromUrl = searchParams.get('billId');
         if (billIdFromUrl) {
             setSelectedBillId(billIdFromUrl);
@@ -79,19 +83,33 @@ export function CreateGrnForm({ bills, products }: CreateGrnFormProps) {
         if (selectedBillId) {
             const bill = bills.find(b => b.id === selectedBillId);
             if (bill) {
-                const grnItems = bill.items.map(item => ({
-                    productId: item.productId,
-                    name: item.name,
-                    billedQuantity: item.quantity,
-                    receivedQuantity: item.quantity, // Default to billed quantity
-                    unit: item.unit
-                }));
+                const grnsForThisBill = allGrns.filter(grn => grn.billId === selectedBillId);
+                
+                const receivedQuantities: Record<string, number> = {};
+                grnsForThisBill.forEach(grn => {
+                    grn.items.forEach(item => {
+                        receivedQuantities[item.productId] = (receivedQuantities[item.productId] || 0) + item.receivedQuantity;
+                    });
+                });
+
+                const grnItems = bill.items.map(item => {
+                    const alreadyReceived = receivedQuantities[item.productId] || 0;
+                    const remainingQty = item.quantity - alreadyReceived;
+                    return {
+                        productId: item.productId,
+                        name: item.name,
+                        billedQuantity: item.quantity,
+                        receivedQuantity: Math.max(0, remainingQty), 
+                        unit: item.unit
+                    };
+                }).filter(item => item.receivedQuantity > 0.001); // Only show items with quantity still to be received
+
                 setItems(grnItems);
             }
         } else {
             setItems([]);
         }
-    }, [selectedBillId, bills]);
+    }, [selectedBillId, bills, allGrns]);
 
     const handleReceivedQuantityChange = (productId: string, quantity: number) => {
         setItems(prev => prev.map(item => 
@@ -114,7 +132,7 @@ export function CreateGrnForm({ bills, products }: CreateGrnFormProps) {
                     <CardTitle>New Goods Received Note (GRN)</CardTitle>
                     <CardDescription>Confirm the receipt of items from a vendor bill to update your stock.</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-6">
+                 <CardContent className="space-y-6">
                     <input type="hidden" name="id" value={nextId} />
                     <input type="hidden" name="grnDate" value={grnDate ? format(grnDate, 'yyyy-MM-dd') : ''} />
                     <input type="hidden" name="billId" value={selectedBillId || ''} />
