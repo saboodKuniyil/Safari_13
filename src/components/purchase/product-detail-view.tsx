@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -220,9 +221,9 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                             <TableHead>Date</TableHead>
                                             <TableHead>Type</TableHead>
                                             <TableHead>Document ID</TableHead>
-                                            <TableHead className="text-right">In</TableHead>
-                                            <TableHead className="text-right">Out</TableHead>
-                                            <TableHead className="text-right">Balance</TableHead>
+                                            <TableHead className="text-right">Value In</TableHead>
+                                            <TableHead className="text-right">Value Out</TableHead>
+                                            <TableHead className="text-right">Balance Qty</TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
@@ -232,8 +233,8 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                                     <TableCell>{format(tx.date, 'dd MMM yyyy')}</TableCell>
                                                     <TableCell><Badge variant="outline">{tx.type}</Badge></TableCell>
                                                     <TableCell>{tx.documentId}</TableCell>
-                                                    <TableCell className="text-right text-green-600">{tx.quantityIn || '-'}</TableCell>
-                                                    <TableCell className="text-right text-red-600">{tx.quantityOut || '-'}</TableCell>
+                                                    <TableCell className="text-right font-mono text-green-600">{tx.quantityIn > 0 ? formatCurrency(tx.value) : '-'}</TableCell>
+                                                    <TableCell className="text-right font-mono text-red-600">{tx.quantityOut > 0 ? formatCurrency(tx.value) : '-'}</TableCell>
                                                     <TableCell className="text-right font-medium">{tx.balance.toFixed(2)}</TableCell>
                                                 </TableRow>
                                             ))

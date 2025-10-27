@@ -81,7 +81,7 @@
         "subcategory": "Fevicol",
         "purchasePrice": 55,
         "salesPrice": 65,
-        "stock": -0.009422884562415738,
+        "stock": 0.008292322355423551,
         "unit": "kg",
         "reorderLevel": 5,
         "billOfMaterials": [],
@@ -97,7 +97,7 @@
         "subcategory": "Silicon",
         "purchasePrice": 25,
         "salesPrice": 35,
-        "stock": -7.13570403444427,
+        "stock": 90.46169842280239,
         "unit": "pcs",
         "reorderLevel": 10,
         "billOfMaterials": [],
@@ -161,7 +161,7 @@
         "subcategory": "Fevicol",
         "purchasePrice": 650,
         "salesPrice": 680,
-        "stock": 0.00020267899856482217,
+        "stock": 8.292322355423552,
         "unit": "kg",
         "reorderLevel": 3,
         "billOfMaterials": [],
@@ -177,7 +177,7 @@
         "subcategory": "Stickers",
         "purchasePrice": 30,
         "salesPrice": 55,
-        "stock": -0.2556960612342531,
+        "stock": 0.14323102250277037,
         "unit": "m",
         "reorderLevel": 10,
         "billOfMaterials": [],
@@ -216,50 +216,46 @@
           {
             "productId": "MISC_ADH_7002",
             "name": "PCF silicon",
-            "quantity": 1,
+            "quantity": 10,
             "unitPrice": 300,
             "unit": "Dozen"
           }
         ],
-        "totalAmount": 300,
+        "totalAmount": 3000,
         "notes": "",
         "status": "open"
       },
       {
         "id": "BILL-1002",
         "vendorId": "VND-001",
-        "billDate": "2025-10-27",
-        "dueDate": "2025-10-27",
-        "items": [
-          {
-            "productId": "MISC_ADH_7003",
-            "name": "Fevicol second",
-            "quantity": 1,
-            "unitPrice": 0.65,
-            "unit": "Gram"
-          }
-        ],
-        "totalAmount": 0.65,
-        "notes": "",
-        "status": "open"
-      },
-      {
-        "id": "BILL-1003",
-        "vendorId": "VND-001",
-        "billDate": "2025-10-27",
-        "dueDate": "2025-10-27",
+        "billDate": "2025-10-26T20:00:00.000Z",
+        "dueDate": "2025-10-26T20:00:00.000Z",
         "items": [
           {
             "productId": "MISC_ADH_7004",
             "name": "JJP Stickers 86222 P",
-            "quantity": 43,
+            "quantity": 19,
             "unitPrice": 0.3,
             "unit": "Centimeter"
+          },
+          {
+            "productId": "MISC_ADH_7003",
+            "name": "Fevicol second",
+            "quantity": 11,
+            "unitPrice": 650,
+            "unit": "Kilogram"
+          },
+          {
+            "productId": "MISC_ADH_7001",
+            "name": "DCC Fevicol 802",
+            "quantity": 11,
+            "unitPrice": 0.055,
+            "unit": "Gram"
           }
         ],
-        "totalAmount": 12.9,
-        "notes": "",
-        "status": "open"
+        "totalAmount": 7156.304999999999,
+        "status": "open",
+        "notes": ""
       }
     ],
     "payments": [],
@@ -432,11 +428,11 @@
         "entries": [
           {
             "accountId": "CU-LIA-2001",
-            "credit": 300
+            "credit": 3000
           },
           {
             "accountId": "CU-ASS-1003",
-            "debit": 300
+            "debit": 3000
           }
         ],
         "type": "purchase",
@@ -444,37 +440,20 @@
       },
       {
         "id": "JRN-1002",
-        "date": "2025-10-27",
+        "date": "2025-10-26T20:00:00.000Z",
         "notes": "Vendor Bill #BILL-1002",
         "entries": [
           {
             "accountId": "CU-LIA-2001",
-            "credit": 0.65
+            "credit": 7156.304999999999
           },
           {
             "accountId": "CU-ASS-1003",
-            "debit": 0.65
+            "debit": 7156.304999999999
           }
         ],
         "type": "purchase",
         "relatedDocumentId": "BILL-1002"
-      },
-      {
-        "id": "JRN-1003",
-        "date": "2025-10-27",
-        "notes": "Vendor Bill #BILL-1003",
-        "entries": [
-          {
-            "accountId": "CU-LIA-2001",
-            "credit": 12.9
-          },
-          {
-            "accountId": "CU-ASS-1003",
-            "debit": 12.9
-          }
-        ],
-        "type": "purchase",
-        "relatedDocumentId": "BILL-1003"
       }
     ],
     "expenses": [],
@@ -490,13 +469,13 @@
           {
             "productId": "misc-cat-adhensive",
             "quantity": 1,
-            "cost": 500,
+            "cost": 2500,
             "name": "Adhensive: Miscellaneous Cost"
           }
         ],
-        "despatchDate": "2025-10-27T12:38:47.136Z",
+        "despatchDate": "2025-10-27T12:47:46.679Z",
         "notes": "",
-        "totalCost": 500
+        "totalCost": 2500
       }
     ]
   },

@@ -45,6 +45,7 @@ export default async function ProductDetailPage({ params }: { params: { id: stri
                     documentId: bill.id,
                     quantityIn: item.quantity,
                     quantityOut: 0,
+                    value: item.quantity * item.unitPrice,
                 });
             }
         });
@@ -59,6 +60,7 @@ export default async function ProductDetailPage({ params }: { params: { id: stri
                     documentId: invoice.id,
                     quantityIn: 0,
                     quantityOut: item.quantity,
+                    value: item.quantity * product.purchasePrice, // Cost of goods sold
                 });
             }
         });
@@ -73,6 +75,7 @@ export default async function ProductDetailPage({ params }: { params: { id: stri
                     documentId: despatch.id,
                     quantityIn: 0,
                     quantityOut: item.quantity,
+                    value: item.quantity * item.cost,
                 });
             }
         });

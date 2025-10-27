@@ -400,7 +400,7 @@ export type Unit = {
   factor: number; // Factor to convert to base unit
   isBaseUnit?: boolean;
   parentUnit?: string;
-  conversionType?: 'multiply' | 'divide';
+  conversionFactor?: number;
 };
 
 export type UnitOfMeasure = {
@@ -486,6 +486,7 @@ export type StockTransaction = {
   documentId: string;
   quantityIn: number;
   quantityOut: number;
+  value: number;
 };
 
 export type LastPurchase = {
