@@ -81,7 +81,7 @@
         "subcategory": "Fevicol",
         "purchasePrice": 55,
         "salesPrice": 65,
-        "stock": 0,
+        "stock": -0.009422884562415738,
         "unit": "kg",
         "reorderLevel": 5,
         "billOfMaterials": [],
@@ -97,7 +97,7 @@
         "subcategory": "Silicon",
         "purchasePrice": 25,
         "salesPrice": 35,
-        "stock": 0,
+        "stock": -7.13570403444427,
         "unit": "pcs",
         "reorderLevel": 10,
         "billOfMaterials": [],
@@ -161,9 +161,25 @@
         "subcategory": "Fevicol",
         "purchasePrice": 650,
         "salesPrice": 680,
-        "stock": 0,
+        "stock": 0.00020267899856482217,
         "unit": "kg",
         "reorderLevel": 3,
+        "billOfMaterials": [],
+        "billOfServices": []
+      },
+      {
+        "id": "MISC_ADH_7004",
+        "name": "JJP Stickers 86222 P",
+        "description": "",
+        "imageUrl": "",
+        "type": "Consumables",
+        "category": "Adhensive",
+        "subcategory": "Stickers",
+        "purchasePrice": 30,
+        "salesPrice": 55,
+        "stock": -0.2556960612342531,
+        "unit": "m",
+        "reorderLevel": 10,
         "billOfMaterials": [],
         "billOfServices": []
       }
@@ -190,7 +206,62 @@
       }
     ],
     "purchaseOrders": [],
-    "bills": [],
+    "bills": [
+      {
+        "id": "BILL-1001",
+        "vendorId": "VND-001",
+        "billDate": "2025-10-27",
+        "dueDate": "2025-10-27",
+        "items": [
+          {
+            "productId": "MISC_ADH_7002",
+            "name": "PCF silicon",
+            "quantity": 1,
+            "unitPrice": 300,
+            "unit": "Dozen"
+          }
+        ],
+        "totalAmount": 300,
+        "notes": "",
+        "status": "open"
+      },
+      {
+        "id": "BILL-1002",
+        "vendorId": "VND-001",
+        "billDate": "2025-10-27",
+        "dueDate": "2025-10-27",
+        "items": [
+          {
+            "productId": "MISC_ADH_7003",
+            "name": "Fevicol second",
+            "quantity": 1,
+            "unitPrice": 0.65,
+            "unit": "Gram"
+          }
+        ],
+        "totalAmount": 0.65,
+        "notes": "",
+        "status": "open"
+      },
+      {
+        "id": "BILL-1003",
+        "vendorId": "VND-001",
+        "billDate": "2025-10-27",
+        "dueDate": "2025-10-27",
+        "items": [
+          {
+            "productId": "MISC_ADH_7004",
+            "name": "JJP Stickers 86222 P",
+            "quantity": 43,
+            "unitPrice": 0.3,
+            "unit": "Centimeter"
+          }
+        ],
+        "totalAmount": 12.9,
+        "notes": "",
+        "status": "open"
+      }
+    ],
     "payments": [],
     "adhocItems": [],
     "units": [
@@ -353,16 +424,83 @@
   },
   "accounting": {
     "accounts": [],
-    "journals": [],
+    "journals": [
+      {
+        "id": "JRN-1001",
+        "date": "2025-10-27",
+        "notes": "Vendor Bill #BILL-1001",
+        "entries": [
+          {
+            "accountId": "CU-LIA-2001",
+            "credit": 300
+          },
+          {
+            "accountId": "CU-ASS-1003",
+            "debit": 300
+          }
+        ],
+        "type": "purchase",
+        "relatedDocumentId": "BILL-1001"
+      },
+      {
+        "id": "JRN-1002",
+        "date": "2025-10-27",
+        "notes": "Vendor Bill #BILL-1002",
+        "entries": [
+          {
+            "accountId": "CU-LIA-2001",
+            "credit": 0.65
+          },
+          {
+            "accountId": "CU-ASS-1003",
+            "debit": 0.65
+          }
+        ],
+        "type": "purchase",
+        "relatedDocumentId": "BILL-1002"
+      },
+      {
+        "id": "JRN-1003",
+        "date": "2025-10-27",
+        "notes": "Vendor Bill #BILL-1003",
+        "entries": [
+          {
+            "accountId": "CU-LIA-2001",
+            "credit": 12.9
+          },
+          {
+            "accountId": "CU-ASS-1003",
+            "debit": 12.9
+          }
+        ],
+        "type": "purchase",
+        "relatedDocumentId": "BILL-1003"
+      }
+    ],
     "expenses": [],
     "fixedAssets": [],
     "depreciationEntries": []
   },
   "store": {
-    "despatches": []
+    "despatches": [
+      {
+        "id": "DES-1001",
+        "taskId": "TS_72001",
+        "items": [
+          {
+            "productId": "misc-cat-adhensive",
+            "quantity": 1,
+            "cost": 500,
+            "name": "Adhensive: Miscellaneous Cost"
+          }
+        ],
+        "despatchDate": "2025-10-27T12:38:47.136Z",
+        "notes": "",
+        "totalCost": 500
+      }
+    ]
   },
   "attendance": {
     "attendance": []
   }
 }
-    

@@ -98,23 +98,21 @@ async function applyStockUpdates(items: DespatchItem[], operation: 'add' | 'subt
                 }
 
                 for (const subcategory of subcategoryValues) {
-                    const proportion = subcategory.totalValue / groupTotalValue;
-                    const costForSubcategory = item.cost * proportion;
+                    const proportionOfTotalCost = (item.cost / groupTotalValue) * subcategory.totalValue;
 
                     const productsInSubcategory = allProducts.filter(p => 
                         p.category === mainCategory.name && p.subcategory === subcategory.name
                     );
 
-                    if (productsInSubcategory.length > 0) {
-                        const costPerProduct = costForSubcategory / productsInSubcategory.length;
-
-                        for (const product of productsInSubcategory) {
-                             if (product.purchasePrice > 0) {
-                                const quantityToReduce = costPerProduct / product.purchasePrice;
-                                const change = operation === 'add' ? -quantityToReduce : quantityToReduce;
-                                const newStock = (product.stock || 0) + change;
-                                await updateProductStock(product.id, newStock);
-                            }
+                    for (const product of productsInSubcategory) {
+                         if (product.purchasePrice > 0) {
+                            const productProportionOfSub = (product.stock * product.purchasePrice) / subcategory.totalValue;
+                            const costToReduceForProduct = proportionOfTotalCost * productProportionOfSub;
+                            const quantityToReduce = costToReduceForProduct / product.purchasePrice;
+                            
+                            const change = operation === 'add' ? -quantityToReduce : quantityToReduce;
+                            const newStock = (product.stock || 0) + change;
+                            await updateProductStock(product.id, newStock);
                         }
                     }
                 }

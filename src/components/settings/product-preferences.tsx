@@ -29,7 +29,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { createProductCategory, updateProductCategory, deleteProductCategory } from '@/app/settings/preferences/product/actions';
+import { createProductCategory, updateProductCategory, deleteProductCategory } from '@/app/settings/preferences/purchase/actions';
 import type { Subcategory } from '@/lib/db';
 import { Badge } from '../ui/badge';
 import type { Unit, ProductCategory, Product } from '@/lib/db';
@@ -208,7 +208,7 @@ function CategoryCard({ title, categories, products }: { title: ProductCategory[
         const groupTotalValue = subcategoryValues.reduce((acc, s) => acc + s.totalValue, 0);
 
         if (groupTotalValue === 0) {
-            return category.subcategories.map(sub => ({ ...sub, proportion: 0 }));
+            return category.subcategories.map(sub => ({ ...sub, proportion: 100 / category.subcategories.length }));
         }
 
         return category.subcategories.map(sub => {

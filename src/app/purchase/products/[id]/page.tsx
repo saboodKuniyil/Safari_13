@@ -1,4 +1,5 @@
 
+
 import { getProductById, getProducts, getBills, getInvoices, getDespatches, getUnits } from "@/lib/db";
 import { notFound } from "next/navigation";
 import { ProductDetailView } from "@/components/purchase/product-detail-view";
