@@ -161,12 +161,10 @@ function ProductCard({
                      <Link href={`/purchase/products/${product.id}`}>{product.name}</Link>
                 </h3>
                 <p className="text-xs text-muted-foreground mt-1">{product.id}</p>
-                 {product.type === 'Consumables' && (
-                    <div className="flex gap-1 mt-1">
-                        <Badge variant="outline">{product.category}</Badge>
-                        <Badge variant="outline">{product.subcategory}</Badge>
-                    </div>
-                )}
+                <div className="flex gap-1 mt-1">
+                    {product.category && <Badge variant="outline">{product.category}</Badge>}
+                    {product.subcategory && <Badge variant="outline">{product.subcategory}</Badge>}
+                </div>
                 <p className="text-sm text-muted-foreground mt-2 flex-1">{product.description}</p>
                  <div className="text-right mt-2">
                     <p className="font-mono text-sm font-semibold">{formatCurrency(stockValue)}</p>
