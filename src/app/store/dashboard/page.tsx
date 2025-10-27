@@ -13,6 +13,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from '@/components/ui/skeleton';
 import { getTasks, getProjects, getBills } from '@/lib/db';
 import type { Task, Project, Bill } from '@/lib/db';
+import GoodsReceivedPage from '../receipts/page';
 
 export default function StoreDashboardPage() {
   const [data, setData] = React.useState<{
@@ -76,7 +77,7 @@ export default function StoreDashboardPage() {
             </Card>
           </TabsContent>
           <TabsContent value="receipts">
-            {isLoading || !data ? <Skeleton className="h-96 w-full" /> : <GoodsReceivedList data={data.grns} bills={data.bills} />}
+            {isLoading || !data ? <Skeleton className="h-96 w-full" /> : <GoodsReceivedPage />}
           </TabsContent>
           <TabsContent value="products">
             {isLoading || !data ? <Skeleton className="h-96 w-full" /> : <ProductsList data={data.products} categories={data.categories} />}
