@@ -1,24 +1,25 @@
 
 
 import { ProductPreferences } from "@/components/settings/product-preferences";
-import { getProductCategories, getAdhocItems, getUnits } from '@/lib/db';
-import type { ProductCategory, AdhocItem, UnitOfMeasure } from "@/lib/db";
+import { getProductCategories, getAdhocItems, getUnits, getProducts } from '@/lib/db';
+import type { ProductCategory, AdhocItem, UnitOfMeasure, Product } from "@/lib/db";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { AdhocItemPreferences } from "@/components/settings/adhoc-item-preferences";
 import { UnitsManagement } from "@/components/settings/units-management";
 
 async function fetchData() {
-  const [categories, adhocItems, units] = await Promise.all([
+  const [categories, adhocItems, units, products] = await Promise.all([
     getProductCategories(),
     getAdhocItems(),
     getUnits(),
+    getProducts(),
   ]);
-  return { categories, adhocItems, units };
+  return { categories, adhocItems, units, products };
 }
 
 export default async function PurchaseSettingsPage() {
-  const { categories, adhocItems, units } = await fetchData();
+  const { categories, adhocItems, units, products } = await fetchData();
   
   return (
     <div className="flex-1 space-y-4 p-2 md:p-4 pt-4">
@@ -34,7 +35,7 @@ export default async function PurchaseSettingsPage() {
           <TabsContent value="product">
             <Card>
                 <CardContent className="pt-6">
-                    <ProductPreferences categories={categories} />
+                    <ProductPreferences categories={categories} products={products} />
                 </CardContent>
             </Card>
           </TabsContent>

@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -31,7 +32,7 @@ import { Label } from '@/components/ui/label';
 import { createProductCategory, updateProductCategory, deleteProductCategory } from '@/app/settings/preferences/product/actions';
 import type { Subcategory } from '@/lib/db';
 import { Badge } from '../ui/badge';
-import type { Unit, ProductCategory } from '@/lib/db';
+import type { Unit, ProductCategory, Product } from '@/lib/db';
 
 const productTypes: ProductCategory['productType'][] = [
   'Raw Material',
@@ -163,7 +164,7 @@ export function CategoryDialog({
 }
 
 
-function CategoryCard({ title, categories }: { title: ProductCategory['productType'], categories: ProductCategory[] }) {
+function CategoryCard({ title, categories, products }: { title: ProductCategory['productType'], categories: ProductCategory[], products: Product[] }) {
     const [isDialogOpen, setIsDialogOpen] = React.useState(false);
     const [isAlertOpen, setIsAlertOpen] = React.useState(false);
     const [categoryToEdit, setCategoryToEdit] = React.useState<ProductCategory | null>(null);
@@ -197,7 +198,25 @@ function CategoryCard({ title, categories }: { title: ProductCategory['productTy
             setCategoryToDelete(null);
         }
     };
+    
+    const calculateCategoryProportions = (category: ProductCategory) => {
+        const subcategoryValues = category.subcategories.map(sub => {
+            const productsInSub = products.filter(p => p.category === category.name && p.subcategory === sub.name);
+            const totalValue = productsInSub.reduce((acc, p) => acc + (p.stock * p.purchasePrice), 0);
+            return { name: sub.name, totalValue };
+        });
+        const groupTotalValue = subcategoryValues.reduce((acc, s) => acc + s.totalValue, 0);
 
+        if (groupTotalValue === 0) {
+            return category.subcategories.map(sub => ({ ...sub, proportion: 0 }));
+        }
+
+        return category.subcategories.map(sub => {
+            const subValue = subcategoryValues.find(sv => sv.name === sub.name)?.totalValue || 0;
+            const proportion = (subValue / groupTotalValue) * 100;
+            return { ...sub, proportion };
+        });
+    }
 
   return (
     <>
@@ -213,26 +232,34 @@ function CategoryCard({ title, categories }: { title: ProductCategory['productTy
       </CardHeader>
       <CardContent className="p-4 pt-0">
         <div className="space-y-2">
-          {categories.map((cat) => (
-            <div key={cat.name} className="flex items-start justify-between rounded-lg border p-3">
-              <div className="flex-1">
-                <h4 className="font-semibold">{cat.name} ({cat.abbreviation})</h4>
-                <div className="flex flex-wrap gap-1 mt-1">
-                  {cat.subcategories.map(sub => (
-                    <Badge key={sub.name} variant="secondary">{sub.name} ({sub.abbreviation})</Badge>
-                  ))}
+          {categories.map((cat) => {
+            const subcategoriesWithProportions = title === 'Consumables' ? calculateCategoryProportions(cat) : cat.subcategories;
+            return (
+                <div key={cat.name} className="flex items-start justify-between rounded-lg border p-3">
+                <div className="flex-1">
+                    <h4 className="font-semibold">{cat.name} ({cat.abbreviation})</h4>
+                    <div className="flex flex-wrap gap-2 mt-1">
+                    {subcategoriesWithProportions.map(sub => (
+                        <Badge key={sub.name} variant="secondary">
+                            {sub.name} ({sub.abbreviation})
+                             {title === 'Consumables' && 'proportion' in sub && (
+                                <span className="ml-2 font-mono text-xs opacity-80">{sub.proportion.toFixed(1)}%</span>
+                            )}
+                        </Badge>
+                    ))}
+                    </div>
                 </div>
-              </div>
-              <div className="flex gap-1">
-                 <Button variant="ghost" size="icon" onClick={() => handleEdit(cat)}>
-                    <Edit className="h-4 w-4" />
-                </Button>
-                 <Button variant="ghost" size="icon" onClick={() => handleDelete(cat)}>
-                    <Trash2 className="h-4 w-4 text-destructive" />
-                </Button>
-              </div>
-            </div>
-          ))}
+                <div className="flex gap-1">
+                    <Button variant="ghost" size="icon" onClick={() => handleEdit(cat)}>
+                        <Edit className="h-4 w-4" />
+                    </Button>
+                    <Button variant="ghost" size="icon" onClick={() => handleDelete(cat)}>
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
+                </div>
+                </div>
+            )
+          })}
           {categories.length === 0 && (
             <div className="text-center text-muted-foreground py-4">No categories created yet.</div>
           )}
@@ -268,9 +295,10 @@ function CategoryCard({ title, categories }: { title: ProductCategory['productTy
 
 interface ProductPreferencesProps {
     categories: ProductCategory[];
+    products: Product[];
 }
 
-export function ProductPreferences({ categories }: ProductPreferencesProps) {
+export function ProductPreferences({ categories, products }: ProductPreferencesProps) {
   return (
     <div className="space-y-6">
         {productTypes.map(type => (
@@ -278,6 +306,7 @@ export function ProductPreferences({ categories }: ProductPreferencesProps) {
                 key={type}
                 title={type}
                 categories={categories.filter(c => c.productType === type)}
+                products={products}
             />
         ))}
     </div>
