@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import { z } from 'zod';
@@ -98,6 +97,7 @@ async function applyStockUpdates(items: DespatchItem[], operation: 'add' | 'subt
                 }
 
                 for (const subcategory of subcategoryValues) {
+                    if (subcategory.totalValue === 0) continue;
                     const proportionOfTotalCost = (item.cost / groupTotalValue) * subcategory.totalValue;
 
                     const productsInSubcategory = allProducts.filter(p => 
@@ -153,13 +153,24 @@ export async function createDespatch(
   }
   
   try {
+    const allProducts = await getProducts();
+    const itemsWithCorrectCost = validatedFields.data.items.map(item => {
+        if (!item.productId.startsWith('misc-cat-')) {
+            const product = allProducts.find(p => p.id === item.productId);
+            return { ...item, cost: product?.purchasePrice ?? item.cost };
+        }
+        return item;
+    });
+
+    const totalCost = itemsWithCorrectCost.reduce((sum, item) => sum + (item.quantity * item.cost), 0);
+
     const dataToSave: Despatch = {
         id: validatedFields.data.id,
         taskId: validatedFields.data.taskId,
-        items: validatedFields.data.items,
+        items: itemsWithCorrectCost,
         despatchDate: validatedFields.data.despatchDate,
         notes: validatedFields.data.notes,
-        totalCost: validatedFields.data.totalCost,
+        totalCost: totalCost,
     };
     
     await createDbDespatch(dataToSave);
@@ -207,7 +218,22 @@ export async function updateDespatch(
     // Reverse old stock changes
     await applyStockUpdates(originalDespatch.items, 'subtract');
 
-    const dataToSave: Despatch = validatedFields.data;
+    const allProducts = await getProducts();
+    const itemsWithCorrectCost = validatedFields.data.items.map(item => {
+        if (!item.productId.startsWith('misc-cat-')) {
+            const product = allProducts.find(p => p.id === item.productId);
+            return { ...item, cost: product?.purchasePrice ?? item.cost };
+        }
+        return item;
+    });
+    
+    const totalCost = itemsWithCorrectCost.reduce((sum, item) => sum + (item.quantity * item.cost), 0);
+
+    const dataToSave: Despatch = {
+        ...validatedFields.data,
+        items: itemsWithCorrectCost,
+        totalCost: totalCost,
+    };
     
     await updateDbDespatch(dataToSave);
     
