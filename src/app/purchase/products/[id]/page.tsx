@@ -73,6 +73,7 @@ export default async function ProductDetailPage({ params }: { params: { id: stri
                     documentId: grn.id,
                     quantityIn: item.receivedQuantity,
                     quantityOut: 0,
+                    unit: item.unit,
                     value: item.receivedQuantity * unitPrice,
                 });
             }
@@ -89,6 +90,7 @@ export default async function ProductDetailPage({ params }: { params: { id: stri
                     documentId: invoice.id,
                     quantityIn: 0,
                     quantityOut: quantityInBaseUnit,
+                    unit: product.unit, // Assuming sales are in base unit
                     value: item.quantity * product.purchasePrice, // Cost of goods sold
                 });
             }
@@ -98,13 +100,13 @@ export default async function ProductDetailPage({ params }: { params: { id: stri
     despatches.forEach(despatch => {
         despatch.items.forEach(item => {
             if (item.productId === product.id) {
-                const quantityInBaseUnit = item.quantity; // Assuming despatches are in base unit
                  stockTransactions.push({
                     date: parseISO(despatch.despatchDate),
                     type: 'Despatch',
                     documentId: despatch.id,
                     quantityIn: 0,
-                    quantityOut: quantityInBaseUnit,
+                    quantityOut: item.quantity,
+                    unit: item.unit,
                     value: item.quantity * item.cost,
                 });
             } else if (item.productId.startsWith('misc-cat-') && product.category && item.productId.includes(product.category.toLowerCase().replace(/\s/g, '-'))) {
@@ -112,31 +114,23 @@ export default async function ProductDetailPage({ params }: { params: { id: stri
                 const mainCategory = productCategories.find(c => c.name.toLowerCase() === categoryName.toLowerCase() && c.productType === 'Consumables');
                 
                 if (mainCategory?.subcategories.some(sub => sub.name === product.subcategory)) {
-                    const subcategoryValues: { name: string, totalValue: number }[] = mainCategory.subcategories.map(sub => {
-                        const productsInSub = allProducts.filter(p => p.category === mainCategory.name && p.subcategory === sub.name);
-                        const totalValue = productsInSub.reduce((acc, p) => acc + (p.stock * p.purchasePrice), 0);
-                        return { name: sub.name, totalValue };
-                    });
+                    const productsInSubcategory = allProducts.filter(p => p.category === mainCategory.name && p.subcategory === product.subcategory);
+                    const subcategoryTotalValue = productsInSubcategory.reduce((acc, p) => acc + (p.stock * p.purchasePrice), 0);
 
-                    const groupTotalValue = subcategoryValues.reduce((acc, s) => acc + s.totalValue, 0);
-                    
-                    if (groupTotalValue > 0) {
-                        const productSubcategory = subcategoryValues.find(sv => sv.name === product.subcategory);
-                        if (productSubcategory && productSubcategory.totalValue > 0) {
-                             const proportionOfTotalCost = (item.cost / groupTotalValue) * productSubcategory.totalValue;
-                             const productProportionOfSub = (product.stock * product.purchasePrice) / productSubcategory.totalValue;
-                             const valueToReduceForProduct = proportionOfTotalCost * productProportionOfSub;
-                             const quantityToReduce = product.purchasePrice > 0 ? valueToReduceForProduct / product.purchasePrice : 0;
-                             
-                             stockTransactions.push({
-                                date: parseISO(despatch.despatchDate),
-                                type: 'Despatch',
-                                documentId: `${despatch.id} (Grouped)`,
-                                quantityIn: 0,
-                                quantityOut: quantityToReduce,
-                                value: valueToReduceForProduct,
-                            });
-                        }
+                    if (subcategoryTotalValue > 0) {
+                         const productProportionOfSub = (product.stock * product.purchasePrice) / subcategoryTotalValue;
+                         const valueToReduceForProduct = item.cost * productProportionOfSub;
+                         const quantityToReduce = product.purchasePrice > 0 ? valueToReduceForProduct / product.purchasePrice : 0;
+                         
+                         stockTransactions.push({
+                            date: parseISO(despatch.despatchDate),
+                            type: 'Despatch',
+                            documentId: `${despatch.id} (Grouped)`,
+                            quantityIn: 0,
+                            quantityOut: quantityToReduce,
+                            unit: product.unit,
+                            value: valueToReduceForProduct,
+                        });
                     }
                 }
             }
@@ -144,21 +138,33 @@ export default async function ProductDetailPage({ params }: { params: { id: stri
     });
 
     const sortedTransactions = stockTransactions.sort((a,b) => a.date.getTime() - b.date.getTime());
+    
+    let closingStock = 0;
+    if (sortedTransactions.length > 0) {
+        let currentStock = 0; // Assuming starting stock is 0 for this calculation
+        sortedTransactions.forEach(tx => {
+            const baseUnit = product.unit;
+            const conversionFactor = getConversionFactor(tx.unit, baseUnit, allUoms);
+            const qtyInBase = (tx.quantityIn - tx.quantityOut) * conversionFactor;
+            currentStock += qtyInBase;
+        });
+        closingStock = currentStock;
+    }
+    
+    const openingStock = 0; // Simplified for now. A real app would calculate this based on previous periods.
+    const averageStock = (openingStock + closingStock) / 2;
+    
 
     let balanceValue = 0;
     let balanceQty = 0;
     const transactionsWithBalance = sortedTransactions.map(tx => {
         balanceValue += (tx.quantityIn > 0 ? tx.value : -tx.value);
-        balanceQty += tx.quantityIn - tx.quantityOut;
+        const baseUnit = product.unit;
+        const conversionFactor = getConversionFactor(tx.unit, baseUnit, allUoms);
+        const qtyInBase = (tx.quantityIn - tx.quantityOut) * conversionFactor;
+        balanceQty += qtyInBase;
         return { ...tx, balance: balanceValue, balanceQty };
     });
-    
-    let totalQty = 0;
-    const qtyHistory = transactionsWithBalance.map(t => t.balanceQty);
-    if(qtyHistory.length > 0) {
-        totalQty = qtyHistory.reduce((acc, curr) => acc + curr, 0);
-    }
-    const averageStock = qtyHistory.length > 0 ? totalQty / qtyHistory.length : 0;
 
     return (
         <div className="flex-1 space-y-4 p-2 md:p-4 pt-4">

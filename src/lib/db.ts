@@ -368,6 +368,7 @@ export type DespatchItem = {
     quantity: number;
     cost: number;
     name: string;
+    unit: string;
 }
 
 export type Despatch = {
@@ -486,6 +487,7 @@ export type StockTransaction = {
   documentId: string;
   quantityIn: number;
   quantityOut: number;
+  unit: string;
   value: number;
 };
 
@@ -884,7 +886,7 @@ export async function updateProductStock(productId: string, quantityChange: numb
     const index = db.purchase.products.findIndex(p => p.id === productId);
     if (index !== -1) {
         const product = db.purchase.products[index];
-        const baseUnit = product.unit; // Assuming product.unit is the base unit.
+        const baseUnit = product.unit; // Assuming product.unit is the base unit for stock keeping
         
         const conversionFactor = getConversionFactor(unit, baseUnit);
         const changeInBaseUnit = quantityChange * conversionFactor;

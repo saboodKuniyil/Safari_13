@@ -460,7 +460,7 @@
       },
       {
         "id": "JRN-1007",
-        "date": "2025-10-27",
+        "date": "2025-10-28",
         "notes": "Stock Receipt from GRN #GRN-1002 (Bill: BILL-1002)",
         "entries": [
           {
@@ -501,7 +501,7 @@
       {
         "id": "GRN-1002",
         "billId": "BILL-1002",
-        "grnDate": "2025-10-27",
+        "grnDate": "2025-10-28",
         "items": [
           {
             "productId": "MISC_ADH_7001",

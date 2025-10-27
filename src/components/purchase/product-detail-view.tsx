@@ -245,7 +245,7 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                                             {tx.quantityIn > 0 ? (
                                                                 <div>
                                                                     {formatCurrency(tx.value)}
-                                                                    <div className="text-xs text-muted-foreground">(Qty: {tx.quantityIn.toFixed(2)})</div>
+                                                                    <div className="text-xs text-muted-foreground">(Qty: {tx.quantityIn.toFixed(2)} {tx.unit})</div>
                                                                 </div>
                                                             ) : '-'}
                                                         </TableCell>
@@ -253,14 +253,14 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                                              {tx.quantityOut > 0 ? (
                                                                 <div>
                                                                     {formatCurrency(tx.value)}
-                                                                    <div className="text-xs text-muted-foreground">(Qty: {tx.quantityOut.toFixed(2)})</div>
+                                                                    <div className="text-xs text-muted-foreground">(Qty: {tx.quantityOut.toFixed(2)} {tx.unit})</div>
                                                                 </div>
                                                             ) : '-'}
                                                         </TableCell>
                                                         <TableCell className="text-right font-medium">
                                                             <div>
                                                                 {formatCurrency(tx.balance)}
-                                                                <div className="text-xs text-muted-foreground font-normal">(Qty: {tx.balanceQty.toFixed(2)})</div>
+                                                                <div className="text-xs text-muted-foreground font-normal">(Qty: {tx.balanceQty.toFixed(2)} {product.unit})</div>
                                                             </div>
                                                         </TableCell>
                                                         <TableCell className="text-right font-mono text-muted-foreground">{formatCurrency(avgCost)}</TableCell>
