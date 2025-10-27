@@ -38,7 +38,7 @@ export default async function ProductDetailPage({ params }: { params: { id: stri
     bills.forEach(bill => {
         bill.items.forEach(item => {
             if (item.productId === product.id) {
-                transactions.push({
+                stockTransactions.push({
                     date: parseISO(bill.billDate),
                     type: 'Purchase',
                     documentId: bill.id,
@@ -52,7 +52,7 @@ export default async function ProductDetailPage({ params }: { params: { id: stri
     invoices.forEach(invoice => {
         invoice.items.forEach(item => {
             if (item.id === product.id) {
-                transactions.push({
+                stockTransactions.push({
                     date: parseISO(invoice.invoiceDate),
                     type: 'Sale',
                     documentId: invoice.id,
@@ -66,7 +66,7 @@ export default async function ProductDetailPage({ params }: { params: { id: stri
     despatches.forEach(despatch => {
         despatch.items.forEach(item => {
             if (item.productId === product.id) {
-                 transactions.push({
+                 stockTransactions.push({
                     date: parseISO(despatch.despatchDate),
                     type: 'Despatch',
                     documentId: despatch.id,
