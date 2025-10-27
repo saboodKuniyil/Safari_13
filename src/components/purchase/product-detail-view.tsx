@@ -46,7 +46,7 @@ function getEquivalentStock(product: Product, allUoms: UnitOfMeasure[], units: U
         const parentStock = product.stock / unitInfo.conversionFactor;
         const parentUnitInfo = uomGroup.units.find(u => u.name === unitInfo.parentUnit);
         if (parentUnitInfo) {
-            return { parent: `${parentStock.toFixed(2)} ${parentUnitInfo.name}` };
+            return { parent: `${parentStock.toFixed(3)} ${parentUnitInfo.name}` };
         }
     } else if (unitInfo.isBaseUnit) {
         const findSmallestChild = (parentName: string): { unit: Unit, factor: number } | null => {
@@ -150,7 +150,7 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                         <CardHeader className="pb-2"><CardTitle className="text-sm font-medium">Stock Level</CardTitle></CardHeader>
                                         <CardContent>
                                              <div className={cn("text-2xl font-bold", getStockColor(product.stock, product.reorderLevel))}>
-                                                {Number.isInteger(product.stock) ? product.stock : product.stock.toFixed(2)} <span className="text-base font-normal">{product.unit}</span>
+                                                {product.stock.toFixed(3)} <span className="text-base font-normal">{product.unit}</span>
                                              </div>
                                              {parentStockDisplay && <p className="text-xs text-muted-foreground">({parentStockDisplay})</p>}
                                              {childStockDisplay && <p className="text-xs text-muted-foreground">({childStockDisplay})</p>}
@@ -159,7 +159,7 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                     </Card>
                                      <Card>
                                         <CardHeader className="pb-2"><CardTitle className="text-sm font-medium">Average Stock</CardTitle></CardHeader>
-                                        <CardContent><div className="text-2xl font-bold">{averageStock.toFixed(2)} <span className="text-base font-normal">{product.unit}</span></div></CardContent>
+                                        <CardContent><div className="text-2xl font-bold">{averageStock.toFixed(3)} <span className="text-base font-normal">{product.unit}</span></div></CardContent>
                                     </Card>
                                      <Card>
                                         <CardHeader className="pb-2"><CardTitle className="text-sm font-medium">Stock Value</CardTitle></CardHeader>
@@ -245,7 +245,7 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                                             {tx.quantityIn > 0 ? (
                                                                 <div>
                                                                     {formatCurrency(tx.value)}
-                                                                    <div className="text-xs text-muted-foreground">(Qty: {tx.quantityIn.toFixed(2)} {tx.unit})</div>
+                                                                    <div className="text-xs text-muted-foreground">(Qty: {tx.quantityIn.toFixed(3)} {tx.unit})</div>
                                                                 </div>
                                                             ) : '-'}
                                                         </TableCell>
@@ -253,14 +253,14 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                                              {tx.quantityOut > 0 ? (
                                                                 <div>
                                                                     {formatCurrency(tx.value)}
-                                                                    <div className="text-xs text-muted-foreground">(Qty: {tx.quantityOut.toFixed(2)} {tx.unit})</div>
+                                                                    <div className="text-xs text-muted-foreground">(Qty: {tx.quantityOut.toFixed(3)} {tx.unit})</div>
                                                                 </div>
                                                             ) : '-'}
                                                         </TableCell>
                                                         <TableCell className="text-right font-medium">
                                                             <div>
                                                                 {formatCurrency(tx.balance)}
-                                                                <div className="text-xs text-muted-foreground font-normal">(Qty: {tx.balanceQty.toFixed(2)} {product.unit})</div>
+                                                                <div className="text-xs text-muted-foreground font-normal">(Qty: {tx.balanceQty.toFixed(3)} {product.unit})</div>
                                                             </div>
                                                         </TableCell>
                                                         <TableCell className="text-right font-mono text-muted-foreground">{formatCurrency(avgCost)}</TableCell>
