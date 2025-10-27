@@ -57,6 +57,7 @@ const statusColors: Record<Bill['status'], string> = {
   void: 'bg-red-500/20 text-red-700 dark:text-red-300',
   verified: 'bg-teal-500/20 text-teal-700 dark:text-teal-300',
   'pending-verification': 'bg-orange-500/20 text-orange-700 dark:text-orange-300',
+  'partially-received': 'bg-amber-500/20 text-amber-700 dark:text-amber-300',
 };
 
 interface BillsListProps {
@@ -149,7 +150,7 @@ export function BillsList({ bills, vendors, products, purchaseOrders, accounts }
         cell: ({ row }) => {
           const bill = row.original;
           let primaryAction;
-          if (bill.status === 'pending-verification') {
+          if (bill.status === 'pending-verification' || bill.status === 'partially-received') {
             primaryAction = (
               <Button asChild size="sm">
                 <Link href={`/store/receipts/new?billId=${bill.id}`}>

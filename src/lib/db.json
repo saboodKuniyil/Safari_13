@@ -81,7 +81,7 @@
         "subcategory": "Fevicol",
         "purchasePrice": 55,
         "salesPrice": 65,
-        "stock": 0,
+        "stock": 15,
         "unit": "kg",
         "reorderLevel": 5,
         "billOfMaterials": [],
@@ -223,7 +223,7 @@
         ],
         "totalAmount": 881.12,
         "notes": "",
-        "status": "pending-verification"
+        "status": "verified"
       }
     ],
     "payments": [],
@@ -405,6 +405,23 @@
         ],
         "type": "purchase",
         "relatedDocumentId": "BILL-1001"
+      },
+      {
+        "id": "JRN-1002",
+        "date": "2025-10-27",
+        "notes": "Stock Receipt from GRN #GRN-1001 (Bill: BILL-1001)",
+        "entries": [
+          {
+            "accountId": "CU-ASS-1003",
+            "debit": 826.05
+          },
+          {
+            "accountId": "COGS-5001",
+            "credit": 826.05
+          }
+        ],
+        "type": "purchase",
+        "relatedDocumentId": "GRN-1001"
       }
     ],
     "expenses": [],
@@ -413,7 +430,23 @@
   },
   "store": {
     "despatches": [],
-    "goodsReceivedNotes": []
+    "goodsReceivedNotes": [
+      {
+        "id": "GRN-1001",
+        "billId": "BILL-1001",
+        "grnDate": "2025-10-27",
+        "items": [
+          {
+            "productId": "MISC_ADH_7001",
+            "name": "DCC Fevicol 802",
+            "billedQuantity": 16,
+            "receivedQuantity": 15,
+            "unit": "Kilogram"
+          }
+        ],
+        "notes": ""
+      }
+    ]
   },
   "attendance": {
     "attendance": []

@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { z } from 'zod';
@@ -14,7 +15,7 @@ import {
     getAppSettings,
 } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
-import type { GoodsReceivedNoteItem, JournalEntry, Journal } from '@/lib/db';
+import type { GoodsReceivedNoteItem, JournalEntry, Journal, Bill } from '@/lib/db';
 import { getNextJournalId } from '@/app/accounting/journals/actions';
 
 const grnItemSchema = z.object({
@@ -142,8 +143,26 @@ export async function createGrnAction(
     
     await createDbGrn(grnData);
     await processGrnJournalAndStock(grnData, bill);
+    
+    const allGrnsForBill = (await getGoodsReceivedNotes()).filter(g => g.billId === bill.id);
+    const totalReceivedQuantities: { [key: string]: number } = {};
+    
+    allGrnsForBill.forEach(grn => {
+        grn.items.forEach(item => {
+            totalReceivedQuantities[item.productId] = (totalReceivedQuantities[item.productId] || 0) + item.receivedQuantity;
+        });
+    });
 
-    await updateBill({ ...bill, status: 'verified' });
+    const isFullyReceived = bill.items.every(billItem => 
+        (totalReceivedQuantities[billItem.productId] || 0) >= billItem.quantity
+    );
+
+    let newStatus: Bill['status'] = 'partially-received';
+    if (isFullyReceived) {
+        newStatus = 'verified';
+    }
+
+    await updateBill({ ...bill, status: newStatus });
 
     revalidatePath('/store/receipts');
     revalidatePath('/purchase/bills');
