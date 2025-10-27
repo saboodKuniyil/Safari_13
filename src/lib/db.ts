@@ -477,6 +477,7 @@ export type AdhocItem = {
   id: string;
   name: string;
   defaultCost: number;
+  stock?: number;
 };
 
 
@@ -1542,6 +1543,23 @@ export async function getDespatches(): Promise<Despatch[]> {
 export async function createDespatch(newDespatch: Despatch): Promise<void> {
     const db = await readDb();
     db.store.despatches.push(newDespatch);
+    await writeDb(db);
+}
+
+export async function updateDespatch(updatedDespatch: Despatch): Promise<void> {
+    const db = await readDb();
+    const index = db.store.despatches.findIndex(d => d.id === updatedDespatch.id);
+    if (index !== -1) {
+      db.store.despatches[index] = updatedDespatch;
+      await writeDb(db);
+    } else {
+      throw new Error(`Despatch with id ${updatedDespatch.id} not found.`);
+    }
+}
+
+export async function deleteDespatch(despatchId: string): Promise<void> {
+    const db = await readDb();
+    db.store.despatches = db.store.despatches.filter(d => d.id !== despatchId);
     await writeDb(db);
 }
 
