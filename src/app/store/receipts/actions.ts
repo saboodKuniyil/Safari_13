@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import { z } from 'zod';
@@ -13,9 +12,9 @@ import {
     getAccounts,
     updateAccountBalance,
     getAppSettings,
-    deleteGoodsReceivedNote as deleteDbGrn,
     getJournals,
     deleteJournal,
+    deleteGoodsReceivedNote as deleteDbGrn,
 } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import type { GoodsReceivedNoteItem, JournalEntry, Journal, Bill, GoodsReceivedNote } from '@/lib/db';
@@ -182,21 +181,43 @@ export async function createGrnAction(
     if (!bill) {
         return { message: 'The selected bill does not exist.' };
     }
+
+    const allGrns = await getGoodsReceivedNotes();
+    const grnsForThisBill = allGrns.filter(g => g.billId === bill.id);
+    const receivedQuantities: Record<string, number> = {};
+    grnsForThisBill.forEach(grn => {
+        grn.items.forEach(item => {
+            receivedQuantities[item.productId] = (receivedQuantities[item.productId] || 0) + item.receivedQuantity;
+        });
+    });
+
+    for (const item of grnData.items) {
+        const billItem = bill.items.find(bi => bi.productId === item.productId);
+        if (!billItem) {
+            return { message: `Item ${item.name} is not on the original bill.`};
+        }
+        const alreadyReceived = receivedQuantities[item.productId] || 0;
+        const remainingQty = billItem.quantity - alreadyReceived;
+
+        if (item.receivedQuantity > remainingQty + 0.001) { // Add tolerance for floating point issues
+            return { message: `Cannot receive ${item.receivedQuantity} for ${item.name}. Only ${remainingQty} are outstanding.`};
+        }
+    }
     
     await createDbGrn(grnData);
     await processGrnJournalAndStock(grnData, bill);
     
-    const allGrnsForBill = (await getGoodsReceivedNotes()).filter(g => g.billId === bill.id);
+    const allGrnsForBillWithNewOne = [...grnsForThisBill, grnData];
     const totalReceivedQuantities: { [key: string]: number } = {};
     
-    allGrnsForBill.forEach(grn => {
+    allGrnsForBillWithNewOne.forEach(grn => {
         grn.items.forEach(item => {
             totalReceivedQuantities[item.productId] = (totalReceivedQuantities[item.productId] || 0) + item.receivedQuantity;
         });
     });
 
     const isFullyReceived = bill.items.every(billItem => 
-        (totalReceivedQuantities[billItem.productId] || 0) >= billItem.quantity
+        (totalReceivedQuantities[billItem.productId] || 0) >= billItem.quantity - 0.001
     );
 
     let newStatus: Bill['status'] = 'partially-received';
@@ -245,7 +266,7 @@ export async function deleteGrnAction(grnId: string): Promise<{ success: boolean
             });
 
             const isFullyReceived = bill.items.every(billItem => 
-                (totalReceivedQuantities[billItem.productId] || 0) >= billItem.quantity
+                (totalReceivedQuantities[billItem.productId] || 0) >= billItem.quantity - 0.001
             );
             
             let newStatus: Bill['status'] = 'pending-verification'; // Default if no GRNs left

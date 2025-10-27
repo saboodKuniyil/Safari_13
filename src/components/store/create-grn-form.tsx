@@ -6,7 +6,7 @@ import { useActionState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { CalendarIcon, PlusCircle } from 'lucide-react';
+import { CalendarIcon } from 'lucide-react';
 import { createGrnAction, getNextGrnId } from '@/app/store/receipts/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useModules } from '@/context/modules-context';
@@ -20,10 +20,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
-import { Checkbox } from '../ui/checkbox';
 import { Textarea } from '../ui/textarea';
 import { getGoodsReceivedNotes } from '@/lib/db';
-
 
 const initialState = { message: '', errors: [], grnId: '' };
 
@@ -31,6 +29,8 @@ interface CreateGrnFormProps {
     bills: Bill[];
     products: Product[];
 }
+
+type BillWithBalance = Bill & { balanceDue: number };
 
 export function CreateGrnForm({ bills, products }: CreateGrnFormProps) {
     const [state, dispatch] = useActionState(createGrnAction, initialState);
@@ -40,8 +40,7 @@ export function CreateGrnForm({ bills, products }: CreateGrnFormProps) {
     const [grnDate, setGrnDate] = React.useState<Date | undefined>(new Date());
     const [selectedBillId, setSelectedBillId] = React.useState<string | null>(null);
     const [allGrns, setAllGrns] = React.useState<GoodsReceivedNote[]>([]);
-
-
+    
     const { toast } = useToast();
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -51,13 +50,6 @@ export function CreateGrnForm({ bills, products }: CreateGrnFormProps) {
     const availableBills = React.useMemo(() => {
         return bills.filter(b => b.status === 'pending-verification' || b.status === 'open' || b.status === 'partially-paid' || b.status === 'partially-received');
     }, [bills]);
-
-    const formatCurrency = React.useCallback((amount: number) => {
-        if (!currency) {
-            return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
-        }
-        return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
-    }, [currency]);
 
     React.useEffect(() => {
         if (state.message) {
@@ -112,6 +104,29 @@ export function CreateGrnForm({ bills, products }: CreateGrnFormProps) {
     }, [selectedBillId, bills, allGrns]);
 
     const handleReceivedQuantityChange = (productId: string, quantity: number) => {
+        const itemSpec = items.find(i => i.productId === productId);
+        if(!itemSpec) return;
+
+        const bill = bills.find(b => b.id === selectedBillId);
+        const billItem = bill?.items.find(i => i.productId === productId);
+        if(!billItem) return;
+        
+        const grnsForThisBill = allGrns.filter(grn => grn.billId === selectedBillId);
+        const alreadyReceived = grnsForThisBill.flatMap(grn => grn.items)
+                                               .filter(item => item.productId === productId)
+                                               .reduce((sum, item) => sum + item.receivedQuantity, 0);
+
+        const remainingQty = billItem.quantity - alreadyReceived;
+
+        if (quantity > remainingQty) {
+            toast({
+                variant: 'destructive',
+                title: 'Invalid Quantity',
+                description: `Received quantity cannot exceed the remaining billed quantity of ${remainingQty}.`,
+            });
+            quantity = remainingQty;
+        }
+
         setItems(prev => prev.map(item => 
             item.productId === productId ? { ...item, receivedQuantity: quantity } : item
         ));
@@ -126,7 +141,7 @@ export function CreateGrnForm({ bills, products }: CreateGrnFormProps) {
     };
     
     return (
-        <form ref={formRef} action={dispatch}>
+        <form ref={formRef} onSubmit={handleSubmit}>
              <Card>
                 <CardHeader>
                     <CardTitle>New Goods Received Note (GRN)</CardTitle>
@@ -187,13 +202,14 @@ export function CreateGrnForm({ bills, products }: CreateGrnFormProps) {
                                                             type="number" 
                                                             value={item.receivedQuantity}
                                                             onChange={e => handleReceivedQuantityChange(item.productId, Number(e.target.value))}
+                                                            max={item.billedQuantity}
                                                             className="h-8 text-right"
                                                         />
                                                     </TableCell>
                                                 </TableRow>
                                             ))
                                         ) : (
-                                            <TableRow><TableCell colSpan={3} className="h-24 text-center">No items on this bill.</TableCell></TableRow>
+                                            <TableRow><TableCell colSpan={3} className="h-24 text-center">No items remaining to be received for this bill.</TableCell></TableRow>
                                         )}
                                     </TableBody>
                                 </Table>
