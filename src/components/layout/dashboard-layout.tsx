@@ -26,10 +26,10 @@ import { DashboardSidebarItems } from '@/layout/dashboard-sidebar-items';
 import Image from 'next/image';
 import Link from 'next/link';
 
-export function DashboardLayout({ children, companyProfile }: { children: React.ReactNode, companyProfile: any }) {
+export function DashboardLayout({ children, companyProfile, ...props }: { children: React.ReactNode, companyProfile: any, suppressHydrationWarning?: boolean }) {
 
   return (
-    <SidebarProvider>
+    <SidebarProvider {...props}>
       <Sidebar>
         <SidebarHeader className='p-4'>
             <div className="flex items-center justify-center gap-2">
