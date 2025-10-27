@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { z } from 'zod';
@@ -98,7 +99,7 @@ async function processGrnJournalAndStock(grn: z.infer<typeof grnSchema>, bill: B
     
     for (const item of grn.items) {
         if (item.receivedQuantity > 0) {
-            await updateProductStock(item.productId, item.receivedQuantity);
+            await updateProductStock(item.productId, item.receivedQuantity, item.unit);
             const billItem = bill.items.find(bi => bi.productId === item.productId);
             if (billItem) {
                 totalReceivedValue += item.receivedQuantity * billItem.unitPrice;
@@ -146,7 +147,7 @@ async function reverseGrnJournalAndStock(grn: GoodsReceivedNote) {
     // Reverse stock update
     for (const item of grn.items) {
         if (item.receivedQuantity > 0) {
-            await updateProductStock(item.productId, -item.receivedQuantity);
+            await updateProductStock(item.productId, -item.receivedQuantity, item.unit);
         }
     }
     

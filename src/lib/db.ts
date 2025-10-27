@@ -869,14 +869,29 @@ export async function deleteProduct(productId: string): Promise<void> {
 }
 
 
-export async function updateProductStock(productId: string, quantityChange: number): Promise<void> {
+export async function updateProductStock(productId: string, quantityChange: number, unit: string): Promise<void> {
     const db = await readDb();
+    const uoms = db.purchase.units;
+    
+    const getConversionFactor = (unitName: string, baseUnitName: string): number => {
+        if (unitName === baseUnitName) return 1;
+        const uomGroup = uoms.find(uom => uom.baseUnit === baseUnitName);
+        if (!uomGroup) return 1;
+        const unitDetails = uomGroup.units.find((u: Unit) => u.name === unitName || u.abbreviation === unitName);
+        return unitDetails?.factor || 1;
+    };
+
     const index = db.purchase.products.findIndex(p => p.id === productId);
     if (index !== -1) {
-        db.purchase.products[index].stock = (db.purchase.products[index].stock || 0) + quantityChange;
+        const product = db.purchase.products[index];
+        const baseUnit = product.unit; // Assuming product.unit is the base unit.
+        
+        const conversionFactor = getConversionFactor(unit, baseUnit);
+        const changeInBaseUnit = quantityChange * conversionFactor;
+        
+        product.stock = (product.stock || 0) + changeInBaseUnit;
         await writeDb(db);
     } else {
-        // Attempt to find and update in ad-hoc items as a fallback for consumables
         const adhocIndex = db.purchase.adhocItems.findIndex(item => item.id === productId);
         if (adhocIndex !== -1) {
             db.purchase.adhocItems[adhocIndex].stock = (db.purchase.adhocItems[adhocIndex].stock || 0) + quantityChange;
