@@ -159,11 +159,13 @@
         "subcategories": [
           {
             "name": "Fevicol",
-            "abbreviation": "FEV"
+            "abbreviation": "FEV",
+            "proportion": 40
           },
           {
             "name": "Silicon",
-            "abbreviation": "SIL"
+            "abbreviation": "SIL",
+            "proportion": 60
           }
         ]
       },
@@ -174,11 +176,13 @@
         "subcategories": [
           {
             "name": "Screw",
-            "abbreviation": "SCR"
+            "abbreviation": "SCR",
+            "proportion": 70
           },
           {
             "name": "Nails",
-            "abbreviation": "NLS"
+            "abbreviation": "NLS",
+            "proportion": 30
           }
         ]
       },

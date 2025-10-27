@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -91,9 +92,8 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
 
   const isTotalOverBudget = selectedTask?.budget ? totalCost > selectedTask.budget : false;
 
-  const miscSubcategories = React.useMemo(() => {
-    const miscCat = productCategories.find(c => c.productType === 'Consumables');
-    return miscCat ? miscCat.subcategories : [];
+  const consumableCategories = React.useMemo(() => {
+    return productCategories.filter(c => c.productType === 'Consumables');
   }, [productCategories]);
 
 
@@ -249,7 +249,7 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
     const newItem: DespatchItem = {
       productId: `misc-cat-${miscCategory.toLowerCase().replace(/\s/g, '-')}`,
       name: `${miscCategory}: ${miscDescription || 'Miscellaneous Cost'}`,
-      quantity: 1,
+      quantity: 1, // Quantity is always 1 for group cost
       cost: miscCost,
     };
     setItems([...items, newItem]);
@@ -265,7 +265,8 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
   
   const getTaskIdentifier = () => {
     if (despatchType === 'project') return selectedTaskId;
-    if (despatchType === 'sales-order') return selectedSOLineItemId;
+    // For sales order, we can use SO line item ID, or just SO id if not granular
+    if (despatchType === 'sales-order') return selectedSOId; 
     return '';
   }
   
@@ -347,7 +348,7 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
                     </div>
                   </div>
               ) : (
-                 <div className="grid grid-cols-2 gap-4">
+                 <div className="grid grid-cols-1 gap-4">
                     <div className="space-y-2">
                         <Label>Sales Order</Label>
                         <Select onValueChange={setSelectedSOId}>
@@ -356,16 +357,6 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
                                 {salesOrders.map(so => <SelectItem key={so.id} value={so.id}>{so.title} ({so.id})</SelectItem>)}
                             </SelectContent>
                         </Select>
-                    </div>
-                    <div className="space-y-2">
-                        <Label>Line Item</Label>
-                        <Select onValueChange={setSelectedSOLineItemId} value={selectedSOLineItemId || ''} disabled={!selectedSO}>
-                            <SelectTrigger><SelectValue placeholder={selectedSO ? "Select an item" : "Select an order first"} /></SelectTrigger>
-                            <SelectContent>
-                                {selectedSO?.items.map(item => <SelectItem key={item.id} value={item.id}>{item.title}</SelectItem>)}
-                            </SelectContent>
-                        </Select>
-                         {state.errors?.taskId && <p className="text-red-500 text-xs">{state.errors.taskId[0]}</p>}
                     </div>
                  </div>
               )}
@@ -428,7 +419,7 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
                     <TabsContent value="raw-material" className="pt-4">
                          <div className="grid grid-cols-[1fr_auto_auto_auto_auto] items-end gap-2">
                             <div className="space-y-1">
-                                <Label htmlFor="product-select" className="text-xs">Product</Label>
+                                <Label className="text-xs">Product</Label>
                                 <Select onValueChange={setSelectedProduct} value={selectedProduct} disabled={!isTargetSelected}>
                                     <SelectTrigger><SelectValue placeholder="Select a raw material" /></SelectTrigger>
                                     <SelectContent>
@@ -461,7 +452,7 @@ export function AddDespatchDialog({ tasks, products, projects }: AddDespatchDial
                                 <Select onValueChange={setMiscCategory} value={miscCategory} disabled={!isTargetSelected}>
                                     <SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger>
                                     <SelectContent>
-                                        {miscSubcategories.map(s => <SelectItem key={s.name} value={s.name}>{s.name}</SelectItem>)}
+                                        {consumableCategories.map(c => <SelectItem key={c.name} value={c.name}>{c.name}</SelectItem>)}
                                     </SelectContent>
                                 </Select>
                             </div>

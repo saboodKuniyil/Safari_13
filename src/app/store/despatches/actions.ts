@@ -81,29 +81,37 @@ async function applyStockUpdates(items: DespatchItem[], operation: 'add' | 'subt
             await updateProductStock(product.id, newStock);
         } else if (item.productId.startsWith('misc-cat-')) {
             // This is a consumable group despatch
-            const categoryName = item.name.split(': ')[1];
-            const mainCategory = productCategories.find(c => c.subcategories.some(s => s.name === categoryName));
+            const categoryName = item.productId.replace('misc-cat-', '').replace(/-/g, ' ');
+            const mainCategory = productCategories.find(c => c.name.toLowerCase() === categoryName.toLowerCase() && c.productType === 'Consumables');
             
-            if (mainCategory) {
-                 const subcategory = mainCategory.subcategories.find(s => s.name === categoryName);
-                 const productsInSubcategory = allProducts.filter(p => p.category === mainCategory.name && p.subcategory === subcategory?.name);
-                 
-                 if (productsInSubcategory.length > 0) {
-                     // Distribute cost among products based on proportion or equally
-                     const totalProportion = mainCategory.subcategories.reduce((acc, s) => acc + (s.proportion || 0), 0);
-                     
-                     for (const product of productsInSubcategory) {
-                         let costToReduce = 0;
-                         if (totalProportion > 0 && subcategory?.proportion) {
-                             costToReduce = item.cost * (subcategory.proportion / totalProportion);
-                         } else {
-                             costToReduce = item.cost / productsInSubcategory.length;
-                         }
-                         const quantityToReduce = product.purchasePrice > 0 ? costToReduce / product.purchasePrice : 0;
-                         const change = operation === 'add' ? -quantityToReduce : quantityToReduce;
-                         const newStock = (product.stock || 0) + change;
-                         await updateProductStock(product.id, newStock);
-                     }
+            if (mainCategory && mainCategory.subcategories.length > 0) {
+                 const totalProportion = mainCategory.subcategories.reduce((acc, s) => acc + (s.proportion || 0), 0);
+                 if (totalProportion === 0) {
+                     console.warn(`Cannot reduce stock for ${mainCategory.name}: subcategory proportions are not set.`);
+                     continue;
+                 }
+
+                 for (const subcategory of mainCategory.subcategories) {
+                    const proportion = subcategory.proportion || 0;
+                    const costForSubcategory = item.cost * (proportion / totalProportion);
+
+                    const productsInSubcategory = allProducts.filter(p => 
+                        p.category === mainCategory.name && p.subcategory === subcategory.name
+                    );
+
+                    if (productsInSubcategory.length > 0) {
+                        // Distribute cost among products in the subcategory equally
+                        const costPerProduct = costForSubcategory / productsInSubcategory.length;
+
+                        for (const product of productsInSubcategory) {
+                             if (product.purchasePrice > 0) {
+                                const quantityToReduce = costPerProduct / product.purchasePrice;
+                                const change = operation === 'add' ? -quantityToReduce : quantityToReduce;
+                                const newStock = (product.stock || 0) + change;
+                                await updateProductStock(product.id, newStock);
+                            }
+                        }
+                    }
                  }
             }
         } else {
