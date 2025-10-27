@@ -451,7 +451,7 @@ export type Bill = {
   dueDate: string;
   items: BillItem[];
   totalAmount: number;
-  status: 'draft' | 'pending-verification' | 'verified' | 'partially-paid' | 'paid' | 'void';
+  status: 'draft' | 'pending-verification' | 'verified' | 'partially-paid' | 'paid' | 'void' | 'partially-received';
   purchaseOrderId?: string;
   notes?: string;
 };
@@ -1606,6 +1606,12 @@ export async function getGoodsReceivedNotes(): Promise<GoodsReceivedNote[]> {
     return db.store.goodsReceivedNotes || [];
 }
 
+export async function getGoodsReceivedNoteById(id: string): Promise<GoodsReceivedNote | undefined> {
+    const db = await readDb();
+    return db.store.goodsReceivedNotes?.find(grn => grn.id === id);
+}
+
+
 export async function createGoodsReceivedNote(newGrn: GoodsReceivedNote): Promise<void> {
     const db = await readDb();
     if (!db.store.goodsReceivedNotes) {
@@ -1613,6 +1619,14 @@ export async function createGoodsReceivedNote(newGrn: GoodsReceivedNote): Promis
     }
     db.store.goodsReceivedNotes.push(newGrn);
     await writeDb(db);
+}
+
+export async function deleteGoodsReceivedNote(grnId: string): Promise<void> {
+    const db = await readDb();
+    if (db.store.goodsReceivedNotes) {
+        db.store.goodsReceivedNotes = db.store.goodsReceivedNotes.filter(grn => grn.id !== grnId);
+        await writeDb(db);
+    }
 }
 
 // Attendance

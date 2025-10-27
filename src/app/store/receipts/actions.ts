@@ -13,9 +13,12 @@ import {
     getAccounts,
     updateAccountBalance,
     getAppSettings,
+    deleteGoodsReceivedNote as deleteDbGrn,
+    getJournals,
+    deleteJournal,
 } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
-import type { GoodsReceivedNoteItem, JournalEntry, Journal, Bill } from '@/lib/db';
+import type { GoodsReceivedNoteItem, JournalEntry, Journal, Bill, GoodsReceivedNote } from '@/lib/db';
 import { getNextJournalId } from '@/app/accounting/journals/actions';
 
 const grnItemSchema = z.object({
@@ -114,6 +117,45 @@ async function processGrnJournalAndStock(grn: z.infer<typeof grnSchema>, bill: B
     }
 }
 
+async function reverseGrnJournalAndStock(grn: GoodsReceivedNote) {
+    const allAccounts = await getAccounts();
+    const allJournals = await getJournals();
+    
+    // Reverse stock update
+    for (const item of grn.items) {
+        if (item.receivedQuantity > 0) {
+            await updateProductStock(item.productId, -item.receivedQuantity);
+        }
+    }
+    
+    // Reverse journal entry
+    const journalToDelete = allJournals.find(j => j.relatedDocumentId === grn.id);
+    if (journalToDelete) {
+        const reversedEntries: JournalEntry[] = journalToDelete.entries.map(entry => ({
+            accountId: entry.accountId,
+            debit: entry.credit,
+            credit: entry.debit
+        }));
+
+        for (const entry of reversedEntries) {
+            const account = allAccounts.find(a => a.id === entry.accountId);
+            if (account) {
+                const debit = entry.debit || 0;
+                const credit = entry.credit || 0;
+                let newBalance = account.balance;
+                if (['Fixed Assets', 'Current Assets', 'Expense', 'Cost of Goods Sold', 'Bank', 'Cash', 'Inventory'].includes(account.type)) {
+                    newBalance += debit - credit;
+                } else {
+                    newBalance += credit - debit;
+                }
+                await updateAccountBalance(account.id, newBalance);
+            }
+        }
+        await deleteJournal(journalToDelete.id);
+    }
+}
+
+
 export async function createGrnAction(
   prevState: GrnFormState,
   formData: FormData
@@ -175,4 +217,55 @@ export async function createGrnAction(
     console.error('Database Error:', error);
     return { message: 'Failed to create GRN.' };
   }
+}
+
+export async function deleteGrnAction(grnId: string): Promise<{ success: boolean; message: string }> {
+    try {
+        const allGrns = await getGoodsReceivedNotes();
+        const grnToDelete = allGrns.find(g => g.id === grnId);
+
+        if (!grnToDelete) {
+            return { success: false, message: "GRN not found." };
+        }
+
+        await reverseGrnJournalAndStock(grnToDelete);
+        
+        await deleteDbGrn(grnId);
+        
+        // After deleting, we need to re-evaluate the status of the associated bill.
+        const bill = await getBillById(grnToDelete.billId);
+        if (bill) {
+             const remainingGrnsForBill = allGrns.filter(g => g.billId === bill.id && g.id !== grnId);
+             const totalReceivedQuantities: { [key: string]: number } = {};
+            
+            remainingGrnsForBill.forEach(grn => {
+                grn.items.forEach(item => {
+                    totalReceivedQuantities[item.productId] = (totalReceivedQuantities[item.productId] || 0) + item.receivedQuantity;
+                });
+            });
+
+            const isFullyReceived = bill.items.every(billItem => 
+                (totalReceivedQuantities[billItem.productId] || 0) >= billItem.quantity
+            );
+            
+            let newStatus: Bill['status'] = 'pending-verification'; // Default if no GRNs left
+            if (remainingGrnsForBill.length > 0) {
+                 newStatus = isFullyReceived ? 'verified' : 'partially-received';
+            }
+
+            await updateBill({ ...bill, status: newStatus });
+        }
+        
+        revalidatePath('/store/receipts');
+        revalidatePath(`/store/receipts/${grnId}`);
+        revalidatePath('/purchase/bills');
+        revalidatePath('/purchase/products');
+        revalidatePath('/accounting/journals');
+        revalidatePath('/accounting/chart-of-accounts');
+
+        return { success: true, message: "GRN deleted and changes have been reversed." };
+    } catch (error) {
+        console.error("Delete GRN Error:", error);
+        return { success: false, message: "Failed to delete GRN." };
+    }
 }

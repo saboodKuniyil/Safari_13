@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -56,6 +57,11 @@ export function GoodsReceivedList({ data, bills }: GoodsReceivedListProps) {
     {
       accessorKey: 'id',
       header: 'GRN #',
+      cell: ({ row }) => (
+        <Link href={`/store/receipts/${row.original.id}`} className="font-medium hover:underline text-primary">
+          {row.original.id}
+        </Link>
+      ),
     },
     {
       accessorKey: 'grnDate',
@@ -151,7 +157,7 @@ export function GoodsReceivedList({ data, bills }: GoodsReceivedListProps) {
                 <TableRow
                   key={row.id}
                   className="cursor-pointer"
-                  onClick={() => {/* Implement detail view later */}}
+                  onClick={() => router.push(`/store/receipts/${row.original.id}`)}
                 >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id}>
