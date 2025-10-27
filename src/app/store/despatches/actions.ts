@@ -85,22 +85,27 @@ async function applyStockUpdates(items: DespatchItem[], operation: 'add' | 'subt
             const mainCategory = productCategories.find(c => c.name.toLowerCase() === categoryName.toLowerCase() && c.productType === 'Consumables');
             
             if (mainCategory && mainCategory.subcategories.length > 0) {
-                 const totalProportion = mainCategory.subcategories.reduce((acc, s) => acc + (s.proportion || 0), 0);
-                 if (totalProportion === 0) {
-                     console.warn(`Cannot reduce stock for ${mainCategory.name}: subcategory proportions are not set.`);
-                     continue;
-                 }
+                const subcategoryValues: { name: string, totalValue: number }[] = mainCategory.subcategories.map(sub => {
+                    const productsInSub = allProducts.filter(p => p.category === mainCategory.name && p.subcategory === sub.name);
+                    const totalValue = productsInSub.reduce((acc, p) => acc + (p.stock * p.purchasePrice), 0);
+                    return { name: sub.name, totalValue };
+                });
 
-                 for (const subcategory of mainCategory.subcategories) {
-                    const proportion = subcategory.proportion || 0;
-                    const costForSubcategory = item.cost * (proportion / totalProportion);
+                const groupTotalValue = subcategoryValues.reduce((acc, s) => acc + s.totalValue, 0);
+                if (groupTotalValue === 0) {
+                     console.warn(`Cannot reduce stock for ${mainCategory.name}: total stock value is zero.`);
+                     continue;
+                }
+
+                for (const subcategory of subcategoryValues) {
+                    const proportion = subcategory.totalValue / groupTotalValue;
+                    const costForSubcategory = item.cost * proportion;
 
                     const productsInSubcategory = allProducts.filter(p => 
                         p.category === mainCategory.name && p.subcategory === subcategory.name
                     );
 
                     if (productsInSubcategory.length > 0) {
-                        // Distribute cost among products in the subcategory equally
                         const costPerProduct = costForSubcategory / productsInSubcategory.length;
 
                         for (const product of productsInSubcategory) {
@@ -112,7 +117,7 @@ async function applyStockUpdates(items: DespatchItem[], operation: 'add' | 'subt
                             }
                         }
                     }
-                 }
+                }
             }
         } else {
             const adhocItem = allAdhocItems.find(a => a.id === item.productId);

@@ -211,7 +211,7 @@ export type Estimation = {
     customerNotes?: string;
     termsAndConditions?: string;
     subject?: string;
-    status: 'draft' | 'approved' | 'converted';
+    status: 'draft' | 'approved' | 'converted' | 'sent' | 'rejected';
 };
 
 
@@ -391,7 +391,6 @@ export type BudgetItem = {
 export type Subcategory = {
     name: string;
     abbreviation: string;
-    proportion?: number;
 };
 
 export type Unit = {

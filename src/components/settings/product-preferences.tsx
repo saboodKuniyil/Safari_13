@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -86,7 +85,7 @@ export function CategoryDialog({
 
     const handleAddSubcategory = () => {
         if (newSubcatName.trim() && newSubcatAbbr.trim() && !subcategories.some(s => s.name === newSubcatName.trim())) {
-            setSubcategories([...subcategories, { name: newSubcatName.trim(), abbreviation: newSubcatAbbr.trim().toUpperCase(), proportion: 0 }]);
+            setSubcategories([...subcategories, { name: newSubcatName.trim(), abbreviation: newSubcatAbbr.trim().toUpperCase() }]);
             setNewSubcatName('');
             setNewSubcatAbbr('');
         }
@@ -95,13 +94,6 @@ export function CategoryDialog({
     const handleRemoveSubcategory = (subcatToRemove: string) => {
         setSubcategories(subcategories.filter(sub => sub.name !== subcatToRemove));
     };
-
-    const handleSubcategoryChange = (index: number, field: keyof Subcategory, value: string | number) => {
-        const newSubcategories = [...subcategories];
-        (newSubcategories[index] as any)[field] = value;
-        setSubcategories(newSubcategories);
-    };
-
 
     return (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -136,18 +128,6 @@ export function CategoryDialog({
                              {subcategories.map((sub, index) => (
                                 <div key={sub.name} className="flex items-center justify-between p-1 bg-muted/50 rounded-md gap-2">
                                     <span>{sub.name} ({sub.abbreviation})</span>
-                                     {productType === 'Consumables' && subcategories.length > 1 && (
-                                        <div className="flex items-center gap-1">
-                                            <Input
-                                                type="number"
-                                                placeholder="%"
-                                                value={sub.proportion || ''}
-                                                onChange={(e) => handleSubcategoryChange(index, 'proportion', parseInt(e.target.value) || 0)}
-                                                className="w-16 h-7 text-right"
-                                            />
-                                            <Label className="text-xs">%</Label>
-                                        </div>
-                                    )}
                                     <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveSubcategory(sub.name)}>
                                         <X className="h-4 w-4"/>
                                     </Button>
@@ -239,7 +219,7 @@ function CategoryCard({ title, categories }: { title: ProductCategory['productTy
                 <h4 className="font-semibold">{cat.name} ({cat.abbreviation})</h4>
                 <div className="flex flex-wrap gap-1 mt-1">
                   {cat.subcategories.map(sub => (
-                    <Badge key={sub.name} variant="secondary">{sub.name} ({sub.abbreviation}) {sub.proportion ? ` - ${sub.proportion}%` : ''}</Badge>
+                    <Badge key={sub.name} variant="secondary">{sub.name} ({sub.abbreviation})</Badge>
                   ))}
                 </div>
               </div>

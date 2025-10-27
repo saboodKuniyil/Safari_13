@@ -81,7 +81,7 @@
         "subcategory": "Fevicol",
         "purchasePrice": 55,
         "salesPrice": 65,
-        "stock": -2.3563636363636364,
+        "stock": -4.174545454545455,
         "unit": "kg",
         "reorderLevel": 5,
         "billOfMaterials": [],
@@ -97,7 +97,7 @@
         "subcategory": "Silicon",
         "purchasePrice": 25,
         "salesPrice": 35,
-        "stock": 32,
+        "stock": 20,
         "unit": "pcs",
         "reorderLevel": 10,
         "billOfMaterials": [],
@@ -148,6 +148,22 @@
         "stock": 0,
         "unit": "kg",
         "reorderLevel": 2,
+        "billOfMaterials": [],
+        "billOfServices": []
+      },
+      {
+        "id": "MISC_ADH_7003",
+        "name": "Fevicol second",
+        "description": "",
+        "imageUrl": "",
+        "type": "Consumables",
+        "category": "Adhensive",
+        "subcategory": "Fevicol",
+        "purchasePrice": 650,
+        "salesPrice": 680,
+        "stock": -0.15384615384615385,
+        "unit": "kg",
+        "reorderLevel": 3,
         "billOfMaterials": [],
         "billOfServices": []
       }
@@ -428,6 +444,21 @@
           }
         ],
         "despatchDate": "2025-10-27T09:30:11.986Z",
+        "notes": "",
+        "totalCost": 500
+      },
+      {
+        "id": "DES-1003",
+        "taskId": "TS_72001",
+        "items": [
+          {
+            "productId": "misc-cat-adhensive",
+            "quantity": 1,
+            "cost": 500,
+            "name": "Adhensive: Miscellaneous Cost"
+          }
+        ],
+        "despatchDate": "2025-10-27T09:49:22.651Z",
         "notes": "",
         "totalCost": 500
       }
