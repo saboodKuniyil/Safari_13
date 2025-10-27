@@ -228,8 +228,7 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                             <TableHead>Document ID</TableHead>
                                             <TableHead className="text-right">Value In</TableHead>
                                             <TableHead className="text-right">Value Out</TableHead>
-                                            <TableHead className="text-right">Balance Qty</TableHead>
-                                            <TableHead className="text-right">Balance Value</TableHead>
+                                            <TableHead className="text-right">Balance</TableHead>
                                             <TableHead className="text-right">Avg. Cost</TableHead>
                                         </TableRow>
                                     </TableHeader>
@@ -242,10 +241,28 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                                         <TableCell>{format(tx.date, 'dd MMM yyyy')}</TableCell>
                                                         <TableCell><Badge variant="outline">{tx.type}</Badge></TableCell>
                                                         <TableCell>{tx.documentId}</TableCell>
-                                                        <TableCell className="text-right font-mono text-green-600">{tx.quantityIn > 0 ? formatCurrency(tx.value) : '-'}</TableCell>
-                                                        <TableCell className="text-right font-mono text-red-600">{tx.quantityOut > 0 ? formatCurrency(tx.value) : '-'}</TableCell>
-                                                        <TableCell className="text-right">{tx.balanceQty.toFixed(2)}</TableCell>
-                                                        <TableCell className="text-right font-medium">{formatCurrency(tx.balance)}</TableCell>
+                                                        <TableCell className="text-right font-mono text-green-600">
+                                                            {tx.quantityIn > 0 ? (
+                                                                <div>
+                                                                    {formatCurrency(tx.value)}
+                                                                    <div className="text-xs text-muted-foreground">(Qty: {tx.quantityIn.toFixed(2)})</div>
+                                                                </div>
+                                                            ) : '-'}
+                                                        </TableCell>
+                                                        <TableCell className="text-right font-mono text-red-600">
+                                                             {tx.quantityOut > 0 ? (
+                                                                <div>
+                                                                    {formatCurrency(tx.value)}
+                                                                    <div className="text-xs text-muted-foreground">(Qty: {tx.quantityOut.toFixed(2)})</div>
+                                                                </div>
+                                                            ) : '-'}
+                                                        </TableCell>
+                                                        <TableCell className="text-right font-medium">
+                                                            <div>
+                                                                {formatCurrency(tx.balance)}
+                                                                <div className="text-xs text-muted-foreground font-normal">(Qty: {tx.balanceQty.toFixed(2)})</div>
+                                                            </div>
+                                                        </TableCell>
                                                         <TableCell className="text-right font-mono text-muted-foreground">{formatCurrency(avgCost)}</TableCell>
                                                     </TableRow>
                                                 )
