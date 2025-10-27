@@ -81,7 +81,7 @@
         "subcategory": "Fevicol",
         "purchasePrice": 55,
         "salesPrice": 65,
-        "stock": -5.112299465240643,
+        "stock": 0,
         "unit": "kg",
         "reorderLevel": 5,
         "billOfMaterials": [],
@@ -97,7 +97,7 @@
         "subcategory": "Silicon",
         "purchasePrice": 25,
         "salesPrice": 35,
-        "stock": -370.50588235294117,
+        "stock": 0,
         "unit": "pcs",
         "reorderLevel": 10,
         "billOfMaterials": [],
@@ -161,7 +161,7 @@
         "subcategory": "Fevicol",
         "purchasePrice": 650,
         "salesPrice": 680,
-        "stock": -0.12488687782805379,
+        "stock": 0,
         "unit": "kg",
         "reorderLevel": 3,
         "billOfMaterials": [],
@@ -365,3 +365,4 @@
     "attendance": []
   }
 }
+    
