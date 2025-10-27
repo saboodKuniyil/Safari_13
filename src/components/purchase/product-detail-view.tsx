@@ -81,10 +81,11 @@ interface ProductDetailViewProps {
     allUoms: UnitOfMeasure[];
     stockValue: number;
     lastPurchase: LastPurchase | null;
-    transactions: (StockTransaction & { balance: number })[];
+    transactions: (StockTransaction & { balance: number, balanceQty: number })[];
+    averageStock: number;
 }
 
-export function ProductDetailView({ product, allProducts, bills, invoices, despatches, units, allUoms, stockValue, lastPurchase, transactions }: ProductDetailViewProps) {
+export function ProductDetailView({ product, allProducts, bills, invoices, despatches, units, allUoms, stockValue, lastPurchase, transactions, averageStock }: ProductDetailViewProps) {
     const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
     const { currency } = useModules();
@@ -144,7 +145,7 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                         <TabsContent value="overview" className="pt-4">
                              <div className="space-y-6">
                                 {product.description && <p className="text-muted-foreground mb-4">{product.description}</p>}
-                                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                                <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
                                      <Card>
                                         <CardHeader className="pb-2"><CardTitle className="text-sm font-medium">Stock Level</CardTitle></CardHeader>
                                         <CardContent>
@@ -155,6 +156,10 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                              {childStockDisplay && <p className="text-xs text-muted-foreground">({childStockDisplay})</p>}
                                              <p className="text-xs text-muted-foreground mt-1">Reorder at: {product.reorderLevel ?? 'N/A'}</p>
                                         </CardContent>
+                                    </Card>
+                                     <Card>
+                                        <CardHeader className="pb-2"><CardTitle className="text-sm font-medium">Average Stock</CardTitle></CardHeader>
+                                        <CardContent><div className="text-2xl font-bold">{averageStock.toFixed(2)} <span className="text-base font-normal">{product.unit}</span></div></CardContent>
                                     </Card>
                                      <Card>
                                         <CardHeader className="pb-2"><CardTitle className="text-sm font-medium">Stock Value</CardTitle></CardHeader>
@@ -223,24 +228,31 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                             <TableHead>Document ID</TableHead>
                                             <TableHead className="text-right">Value In</TableHead>
                                             <TableHead className="text-right">Value Out</TableHead>
+                                            <TableHead className="text-right">Balance Qty</TableHead>
                                             <TableHead className="text-right">Balance Value</TableHead>
+                                            <TableHead className="text-right">Avg. Cost</TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
                                         {transactions.length > 0 ? (
-                                            transactions.map((tx, index) => (
-                                                <TableRow key={index}>
-                                                    <TableCell>{format(tx.date, 'dd MMM yyyy')}</TableCell>
-                                                    <TableCell><Badge variant="outline">{tx.type}</Badge></TableCell>
-                                                    <TableCell>{tx.documentId}</TableCell>
-                                                    <TableCell className="text-right font-mono text-green-600">{tx.quantityIn > 0 ? formatCurrency(tx.value) : '-'}</TableCell>
-                                                    <TableCell className="text-right font-mono text-red-600">{tx.quantityOut > 0 ? formatCurrency(tx.value) : '-'}</TableCell>
-                                                    <TableCell className="text-right font-medium">{formatCurrency(tx.balance)}</TableCell>
-                                                </TableRow>
-                                            ))
+                                            transactions.map((tx, index) => {
+                                                const avgCost = tx.balanceQty > 0 ? tx.balance / tx.balanceQty : 0;
+                                                return (
+                                                    <TableRow key={index}>
+                                                        <TableCell>{format(tx.date, 'dd MMM yyyy')}</TableCell>
+                                                        <TableCell><Badge variant="outline">{tx.type}</Badge></TableCell>
+                                                        <TableCell>{tx.documentId}</TableCell>
+                                                        <TableCell className="text-right font-mono text-green-600">{tx.quantityIn > 0 ? formatCurrency(tx.value) : '-'}</TableCell>
+                                                        <TableCell className="text-right font-mono text-red-600">{tx.quantityOut > 0 ? formatCurrency(tx.value) : '-'}</TableCell>
+                                                        <TableCell className="text-right">{tx.balanceQty.toFixed(2)}</TableCell>
+                                                        <TableCell className="text-right font-medium">{formatCurrency(tx.balance)}</TableCell>
+                                                        <TableCell className="text-right font-mono text-muted-foreground">{formatCurrency(avgCost)}</TableCell>
+                                                    </TableRow>
+                                                )
+                                            })
                                         ) : (
                                             <TableRow>
-                                                <TableCell colSpan={6} className="h-24 text-center">No stock transactions found.</TableCell>
+                                                <TableCell colSpan={8} className="h-24 text-center">No stock transactions found.</TableCell>
                                             </TableRow>
                                         )}
                                     </TableBody>

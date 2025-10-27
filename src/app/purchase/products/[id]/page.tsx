@@ -120,10 +120,19 @@ export default async function ProductDetailPage({ params }: { params: { id: stri
     const sortedTransactions = stockTransactions.sort((a,b) => a.date.getTime() - b.date.getTime());
 
     let balanceValue = 0;
+    let balanceQty = 0;
     const transactionsWithBalance = sortedTransactions.map(tx => {
         balanceValue += (tx.quantityIn > 0 ? tx.value : -tx.value);
-        return { ...tx, balance: balanceValue };
+        balanceQty += tx.quantityIn - tx.quantityOut;
+        return { ...tx, balance: balanceValue, balanceQty };
     });
+    
+    let totalQty = 0;
+    const qtyHistory = transactionsWithBalance.map(t => t.balanceQty);
+    if(qtyHistory.length > 0) {
+        totalQty = qtyHistory.reduce((acc, curr) => acc + curr, 0);
+    }
+    const averageStock = qtyHistory.length > 0 ? totalQty / qtyHistory.length : 0;
 
     return (
         <div className="flex-1 space-y-4 p-2 md:p-4 pt-4">
@@ -146,6 +155,7 @@ export default async function ProductDetailPage({ params }: { params: { id: stri
                 stockValue={stockValue}
                 lastPurchase={lastPurchase}
                 transactions={transactionsWithBalance}
+                averageStock={averageStock}
             />
         </div>
     )
