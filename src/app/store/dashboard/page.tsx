@@ -3,15 +3,16 @@
 
 import * as React from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { getProducts, getProductCategories, getDespatches } from '@/lib/db';
-import type { Product, ProductCategory, Despatch } from '@/lib/db';
+import { getProducts, getProductCategories, getDespatches, getGoodsReceivedNotes } from '@/lib/db';
+import type { Product, ProductCategory, Despatch, GoodsReceivedNote } from '@/lib/db';
 import { ProductsList } from '@/components/products/products-list';
 import { DespatchesList } from '@/components/store/despatches-list';
-import { Package, Truck, LayoutDashboard } from "lucide-react";
+import { GoodsReceivedList } from '@/components/store/goods-received-list';
+import { Package, Truck, LayoutDashboard, Receipt } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from '@/components/ui/skeleton';
-import { getTasks, getProjects } from '@/lib/db';
-import type { Task, Project } from '@/lib/db';
+import { getTasks, getProjects, getBills } from '@/lib/db';
+import type { Task, Project, Bill } from '@/lib/db';
 
 export default function StoreDashboardPage() {
   const [data, setData] = React.useState<{
@@ -20,20 +21,24 @@ export default function StoreDashboardPage() {
     despatches: Despatch[];
     tasks: Task[];
     projects: Project[];
+    grns: GoodsReceivedNote[];
+    bills: Bill[];
   } | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
 
   React.useEffect(() => {
     async function fetchData() {
       setIsLoading(true);
-      const [products, categories, despatches, tasks, projects] = await Promise.all([
+      const [products, categories, despatches, tasks, projects, grns, bills] = await Promise.all([
         getProducts(),
         getProductCategories(),
         getDespatches(),
         getTasks(),
-        getProjects()
+        getProjects(),
+        getGoodsReceivedNotes(),
+        getBills()
       ]);
-      setData({ products, categories, despatches, tasks, projects });
+      setData({ products, categories, despatches, tasks, projects, grns, bills });
       setIsLoading(false);
     }
     fetchData();
@@ -49,6 +54,10 @@ export default function StoreDashboardPage() {
              <TabsTrigger value="dashboard">
               <LayoutDashboard className="mr-2 h-4 w-4" />
               Dashboard
+            </TabsTrigger>
+             <TabsTrigger value="receipts">
+              <Receipt className="mr-2 h-4 w-4" />
+              Goods Received
             </TabsTrigger>
             <TabsTrigger value="products">
               <Package className="mr-2 h-4 w-4" />
@@ -66,6 +75,9 @@ export default function StoreDashboardPage() {
               </CardContent>
             </Card>
           </TabsContent>
+          <TabsContent value="receipts">
+            {isLoading || !data ? <Skeleton className="h-96 w-full" /> : <GoodsReceivedList data={data.grns} bills={data.bills} />}
+          </TabsContent>
           <TabsContent value="products">
             {isLoading || !data ? <Skeleton className="h-96 w-full" /> : <ProductsList data={data.products} categories={data.categories} />}
           </TabsContent>
@@ -76,3 +88,5 @@ export default function StoreDashboardPage() {
     </div>
   );
 }
+
+    
