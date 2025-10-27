@@ -1,5 +1,6 @@
 
-import { getBillById, getProducts, getVendors } from "@/lib/db";
+
+import { getBillById, getProducts, getVendors, getGoodsReceivedNotes } from "@/lib/db";
 import { notFound } from "next/navigation";
 import { BillDetailView } from "@/components/purchase/bill-detail-view";
 import Link from "next/link";
@@ -7,15 +8,18 @@ import { Button } from "@/components/ui/button";
 import { ChevronLeft } from "lucide-react";
 
 export default async function BillDetailPage({ params }: { params: { id: string } }) {
-    const [bill, products, vendors] = await Promise.all([
+    const [bill, products, vendors, grns] = await Promise.all([
         getBillById(params.id),
         getProducts(),
-        getVendors()
+        getVendors(),
+        getGoodsReceivedNotes()
     ]);
 
     if (!bill) {
         notFound();
     }
+    
+    const hasGrn = grns.some(grn => grn.billId === bill.id);
 
     return (
         <div className="flex-1 space-y-4 p-2 md:p-4 pt-4">
@@ -27,7 +31,7 @@ export default async function BillDetailPage({ params }: { params: { id: string 
                     </Link>
                 </Button>
             </div>
-            <BillDetailView bill={bill} products={products} vendors={vendors} />
+            <BillDetailView bill={bill} products={products} vendors={vendors} hasGrn={hasGrn} />
         </div>
     )
 }

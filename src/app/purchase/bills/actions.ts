@@ -21,6 +21,7 @@ import {
     updatePurchaseOrder,
     deleteJournal,
     getBillById,
+    getGoodsReceivedNotes,
 } from '@/lib/db';
 import { getNextJournalId } from '@/app/accounting/journals/actions';
 import { revalidatePath } from 'next/cache';
@@ -281,6 +282,14 @@ export async function updateBill(
     prevState: BillFormState,
     formData: FormData
 ): Promise<BillFormState> {
+    const allGrns = await getGoodsReceivedNotes();
+    const billId = formData.get('id') as string;
+    const hasGrn = allGrns.some(grn => grn.billId === billId);
+
+    if (hasGrn) {
+      return { message: 'Cannot update a bill that has an associated Goods Received Note (GRN).' };
+    }
+
     const rawData = {
         id: formData.get('id'),
         vendorId: formData.get('vendorId'),
@@ -326,6 +335,12 @@ export async function deleteBillAction(billId: string): Promise<{ message: strin
         const billToDelete = await getBillById(billId);
         if (!billToDelete) {
             return { message: 'Bill not found.', success: false };
+        }
+
+        const allGrns = await getGoodsReceivedNotes();
+        const hasGrn = allGrns.some(grn => grn.billId === billId);
+        if (hasGrn) {
+          return { message: 'Cannot delete a bill that has an associated Goods Received Note (GRN).', success: false };
         }
 
         if (billToDelete.status === 'paid' || billToDelete.status === 'partially-paid') {

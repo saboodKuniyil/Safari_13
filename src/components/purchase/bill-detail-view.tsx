@@ -41,9 +41,10 @@ interface BillDetailViewProps {
     bill: Bill;
     products: Product[];
     vendors: Vendor[];
+    hasGrn: boolean;
 }
 
-export function BillDetailView({ bill, products, vendors }: BillDetailViewProps) {
+export function BillDetailView({ bill, products, vendors, hasGrn }: BillDetailViewProps) {
     const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
     const { currency } = useModules();
@@ -91,11 +92,11 @@ export function BillDetailView({ bill, products, vendors }: BillDetailViewProps)
                         </div>
                         <div className="flex items-center gap-2">
                              <PrimaryAction />
-                             <Button variant="outline" size="icon" onClick={() => setIsEditDialogOpen(true)}>
+                             <Button variant="outline" size="icon" onClick={() => setIsEditDialogOpen(true)} disabled={hasGrn}>
                                 <Pencil className="h-4 w-4" />
                                 <span className="sr-only">Edit Bill</span>
                             </Button>
-                            <Button variant="destructive" size="icon" onClick={() => setIsDeleteDialogOpen(true)}>
+                            <Button variant="destructive" size="icon" onClick={() => setIsDeleteDialogOpen(true)} disabled={hasGrn}>
                                 <Trash2 className="h-4 w-4" />
                                 <span className="sr-only">Delete Bill</span>
                             </Button>

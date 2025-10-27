@@ -30,7 +30,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
 import { useModules } from '@/context/modules-context';
 import { Badge } from '../ui/badge';
-import type { Bill, Vendor, Product, PurchaseOrder, Account } from '@/lib/db';
+import type { Bill, Vendor, Product, PurchaseOrder, Account, GoodsReceivedNote } from '@/lib/db';
 import { AddBillDialog } from './add-bill-dialog';
 import { DotsHorizontalIcon } from '@radix-ui/react-icons';
 import { PlusCircle, Receipt, Truck } from 'lucide-react';
@@ -48,6 +48,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { EditBillDialog } from './edit-bill-dialog';
 import { DeleteBillDialog } from './delete-bill-dialog';
 import { useRouter } from 'next/navigation';
+import { getGoodsReceivedNotes } from '@/lib/db';
 
 const statusColors: Record<Bill['status'], string> = {
   draft: 'bg-gray-500/20 text-gray-700 dark:text-gray-300',
@@ -75,8 +76,13 @@ export function BillsList({ bills, vendors, products, purchaseOrders, accounts }
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
   const [selectedBill, setSelectedBill] = React.useState<Bill | null>(null);
   const router = useRouter();
+  const [grns, setGrns] = React.useState<GoodsReceivedNote[]>([]);
   
   const { currency } = useModules();
+
+  React.useEffect(() => {
+    getGoodsReceivedNotes().then(setGrns);
+  }, []);
 
   const handleEdit = (bill: Bill) => {
     setSelectedBill(bill);
@@ -149,6 +155,7 @@ export function BillsList({ bills, vendors, products, purchaseOrders, accounts }
         id: 'actions',
         cell: ({ row }) => {
           const bill = row.original;
+          const hasGrn = grns.some(grn => grn.billId === bill.id);
           let primaryAction;
           if (bill.status === 'pending-verification' || bill.status === 'partially-received') {
             primaryAction = (
@@ -179,16 +186,16 @@ export function BillsList({ bills, vendors, products, purchaseOrders, accounts }
                 <DropdownMenuContent align="end">
                   <DropdownMenuLabel>Actions</DropdownMenuLabel>
                   <DropdownMenuItem asChild><Link href={`/purchase/bills/${bill.id}`}>View Bill</Link></DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => handleEdit(bill)}>Edit Bill</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handleEdit(bill)} disabled={hasGrn}>Edit Bill</DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem className="text-red-600" onClick={() => handleDelete(bill)}>Delete Bill</DropdownMenuItem>
+                  <DropdownMenuItem className="text-red-600" onClick={() => handleDelete(bill)} disabled={hasGrn}>Delete Bill</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
           );
         }
     }
-  ], [formatCurrency, vendors]);
+  ], [formatCurrency, vendors, grns]);
 
   const table = useReactTable({
     data: bills,
