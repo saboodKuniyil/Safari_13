@@ -302,17 +302,15 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
                 </div>
                  <div className="space-y-2">
                     <Label htmlFor="vendorId">Vendor</Label>
-                    <div className="flex items-center gap-2">
-                        <Select name="vendorId" value={selectedVendorId} onValueChange={setSelectedVendorId}>
-                            <SelectTrigger><SelectValue placeholder="Select a vendor" /></SelectTrigger>
-                            <SelectContent>
-                                {vendors.map(v => <SelectItem key={v.id} value={v.id}>{v.displayName || v.name}</SelectItem>)}
-                            </SelectContent>
-                        </Select>
-                        <Button type="button" variant="outline" size="icon" onClick={() => setIsAddVendorOpen(true)}>
-                            <PlusCircle className="h-4 w-4" />
-                        </Button>
-                    </div>
+                    <Select name="vendorId" value={selectedVendorId} onValueChange={setSelectedVendorId}>
+                        <SelectTrigger><SelectValue placeholder="Select a vendor" /></SelectTrigger>
+                        <SelectContent>
+                            {vendors.map(v => <SelectItem key={v.id} value={v.id}>{v.displayName || v.name}</SelectItem>)}
+                            <Button variant="ghost" className="w-full justify-start mt-1" type="button" onClick={() => setIsAddVendorOpen(true)}>
+                                <PlusCircle className="mr-2 h-4 w-4" /> Create new vendor...
+                            </Button>
+                        </SelectContent>
+                    </Select>
                     {findError('vendorId') && <p className="text-red-500 text-xs">{findError('vendorId')}</p>}
                 </div>
               </div>
@@ -427,3 +425,5 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
     </>
   );
 }
+
+    
