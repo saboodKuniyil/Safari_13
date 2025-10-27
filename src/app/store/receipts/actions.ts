@@ -15,9 +15,11 @@ import {
     getJournals,
     deleteJournal,
     deleteGoodsReceivedNote as deleteDbGrn,
+    getProducts,
+    getUnits,
 } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
-import type { GoodsReceivedNoteItem, JournalEntry, Journal, Bill, GoodsReceivedNote } from '@/lib/db';
+import type { GoodsReceivedNoteItem, JournalEntry, Journal, Bill, GoodsReceivedNote, UnitOfMeasure, Unit, Product } from '@/lib/db';
 import { getNextJournalId } from '@/app/accounting/journals/actions';
 
 const grnItemSchema = z.object({
@@ -63,6 +65,27 @@ export async function getNextGrnId(): Promise<string> {
     return `${prefix}${nextNumber}`;
 }
 
+const getBaseUnitForProduct = (product: Product, allUoms: UnitOfMeasure[]): string | undefined => {
+    return allUoms.find(uom => uom.units.some(u => u.name === product.unit || u.abbreviation === product.unit))?.baseUnit;
+};
+
+const getConversionFactor = (unitName: string, baseUnitName: string, allUoms: UnitOfMeasure[]): number => {
+    if (unitName === baseUnitName) return 1;
+    const uomGroup = allUoms.find(uom => uom.baseUnit === baseUnitName);
+    if (!uomGroup) return 1;
+    const unit = uomGroup.units.find((u: Unit) => u.name === unitName || u.abbreviation === unitName);
+    return unit?.factor || 1;
+};
+
+const convertToUnit = (quantity: number, fromUnit: string, toUnit: string, baseUnit: string, allUoms: UnitOfMeasure[]): number => {
+    const fromFactor = getConversionFactor(fromUnit, baseUnit, allUoms);
+    const toFactor = getConversionFactor(toUnit, baseUnit, allUoms);
+
+    if (toFactor === 0) return quantity;
+    
+    const quantityInBase = quantity * fromFactor;
+    return quantityInBase / toFactor;
+};
 
 async function processGrnJournalAndStock(grn: z.infer<typeof grnSchema>, bill: Bill) {
     const settings = await getAppSettings();
@@ -176,31 +199,46 @@ export async function createGrnAction(
 
   try {
     const grnData = validatedFields.data;
-    const bill = await getBillById(grnData.billId);
+    const [bill, allGrns, allProducts, allUoms] = await Promise.all([
+        getBillById(grnData.billId),
+        getGoodsReceivedNotes(),
+        getProducts(),
+        getUnits()
+    ]);
     
     if (!bill) {
         return { message: 'The selected bill does not exist.' };
     }
 
-    const allGrns = await getGoodsReceivedNotes();
     const grnsForThisBill = allGrns.filter(g => g.billId === bill.id);
-    const receivedQuantities: Record<string, number> = {};
-    grnsForThisBill.forEach(grn => {
-        grn.items.forEach(item => {
-            receivedQuantities[item.productId] = (receivedQuantities[item.productId] || 0) + item.receivedQuantity;
-        });
-    });
 
     for (const item of grnData.items) {
         const billItem = bill.items.find(bi => bi.productId === item.productId);
         if (!billItem) {
             return { message: `Item ${item.name} is not on the original bill.`};
         }
-        const alreadyReceived = receivedQuantities[item.productId] || 0;
-        const remainingQty = billItem.quantity - alreadyReceived;
+        
+        const product = allProducts.find(p => p.id === item.productId);
+        if (!product) continue;
+        
+        const baseUnit = getBaseUnitForProduct(product, allUoms);
+        if (!baseUnit) continue;
 
-        if (item.receivedQuantity > remainingQty + 0.001) { // Add tolerance for floating point issues
-            return { message: `Cannot receive ${item.receivedQuantity} for ${item.name}. Only ${remainingQty} are outstanding.`};
+        const alreadyReceivedInBase = grnsForThisBill.reduce((sum, grn) => {
+            const grnItem = grn.items.find(i => i.productId === item.productId);
+            if (grnItem) {
+                sum += convertToUnit(grnItem.receivedQuantity, grnItem.unit, baseUnit, baseUnit, allUoms);
+            }
+            return sum;
+        }, 0);
+
+        const billQtyInBase = convertToUnit(billItem.quantity, billItem.unit, baseUnit, baseUnit, allUoms);
+        const remainingQtyInBase = billQtyInBase - alreadyReceivedInBase;
+        
+        const receivingQtyInBase = convertToUnit(item.receivedQuantity, item.unit, baseUnit, baseUnit, allUoms);
+
+        if (receivingQtyInBase > remainingQtyInBase + 0.001) { // Add tolerance for floating point issues
+            return { message: `Cannot receive ${item.receivedQuantity} ${item.unit} for ${item.name}. Only ${convertToUnit(remainingQtyInBase, baseUnit, item.unit, baseUnit, allUoms).toFixed(2)} ${item.unit} are outstanding.`};
         }
     }
     

@@ -19,7 +19,7 @@ export default async function RootLayout({
   ]);
 
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -32,7 +32,7 @@ export default async function RootLayout({
           serverCompanyProfile={companyProfile}
           serverWorkHoursPreferences={workHoursPreferences}
         >
-          <DashboardLayout companyProfile={companyProfile} suppressHydrationWarning>
+          <DashboardLayout companyProfile={companyProfile}>
             {children}
           </DashboardLayout>
         </ModulesProvider>
@@ -41,3 +41,5 @@ export default async function RootLayout({
     </html>
   );
 }
+
+    

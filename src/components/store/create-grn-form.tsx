@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -10,7 +9,7 @@ import { CalendarIcon } from 'lucide-react';
 import { createGrnAction, getNextGrnId } from '@/app/store/receipts/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useModules } from '@/context/modules-context';
-import type { Bill, Product, GoodsReceivedNoteItem, GoodsReceivedNote } from '@/lib/db';
+import type { Bill, Product, GoodsReceivedNoteItem, GoodsReceivedNote, Unit, UnitOfMeasure } from '@/lib/db';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../ui/card';
 import Link from 'next/link';
@@ -21,7 +20,8 @@ import { Calendar } from '../ui/calendar';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { Textarea } from '../ui/textarea';
-import { getGoodsReceivedNotes } from '@/lib/db';
+import { getGoodsReceivedNotes, getProducts as fetchProducts, getUnits } from '@/lib/db';
+import { Checkbox } from '../ui/checkbox';
 
 const initialState = { message: '', errors: [], grnId: '' };
 
@@ -32,6 +32,28 @@ interface CreateGrnFormProps {
 
 type BillWithBalance = Bill & { balanceDue: number };
 
+const getBaseUnitForProduct = (product: Product, allUoms: UnitOfMeasure[]): string | undefined => {
+    return allUoms.find(uom => uom.units.some(u => u.name === product.unit || u.abbreviation === product.unit))?.baseUnit;
+};
+
+const getConversionFactor = (unitName: string, baseUnitName: string, allUoms: UnitOfMeasure[]): number => {
+    if (unitName === baseUnitName) return 1;
+    const uomGroup = allUoms.find(uom => uom.baseUnit === baseUnitName);
+    if (!uomGroup) return 1;
+    const unit = uomGroup.units.find((u: Unit) => u.name === unitName || u.abbreviation === unitName);
+    return unit?.factor || 1;
+};
+
+const convertToUnit = (quantity: number, fromUnit: string, toUnit: string, baseUnit: string, allUoms: UnitOfMeasure[]): number => {
+    const fromFactor = getConversionFactor(fromUnit, baseUnit, allUoms);
+    const toFactor = getConversionFactor(toUnit, baseUnit, allUoms);
+
+    if (toFactor === 0) return quantity;
+    
+    const quantityInBase = quantity * fromFactor;
+    return quantityInBase / toFactor;
+};
+
 export function CreateGrnForm({ bills, products }: CreateGrnFormProps) {
     const [state, dispatch] = useActionState(createGrnAction, initialState);
     const [isPending, startTransition] = useTransition();
@@ -40,16 +62,34 @@ export function CreateGrnForm({ bills, products }: CreateGrnFormProps) {
     const [grnDate, setGrnDate] = React.useState<Date | undefined>(new Date());
     const [selectedBillId, setSelectedBillId] = React.useState<string | null>(null);
     const [allGrns, setAllGrns] = React.useState<GoodsReceivedNote[]>([]);
+    const [allUoms, setAllUoms] = React.useState<UnitOfMeasure[]>([]);
     
     const { toast } = useToast();
     const router = useRouter();
     const searchParams = useSearchParams();
-    const { currency } = useModules();
     const formRef = React.useRef<HTMLFormElement>(null);
 
     const availableBills = React.useMemo(() => {
         return bills.filter(b => b.status === 'pending-verification' || b.status === 'open' || b.status === 'partially-paid' || b.status === 'partially-received');
     }, [bills]);
+    
+    React.useEffect(() => {
+        async function fetchInitialData() {
+            const [fetchedGrns, fetchedUoms] = await Promise.all([
+                getGoodsReceivedNotes(),
+                getUnits()
+            ]);
+            setAllGrns(fetchedGrns);
+            setAllUoms(fetchedUoms);
+        }
+        fetchInitialData();
+        getNextGrnId().then(setNextId);
+        
+        const billIdFromUrl = searchParams.get('billId');
+        if (billIdFromUrl) {
+            setSelectedBillId(billIdFromUrl);
+        }
+    }, [searchParams]);
 
     React.useEffect(() => {
         if (state.message) {
@@ -61,15 +101,6 @@ export function CreateGrnForm({ bills, products }: CreateGrnFormProps) {
             }
         }
     }, [state, toast, router]);
-    
-    React.useEffect(() => {
-        getNextGrnId().then(setNextId);
-        getGoodsReceivedNotes().then(setAllGrns);
-        const billIdFromUrl = searchParams.get('billId');
-        if (billIdFromUrl) {
-            setSelectedBillId(billIdFromUrl);
-        }
-    }, [searchParams]);
 
     React.useEffect(() => {
         if (selectedBillId) {
@@ -77,56 +108,51 @@ export function CreateGrnForm({ bills, products }: CreateGrnFormProps) {
             if (bill) {
                 const grnsForThisBill = allGrns.filter(grn => grn.billId === selectedBillId);
                 
-                const receivedQuantities: Record<string, number> = {};
+                const receivedQuantitiesInBase: Record<string, number> = {};
+
                 grnsForThisBill.forEach(grn => {
                     grn.items.forEach(item => {
-                        receivedQuantities[item.productId] = (receivedQuantities[item.productId] || 0) + item.receivedQuantity;
+                        const product = products.find(p => p.id === item.productId);
+                        if(product) {
+                            const baseUnit = getBaseUnitForProduct(product, allUoms);
+                            if(baseUnit) {
+                                const receivedQtyInBase = convertToUnit(item.receivedQuantity, item.unit, baseUnit, baseUnit, allUoms);
+                                receivedQuantitiesInBase[item.productId] = (receivedQuantitiesInBase[item.productId] || 0) + receivedQtyInBase;
+                            }
+                        }
                     });
                 });
 
                 const grnItems = bill.items.map(item => {
-                    const alreadyReceived = receivedQuantities[item.productId] || 0;
-                    const remainingQty = item.quantity - alreadyReceived;
+                    const product = products.find(p => p.id === item.productId);
+                    if (!product) return null;
+
+                    const baseUnit = getBaseUnitForProduct(product, allUoms);
+                    if (!baseUnit) return null;
+
+                    const billedQtyInBase = convertToUnit(item.quantity, item.unit, baseUnit, baseUnit, allUoms);
+                    const alreadyReceivedInBase = receivedQuantitiesInBase[item.productId] || 0;
+                    const remainingQtyInBase = billedQtyInBase - alreadyReceivedInBase;
+                    const remainingQtyInOriginalUnit = convertToUnit(remainingQtyInBase, baseUnit, item.unit, baseUnit, allUoms);
+                    
                     return {
                         productId: item.productId,
                         name: item.name,
                         billedQuantity: item.quantity,
-                        receivedQuantity: Math.max(0, remainingQty), 
+                        receivedQuantity: Math.max(0, remainingQtyInOriginalUnit), 
                         unit: item.unit
                     };
-                }).filter(item => item.receivedQuantity > 0.001); // Only show items with quantity still to be received
+                }).filter((item): item is GoodsReceivedNoteItem => item !== null && item.receivedQuantity > 0.001);
 
                 setItems(grnItems);
             }
         } else {
             setItems([]);
         }
-    }, [selectedBillId, bills, allGrns]);
+    }, [selectedBillId, bills, allGrns, products, allUoms]);
+
 
     const handleReceivedQuantityChange = (productId: string, quantity: number) => {
-        const itemSpec = items.find(i => i.productId === productId);
-        if(!itemSpec) return;
-
-        const bill = bills.find(b => b.id === selectedBillId);
-        const billItem = bill?.items.find(i => i.productId === productId);
-        if(!billItem) return;
-        
-        const grnsForThisBill = allGrns.filter(grn => grn.billId === selectedBillId);
-        const alreadyReceived = grnsForThisBill.flatMap(grn => grn.items)
-                                               .filter(item => item.productId === productId)
-                                               .reduce((sum, item) => sum + item.receivedQuantity, 0);
-
-        const remainingQty = billItem.quantity - alreadyReceived;
-
-        if (quantity > remainingQty) {
-            toast({
-                variant: 'destructive',
-                title: 'Invalid Quantity',
-                description: `Received quantity cannot exceed the remaining billed quantity of ${remainingQty}.`,
-            });
-            quantity = remainingQty;
-        }
-
         setItems(prev => prev.map(item => 
             item.productId === productId ? { ...item, receivedQuantity: quantity } : item
         ));
@@ -182,35 +208,35 @@ export function CreateGrnForm({ bills, products }: CreateGrnFormProps) {
                     {selectedBillId && (
                         <div className="space-y-2">
                             <Label>Items to Receive</Label>
-                            <div className="rounded-md border max-h-96 overflow-y-auto">
+                            <div className="rounded-md border max-h-64 overflow-y-auto">
                                 <Table>
                                     <TableHeader>
                                         <TableRow>
                                             <TableHead>Product</TableHead>
                                             <TableHead className="text-right">Billed Qty</TableHead>
-                                            <TableHead className="w-40 text-right">Received Qty</TableHead>
+                                            <TableHead className="w-40 text-right">Receiving Qty</TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                        {items.length > 0 ? (
-                                            items.map(item => (
-                                                <TableRow key={item.productId}>
-                                                    <TableCell className="font-medium">{item.name}</TableCell>
-                                                    <TableCell className="text-right">{item.billedQuantity} {item.unit}</TableCell>
-                                                    <TableCell>
-                                                        <Input 
-                                                            type="number" 
-                                                            value={item.receivedQuantity}
-                                                            onChange={e => handleReceivedQuantityChange(item.productId, Number(e.target.value))}
-                                                            max={item.billedQuantity}
-                                                            className="h-8 text-right"
-                                                        />
-                                                    </TableCell>
-                                                </TableRow>
-                                            ))
-                                        ) : (
-                                            <TableRow><TableCell colSpan={3} className="h-24 text-center">No items remaining to be received for this bill.</TableCell></TableRow>
-                                        )}
+                                    {items.length > 0 ? (
+                                        items.map(item => (
+                                            <TableRow key={item.productId}>
+                                                <TableCell className="font-medium">{item.name}</TableCell>
+                                                <TableCell className="text-right">{item.billedQuantity} {item.unit}</TableCell>
+                                                <TableCell>
+                                                    <Input 
+                                                        type="number" 
+                                                        value={item.receivedQuantity}
+                                                        onChange={e => handleReceivedQuantityChange(item.productId, Number(e.target.value))}
+                                                        max={item.billedQuantity}
+                                                        className="h-8 text-right"
+                                                    />
+                                                </TableCell>
+                                            </TableRow>
+                                        ))
+                                    ) : (
+                                        <TableRow><TableCell colSpan={3} className="h-24 text-center">No items remaining to be received for this bill.</TableCell></TableRow>
+                                    )}
                                     </TableBody>
                                 </Table>
                             </div>
