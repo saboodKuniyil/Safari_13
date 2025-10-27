@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { z } from 'zod';
@@ -23,7 +24,7 @@ import {
 } from '@/lib/db';
 import { getNextJournalId } from '@/app/accounting/journals/actions';
 import { revalidatePath } from 'next/cache';
-import type { Bill, BillItem, JournalEntry, Product, Journal, Unit } from '@/lib/db';
+import type { Bill, BillItem, JournalEntry, Product, Journal, Unit, UnitOfMeasure } from '@/lib/db';
 import { redirect } from 'next/navigation';
 
 const billItemSchema = z.object({
@@ -74,34 +75,45 @@ export async function getNextBillId(): Promise<string> {
     return `${prefix}${nextNumber}`;
 }
 
-const convert_to_base_unit = (itemUnitName: string, itemQuantity: number, allUnits: Unit[]): number => {
-    let currentUnit = allUnits.find(u => u.name === itemUnitName);
-    let quantityInBase = itemQuantity;
+const getBaseUnitFactor = (unitName: string, uomGroup: UnitOfMeasure): number => {
+    if (uomGroup.baseUnit === unitName) return 1;
+    const unit = uomGroup.units.find(u => u.name === unitName || u.abbreviation === unitName);
+    if (!unit) return 1;
 
-    // Traverse up to the base unit
-    while (currentUnit && !currentUnit.isBaseUnit && currentUnit.parentUnit) {
-        const factor = currentUnit.conversionFactor || 1;
-        if (currentUnit.conversionType === 'multiply') {
-             quantityInBase *= factor;
-        } else {
-             quantityInBase /= factor;
-        }
-        currentUnit = allUnits.find(u => u.name === currentUnit!.parentUnit);
-        if (!currentUnit) break;
+    let factor = unit.factor;
+    let current = unit;
+    while (current.parentUnit) {
+        const parent = uomGroup.units.find(u => u.name === current.parentUnit);
+        if (!parent) break;
+        factor *= parent.factor;
+        current = parent;
     }
+    return factor;
+}
+
+
+const convertToUnit = (quantity: number, fromUnit: string, toUnit: string, allUoms: UnitOfMeasure[], baseUnit: string): number => {
+    const uomGroup = allUoms.find(uom => uom.baseUnit === baseUnit);
+    if (!uomGroup) return quantity;
+
+    const fromFactor = getBaseUnitFactor(fromUnit, uomGroup);
+    const toFactor = getBaseUnitFactor(toUnit, uomGroup);
+
+    if (toFactor === 0) return quantity;
     
-    return quantityInBase;
+    const quantityInBase = quantity * fromFactor;
+    return quantityInBase / toFactor;
 };
 
 
 async function adjustStockLevels(items: BillItem[], operation: 'add' | 'subtract') {
     const allProducts = await getProducts();
-    const allUnits = await getUnits();
+    const allUoms = await getUnits();
     
     for (const item of items) {
         const product = allProducts.find(p => p.id === item.productId);
         if (product && product.type !== 'Service') {
-            const quantityInBaseUnit = convert_to_base_unit(item.unit, item.quantity, allUnits);
+            const quantityInBaseUnit = convertToUnit(item.quantity, item.unit, product.unit, allUoms, product.unit);
             const change = operation === 'add' ? quantityInBaseUnit : -quantityInBaseUnit;
             const newStock = (product.stock || 0) + change;
             await updateProductStock(product.id, newStock);
