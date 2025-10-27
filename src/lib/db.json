@@ -81,7 +81,7 @@
         "subcategory": "Fevicol",
         "purchasePrice": 55,
         "salesPrice": 65,
-        "stock": 0.008292322355423551,
+        "stock": 0.011,
         "unit": "kg",
         "reorderLevel": 5,
         "billOfMaterials": [],
@@ -97,7 +97,7 @@
         "subcategory": "Silicon",
         "purchasePrice": 25,
         "salesPrice": 35,
-        "stock": 90.46169842280239,
+        "stock": 120,
         "unit": "pcs",
         "reorderLevel": 10,
         "billOfMaterials": [],
@@ -161,7 +161,7 @@
         "subcategory": "Fevicol",
         "purchasePrice": 650,
         "salesPrice": 680,
-        "stock": 8.292322355423552,
+        "stock": 11,
         "unit": "kg",
         "reorderLevel": 3,
         "billOfMaterials": [],
@@ -177,7 +177,7 @@
         "subcategory": "Stickers",
         "purchasePrice": 30,
         "salesPrice": 55,
-        "stock": 0.14323102250277037,
+        "stock": 0.1899999999999999,
         "unit": "m",
         "reorderLevel": 10,
         "billOfMaterials": [],
@@ -461,23 +461,7 @@
     "depreciationEntries": []
   },
   "store": {
-    "despatches": [
-      {
-        "id": "DES-1001",
-        "taskId": "TS_72001",
-        "items": [
-          {
-            "productId": "misc-cat-adhensive",
-            "quantity": 1,
-            "cost": 2500,
-            "name": "Adhensive: Miscellaneous Cost"
-          }
-        ],
-        "despatchDate": "2025-10-27T12:47:46.679Z",
-        "notes": "",
-        "totalCost": 2500
-      }
-    ]
+    "despatches": []
   },
   "attendance": {
     "attendance": []
