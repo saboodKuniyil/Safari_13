@@ -7,13 +7,51 @@ import { getProducts, getProductCategories, getDespatches, getGoodsReceivedNotes
 import type { Product, ProductCategory, Despatch, GoodsReceivedNote } from '@/lib/db';
 import { ProductsList } from '@/components/products/products-list';
 import { DespatchesList } from '@/components/store/despatches-list';
-import { GoodsReceivedList } from '@/components/store/goods-received-list';
-import { Package, Truck, LayoutDashboard, Receipt } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { Package, Truck, LayoutDashboard, Receipt, Boxes, ShoppingCart, AlertCircle } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Skeleton } from '@/components/ui/skeleton';
 import { getTasks, getProjects, getBills } from '@/lib/db';
 import type { Task, Project, Bill } from '@/lib/db';
 import GoodsReceivedPage from '../receipts/page';
+import { useModules } from '@/context/modules-context';
+
+function StoreDashboard({ products }: { products: Product[] }) {
+    const { currency } = useModules();
+
+    const formatCurrency = React.useCallback((amount: number) => {
+        if (!currency) {
+            return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+        }
+        return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
+    }, [currency]);
+
+    const totalStockValue = products.reduce((acc, p) => acc + (p.stock * p.purchasePrice), 0);
+    const productsBelowReorder = products.filter(p => p.reorderLevel && p.stock < p.reorderLevel).length;
+
+    const stats = [
+        { title: "Total Products", value: products.length, Icon: Boxes },
+        { title: "Total Stock Value", value: formatCurrency(totalStockValue), Icon: DollarSign },
+        { title: "Items Low on Stock", value: productsBelowReorder, Icon: AlertCircle },
+        { title: "Pending Despatches", value: 5, Icon: Truck }, // Mock data
+    ];
+
+    return (
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            {stats.map(stat => (
+                <Card key={stat.title}>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
+                        <stat.Icon className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">{stat.value}</div>
+                    </CardContent>
+                </Card>
+            ))}
+        </div>
+    )
+}
+
 
 export default function StoreDashboardPage() {
   const [data, setData] = React.useState<{
@@ -70,11 +108,7 @@ export default function StoreDashboardPage() {
             </TabsTrigger>
           </TabsList>
           <TabsContent value="dashboard">
-            <Card>
-              <CardContent className="pt-6">
-                <p>Welcome to the Store Dashboard.</p>
-              </CardContent>
-            </Card>
+             {isLoading || !data ? <Skeleton className="h-28 w-full" /> : <StoreDashboard products={data.products} />}
           </TabsContent>
           <TabsContent value="receipts">
             {isLoading || !data ? <Skeleton className="h-96 w-full" /> : <GoodsReceivedPage />}
