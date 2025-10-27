@@ -359,15 +359,12 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
                                      <div className="grid grid-cols-[1fr_auto_auto_auto_auto_auto] items-end gap-2">
                                         <div className="space-y-1">
                                             <Label className="text-xs">Product</Label>
-                                            <div className="flex items-center">
-                                                <Select onValueChange={setSelectedProduct} value={selectedProduct}>
-                                                    <SelectTrigger><SelectValue placeholder="Select a product" /></SelectTrigger>
-                                                    <SelectContent>
-                                                        {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
-                                                    </SelectContent>
-                                                </Select>
-                                                 <AddProductDialog onProductCreated={handleProductCreated} />
-                                            </div>
+                                            <Select onValueChange={setSelectedProduct} value={selectedProduct}>
+                                                <SelectTrigger><SelectValue placeholder="Select a product" /></SelectTrigger>
+                                                <SelectContent>
+                                                    {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+                                                </SelectContent>
+                                            </Select>
                                         </div>
                                         <div className="space-y-1">
                                             <Label className="text-xs">Quantity</Label>
@@ -430,5 +427,3 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
     </>
   );
 }
-
-    
