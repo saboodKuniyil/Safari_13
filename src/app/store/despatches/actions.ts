@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { z } from 'zod';
@@ -155,9 +156,9 @@ export async function createDespatch(
   try {
     const allProducts = await getProducts();
     const itemsWithCorrectCost = validatedFields.data.items.map(item => {
-        if (!item.productId.startsWith('misc-cat-')) {
-            const product = allProducts.find(p => p.id === item.productId);
-            return { ...item, cost: product?.purchasePrice ?? item.cost };
+        const product = allProducts.find(p => p.id === item.productId);
+        if (product) {
+            return { ...item, cost: item.cost > 0 ? item.cost : product.purchasePrice };
         }
         return item;
     });
@@ -220,9 +221,9 @@ export async function updateDespatch(
 
     const allProducts = await getProducts();
     const itemsWithCorrectCost = validatedFields.data.items.map(item => {
-        if (!item.productId.startsWith('misc-cat-')) {
-            const product = allProducts.find(p => p.id === item.productId);
-            return { ...item, cost: product?.purchasePrice ?? item.cost };
+        const product = allProducts.find(p => p.id === item.productId);
+        if (product) {
+            return { ...item, cost: item.cost > 0 ? item.cost : product.purchasePrice };
         }
         return item;
     });
