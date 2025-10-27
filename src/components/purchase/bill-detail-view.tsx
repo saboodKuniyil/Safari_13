@@ -66,7 +66,7 @@ export function BillDetailView({ bill, products, vendors }: BillDetailViewProps)
                 </Button>
             );
         }
-        if (bill.status === 'verified' || bill.status === 'partially-paid') {
+        if (bill.status === 'verified' || bill.status === 'open' || bill.status === 'partially-paid') {
             return (
                  <Button asChild>
                     <Link href={`/purchase/payment/new?vendorId=${bill.vendorId}&billId=${bill.id}&amount=${bill.totalAmount}`}>

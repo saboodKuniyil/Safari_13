@@ -1,8 +1,9 @@
 
+
 'use client';
 
 import * as React from 'react';
-import { useActionState, useTransition } from 'react';
+import { useActionState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -16,7 +17,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter }
 import { Textarea } from '../ui/textarea';
 import Link from 'next/link';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
 import { format } from 'date-fns';
@@ -31,7 +32,6 @@ interface CreateGrnFormProps {
 
 export function CreateGrnForm({ bills, products }: CreateGrnFormProps) {
     const [state, dispatch] = useActionState(createGrnAction, initialState);
-    const [isPending, startTransition] = useTransition();
     const [nextId, setNextId] = React.useState('');
     const [items, setItems] = React.useState<GoodsReceivedNoteItem[]>([]);
     const [grnDate, setGrnDate] = React.useState<Date | undefined>(new Date());
@@ -39,19 +39,13 @@ export function CreateGrnForm({ bills, products }: CreateGrnFormProps) {
 
     const { toast } = useToast();
     const router = useRouter();
+    const searchParams = useSearchParams();
     const formRef = React.useRef<HTMLFormElement>(null);
     const { currency } = useModules();
     
     const availableBills = React.useMemo(() => {
-        return bills.filter(b => b.status === 'open' || b.status === 'partially-paid');
+        return bills.filter(b => b.status === 'open' || b.status === 'partially-paid' || b.status === 'pending-verification');
     }, [bills]);
-
-    const formatCurrency = React.useCallback((amount: number) => {
-        if (!currency) {
-            return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
-        }
-        return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
-    }, [currency]);
 
     React.useEffect(() => {
         if (state.message) {
@@ -63,10 +57,14 @@ export function CreateGrnForm({ bills, products }: CreateGrnFormProps) {
             }
         }
     }, [state, toast, router]);
-
+    
     React.useEffect(() => {
         getNextGrnId().then(setNextId);
-    }, []);
+        const billIdFromUrl = searchParams.get('billId');
+        if (billIdFromUrl) {
+            setSelectedBillId(billIdFromUrl);
+        }
+    }, [searchParams]);
 
     React.useEffect(() => {
         if (selectedBillId) {
@@ -112,7 +110,7 @@ export function CreateGrnForm({ bills, products }: CreateGrnFormProps) {
                         </div>
                         <div className="space-y-1">
                             <Label htmlFor="billId-select">Vendor Bill*</Label>
-                            <Select onValueChange={setSelectedBillId}>
+                            <Select onValueChange={setSelectedBillId} value={selectedBillId ?? undefined}>
                                 <SelectTrigger id="billId-select"><SelectValue placeholder="Select a bill" /></SelectTrigger>
                                 <SelectContent>
                                     {availableBills.map(bill => (

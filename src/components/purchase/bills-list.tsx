@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -156,7 +157,7 @@ export function BillsList({ bills, vendors, products, purchaseOrders, accounts }
                 </Link>
               </Button>
             );
-          } else if (bill.status === 'verified' || bill.status === 'partially-paid') {
+          } else if (bill.status === 'verified' || bill.status === 'open' || bill.status === 'partially-paid') {
             primaryAction = (
               <Button asChild size="sm">
                 <Link href={`/purchase/payment/new?vendorId=${bill.vendorId}&billId=${bill.id}&amount=${bill.totalAmount}`}>
