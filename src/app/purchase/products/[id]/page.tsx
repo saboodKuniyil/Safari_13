@@ -5,7 +5,8 @@ import { ProductDetailView } from "@/components/purchase/product-detail-view";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft } from "lucide-react";
-import type { UnitOfMeasure } from "@/lib/db";
+import type { Unit, UnitOfMeasure, StockTransaction, LastPurchase } from "@/lib/db";
+import { parseISO } from "date-fns";
 
 export default async function ProductDetailPage({ params }: { params: { id: string } }) {
     const [product, allProducts, bills, invoices, despatches, allUoms] = await Promise.all([
@@ -22,6 +23,67 @@ export default async function ProductDetailPage({ params }: { params: { id: stri
     }
     
     const units = allUoms.flatMap(uom => uom.units);
+
+    const stockValue = product.stock * product.purchasePrice;
+
+    const lastPurchaseBill = bills
+        .filter(bill => bill.items.some(item => item.productId === product.id))
+        .sort((a, b) => parseISO(b.billDate).getTime() - parseISO(a.billDate).getTime())[0];
+    
+    const lastPurchaseItem = lastPurchaseBill?.items.find(item => item.productId === product.id);
+    const lastPurchase: LastPurchase | null = lastPurchaseItem ? { unitPrice: lastPurchaseItem.unitPrice } : null;
+
+    const stockTransactions: StockTransaction[] = [];
+    
+    bills.forEach(bill => {
+        bill.items.forEach(item => {
+            if (item.productId === product.id) {
+                transactions.push({
+                    date: parseISO(bill.billDate),
+                    type: 'Purchase',
+                    documentId: bill.id,
+                    quantityIn: item.quantity,
+                    quantityOut: 0,
+                });
+            }
+        });
+    });
+
+    invoices.forEach(invoice => {
+        invoice.items.forEach(item => {
+            if (item.id === product.id) {
+                transactions.push({
+                    date: parseISO(invoice.invoiceDate),
+                    type: 'Sale',
+                    documentId: invoice.id,
+                    quantityIn: 0,
+                    quantityOut: item.quantity,
+                });
+            }
+        });
+    });
+
+    despatches.forEach(despatch => {
+        despatch.items.forEach(item => {
+            if (item.productId === product.id) {
+                 transactions.push({
+                    date: parseISO(despatch.despatchDate),
+                    type: 'Despatch',
+                    documentId: despatch.id,
+                    quantityIn: 0,
+                    quantityOut: item.quantity,
+                });
+            }
+        });
+    });
+
+    const sortedTransactions = stockTransactions.sort((a,b) => a.date.getTime() - b.date.getTime());
+
+    let balance = 0;
+    const transactionsWithBalance = sortedTransactions.map(tx => {
+        balance += tx.quantityIn - tx.quantityOut;
+        return { ...tx, balance };
+    });
 
     return (
         <div className="flex-1 space-y-4 p-2 md:p-4 pt-4">
@@ -41,6 +103,9 @@ export default async function ProductDetailPage({ params }: { params: { id: stri
                 despatches={despatches}
                 units={units}
                 allUoms={allUoms}
+                stockValue={stockValue}
+                lastPurchase={lastPurchase}
+                transactions={transactionsWithBalance}
             />
         </div>
     )

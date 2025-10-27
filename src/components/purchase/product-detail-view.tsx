@@ -5,7 +5,7 @@ import * as React from 'react';
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import type { Product, Bill, Invoice, Despatch, Unit, UnitOfMeasure } from "@/lib/db"
+import type { Product, Bill, Invoice, Despatch, Unit, UnitOfMeasure, StockTransaction, LastPurchase } from "@/lib/db"
 import { Button } from "../ui/button"
 import { Pencil, Trash2, Package, DollarSign } from "lucide-react"
 import { useModules } from '@/context/modules-context';
@@ -23,13 +23,52 @@ const getStockColor = (stock: number, reorderLevel?: number) => {
     return 'bg-green-500/20 text-green-700 dark:text-green-300';
 }
 
-type StockTransaction = {
-  date: Date;
-  type: 'Purchase' | 'Sale' | 'Despatch';
-  documentId: string;
-  quantityIn: number;
-  quantityOut: number;
-};
+function getEquivalentStock(product: Product, allUoms: UnitOfMeasure[], units: Unit[]): { parent?: string, child?: string } {
+    const uomGroup = allUoms.find(uom => uom.baseUnit === product.unit);
+    if (!uomGroup) return {};
+
+    const unitInfo = uomGroup.units.find(u => u.name === product.unit || u.abbreviation === product.unit);
+
+    if (!unitInfo) {
+      const baseUnitAsUnit: Unit | undefined = uomGroup.units.find(u => u.abbreviation === uomGroup.baseUnit && u.isBaseUnit);
+       if (baseUnitAsUnit) {
+           const childUnit = uomGroup.units.find(u => u.parentUnit === baseUnitAsUnit.name);
+           if (childUnit && childUnit.factor) {
+               const childStock = product.stock * childUnit.factor;
+               return { child: `${childStock.toFixed(0)} ${childUnit.name}`};
+           }
+       }
+       return {};
+    }
+
+    if (!unitInfo.isBaseUnit && unitInfo.parentUnit && unitInfo.conversionFactor) {
+        const parentStock = product.stock / unitInfo.conversionFactor;
+        const parentUnitInfo = uomGroup.units.find(u => u.name === unitInfo.parentUnit);
+        if (parentUnitInfo) {
+            return { parent: `${parentStock.toFixed(2)} ${parentUnitInfo.name}` };
+        }
+    } else if (unitInfo.isBaseUnit) {
+        const findSmallestChild = (parentName: string): { unit: Unit, factor: number } | null => {
+            const child = uomGroup.units.find(u => u.parentUnit === parentName);
+            if (!child) return null;
+            
+            const nextLevel = findSmallestChild(child.name);
+            if (nextLevel && nextLevel.unit.conversionFactor) {
+                return { unit: nextLevel.unit, factor: (child.conversionFactor || 1) * nextLevel.factor };
+            }
+            return { unit: child, factor: child.conversionFactor || 1 };
+        };
+
+        const smallestChildInfo = findSmallestChild(unitInfo.name);
+        if (smallestChildInfo) {
+             const childStock = product.stock * smallestChildInfo.factor;
+             return { child: `${childStock.toFixed(0)} ${smallestChildInfo.unit.name}`};
+        }
+    }
+
+    return {};
+}
+
 
 interface ProductDetailViewProps {
     product: Product;
@@ -39,9 +78,12 @@ interface ProductDetailViewProps {
     despatches: Despatch[];
     units: Unit[];
     allUoms: UnitOfMeasure[];
+    stockValue: number;
+    lastPurchase: LastPurchase | null;
+    transactions: (StockTransaction & { balance: number })[];
 }
 
-export function ProductDetailView({ product, allProducts, bills, invoices, despatches, units, allUoms }: ProductDetailViewProps) {
+export function ProductDetailView({ product, allProducts, bills, invoices, despatches, units, allUoms, stockValue, lastPurchase, transactions }: ProductDetailViewProps) {
     const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
     const { currency } = useModules();
@@ -53,87 +95,7 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
         return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
     }, [currency]);
     
-    const stockValue = product.stock * product.purchasePrice;
-
-    const lastPurchaseBill = bills
-        .filter(bill => bill.items.some(item => item.productId === product.id))
-        .sort((a, b) => parseISO(b.billDate).getTime() - parseISO(a.billDate).getTime())[0];
-    
-    const lastPurchaseItem = lastPurchaseBill?.items.find(item => item.productId === product.id);
-
-    const stockTransactions = React.useMemo(() => {
-        const transactions: StockTransaction[] = [];
-        
-        bills.forEach(bill => {
-            bill.items.forEach(item => {
-                if (item.productId === product.id) {
-                    transactions.push({
-                        date: parseISO(bill.billDate),
-                        type: 'Purchase',
-                        documentId: bill.id,
-                        quantityIn: item.quantity,
-                        quantityOut: 0,
-                    });
-                }
-            });
-        });
-
-        invoices.forEach(invoice => {
-            invoice.items.forEach(item => {
-                if (item.id === product.id) {
-                    transactions.push({
-                        date: parseISO(invoice.invoiceDate),
-                        type: 'Sale',
-                        documentId: invoice.id,
-                        quantityIn: 0,
-                        quantityOut: item.quantity,
-                    });
-                }
-            });
-        });
-
-        despatches.forEach(despatch => {
-            despatch.items.forEach(item => {
-                if (item.productId === product.id) {
-                     transactions.push({
-                        date: parseISO(despatch.despatchDate),
-                        type: 'Despatch',
-                        documentId: despatch.id,
-                        quantityIn: 0,
-                        quantityOut: item.quantity,
-                    });
-                }
-            });
-        });
-
-        return transactions.sort((a,b) => a.date.getTime() - b.date.getTime());
-    }, [product.id, bills, invoices, despatches]);
-    
-    const unitInfo = units.find(u => u.name === product.unit);
-    let parentStockDisplay: string | null = null;
-    let childStockDisplay: string | null = null;
-
-    if (unitInfo && !unitInfo.isBaseUnit && unitInfo.parentUnit && unitInfo.conversionFactor) {
-        const parentStock = product.stock / unitInfo.conversionFactor;
-        parentStockDisplay = `${parentStock.toFixed(2)} ${unitInfo.parentUnit}`;
-    } else if (unitInfo && unitInfo.isBaseUnit) {
-        const childUnit = units.find(u => u.parentUnit === unitInfo.name);
-        if (childUnit && childUnit.conversionFactor) {
-            const childStock = product.stock * childUnit.conversionFactor;
-            childStockDisplay = `${childStock.toFixed(0)} ${childUnit.name}`;
-        }
-    }
-
-    const calculateRunningBalance = () => {
-        let balance = 0;
-        return stockTransactions.map(tx => {
-            balance += tx.quantityIn - tx.quantityOut;
-            return { ...tx, balance };
-        });
-    };
-
-    const transactionsWithBalance = calculateRunningBalance();
-
+    const { parent: parentStockDisplay, child: childStockDisplay } = getEquivalentStock(product, allUoms, units);
 
     return (
         <>
@@ -155,8 +117,8 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                 <CardDescription>{product.id}</CardDescription>
                                 <div className="flex gap-2 mt-2">
                                     <Badge variant="secondary">{product.type}</Badge>
-                                    <Badge variant="outline">{product.category}</Badge>
-                                    <Badge variant="outline">{product.subcategory}</Badge>
+                                    {product.category && <Badge variant="outline">{product.category}</Badge>}
+                                    {product.subcategory && <Badge variant="outline">{product.subcategory}</Badge>}
                                 </div>
                             </div>
                         </div>
@@ -206,7 +168,7 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                     </Card>
                                      <Card>
                                         <CardHeader className="pb-2"><CardTitle className="text-sm font-medium">Last Purchase Cost</CardTitle></CardHeader>
-                                        <CardContent><div className="text-2xl font-bold">{lastPurchaseItem ? formatCurrency(lastPurchaseItem.unitPrice) : 'N/A'}</div></CardContent>
+                                        <CardContent><div className="text-2xl font-bold">{lastPurchase ? formatCurrency(lastPurchase.unitPrice) : 'N/A'}</div></CardContent>
                                     </Card>
                                 </div>
 
@@ -264,8 +226,8 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                        {transactionsWithBalance.length > 0 ? (
-                                            transactionsWithBalance.map((tx, index) => (
+                                        {transactions.length > 0 ? (
+                                            transactions.map((tx, index) => (
                                                 <TableRow key={index}>
                                                     <TableCell>{format(tx.date, 'dd MMM yyyy')}</TableCell>
                                                     <TableCell><Badge variant="outline">{tx.type}</Badge></TableCell>

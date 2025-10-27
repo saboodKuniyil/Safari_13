@@ -480,6 +480,18 @@ export type AdhocItem = {
   stock?: number;
 };
 
+export type StockTransaction = {
+  date: Date;
+  type: 'Purchase' | 'Sale' | 'Despatch';
+  documentId: string;
+  quantityIn: number;
+  quantityOut: number;
+};
+
+export type LastPurchase = {
+  unitPrice: number;
+};
+
 
 // Consolidated Database Structure
 type ProjectManagementDb = {
