@@ -223,7 +223,7 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                             <TableHead>Document ID</TableHead>
                                             <TableHead className="text-right">Value In</TableHead>
                                             <TableHead className="text-right">Value Out</TableHead>
-                                            <TableHead className="text-right">Balance Qty</TableHead>
+                                            <TableHead className="text-right">Balance Value</TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
@@ -235,7 +235,7 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                                     <TableCell>{tx.documentId}</TableCell>
                                                     <TableCell className="text-right font-mono text-green-600">{tx.quantityIn > 0 ? formatCurrency(tx.value) : '-'}</TableCell>
                                                     <TableCell className="text-right font-mono text-red-600">{tx.quantityOut > 0 ? formatCurrency(tx.value) : '-'}</TableCell>
-                                                    <TableCell className="text-right font-medium">{tx.balance.toFixed(2)}</TableCell>
+                                                    <TableCell className="text-right font-medium">{formatCurrency(tx.balance)}</TableCell>
                                                 </TableRow>
                                             ))
                                         ) : (

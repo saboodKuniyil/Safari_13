@@ -83,10 +83,10 @@ export default async function ProductDetailPage({ params }: { params: { id: stri
 
     const sortedTransactions = stockTransactions.sort((a,b) => a.date.getTime() - b.date.getTime());
 
-    let balance = 0;
+    let balanceValue = 0;
     const transactionsWithBalance = sortedTransactions.map(tx => {
-        balance += tx.quantityIn - tx.quantityOut;
-        return { ...tx, balance };
+        balanceValue += (tx.quantityIn > 0 ? tx.value : -tx.value);
+        return { ...tx, balance: balanceValue };
     });
 
     return (
