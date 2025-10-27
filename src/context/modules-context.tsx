@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
+import { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import type { Currency } from '@/components/settings/currency-management';
 import type { AppSettings, CompanyProfile, WorkHoursSettings } from '@/lib/db';
 
@@ -45,7 +45,7 @@ export const ModulesProvider: React.FC<ModulesProviderProps> = ({
 }) => {
   const [appSettings, setAppSettings] = useState<AppSettings>(serverAppSettings);
   const [allCurrencies, setAllCurrencies] = useState<Currency[]>(serverCurrencies);
-  const [companyProfile, setCompanyProfile] = useState<CompanyProfile>(serverCompanyProfile);
+  const [companyProfile, setCompanyProfile] = useState<CompanyProfile | null>(serverCompanyProfile);
   const [currency, setCurrency] = useState<Currency | null>(null);
   const [workHoursSettings, setWorkHoursSettings] = useState<WorkHoursSettings | null>(null);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
