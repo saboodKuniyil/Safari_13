@@ -76,32 +76,29 @@ export async function getNextBillId(): Promise<string> {
 }
 
 const getBaseUnitFactor = (unitName: string, uomGroup: UnitOfMeasure): number => {
-    if (uomGroup.baseUnit === unitName) return 1;
     const unit = uomGroup.units.find(u => u.name === unitName || u.abbreviation === unitName);
-    if (!unit) return 1;
+    if (!unit) return 1; // Or throw an error if unit not found
+    return unit.factor;
+};
 
-    let factor = unit.factor;
-    let current = unit;
-    while (current.parentUnit) {
-        const parent = uomGroup.units.find(u => u.name === current.parentUnit);
-        if (!parent) break;
-        factor *= parent.factor;
-        current = parent;
+const convertToUnit = (quantity: number, fromUnitName: string, toUnitName: string, allUoms: UnitOfMeasure[], baseUnitName: string): number => {
+    const uomGroup = allUoms.find(uom => uom.baseUnit === baseUnitName);
+    if (!uomGroup || fromUnitName === toUnitName) {
+        return quantity;
     }
-    return factor;
-}
-
-
-const convertToUnit = (quantity: number, fromUnit: string, toUnit: string, allUoms: UnitOfMeasure[], baseUnit: string): number => {
-    const uomGroup = allUoms.find(uom => uom.baseUnit === baseUnit);
-    if (!uomGroup) return quantity;
-
-    const fromFactor = getBaseUnitFactor(fromUnit, uomGroup);
-    const toFactor = getBaseUnitFactor(toUnit, uomGroup);
-
-    if (toFactor === 0) return quantity;
     
+    const fromFactor = getBaseUnitFactor(fromUnitName, uomGroup);
+    const toFactor = getBaseUnitFactor(toUnitName, uomGroup);
+
+    if (toFactor === 0) {
+        console.error("Cannot convert to a unit with a factor of 0.");
+        return quantity; // Avoid division by zero
+    }
+    
+    // Convert 'from' quantity to the base unit equivalent
     const quantityInBase = quantity * fromFactor;
+    
+    // Then convert from the base unit equivalent to the 'to' unit
     return quantityInBase / toFactor;
 };
 
