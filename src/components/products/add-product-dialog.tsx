@@ -76,12 +76,13 @@ interface EquivalentPrice {
 }
 
 interface AddProductDialogProps {
+  isOpen: boolean;
+  setIsOpen: (open: boolean) => void;
   onProductCreated?: () => void;
 }
 
-export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
+export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddProductDialogProps) {
   const [state, dispatch] = useActionState(createProduct, initialState);
-  const [isOpen, setIsOpen] = React.useState(false);
   const [nextId, setNextId] = React.useState('');
   const [selectedTypeName, setSelectedTypeName] = React.useState<ProductCategory['productType'] | ''>('');
   const [selectedCategoryName, setSelectedCategoryName] = React.useState('');
@@ -199,7 +200,7 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
             onProductCreated?.();
         }
     }
-  }, [state, toast, onProductCreated]);
+  }, [state, toast, onProductCreated, setIsOpen]);
 
 
    React.useEffect(() => {
@@ -345,12 +346,6 @@ export function AddProductDialog({ onProductCreated }: AddProductDialogProps) {
   return (
     <>
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogTrigger asChild>
-          <Button>
-              <PlusCircle className="h-5 w-5 mr-2" />
-              Add Product
-          </Button>
-        </DialogTrigger>
         <DialogContent className="sm:max-w-2xl">
             <DialogHeader>
             <DialogTitle>Add New Product</DialogTitle>

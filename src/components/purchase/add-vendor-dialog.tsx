@@ -33,12 +33,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 const initialState = { message: '', errors: {} };
 
 interface AddVendorDialogProps {
+  isOpen: boolean;
+  setIsOpen: (open: boolean) => void;
   onVendorCreated?: () => void;
 }
 
-export function AddVendorDialog({ onVendorCreated }: AddVendorDialogProps) {
+export function AddVendorDialog({ isOpen, setIsOpen, onVendorCreated }: AddVendorDialogProps) {
   const [state, dispatch] = useActionState(createVendorAction, initialState);
-  const [isOpen, setIsOpen] = React.useState(false);
   const [nextId, setNextId] = React.useState('');
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
@@ -61,7 +62,7 @@ export function AddVendorDialog({ onVendorCreated }: AddVendorDialogProps) {
         onVendorCreated?.();
       }
     }
-  }, [state, toast, onVendorCreated]);
+  }, [state, toast, onVendorCreated, setIsOpen]);
 
   React.useEffect(() => {
     if (isOpen) {
@@ -80,12 +81,6 @@ export function AddVendorDialog({ onVendorCreated }: AddVendorDialogProps) {
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>
-        <Button>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Add Vendor
-        </Button>
-      </DialogTrigger>
       <DialogContent className="max-w-4xl">
         <DialogHeader>
           <DialogTitle>New Vendor</DialogTitle>

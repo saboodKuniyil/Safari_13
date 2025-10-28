@@ -31,9 +31,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 
 const initialState = { message: '', errors: {} };
 
-export function AddCustomerDialog() {
+interface AddCustomerDialogProps {
+  isOpen: boolean;
+  setIsOpen: (open: boolean) => void;
+  onCustomerCreated?: () => void;
+}
+
+export function AddCustomerDialog({ isOpen, setIsOpen, onCustomerCreated }: AddCustomerDialogProps) {
   const [state, dispatch] = useActionState(createCustomerAction, initialState);
-  const [isOpen, setIsOpen] = React.useState(false);
   const [nextId, setNextId] = React.useState('');
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
@@ -54,9 +59,10 @@ export function AddCustomerDialog() {
         toast({ title: 'Success', description: state.message });
         setIsOpen(false);
         formRef.current?.reset();
+        onCustomerCreated?.();
       }
     }
-  }, [state, toast]);
+  }, [state, toast, setIsOpen, onCustomerCreated]);
 
   React.useEffect(() => {
     if (isOpen) {
@@ -81,12 +87,6 @@ export function AddCustomerDialog() {
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>
-        <Button>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Add Customer
-        </Button>
-      </DialogTrigger>
       <DialogContent className="max-w-4xl">
         <DialogHeader>
           <DialogTitle>New Customer</DialogTitle>
