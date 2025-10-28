@@ -511,6 +511,12 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
                                               {rawMaterials.map(product => (
                                                   <SelectItem key={product.id} value={product.id}>{product.name}</SelectItem>
                                               ))}
+                                               <Button variant="ghost" className="w-full justify-start mt-1" type="button" onClick={() => {
+                                                  // This would ideally open another 'Add Product' dialog pre-filled for Raw Material
+                                                  toast({title: "Info", description: "Please create new raw materials from the main products page."});
+                                               }}>
+                                                  <PlusCircle className="mr-2 h-4 w-4" /> Add new raw material...
+                                              </Button>
                                           </SelectContent>
                                       </Select>
                                       <Input type="number" value={selectedBomQuantity} onChange={e => setSelectedBomQuantity(Number(e.target.value))} className="w-24" min="1" />
