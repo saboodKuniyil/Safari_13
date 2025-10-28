@@ -435,6 +435,9 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
                                               {subcategory.name}
                                           </SelectItem>
                                       ))}
+                                      <Button variant="ghost" className="w-full justify-start mt-1" type="button" onClick={() => setIsCategoryDialogOpen(true)} disabled={!selectedCategoryName}>
+                                        <PlusCircle className="mr-2 h-4 w-4" /> Create new subcategory...
+                                      </Button>
                                   </SelectContent>
                               </Select>
                               {state.errors?.find(e => e.path.includes('subcategory')) && (
@@ -709,6 +712,7 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
             isOpen={isCategoryDialogOpen}
             setIsOpen={setIsCategoryDialogOpen}
             productType={selectedTypeName}
+            categoryToEdit={availableCategories.find(c => c.name === selectedCategoryName)}
             onSuccess={fetchData}
         />
       )}
