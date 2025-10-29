@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -111,7 +110,7 @@ function getEquivalentStock(product: Product, allUoms: UnitOfMeasure[], units: U
             if (!child) return null;
             
             const nextLevel = findSmallestChild(child.name);
-            if (nextLevel) {
+            if (nextLevel && nextLevel.unit.conversionFactor) {
                 return { unit: nextLevel.unit, factor: (child.conversionFactor || 1) * nextLevel.factor };
             }
             return { unit: child, factor: child.conversionFactor || 1 };
@@ -173,7 +172,7 @@ function ProductCard({
                 </div>
                 <div className="flex justify-between items-center text-sm mt-4">
                      <Badge variant="outline" className={cn("flex flex-col items-start h-auto", getStockColor(product.stock, product.reorderLevel))}>
-                        <span>Stock: {product.stock.toFixed(3)} {product.unit}</span>
+                        <span>Stock: {Number.isInteger(product.stock) ? product.stock : product.stock.toFixed(2)} {product.unit}</span>
                          {parentStockDisplay && <span className="text-xs font-normal">({parentStockDisplay})</span>}
                          {childStockDisplay && <span className="text-xs font-normal">({childStockDisplay})</span>}
                     </Badge>
@@ -224,7 +223,6 @@ export function ProductsList({ data, categories }: ProductsListProps) {
         reorderLevel: false,
     });
   const [expanded, setExpanded] = React.useState<ExpandedState>({});
-  const [expandedGroups, setExpandedGroups] = React.useState<Set<string>>(new Set());
   
   const [allUoms, setAllUoms] = React.useState<UnitOfMeasure[]>([]);
   const [units, setUnits] = React.useState<Unit[]>([]);
@@ -360,7 +358,8 @@ export function ProductsList({ data, categories }: ProductsListProps) {
         cell: ({ row }) => {
             const item = row.original;
             if ('isGroup' in item) {
-                const style = 'isSubgroup' in item ? { paddingLeft: '2rem' } : { fontWeight: 'bold', fontSize: '1.125rem' };
+                const isSubgroup = 'isSubgroup' in item;
+                const style = isSubgroup ? { paddingLeft: '2rem' } : { fontWeight: 'bold', fontSize: '1.125rem' };
                 return <div style={style}>{item.category}</div>
             }
             return (
@@ -399,7 +398,7 @@ export function ProductsList({ data, categories }: ProductsListProps) {
         cell: ({ row }) => {
             const item = row.original;
              if ('isGroup' in item) {
-                return <Badge variant="secondary">{item.type}</Badge>
+                return 'isSubgroup' in item ? null : <Badge variant="secondary">{item.type}</Badge>
             }
             return <Badge variant="secondary">{item.type}</Badge>
         }
@@ -424,7 +423,7 @@ export function ProductsList({ data, categories }: ProductsListProps) {
 
             return (
                  <Badge variant="outline" className={cn("flex flex-col items-start h-auto", getStockColor(item.stock, item.reorderLevel))}>
-                    <span>{item.stock.toFixed(3)} {item.unit}</span>
+                    <span>{Number.isInteger(item.stock) ? item.stock : item.stock.toFixed(2)} {item.unit}</span>
                      {parentStockDisplay && <span className="text-xs font-normal">({parentStockDisplay})</span>}
                      {childStockDisplay && <span className="text-xs font-normal">({childStockDisplay})</span>}
                 </Badge>
@@ -524,18 +523,6 @@ export function ProductsList({ data, categories }: ProductsListProps) {
       return total + (product.stock * product.purchasePrice);
     }, 0);
   }, [data]);
-  
-  const toggleGroup = (groupId: string) => {
-    setExpandedGroups(prev => {
-      const newSet = new Set(prev);
-      if (newSet.has(groupId)) {
-        newSet.delete(groupId);
-      } else {
-        newSet.add(groupId);
-      }
-      return newSet;
-    });
-  }
 
   const renderRow = (row: Row<ListItem>) => {
     const item = row.original;
@@ -543,72 +530,30 @@ export function ProductsList({ data, categories }: ProductsListProps) {
     const isSubgroup = isGroup && 'isSubgroup' in item;
     
     return (
-        <React.Fragment key={row.id}>
-            <TableRow
-                data-state={row.getIsSelected() && 'selected'}
-                className={cn(isGroup && !isSubgroup && "bg-muted/50 font-bold", isSubgroup && "bg-muted/30 font-semibold")}
-            >
-                {row.getVisibleCells().map((cell) => (
-                <TableCell key={cell.id} className="py-1 p-2" onClick={(e) => {
-                    if (cell.column.id === 'expander') {
-                        e.stopPropagation();
-                        row.toggleExpanded();
-                    } else if (isGroup) {
-                         row.toggleExpanded();
-                    } else if (!('isGroup' in item)) {
-                         if (!(e.target as HTMLElement).closest('button, a, [role="menu"]')) {
-                            router.push(`/purchase/products/${item.id}`);
-                        }
+      <React.Fragment key={row.id}>
+        <TableRow
+            data-state={row.getIsSelected() && 'selected'}
+            className={cn(isGroup && !isSubgroup && "bg-muted/50 font-bold", isSubgroup && "bg-muted/30 font-semibold")}
+        >
+            {row.getVisibleCells().map((cell) => (
+            <TableCell key={cell.id} className="py-1 p-2" onClick={(e) => {
+                if (cell.column.id === 'expander') {
+                    e.stopPropagation();
+                } else if (isGroup) {
+                    row.toggleExpanded();
+                } else if (!('isGroup' in item)) {
+                    if (!(e.target as HTMLElement).closest('button, a, [role="menu"]')) {
+                        router.push(`/purchase/products/${item.id}`);
                     }
-                }}>
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                </TableCell>
-                ))}
-            </TableRow>
-            {row.getIsExpanded() && 'items' in item && (
-                item.items.map(subItem => {
-                    // This is a simplified render for sub-rows. A more robust solution would reuse the table logic.
-                    if ('isGroup' in subItem) {
-                        return <TableRow key={subItem.id}><TableCell colSpan={columns.length} className="p-0">{renderRow({ original: subItem, getVisibleCells: row.getVisibleCells, getIsExpanded: () => true, getIsSelected: () => false, id: subItem.id, toggleExpanded: () => {} } as unknown as Row<ListItem>)}</TableCell></TableRow>;
-                    }
-                    return (
-                        <TableRow key={subItem.id} className="hover:bg-muted/20">
-                            <TableCell className="pl-12 py-1 p-2"></TableCell>
-                            <TableCell className="py-1 p-2">
-                                <div className="flex items-center gap-4">
-                                    <div className="relative h-10 w-10 rounded-md overflow-hidden bg-muted/50">
-                                        {subItem.imageUrl ? (
-                                            <Image src={subItem.imageUrl} alt={subItem.name} fill className="object-cover" data-ai-hint="product image" />
-                                        ) : (
-                                            <div className="h-full w-full flex items-center justify-center">
-                                                <Package className="h-5 w-5 text-muted-foreground/50" />
-                                            </div>
-                                        )}
-                                    </div>
-                                    <div>
-                                        <Link href={`/purchase/products/${subItem.id}`} className="font-medium hover:underline text-primary text-xs">
-                                          {subItem.name}
-                                        </Link>
-                                        <div className="text-xs text-muted-foreground font-mono">{subItem.id}</div>
-                                    </div>
-                                </div>
-                            </TableCell>
-                            <TableCell className="py-1 p-2"><Badge variant="secondary">{subItem.type}</Badge></TableCell>
-                            <TableCell className="py-1 p-2">
-                                <Badge variant="outline" className={cn("flex flex-col items-start h-auto text-xs", getStockColor(subItem.stock, subItem.reorderLevel))}>
-                                    <span>{subItem.stock.toFixed(3)} {subItem.unit}</span>
-                                </Badge>
-                            </TableCell>
-                             <TableCell className="text-right font-mono text-xs py-1 p-2">{formatCurrency(subItem.stock * subItem.purchasePrice)}</TableCell>
-                             <TableCell>{formatCurrency(subItem.purchasePrice)}</TableCell>
-                             <TableCell>{formatCurrency(subItem.salesPrice)}</TableCell>
-                            <TableCell className="text-right py-1 p-2"><Button variant="ghost" size="icon" className="h-6 w-6"><DotsHorizontalIcon className="h-4 w-4" /></Button></TableCell>
-                        </TableRow>
-                    )
-                })
-            )}
+                }
+            }}>
+                {flexRender(cell.column.columnDef.cell, cell.getContext())}
+            </TableCell>
+            ))}
+        </TableRow>
+        {row.getIsExpanded() && 'subRows' in row && row.subRows.map(subRow => renderRow(subRow))}
       </React.Fragment>
-    )
+    );
   }
 
   return (
@@ -648,7 +593,7 @@ export function ProductsList({ data, categories }: ProductsListProps) {
                         <TabsTrigger value="grid"><LayoutGrid className="h-4 w-4"/></TabsTrigger>
                         <TabsTrigger value="list"><List className="h-4 w-4"/></TabsTrigger>
                     </TabsList>
-                     <AddProductDialog />
+                     <AddProductDialog isOpen={false} setIsOpen={() => {}} />
                      <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="outline" className="ml-auto">
