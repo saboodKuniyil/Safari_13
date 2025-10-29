@@ -19,9 +19,14 @@ import {
   getPaginationRowModel,
   getSortedRowModel,
   useReactTable,
+  getExpandedRowModel,
+  ExpandedState,
+  Row,
 } from '@tanstack/react-table';
+import { Upload, Download } from 'lucide-react';
 
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -48,6 +53,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import Image from 'next/image';
 import { Package, X, LayoutGrid, List, ChevronsRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { useRouter } from 'next/navigation';
 import type { Unit, Product, ProductCategory, UnitOfMeasure } from '@/lib/db';
@@ -498,5 +509,3 @@ export function ProductsList({ data, categories }: ProductsListProps) {
     </>
   );
 }
-
-    
