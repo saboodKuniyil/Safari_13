@@ -3,11 +3,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getVendors, getProducts, getBills } from '@/lib/db';
 import type { Vendor, Product, Bill } from '@/lib/db';
 import { VendorsList } from '@/components/purchase/vendors-list';
-import { ProductsList } from '@/components/products/products-list';
 import BillsPage from "@/app/purchase/bills/page";
 import PurchaseOrdersPage from "@/app/purchase/orders/page";
 import PaymentPage from "@/app/purchase/payment/page";
 import { Users, Package, Truck, FileText, Landmark } from "lucide-react";
+import ProductsPage from "@/app/purchase/products/page";
 
 async function fetchData() {
   const [vendors, products, bills] = await Promise.all([
@@ -53,7 +53,7 @@ export default async function AccountingPurchasesPage() {
             <VendorsList data={vendors} bills={bills} />
           </TabsContent>
           <TabsContent value="products">
-            <ProductsList data={products} />
+            <ProductsPage />
           </TabsContent>
            <TabsContent value="orders">
             <PurchaseOrdersPage />
@@ -68,3 +68,5 @@ export default async function AccountingPurchasesPage() {
     </div>
   );
 }
+
+    
