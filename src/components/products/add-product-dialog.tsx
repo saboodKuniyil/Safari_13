@@ -40,6 +40,7 @@ import { Card } from '../ui/card';
 import { useModules } from '@/context/modules-context';
 import Image from 'next/image';
 import { CategoryDialog } from '../settings/product-preferences';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 
 const initialState = { message: '', errors: [] };
 
@@ -60,13 +61,21 @@ const formatFileSize = (bytes: number | null) => {
 }
 
 type BillOfMaterialItem = {
+    id: string;
     productId: string;
+    name: string;
     quantity: number;
+    unit: string;
+    cost: number;
 };
 
 type BillOfServiceItem = {
+    id: string;
     productId: string;
+    name: string;
     quantity: number;
+    unit: string;
+    cost: number;
 };
 
 interface EquivalentPrice {
@@ -103,15 +112,9 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
   const [imageSize, setImageSize] = React.useState<number | null>(null);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
-  // BOM state
+  // BOM/BOS states
   const [bom, setBom] = React.useState<BillOfMaterialItem[]>([]);
-  const [selectedBomProduct, setSelectedBomProduct] = React.useState('');
-  const [selectedBomQuantity, setSelectedBomQuantity] = React.useState(1);
-  
-  // BOS state
   const [bos, setBos] = React.useState<BillOfServiceItem[]>([]);
-  const [selectedBosProduct, setSelectedBosProduct] = React.useState('');
-  const [selectedBosQuantity, setSelectedBosQuantity] = React.useState(1);
 
   const [purchasePrice, setPurchasePrice] = React.useState(0);
   const [salesPrice, setSalesPrice] = React.useState(0);
@@ -121,6 +124,10 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
 
   const rawMaterials = React.useMemo(() => allProducts.filter(p => p.type === 'Raw Material'), [allProducts]);
   const services = React.useMemo(() => allProducts.filter(p => p.type === 'Service'), [allProducts]);
+  const consumableCategories = React.useMemo(() => {
+    return categories.filter(c => c.productType === 'Consumables');
+  }, [categories]);
+
   
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
@@ -252,43 +259,13 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
 
   React.useEffect(() => {
     if (selectedTypeName === 'Finished Good') {
-        const bomCost = bom.reduce((acc, item) => {
-            const product = rawMaterials.find(p => p.id === item.productId);
-            return acc + (product ? product.purchasePrice * item.quantity : 0);
-        }, 0);
-        const bosCost = bos.reduce((acc, item) => {
-            const service = services.find(s => s.id === item.productId);
-            return acc + (service ? service.purchasePrice * item.quantity : 0);
-        }, 0);
+        const bomCost = bom.reduce((acc, item) => acc + item.cost, 0);
+        const bosCost = bos.reduce((acc, item) => acc + item.cost, 0);
         const totalCost = parseFloat((bomCost + bosCost).toFixed(2));
         setPurchasePrice(totalCost);
     }
-  }, [bom, bos, rawMaterials, services, selectedTypeName]);
-
-  const handleAddBomItem = () => {
-    if (selectedBomProduct && selectedBomQuantity > 0 && !bom.find(item => item.productId === selectedBomProduct)) {
-      setBom([...bom, { productId: selectedBomProduct, quantity: selectedBomQuantity }]);
-      setSelectedBomProduct('');
-      setSelectedBomQuantity(1);
-    }
-  };
-
-  const handleRemoveBomItem = (productId: string) => {
-    setBom(bom.filter(item => item.productId !== productId));
-  };
+  }, [bom, bos, selectedTypeName]);
   
-  const handleAddBosItem = () => {
-    if (selectedBosProduct && selectedBosQuantity > 0 && !bos.find(item => item.productId === selectedBosProduct)) {
-      setBos([...bos, { productId: selectedBosProduct, quantity: selectedBosQuantity }]);
-      setSelectedBosProduct('');
-      setSelectedBosQuantity(1);
-    }
-  };
-
-  const handleRemoveBosItem = (productId: string) => {
-    setBos(bos.filter(item => item.productId !== productId));
-  };
-
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -346,7 +323,7 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
   return (
     <>
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="sm:max-w-2xl">
+        <DialogContent className="sm:max-w-3xl">
             <DialogHeader>
             <DialogTitle>Add New Product</DialogTitle>
             <DialogDescription>
@@ -498,102 +475,50 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
                         </div>
                       </div>
 
-                      {selectedTypeName === 'Finished Good' && (
-                          <>
-                              <Card className="p-4 space-y-4">
-                                  <Label>Bill of Materials</Label>
-                                  <div className="flex gap-2">
-                                      <Select onValueChange={setSelectedBomProduct} value={selectedBomProduct}>
-                                          <SelectTrigger>
-                                              <SelectValue placeholder="Select a raw material" />
-                                          </SelectTrigger>
-                                          <SelectContent>
-                                              {rawMaterials.map(product => (
-                                                  <SelectItem key={product.id} value={product.id}>{product.name}</SelectItem>
-                                              ))}
-                                               <Button variant="ghost" className="w-full justify-start mt-1" type="button" onClick={() => {
-                                                  // This would ideally open another 'Add Product' dialog pre-filled for Raw Material
-                                                  toast({title: "Info", description: "Please create new raw materials from the main products page."});
-                                               }}>
-                                                  <PlusCircle className="mr-2 h-4 w-4" /> Add new raw material...
-                                              </Button>
-                                          </SelectContent>
-                                      </Select>
-                                      <Input type="number" value={selectedBomQuantity} onChange={e => setSelectedBomQuantity(Number(e.target.value))} className="w-24" min="1" />
-                                      <Button type="button" size="icon" onClick={handleAddBomItem}><Plus className="h-4 w-4" /></Button>
-                                  </div>
-                                  <div className="space-y-2">
-                                      {bom.length > 0 && (
-                                          <div className="grid grid-cols-[1fr_80px_80px_80px_40px] items-center gap-x-4 px-2 text-xs text-muted-foreground font-medium">
-                                              <span>Material</span>
-                                              <span className="text-right">Qty</span>
-                                              <span className="text-right">Rate</span>
-                                              <span className="text-right">Total</span>
-                                              <span></span>
-                                          </div>
-                                      )}
-                                      {bom.map(item => {
-                                          const product = rawMaterials.find(p => p.id === item.productId);
-                                          if (!product) return null;
-                                          const totalItemCost = product.purchasePrice * item.quantity;
-                                          return (
-                                              <div key={item.productId} className="grid grid-cols-[1fr_80px_80px_80px_40px] items-center gap-x-4 p-2 border rounded-md text-sm">
-                                                  <span className="truncate" title={product.name}>{product.name}</span>
-                                                  <span className="text-right">{item.quantity} {product?.unit}</span>
-                                                  <span className="text-right">{formatCurrency(product.purchasePrice)}</span>
-                                                  <span className="text-right font-semibold">{formatCurrency(totalItemCost)}</span>
-                                                  <Button type="button" variant="ghost" size="icon" className="h-6 w-6 justify-self-end" onClick={() => handleRemoveBomItem(item.productId)}>
-                                                      <Trash2 className="h-4 w-4 text-destructive" />
-                                                  </Button>
-                                              </div>
-                                          )
-                                      })}
-                                  </div>
-                                  {state.errors?.find(e => e.path.includes('billOfMaterials')) && (
-                                      <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('billOfMaterials'))?.message}</p>
-                                  )}
-                              </Card>
-                              
-                              <Card className="p-4 space-y-4">
-                                  <Label>Bill of Services</Label>
-                                  <div className="flex gap-2">
-                                      <Select onValueChange={setSelectedBosProduct} value={selectedBosProduct}><SelectTrigger><SelectValue placeholder="Select a service" /></SelectTrigger><SelectContent>{services.map(service => (<SelectItem key={service.id} value={service.id}>{service.name}</SelectItem>))}</SelectContent></Select>
-                                      <Input type="number" value={selectedBosQuantity} onChange={e => setSelectedBosQuantity(Number(e.target.value))} className="w-24" min="1" />
-                                      <Button type="button" size="icon" onClick={handleAddBosItem}><Plus className="h-4 w-4" /></Button>
-                                  </div>
-                                  <div className="space-y-2">
-                                      {bos.length > 0 && (
-                                          <div className="grid grid-cols-[1fr_80px_80px_80px_40px] items-center gap-x-4 px-2 text-xs text-muted-foreground font-medium">
-                                              <span>Service</span>
-                                              <span className="text-right">Qty</span>
-                                              <span className="text-right">Rate</span>
-                                              <span className="text-right">Total</span>
-                                              <span></span>
-                                          </div>
-                                      )}
-                                      {bos.map(item => {
-                                          const service = services.find(s => s.id === item.productId);
-                                          if (!service) return null;
-                                          const totalItemCost = service.purchasePrice * item.quantity;
-                                          return (
-                                              <div key={item.productId} className="grid grid-cols-[1fr_80px_80px_80px_40px] items-center gap-x-4 p-2 border rounded-md text-sm">
-                                                  <span className="truncate" title={service.name}>{service.name}</span>
-                                                  <span className="text-right">{item.quantity} {service?.unit}</span>
-                                                  <span className="text-right">{formatCurrency(service.purchasePrice)}</span>
-                                                  <span className="text-right font-semibold">{formatCurrency(totalItemCost)}</span>
-                                                  <Button type="button" variant="ghost" size="icon" className="h-6 w-6 justify-self-end" onClick={() => handleRemoveBosItem(item.productId)}>
-                                                      <Trash2 className="h-4 w-4 text-destructive" />
-                                                  </Button>
-                                              </div>
-                                          )
-                                      })}
-                                  </div>
-                                  {state.errors?.find(e => e.path.includes('billOfServices')) && (
-                                      <p className="text-red-500 text-xs">{state.errors.find(e => e.path.includes('billOfServices'))?.message}</p>
-                                  )}
-                              </Card>
-                          </>
+                       {selectedTypeName === 'Finished Good' && (
+                        <Card className="p-4 space-y-4">
+                            <Tabs defaultValue="raw-materials">
+                                <TabsList className="grid w-full grid-cols-4">
+                                    <TabsTrigger value="raw-materials">Raw Materials</TabsTrigger>
+                                    <TabsTrigger value="consumables">Consumables</TabsTrigger>
+                                    <TabsTrigger value="services">Services</TabsTrigger>
+                                    <TabsTrigger value="sales-expenses">Other Expenses</TabsTrigger>
+                                </TabsList>
+                                <TabsContent value="raw-materials" className="pt-4">
+                                  {/* Raw Materials Adding UI */}
+                                </TabsContent>
+                                <TabsContent value="consumables" className="pt-4">
+                                   {/* Consumables Adding UI */}
+                                </TabsContent>
+                                <TabsContent value="services" className="pt-4">
+                                   {/* Services Adding UI */}
+                                </TabsContent>
+                                <TabsContent value="sales-expenses" className="pt-4">
+                                   {/* Expenses Adding UI */}
+                                </TabsContent>
+                            </Tabs>
+                             {bom.length > 0 && (
+                                <>
+                                    <Label>Bill of Materials</Label>
+                                    <div className="rounded-md border text-sm">
+                                        {bom.map(item => {
+                                            const product = rawMaterials.find(p => p.id === item.productId);
+                                            return (
+                                                <div key={item.id} className="flex justify-between items-center p-2 border-b">
+                                                    <span>{item.name}</span>
+                                                    <div className="flex items-center gap-4">
+                                                        <span>{item.quantity} {item.unit} x {formatCurrency(item.cost/item.quantity)} = {formatCurrency(item.cost)}</span>
+                                                        <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => {}}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                                                    </div>
+                                                </div>
+                                            )
+                                        })}
+                                    </div>
+                                </>
+                            )}
+                        </Card>
                       )}
+                      
                       {selectedTypeName !== 'Service' && (
                         <>
                         <div className="grid grid-cols-2 gap-4">
@@ -725,5 +650,3 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
     </>
   );
 }
-
-    
