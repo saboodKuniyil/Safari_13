@@ -67,6 +67,7 @@ type BillOfMaterialItem = {
     quantity: number;
     unit: string;
     cost: number;
+    type: 'product' | 'consumable' | 'expense';
 };
 
 type BillOfServiceItem = {
@@ -76,6 +77,7 @@ type BillOfServiceItem = {
     quantity: number;
     unit: string;
     cost: number;
+    type: 'labor';
 };
 
 interface EquivalentPrice {
@@ -482,7 +484,7 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
                                     <TabsTrigger value="raw-materials">Raw Materials</TabsTrigger>
                                     <TabsTrigger value="consumables">Consumables</TabsTrigger>
                                     <TabsTrigger value="services">Services</TabsTrigger>
-                                    <TabsTrigger value="sales-expenses">Other Expenses</TabsTrigger>
+                                    <TabsTrigger value="other-expenses">Other Expenses</TabsTrigger>
                                 </TabsList>
                                 <TabsContent value="raw-materials" className="pt-4">
                                   {/* Raw Materials Adding UI */}
@@ -493,7 +495,7 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
                                 <TabsContent value="services" className="pt-4">
                                    {/* Services Adding UI */}
                                 </TabsContent>
-                                <TabsContent value="sales-expenses" className="pt-4">
+                                <TabsContent value="other-expenses" className="pt-4">
                                    {/* Expenses Adding UI */}
                                 </TabsContent>
                             </Tabs>
