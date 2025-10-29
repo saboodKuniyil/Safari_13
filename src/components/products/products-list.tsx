@@ -41,19 +41,21 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import { AddProductDialog } from '../products/add-product-dialog';
 import { useModules } from '@/context/modules-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import Image from 'next/image';
-import { Package, X, LayoutGrid, List } from 'lucide-react';
+import { Package, X, LayoutGrid, List, ChevronsRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { useRouter } from 'next/navigation';
 import type { Unit, Product, ProductCategory, UnitOfMeasure } from '@/lib/db';
 import { getUnits } from '@/lib/db';
 import { EditProductDialog } from '../products/edit-product-dialog';
 import { DeleteProductDialog } from '../products/delete-product-dialog';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
+
 
 const productTypes = ["Raw Material", "Finished Good", "Consumables", "Service"];
 
@@ -226,6 +228,24 @@ export function ProductsList({ data, categories }: ProductsListProps) {
     return filtered;
   }, [data, searchTerm, typeFilter]);
 
+  const groupedByCategory = React.useMemo(() => {
+    const grouped: Record<string, Record<string, Product[]>> = {};
+
+    filteredData.forEach(product => {
+      const category = product.category || 'Uncategorized';
+      const subcategory = product.subcategory || 'Uncategorized';
+      if (!grouped[category]) {
+        grouped[category] = {};
+      }
+      if (!grouped[category][subcategory]) {
+        grouped[category][subcategory] = [];
+      }
+      grouped[category][subcategory].push(product);
+    });
+    return grouped;
+  }, [filteredData]);
+
+
   const totalStockValue = React.useMemo(() => {
     return data.reduce((total, product) => {
       return total + (product.stock * product.purchasePrice);
@@ -368,6 +388,7 @@ export function ProductsList({ data, categories }: ProductsListProps) {
                             <TabsList>
                                 <TabsTrigger value="grid"><LayoutGrid className="h-4 w-4"/></TabsTrigger>
                                 <TabsTrigger value="list"><List className="h-4 w-4"/></TabsTrigger>
+                                <TabsTrigger value="category"><ChevronsRight className="h-4 w-4"/></TabsTrigger>
                             </TabsList>
                             <AddProductDialog />
                         </div>
@@ -430,6 +451,40 @@ export function ProductsList({ data, categories }: ProductsListProps) {
                         </Button>
                         </div>
                     </TabsContent>
+                    
+                    <TabsContent value="category">
+                        <Accordion type="multiple" className="w-full space-y-2">
+                            {Object.entries(groupedByCategory).map(([categoryName, subcategories]) => (
+                                <AccordionItem key={categoryName} value={categoryName} className="border rounded-md px-4">
+                                    <AccordionTrigger className="text-lg font-semibold">{categoryName}</AccordionTrigger>
+                                    <AccordionContent>
+                                        <Accordion type="multiple" className="w-full space-y-1">
+                                            {Object.entries(subcategories).map(([subcatName, products]) => (
+                                                <AccordionItem key={subcatName} value={subcatName}>
+                                                    <AccordionTrigger className="text-md font-medium pl-4">{subcatName}</AccordionTrigger>
+                                                    <AccordionContent className="pl-8">
+                                                        <div className="divide-y">
+                                                        {products.map(product => (
+                                                            <div key={product.id} className="py-2 flex justify-between items-center">
+                                                                <div>
+                                                                    <Link href={`/purchase/products/${product.id}`} className="font-medium hover:underline text-primary">{product.name}</Link>
+                                                                    <p className="text-xs text-muted-foreground">{product.id}</p>
+                                                                </div>
+                                                                <Badge variant="outline" className={getStockColor(product.stock, product.reorderLevel)}>
+                                                                    Stock: {product.stock} {product.unit}
+                                                                </Badge>
+                                                            </div>
+                                                        ))}
+                                                        </div>
+                                                    </AccordionContent>
+                                                </AccordionItem>
+                                            ))}
+                                        </Accordion>
+                                    </AccordionContent>
+                                </AccordionItem>
+                            ))}
+                        </Accordion>
+                    </TabsContent>
                 </Tabs>
             </div>
         </CardContent>
@@ -443,3 +498,5 @@ export function ProductsList({ data, categories }: ProductsListProps) {
     </>
   );
 }
+
+    
