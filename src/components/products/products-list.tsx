@@ -67,7 +67,6 @@ import { EditProductDialog } from '../products/edit-product-dialog';
 import { DeleteProductDialog } from '../products/delete-product-dialog';
 
 const productTypes = ["Raw Material", "Finished Good", "Consumables", "Service"];
-const MISC_STOCK_POOL_ID = 'RM_MISC_0001';
 
 interface ProductsListProps {
   data: Product[];
@@ -102,7 +101,7 @@ function getEquivalentStock(product: Product, allUoms: UnitOfMeasure[], units: U
         const parentStock = product.stock / unitInfo.conversionFactor;
         const parentUnitInfo = uomGroup.units.find(u => u.name === unitInfo.parentUnit);
         if (parentUnitInfo) {
-            return { parent: `${parentStock.toFixed(3)} ${parentUnitInfo.name}` };
+            return { parent: `${parentStock.toFixed(2)} ${parentUnitInfo.name}` };
         }
     } else if (unitInfo.isBaseUnit) {
         const findSmallestChild = (parentName: string): { unit: Unit, factor: number } | null => {
@@ -223,6 +222,7 @@ export function ProductsList({ data, categories }: ProductsListProps) {
         reorderLevel: false,
     });
   const [expanded, setExpanded] = React.useState<ExpandedState>({});
+  const [expandedGroups, setExpandedGroups] = React.useState<Set<string>>(new Set());
   
   const [allUoms, setAllUoms] = React.useState<UnitOfMeasure[]>([]);
   const [units, setUnits] = React.useState<Unit[]>([]);
@@ -359,11 +359,11 @@ export function ProductsList({ data, categories }: ProductsListProps) {
             const item = row.original;
             if ('isGroup' in item) {
                 const isSubgroup = 'isSubgroup' in item;
-                const style = isSubgroup ? { paddingLeft: '2rem' } : { fontWeight: 'bold', fontSize: '1.125rem' };
+                const style = isSubgroup ? { paddingLeft: '2rem', fontWeight: '500' } : { fontWeight: 'bold', fontSize: '1.125rem' };
                 return <div style={style}>{item.category}</div>
             }
             return (
-                <div className="flex items-center gap-4 pl-8">
+                <div className="flex items-center gap-4 pl-12">
                     <div className="relative h-12 w-12 rounded-md overflow-hidden bg-muted">
                         {item.imageUrl ? (
                             <Image src={item.imageUrl} alt={item.name} fill className="object-cover" data-ai-hint="product image" />
@@ -523,38 +523,42 @@ export function ProductsList({ data, categories }: ProductsListProps) {
       return total + (product.stock * product.purchasePrice);
     }, 0);
   }, [data]);
-
+  
   const renderRow = (row: Row<ListItem>) => {
     const item = row.original;
     const isGroup = 'isGroup' in item;
     const isSubgroup = isGroup && 'isSubgroup' in item;
-    
+
     return (
       <React.Fragment key={row.id}>
         <TableRow
-            data-state={row.getIsSelected() && 'selected'}
-            className={cn(isGroup && !isSubgroup && "bg-muted/50 font-bold", isSubgroup && "bg-muted/30 font-semibold")}
+          data-state={row.getIsSelected() && 'selected'}
+          className={cn(isGroup && !isSubgroup && "bg-muted/50 font-bold", isSubgroup && "bg-muted/30 font-semibold")}
+          onClick={() => isGroup && row.toggleExpanded()}
         >
-            {row.getVisibleCells().map((cell) => (
-            <TableCell key={cell.id} className="py-1 p-2" onClick={(e) => {
-                if (cell.column.id === 'expander') {
-                    e.stopPropagation();
-                } else if (isGroup) {
-                    row.toggleExpanded();
-                } else if (!('isGroup' in item)) {
-                    if (!(e.target as HTMLElement).closest('button, a, [role="menu"]')) {
-                        router.push(`/purchase/products/${item.id}`);
-                    }
-                }
-            }}>
-                {flexRender(cell.column.columnDef.cell, cell.getContext())}
+          {row.getVisibleCells().map((cell) => (
+            <TableCell key={cell.id} className="py-1 p-2">
+              {flexRender(cell.column.columnDef.cell, cell.getContext())}
             </TableCell>
-            ))}
+          ))}
         </TableRow>
-        {row.getIsExpanded() && 'subRows' in row && row.subRows.map(subRow => renderRow(subRow))}
+        {row.getIsExpanded() &&
+          row.subRows.map((subRow) => renderRow(subRow))}
       </React.Fragment>
     );
-  }
+  };
+  
+  const toggleGroup = (groupId: string) => {
+    setExpandedGroups(prev => {
+        const newSet = new Set(prev);
+        if (newSet.has(groupId)) {
+            newSet.delete(groupId);
+        } else {
+            newSet.add(groupId);
+        }
+        return newSet;
+    });
+  };
 
   return (
     <div className="w-full">
@@ -624,16 +628,29 @@ export function ProductsList({ data, categories }: ProductsListProps) {
             </div>
 
             <TabsContent value="grid">
-                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-                {data.filter(p => {
-                     if (typeFilter !== 'all' && p.type !== typeFilter) return false;
-                     if (searchTerm && !p.name.toLowerCase().includes(searchTerm.toLowerCase()) && !p.id.toLowerCase().includes(searchTerm.toLowerCase())) return false;
-                     return true;
-                }).map(product => {
-                   return (
-                      <ProductCard key={product.id} product={product} formatCurrency={formatCurrency} onEdit={() => {}} onDelete={() => {}} units={units} allUoms={allUoms}/>
-                   )
-                })}
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                {processedData.map(item => (
+                     'isGroup' in item ? (
+                       <Card key={item.id} className="flex flex-col col-span-full overflow-hidden">
+                           <button onClick={() => toggleGroup(item.id)} className="w-full text-left">
+                                <div className="p-4 bg-muted/50 border-b flex justify-between items-center">
+                                    <h3 className="font-semibold text-lg">{item.category} ({item.items.length} items)</h3>
+                                    <div className="text-right">
+                                        <p className="font-mono text-sm font-semibold">{formatCurrency(item.totalStockValue)}</p>
+                                        <p className="text-xs text-muted-foreground">Stock Value</p>
+                                    </div>
+                                </div>
+                            </button>
+                            {expandedGroups.has(item.id) && (
+                                <div className="p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                                    {item.items.map(product => (
+                                        <ProductCard key={product.id} product={product as Product} formatCurrency={formatCurrency} onEdit={() => {}} onDelete={() => {}} units={units} allUoms={allUoms}/>
+                                    ))}
+                                </div>
+                            )}
+                        </Card>
+                    ) : null
+                ))}
                 </div>
                 {processedData.length === 0 && (
                     <div className="text-center text-muted-foreground py-20">
@@ -658,7 +675,7 @@ export function ProductsList({ data, categories }: ProductsListProps) {
                         </TableHeader>
                         <TableBody>
                         {table.getRowModel().rows?.length ? (
-                            table.getRowModel().rows.map(row => renderRow(row))
+                            table.getRowModel().rows.map(renderRow)
                         ) : (
                             <TableRow>
                             <TableCell colSpan={columns.length} className="h-24 text-center">
@@ -682,3 +699,5 @@ export function ProductsList({ data, categories }: ProductsListProps) {
     </div>
   );
 }
+
+    

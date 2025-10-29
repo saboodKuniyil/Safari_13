@@ -56,38 +56,6 @@
   "purchase": {
     "products": [
       {
-        "id": "RM_MDF_7001",
-        "name": "MDF 18mm",
-        "description": "",
-        "imageUrl": "",
-        "type": "Raw Material",
-        "category": "MDF",
-        "subcategory": "Plain",
-        "purchasePrice": 60,
-        "salesPrice": 90,
-        "stock": 0,
-        "unit": "pcs",
-        "reorderLevel": 5,
-        "billOfMaterials": [],
-        "billOfServices": []
-      },
-      {
-        "id": "MISC_ADH_7001",
-        "name": "DCC Fevicol 802",
-        "description": "",
-        "imageUrl": "",
-        "type": "Consumables",
-        "category": "Adhensive",
-        "subcategory": "Fevicol",
-        "purchasePrice": 55,
-        "salesPrice": 65,
-        "stock": 0,
-        "unit": "kg",
-        "reorderLevel": 5,
-        "billOfMaterials": [],
-        "billOfServices": []
-      },
-      {
         "id": "MISC_ADH_7002",
         "name": "PCF silicon",
         "description": "",
@@ -182,6 +150,22 @@
         "reorderLevel": 10,
         "billOfMaterials": [],
         "billOfServices": []
+      },
+      {
+        "id": "RM_WD_7001",
+        "name": "Picasa Ashwood formaca",
+        "description": "",
+        "imageUrl": "",
+        "type": "Raw Material",
+        "category": "Wood",
+        "subcategory": "Ash Wood",
+        "purchasePrice": 120,
+        "salesPrice": 140,
+        "stock": 0,
+        "unit": "pcs",
+        "reorderLevel": 2,
+        "billOfMaterials": [],
+        "billOfServices": []
       }
     ],
     "productCategories": [],
@@ -206,26 +190,7 @@
       }
     ],
     "purchaseOrders": [],
-    "bills": [
-      {
-        "id": "BILL-1001",
-        "vendorId": "VND-001",
-        "billDate": "2025-10-27",
-        "dueDate": "2025-10-27",
-        "items": [
-          {
-            "productId": "MISC_ADH_7001",
-            "name": "DCC Fevicol 802",
-            "quantity": 16,
-            "unitPrice": 55.07,
-            "unit": "Kilogram"
-          }
-        ],
-        "totalAmount": 881.12,
-        "notes": "",
-        "status": "pending-verification"
-      }
-    ],
+    "bills": [],
     "payments": [],
     "adhocItems": [],
     "units": [
@@ -388,25 +353,7 @@
   },
   "accounting": {
     "accounts": [],
-    "journals": [
-      {
-        "id": "JRN-1001",
-        "date": "2025-10-27",
-        "notes": "Vendor Bill #BILL-1001",
-        "entries": [
-          {
-            "accountId": "COGS-5001",
-            "debit": 881.12
-          },
-          {
-            "accountId": "CU-LIA-2001",
-            "credit": 881.12
-          }
-        ],
-        "type": "purchase",
-        "relatedDocumentId": "BILL-1001"
-      }
-    ],
+    "journals": [],
     "expenses": [],
     "fixedAssets": [],
     "depreciationEntries": []
