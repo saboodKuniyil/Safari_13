@@ -9,7 +9,6 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
   DialogFooter,
   DialogClose,
 } from '@/components/ui/dialog';
@@ -22,8 +21,6 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  SelectGroup,
-  SelectLabel,
 } from '@/components/ui/select';
 import { PlusCircle, Plus, X, Trash2, Upload } from 'lucide-react';
 import { createProduct, getNextProductId } from '@/app/products/actions';
@@ -67,17 +64,7 @@ type BillOfMaterialItem = {
     quantity: number;
     unit: string;
     cost: number;
-    type: 'product' | 'consumable' | 'expense';
-};
-
-type BillOfServiceItem = {
-    id: string;
-    productId: string;
-    name: string;
-    quantity: number;
-    unit: string;
-    cost: number;
-    type: 'labor';
+    type: 'product' | 'consumable' | 'expense' | 'labor';
 };
 
 interface EquivalentPrice {
@@ -116,12 +103,21 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
 
   // BOM/BOS states
   const [bom, setBom] = React.useState<BillOfMaterialItem[]>([]);
-  const [bos, setBos] = React.useState<BillOfServiceItem[]>([]);
-
+  
   const [purchasePrice, setPurchasePrice] = React.useState(0);
   const [salesPrice, setSalesPrice] = React.useState(0);
   const [selectedUnit, setSelectedUnit] = React.useState('');
   const [equivalentPrices, setEquivalentPrices] = React.useState<EquivalentPrice[]>([]);
+
+  // State for adding items
+  const [selectedRawMaterial, setSelectedRawMaterial] = React.useState('');
+  const [rawMaterialQty, setRawMaterialQty] = React.useState(1);
+  const [selectedConsumable, setSelectedConsumable] = React.useState('');
+  const [consumableCost, setConsumableCost] = React.useState<number | ''>('');
+  const [selectedService, setSelectedService] = React.useState('');
+  const [serviceHours, setServiceHours] = React.useState(1);
+  const [expenseName, setExpenseName] = React.useState('');
+  const [expenseCost, setExpenseCost] = React.useState<number | ''>('');
 
 
   const rawMaterials = React.useMemo(() => allProducts.filter(p => p.type === 'Raw Material'), [allProducts]);
@@ -181,7 +177,6 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
     setSubcategories([]);
     setNextId('');
     setBom([]);
-    setBos([]);
     setPurchasePrice(0);
     setSalesPrice(0);
     setImagePreview(null);
@@ -261,13 +256,80 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
 
   React.useEffect(() => {
     if (selectedTypeName === 'Finished Good') {
-        const bomCost = bom.reduce((acc, item) => acc + item.cost, 0);
-        const bosCost = bos.reduce((acc, item) => acc + item.cost, 0);
-        const totalCost = parseFloat((bomCost + bosCost).toFixed(2));
-        setPurchasePrice(totalCost);
+        const totalCost = bom.reduce((acc, item) => acc + item.cost, 0);
+        setPurchasePrice(parseFloat(totalCost.toFixed(2)));
     }
-  }, [bom, bos, selectedTypeName]);
+  }, [bom, selectedTypeName]);
   
+  const handleAddBomItem = (type: BillOfMaterialItem['type']) => {
+    let newItem: BillOfMaterialItem | null = null;
+    
+    if (type === 'product') {
+        const product = rawMaterials.find(p => p.id === selectedRawMaterial);
+        if (!product) return;
+        newItem = {
+            id: `bom-${product.id}-${Date.now()}`,
+            productId: product.id,
+            name: product.name,
+            quantity: rawMaterialQty,
+            unit: product.unit,
+            cost: product.purchasePrice * rawMaterialQty,
+            type: 'product',
+        };
+        setSelectedRawMaterial('');
+        setRawMaterialQty(1);
+    } else if (type === 'consumable') {
+        if (!selectedConsumable || !consumableCost) return;
+        newItem = {
+            id: `bom-cons-${Date.now()}`,
+            productId: `consumable-${selectedConsumable}`,
+            name: `Consumables: ${selectedConsumable}`,
+            quantity: 1,
+            unit: 'lump sum',
+            cost: Number(consumableCost),
+            type: 'consumable'
+        };
+        setSelectedConsumable('');
+        setConsumableCost('');
+    } else if (type === 'labor') {
+        const service = services.find(s => s.id === selectedService);
+        if (!service) return;
+        newItem = {
+            id: `bom-serv-${Date.now()}`,
+            productId: service.id,
+            name: service.name,
+            quantity: serviceHours,
+            unit: 'hr',
+            cost: service.salesPrice * serviceHours,
+            type: 'labor'
+        };
+        setSelectedService('');
+        setServiceHours(1);
+    } else if (type === 'expense') {
+        if (!expenseName || !expenseCost) return;
+        newItem = {
+            id: `bom-exp-${Date.now()}`,
+            productId: `expense-${expenseName}`,
+            name: `Expense: ${expenseName}`,
+            quantity: 1,
+            unit: 'unit',
+            cost: Number(expenseCost),
+            type: 'expense'
+        };
+        setExpenseName('');
+        setExpenseCost('');
+    }
+
+    if(newItem) {
+        setBom(prev => [...prev, newItem]);
+    }
+  };
+  
+  const handleRemoveBomItem = (itemId: string) => {
+    setBom(prev => prev.filter(item => item.id !== itemId));
+  };
+
+
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -333,8 +395,8 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
             </DialogDescription>
             </DialogHeader>
             <form ref={formRef} action={(formData) => {
-              formData.set('billOfMaterials', JSON.stringify(bom));
-              formData.set('billOfServices', JSON.stringify(bos));
+              formData.set('billOfMaterials', JSON.stringify(bom.filter(i => i.type === 'product' || i.type === 'consumable')));
+              formData.set('billOfServices', JSON.stringify(bom.filter(i => i.type === 'labor')));
               formData.set('purchasePrice', String(purchasePrice));
               formData.set('salesPrice', String(salesPrice));
               formData.set('imageUrl', imageData || '');
@@ -487,36 +549,77 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
                                     <TabsTrigger value="other-expenses">Other Expenses</TabsTrigger>
                                 </TabsList>
                                 <TabsContent value="raw-materials" className="pt-4">
-                                  {/* Raw Materials Adding UI */}
+                                    <div className="flex items-end gap-2">
+                                        <div className="flex-1 space-y-1">
+                                            <Label className="text-xs">Product</Label>
+                                            <Select onValueChange={setSelectedRawMaterial} value={selectedRawMaterial}>
+                                                <SelectTrigger><SelectValue placeholder="Select a material" /></SelectTrigger>
+                                                <SelectContent>{rawMaterials.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({p.id})</SelectItem>)}</SelectContent>
+                                            </Select>
+                                        </div>
+                                        <div className="space-y-1">
+                                            <Label className="text-xs">Qty</Label>
+                                            <Input type="number" value={rawMaterialQty} onChange={e => setRawMaterialQty(Number(e.target.value))} className="w-20" min="1" />
+                                        </div>
+                                        <Button type="button" onClick={() => handleAddBomItem('product')} size="icon"><Plus className="h-4 w-4" /></Button>
+                                    </div>
                                 </TabsContent>
-                                <TabsContent value="consumables" className="pt-4">
-                                   {/* Consumables Adding UI */}
+                                <TabsContent value="consumables" className="pt-4 space-y-2">
+                                    <div className="flex items-end gap-2">
+                                      <div className="flex-1 space-y-1">
+                                        <Label>Category</Label>
+                                        <Select onValueChange={setSelectedConsumable} value={selectedConsumable}>
+                                            <SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger>
+                                            <SelectContent>{consumableCategories.map(c => <SelectItem key={c.name} value={c.name}>{c.name}</SelectItem>)}</SelectContent>
+                                        </Select>
+                                      </div>
+                                      <div className="space-y-1">
+                                        <Label>Cost</Label>
+                                        <Input type="number" value={consumableCost} onChange={e => setConsumableCost(Number(e.target.value))} placeholder="Amount" />
+                                      </div>
+                                      <Button type="button" onClick={() => handleAddBomItem('consumable')} size="icon"><Plus className="h-4 w-4" /></Button>
+                                    </div>
                                 </TabsContent>
                                 <TabsContent value="services" className="pt-4">
-                                   {/* Services Adding UI */}
+                                    <div className="flex items-end gap-2">
+                                        <div className="flex-1 space-y-1">
+                                            <Label>Service / Labor</Label>
+                                            <Select onValueChange={setSelectedService} value={selectedService}>
+                                                <SelectTrigger><SelectValue placeholder="Select a service" /></SelectTrigger>
+                                                <SelectContent>{services.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
+                                            </Select>
+                                        </div>
+                                        <div className="space-y-1">
+                                            <Label>Hours</Label>
+                                            <Input type="number" value={serviceHours} onChange={e => setServiceHours(Number(e.target.value))} className="w-20" min="1" />
+                                        </div>
+                                        <Button type="button" onClick={() => handleAddBomItem('labor')} size="icon"><Plus className="h-4 w-4" /></Button>
+                                    </div>
                                 </TabsContent>
-                                <TabsContent value="other-expenses" className="pt-4">
-                                   {/* Expenses Adding UI */}
+                                <TabsContent value="other-expenses" className="pt-4 space-y-2">
+                                    <div className="flex items-end gap-2">
+                                      <div className="flex-1 space-y-1"><Label>Expense Name</Label><Input value={expenseName} onChange={e => setExpenseName(e.target.value)} placeholder="e.g. Transportation"/></div>
+                                      <div className="space-y-1"><Label>Cost</Label><Input type="number" value={expenseCost} onChange={e => setExpenseCost(Number(e.target.value))} placeholder="Amount" /></div>
+                                      <Button type="button" onClick={() => handleAddBomItem('expense')} size="icon"><Plus className="h-4 w-4" /></Button>
+                                    </div>
                                 </TabsContent>
                             </Tabs>
-                             {bom.length > 0 && (
-                                <>
-                                    <Label>Bill of Materials</Label>
+                            {bom.length > 0 && (
+                                <div className="mt-4 space-y-2">
+                                    <Label>Cost Breakdown</Label>
                                     <div className="rounded-md border text-sm">
-                                        {bom.map(item => {
-                                            const product = rawMaterials.find(p => p.id === item.productId);
-                                            return (
-                                                <div key={item.id} className="flex justify-between items-center p-2 border-b">
-                                                    <span>{item.name}</span>
-                                                    <div className="flex items-center gap-4">
-                                                        <span>{item.quantity} {item.unit} x {formatCurrency(item.cost/item.quantity)} = {formatCurrency(item.cost)}</span>
-                                                        <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => {}}><Trash2 className="h-4 w-4 text-destructive" /></Button>
-                                                    </div>
+                                        {bom.map(item => (
+                                            <div key={item.id} className="flex justify-between items-center p-2 border-b">
+                                                <span>{item.name}</span>
+                                                <div className="flex items-center gap-4">
+                                                    <span>{item.quantity} {item.unit} x {formatCurrency(item.cost / item.quantity)}</span>
+                                                    <span className="font-medium">{formatCurrency(item.cost)}</span>
+                                                    <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveBomItem(item.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                                                 </div>
-                                            )
-                                        })}
+                                            </div>
+                                        ))}
                                     </div>
-                                </>
+                                </div>
                             )}
                         </Card>
                       )}
