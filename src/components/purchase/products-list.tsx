@@ -103,7 +103,7 @@ function getEquivalentStock(product: Product, allUoms: UnitOfMeasure[], units: U
         const parentStock = product.stock / unitInfo.conversionFactor;
         const parentUnitInfo = uomGroup.units.find(u => u.name === unitInfo.parentUnit);
         if (parentUnitInfo) {
-            return { parent: `${parentStock.toFixed(2)} ${parentUnitInfo.name}` };
+            return { parent: `${parentStock.toFixed(3)} ${parentUnitInfo.name}` };
         }
     } else if (unitInfo.isBaseUnit) {
         const findSmallestChild = (parentName: string): { unit: Unit, factor: number } | null => {
@@ -355,7 +355,7 @@ export function ProductsList({ data, categories }: ProductsListProps) {
         id: 'stockValue',
         header: ({ column }) => (
             <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}>
-                Stock Value <CaretSortIcon className="ml-2 h-4 w-4" />
+                Stock value <CaretSortIcon className="ml-2 h-4 w-4" />
             </Button>
         ),
         cell: ({ row }) => <div className="text-right font-mono font-semibold">{formatCurrency(row.original.stock * row.original.purchasePrice)}</div>,
