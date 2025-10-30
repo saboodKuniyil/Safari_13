@@ -286,7 +286,11 @@ export function ProductsList({ data, categories }: ProductsListProps) {
   const columns: ColumnDef<Product>[] = React.useMemo(() => [
     {
         accessorKey: 'name',
-        header: 'Product',
+        header: ({ column }) => (
+            <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}>
+                Name <CaretSortIcon className="ml-2 h-4 w-4" />
+            </Button>
+        ),
         cell: ({ row }) => (
             <div className="flex items-center gap-4">
                 <div className="relative h-12 w-12 rounded-md overflow-hidden bg-muted">
@@ -307,24 +311,59 @@ export function ProductsList({ data, categories }: ProductsListProps) {
             </div>
         )
     },
+     {
+        accessorKey: 'type',
+        header: ({ column }) => (
+            <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}>
+                Type <CaretSortIcon className="ml-2 h-4 w-4" />
+            </Button>
+        ),
+        cell: ({ row }) => <Badge variant="outline">{row.original.type}</Badge>
+    },
     {
         accessorKey: 'unit',
         header: 'Unit',
     },
     {
         accessorKey: 'stock',
-        header: 'Quantity',
+        header: ({ column }) => (
+            <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}>
+                Stock <CaretSortIcon className="ml-2 h-4 w-4" />
+            </Button>
+        ),
         cell: ({ row }) => <Badge variant="outline" className={cn("text-sm", getStockColor(row.original.stock, row.original.reorderLevel))}>{row.original.stock}</Badge>
     },
     {
+        accessorKey: 'purchasePrice',
+        header: ({ column }) => (
+            <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}>
+                Cost P <CaretSortIcon className="ml-2 h-4 w-4" />
+            </Button>
+        ),
+        cell: ({ row }) => <div className="text-right font-mono">{formatCurrency(row.original.purchasePrice)}</div>
+    },
+    {
         accessorKey: 'salesPrice',
-        header: 'Rate',
-        cell: ({ row }) => <div className="text-right font-mono font-semibold">{formatCurrency(row.original.salesPrice)}</div>
+        header: ({ column }) => (
+            <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}>
+                Sales P <CaretSortIcon className="ml-2 h-4 w-4" />
+            </Button>
+        ),
+        cell: ({ row }) => <div className="text-right font-mono">{formatCurrency(row.original.salesPrice)}</div>
     },
      {
-        id: 'amount',
-        header: 'Amount',
-        cell: ({ row }) => <div className="text-right font-mono font-semibold">{formatCurrency(row.original.stock * row.original.salesPrice)}</div>
+        id: 'stockValue',
+        header: ({ column }) => (
+            <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}>
+                Stock Value <CaretSortIcon className="ml-2 h-4 w-4" />
+            </Button>
+        ),
+        cell: ({ row }) => <div className="text-right font-mono font-semibold">{formatCurrency(row.original.stock * row.original.purchasePrice)}</div>,
+        sortingFn: (rowA, rowB, columnId) => {
+            const valA = rowA.original.stock * rowA.original.purchasePrice;
+            const valB = rowB.original.stock * rowB.original.purchasePrice;
+            return valA - valB;
+        }
     },
     {
       id: 'actions',
