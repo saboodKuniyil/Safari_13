@@ -3,39 +3,45 @@
 
 import * as React from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { Product } from '@/lib/db';
+import type { Product, Despatch, GoodsReceivedNote, Task, Project, Bill } from '@/lib/db';
 import { LayoutDashboard, Receipt, Package, Truck } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useModules } from '@/context/modules-context';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-
-function StoreDashboard({ products }: { products: Product[] }) {
-    const { currency } = useModules();
-
-    const formatCurrency = React.useCallback((amount: number) => {
-        if (!currency) {
-            return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
-        }
-        return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
-    }, [currency]);
-
-    return (
-        <Card>
-            <CardHeader>
-                <CardTitle>Store Dashboard</CardTitle>
-            </CardHeader>
-            <CardContent>
-                <p>Welcome to the store dashboard. Key metrics will be displayed here.</p>
-            </CardContent>
-        </Card>
-    )
-}
+import { Skeleton } from '@/components/ui/skeleton';
+import { StoreDashboard } from '@/components/store/store-dashboard';
+import { getProducts, getDespatches, getGoodsReceivedNotes, getTasks, getProjects, getBills } from '@/lib/db';
 
 export default function StorePage() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const activeTab = searchParams.get('tab') || 'dashboard';
+
+  const [data, setData] = React.useState<{
+    products: Product[];
+    despatches: Despatch[];
+    grns: GoodsReceivedNote[];
+    tasks: Task[];
+    projects: Project[];
+    bills: Bill[];
+  } | null>(null);
+  const [isLoading, setIsLoading] = React.useState(true);
+
+  React.useEffect(() => {
+    async function fetchData() {
+      setIsLoading(true);
+      const [products, despatches, grns, tasks, projects, bills] = await Promise.all([
+        getProducts(),
+        getDespatches(),
+        getGoodsReceivedNotes(),
+        getTasks(),
+        getProjects(),
+        getBills(),
+      ]);
+      setData({ products, despatches, grns, tasks, projects, bills });
+      setIsLoading(false);
+    }
+    fetchData();
+  }, []);
 
   return (
     <div className="flex-1 space-y-4 p-2 md:p-4 pt-4">
@@ -69,13 +75,31 @@ export default function StorePage() {
                 </Link>
             </TabsTrigger>
           </TabsList>
+          <TabsContent value="dashboard">
+            {isLoading || !data ? (
+              <div className="space-y-4">
+                <div className="grid gap-4 md:grid-cols-3">
+                  <Skeleton className="h-24" />
+                  <Skeleton className="h-24" />
+                  <Skeleton className="h-24" />
+                </div>
+                <div className="grid gap-4 md:grid-cols-2">
+                  <Skeleton className="h-64" />
+                  <Skeleton className="h-64" />
+                </div>
+              </div>
+            ) : (
+              <StoreDashboard 
+                products={data.products} 
+                despatches={data.despatches} 
+                grns={data.grns}
+                tasks={data.tasks}
+                projects={data.projects}
+                bills={data.bills}
+              />
+            )}
+          </TabsContent>
         </Tabs>
-        <div className="text-center py-20 text-muted-foreground">
-             <p>Please select a tab to view its content.</p>
-             <p className="text-xs mt-2">You are seeing this because the page content is now loaded on separate pages.</p>
-        </div>
     </div>
   );
 }
-
-    
