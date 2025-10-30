@@ -166,6 +166,22 @@
         "reorderLevel": 2,
         "billOfMaterials": [],
         "billOfServices": []
+      },
+      {
+        "id": "RM_WD_7002",
+        "name": "BTE   ashwood",
+        "description": "",
+        "imageUrl": "",
+        "type": "Raw Material",
+        "category": "Wood",
+        "subcategory": "Ash Wood",
+        "purchasePrice": 250,
+        "salesPrice": 280,
+        "stock": 0,
+        "unit": "pcs",
+        "reorderLevel": 5,
+        "billOfMaterials": [],
+        "billOfServices": []
       }
     ],
     "productCategories": [],
