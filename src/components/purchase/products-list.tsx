@@ -311,11 +311,11 @@ export function ProductsList({ data, categories }: ProductsListProps) {
             </div>
         )
     },
-     {
+    {
         accessorKey: 'type',
         header: ({ column }) => (
             <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}>
-                Type <CaretSortIcon className="ml-2 h-4 w-4" />
+                Types <CaretSortIcon className="ml-2 h-4 w-4" />
             </Button>
         ),
         cell: ({ row }) => <Badge variant="outline">{row.original.type}</Badge>
