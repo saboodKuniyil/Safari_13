@@ -511,7 +511,6 @@ export type GoodsReceivedNote = {
     notes?: string;
 };
 
-
 // Consolidated Database Structure
 type ProjectManagementDb = {
     projects: Project[];

@@ -51,7 +51,7 @@ import { AddProductDialog } from '../products/add-product-dialog';
 import { useModules } from '@/context/modules-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import Image from 'next/image';
-import { Package, X, LayoutGrid, List, ChevronRight } from 'lucide-react';
+import { Package, X, LayoutGrid, List, ChevronsRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   Tooltip,
@@ -65,9 +65,10 @@ import type { Unit, Product, ProductCategory, UnitOfMeasure } from '@/lib/db';
 import { getUnits } from '@/lib/db';
 import { EditProductDialog } from '../products/edit-product-dialog';
 import { DeleteProductDialog } from '../products/delete-product-dialog';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
+
 
 const productTypes = ["Raw Material", "Finished Good", "Consumables", "Service"];
-const MISC_STOCK_POOL_ID = 'RM_MISC_0001';
 
 interface ProductsListProps {
   data: Product[];
@@ -110,7 +111,7 @@ function getEquivalentStock(product: Product, allUoms: UnitOfMeasure[], units: U
             if (!child) return null;
             
             const nextLevel = findSmallestChild(child.name);
-            if (nextLevel) {
+            if (nextLevel && nextLevel.unit.conversionFactor) {
                 return { unit: nextLevel.unit, factor: (child.conversionFactor || 1) * nextLevel.factor };
             }
             return { unit: child, factor: child.conversionFactor || 1 };
@@ -223,8 +224,12 @@ export function ProductsList({ data, categories }: ProductsListProps) {
         reorderLevel: false,
     });
   const [expanded, setExpanded] = React.useState<ExpandedState>({});
-  const [expandedGroups, setExpandedGroups] = React.useState<Set<string>>(new Set());
   
+  const [isAddProductOpen, setIsAddProductOpen] = React.useState(false);
+  const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
+  const [selectedProduct, setSelectedProduct] = React.useState<Product | null>(null);
+
   const [allUoms, setAllUoms] = React.useState<UnitOfMeasure[]>([]);
   const [units, setUnits] = React.useState<Unit[]>([]);
   const router = useRouter();
@@ -249,245 +254,96 @@ export function ProductsList({ data, categories }: ProductsListProps) {
     return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
   }, [currency]);
   
-  const processedData = React.useMemo(() => {
-    let filteredData = data;
-
+  const filteredData = React.useMemo(() => {
+    let filtered = data;
     if (typeFilter !== 'all') {
-      filteredData = data.filter(p => p.type === typeFilter);
+      filtered = filtered.filter(p => p.type === typeFilter);
     }
-
     if (searchTerm) {
-      filteredData = filteredData.filter(p =>
+      filtered = filtered.filter(p =>
         p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
         p.id.toLowerCase().includes(searchTerm.toLowerCase())
       );
     }
-
-    const grouped: Record<string, Record<string, Product[]>> = {};
-
-    filteredData.forEach(product => {
-      const category = product.category || 'Uncategorized';
-      const subcategory = product.subcategory || 'Uncategorized';
-      if (!grouped[category]) {
-        grouped[category] = {};
-      }
-      if (!grouped[category][subcategory]) {
-        grouped[category][subcategory] = [];
-      }
-      grouped[category][subcategory].push(product);
-    });
-    
-    const list: ListItem[] = [];
-
-    for (const categoryName in grouped) {
-      const subcategories = grouped[categoryName];
-      const subcategoryItems: (Product | GroupedSubcategory)[] = [];
-      let categoryTotalValue = 0;
-      let categoryType: Product['type'] = 'Raw Material'; // Default
-
-      const subcategoryKeys = Object.keys(subcategories);
-
-      if (subcategoryKeys.length === 1 && subcategoryKeys[0] === 'Uncategorized') {
-        const products = subcategories['Uncategorized'];
-        subcategoryItems.push(...products);
-        categoryTotalValue += products.reduce((sum, p) => sum + p.stock * p.purchasePrice, 0);
-        if (products.length > 0) categoryType = products[0].type;
-      } else {
-        for (const subcategoryName in subcategories) {
-          const products = subcategories[subcategoryName];
-          const subcategoryTotalValue = products.reduce((sum, p) => sum + p.stock * p.purchasePrice, 0);
-          categoryTotalValue += subcategoryTotalValue;
-          if (products.length > 0) categoryType = products[0].type;
-          
-          if (subcategoryName !== 'Uncategorized') {
-            subcategoryItems.push({
-              isGroup: true,
-              isSubgroup: true,
-              id: `group-${categoryName}-${subcategoryName}`,
-              category: subcategoryName,
-              items: products,
-              totalStockValue: subcategoryTotalValue,
-              type: categoryType,
-            });
-          } else {
-            subcategoryItems.push(...products);
-          }
-        }
-      }
-      list.push({
-        isGroup: true,
-        id: `group-${categoryName}`,
-        category: categoryName,
-        items: subcategoryItems,
-        totalStockValue: categoryTotalValue,
-        type: categoryType,
-      });
-    }
-
-    return list;
+    return filtered;
   }, [data, searchTerm, typeFilter]);
-  
 
-  const columns: ColumnDef<ListItem>[] = React.useMemo(() => [
-     {
-        id: 'expander',
-        header: () => null,
-        cell: ({ row }) => {
-            const item = row.original;
-            if ('isGroup' in item) {
-                 return (
-                    <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); row.toggleExpanded(); }} className="h-6 w-6">
-                        <ChevronRight className={cn("h-4 w-4 transition-transform", row.getIsExpanded() && "rotate-90")} />
-                    </Button>
-                )
-            }
-            return null;
-        }
-    },
+  const totalStockValue = React.useMemo(() => {
+    return data.reduce((total, product) => {
+      return total + (product.stock * product.purchasePrice);
+    }, 0);
+  }, [data]);
+  
+  const handleEdit = (product: Product) => {
+    setSelectedProduct(product);
+    setIsEditDialogOpen(true);
+  };
+  const handleDelete = (product: Product) => {
+    setSelectedProduct(product);
+    setIsDeleteDialogOpen(true);
+  };
+  
+  const columns: ColumnDef<Product>[] = React.useMemo(() => [
     {
         accessorKey: 'name',
-        header: ({ column }) => (
-            <Button
-              variant="ghost"
-              onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
-              className="p-0 hover:bg-transparent"
-            >
-              Product
-              <CaretSortIcon className="ml-2 h-4 w-4" />
-            </Button>
-        ),
-        cell: ({ row }) => {
-            const item = row.original;
-            if ('isGroup' in item) {
-                const style = 'isSubgroup' in item ? { paddingLeft: '2rem' } : { fontWeight: 'bold', fontSize: '1.125rem' };
-                return <div style={style}>{item.category}</div>
-            }
-            return (
-                <div className="flex items-center gap-4 pl-8">
-                    <div className="relative h-12 w-12 rounded-md overflow-hidden bg-muted">
-                        {item.imageUrl ? (
-                            <Image src={item.imageUrl} alt={item.name} fill className="object-cover" data-ai-hint="product image" />
-                        ) : (
-                            <div className="h-full w-full flex items-center justify-center">
-                                <Package className="h-6 w-6 text-muted-foreground/50" />
-                            </div>
-                        )}
-                    </div>
-                    <div>
-                        <Link href={`/purchase/products/${item.id}`} className="font-medium hover:underline text-primary">
-                          {item.name}
-                        </Link>
-                        <div className="text-xs text-muted-foreground font-mono">{item.id}</div>
-                    </div>
+        header: 'Product',
+        cell: ({ row }) => (
+            <div className="flex items-center gap-4">
+                <div className="relative h-12 w-12 rounded-md overflow-hidden bg-muted">
+                    {row.original.imageUrl ? (
+                        <Image src={row.original.imageUrl} alt={row.original.name} fill className="object-cover" />
+                    ) : (
+                        <div className="h-full w-full flex items-center justify-center">
+                            <Package className="h-6 w-6 text-muted-foreground/50" />
+                        </div>
+                    )}
                 </div>
-            )
-        }
+                <div>
+                    <Link href={`/purchase/products/${row.original.id}`} className="font-medium hover:underline text-primary">
+                      {row.original.name}
+                    </Link>
+                    <div className="text-xs text-muted-foreground font-mono">{row.original.id}</div>
+                </div>
+            </div>
+        )
     },
     {
-        accessorKey: 'type',
-        header: ({ column }) => (
-            <Button
-              variant="ghost"
-              onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
-              className="p-0 hover:bg-transparent"
-            >
-              Type
-              <CaretSortIcon className="ml-2 h-4 w-4" />
-            </Button>
-        ),
-        cell: ({ row }) => {
-            const item = row.original;
-             if ('isGroup' in item) {
-                return <Badge variant="secondary">{item.type}</Badge>
-            }
-            return <Badge variant="secondary">{item.type}</Badge>
-        }
+        accessorKey: 'unit',
+        header: 'Unit',
     },
     {
         accessorKey: 'stock',
-        header: ({ column }) => (
-            <Button
-              variant="ghost"
-              onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
-              className="p-0 hover:bg-transparent"
-            >
-              Stock
-              <CaretSortIcon className="ml-2 h-4 w-4" />
-            </Button>
-        ),
-        cell: ({ row }) => {
-             const item = row.original;
-            if ('isGroup' in item) return null;
-            
-            const { parent: parentStockDisplay, child: childStockDisplay } = getEquivalentStock(item, allUoms, units);
-
-            return (
-                 <Badge variant="outline" className={cn("flex flex-col items-start h-auto", getStockColor(item.stock, item.reorderLevel))}>
-                    <span>{Number.isInteger(item.stock) ? item.stock : item.stock.toFixed(2)} {item.unit}</span>
-                     {parentStockDisplay && <span className="text-xs font-normal">({parentStockDisplay})</span>}
-                     {childStockDisplay && <span className="text-xs font-normal">({childStockDisplay})</span>}
-                </Badge>
-            )
-        }
-    },
-     {
-        id: 'stockValue',
-        header: 'Stock Value',
-        cell: ({ row }) => {
-            const item = row.original;
-            const stockValue = 'isGroup' in item ? item.totalStockValue : item.stock * item.purchasePrice;
-            return <div className="text-right font-mono font-semibold">{formatCurrency(stockValue)}</div>
-        }
-    },
-    {
-        accessorKey: 'purchasePrice',
-        header: ({ column }) => (
-            <Button
-              variant="ghost"
-              onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
-              className="p-0 hover:bg-transparent text-right w-full justify-end"
-            >
-              Purchase Price
-              <CaretSortIcon className="ml-2 h-4 w-4" />
-            </Button>
-        ),
-        cell: ({ row }) => {
-            const item = row.original;
-            if ('isGroup' in item) return null;
-            return (
-                <div className="text-right font-mono">
-                    <span>{formatCurrency(item.purchasePrice)}</span>
-                </div>
-            )
-        }
+        header: 'Quantity',
+        cell: ({ row }) => <Badge variant="outline" className={cn("text-sm", getStockColor(row.original.stock, row.original.reorderLevel))}>{row.original.stock}</Badge>
     },
     {
         accessorKey: 'salesPrice',
-        header: ({ column }) => (
-            <Button
-              variant="ghost"
-              onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
-              className="p-0 hover:bg-transparent text-right w-full justify-end"
-            >
-              Sales Price
-              <CaretSortIcon className="ml-2 h-4 w-4" />
-            </Button>
-        ),
-        cell: ({ row }) => {
-            const item = row.original;
-            if ('isGroup' in item) return null;
-            return <div className="text-right font-mono font-semibold">{formatCurrency(item.salesPrice)}</div>
-        }
+        header: 'Rate',
+        cell: ({ row }) => <div className="text-right font-mono font-semibold">{formatCurrency(row.original.salesPrice)}</div>
+    },
+     {
+        id: 'amount',
+        header: 'Amount',
+        cell: ({ row }) => <div className="text-right font-mono font-semibold">{formatCurrency(row.original.stock * row.original.salesPrice)}</div>
     },
     {
       id: 'actions',
-      cell: () => (
+      cell: ({ row }) => (
           <div className="text-right">
-              <Button variant="ghost" size="icon"><DotsHorizontalIcon className="h-4 w-4" /></Button>
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><DotsHorizontalIcon className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                    <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                    <DropdownMenuItem asChild><Link href={`/purchase/products/${row.original.id}`}>View Details</Link></DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => handleEdit(row.original)}>Edit Product</DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem className="text-red-600" onClick={() => handleDelete(row.original)}>Delete Product</DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
           </div>
       )
     }
-  ], [formatCurrency, units, allUoms]);
+  ], [formatCurrency]);
   
    const [pagination, setPagination] = React.useState({
     pageIndex: 0,
@@ -495,7 +351,7 @@ export function ProductsList({ data, categories }: ProductsListProps) {
   });
 
    const table = useReactTable({
-    data: processedData,
+    data: filteredData,
     columns,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
@@ -517,224 +373,121 @@ export function ProductsList({ data, categories }: ProductsListProps) {
     },
   });
 
-  const totalStockValue = React.useMemo(() => {
-    return data.reduce((total, product) => {
-      return total + (product.stock * product.purchasePrice);
-    }, 0);
-  }, [data]);
-
-  const renderRow = (row: Row<ListItem>) => {
-    const item = row.original;
-    const isGroup = 'isGroup' in item;
-    const isSubgroup = isGroup && 'isSubgroup' in item;
-    
-    return (
-        <React.Fragment key={row.id}>
-            <TableRow
-                data-state={row.getIsSelected() && 'selected'}
-                className={cn(isGroup && !isSubgroup && "bg-muted/50 font-bold", isSubgroup && "bg-muted/30 font-semibold")}
-            >
-                {row.getVisibleCells().map((cell) => (
-                <TableCell key={cell.id} className="py-1 p-2" onClick={(e) => {
-                    if (cell.column.id === 'expander') {
-                        e.stopPropagation();
-                        row.toggleExpanded();
-                    } else if (isGroup) {
-                         row.toggleExpanded();
-                    } else if (!('isGroup' in item)) {
-                         if (!(e.target as HTMLElement).closest('button, a, [role="menu"]')) {
-                            router.push(`/purchase/products/${item.id}`);
-                        }
-                    }
-                }}>
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                </TableCell>
-                ))}
-            </TableRow>
-            {row.getIsExpanded() && 'items' in item && (
-                item.items.map(subItem => {
-                    // This is a simplified render for sub-rows. A more robust solution would reuse the table logic.
-                    if ('isGroup' in subItem) {
-                        return <TableRow key={subItem.id}><TableCell colSpan={columns.length} className="p-0">{renderRow({ original: subItem, getVisibleCells: row.getVisibleCells, getIsExpanded: () => true, getIsSelected: () => false, id: subItem.id, toggleExpanded: () => {} } as unknown as Row<ListItem>)}</TableCell></TableRow>;
-                    }
-                    return (
-                        <TableRow key={subItem.id} className="hover:bg-muted/20">
-                            <TableCell className="pl-12 py-1 p-2"></TableCell>
-                            <TableCell className="py-1 p-2">
-                                <div className="flex items-center gap-4">
-                                    <div className="relative h-10 w-10 rounded-md overflow-hidden bg-muted/50">
-                                        {subItem.imageUrl ? (
-                                            <Image src={subItem.imageUrl} alt={subItem.name} fill className="object-cover" data-ai-hint="product image" />
-                                        ) : (
-                                            <div className="h-full w-full flex items-center justify-center">
-                                                <Package className="h-5 w-5 text-muted-foreground/50" />
-                                            </div>
-                                        )}
-                                    </div>
-                                    <div>
-                                        <Link href={`/purchase/products/${subItem.id}`} className="font-medium hover:underline text-primary text-xs">
-                                          {subItem.name}
-                                        </Link>
-                                        <div className="text-xs text-muted-foreground font-mono">{subItem.id}</div>
-                                    </div>
-                                </div>
-                            </TableCell>
-                            <TableCell className="py-1 p-2"><Badge variant="secondary">{subItem.type}</Badge></TableCell>
-                            <TableCell className="py-1 p-2">
-                                <Badge variant="outline" className={cn("flex flex-col items-start h-auto text-xs", getStockColor(subItem.stock, subItem.reorderLevel))}>
-                                    <span>{Number.isInteger(subItem.stock) ? subItem.stock : subItem.stock.toFixed(2)} {subItem.unit}</span>
-                                </Badge>
-                            </TableCell>
-                             <TableCell className="text-right font-mono text-xs py-1 p-2">{formatCurrency(subItem.stock * subItem.purchasePrice)}</TableCell>
-                             <TableCell>{formatCurrency(subItem.purchasePrice)}</TableCell>
-                             <TableCell>{formatCurrency(subItem.salesPrice)}</TableCell>
-                            <TableCell className="text-right py-1 p-2"><Button variant="ghost" size="icon" className="h-6 w-6"><DotsHorizontalIcon className="h-4 w-4" /></Button></TableCell>
-                        </TableRow>
-                    )
-                })
-            )}
-      </React.Fragment>
-    )
-  }
-
   return (
-    <div className="w-full">
-        <Tabs defaultValue="list">
-            <div className="flex flex-wrap items-center justify-between gap-4 py-4">
-                <div className="flex items-center gap-2">
-                    <Input
-                        placeholder="Filter products by name or ID..."
-                        value={searchTerm}
-                        onChange={(event) => setSearchTerm(event.target.value)}
-                        className="max-w-sm h-9"
-                    />
-                    <Select value={typeFilter} onValueChange={setTypeFilter}>
-                        <SelectTrigger className="w-[180px] h-9">
-                            <SelectValue placeholder="Filter by type" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">All Types</SelectItem>
-                            {productTypes.map((type) => (
-                                <SelectItem key={type} value={type}>{type}</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                     {(searchTerm || typeFilter !== 'all') && (
-                        <Button variant="ghost" size="sm" onClick={() => { setSearchTerm(''); setTypeFilter('all'); }}>
-                            <X className="mr-2 h-4 w-4" /> Clear
-                        </Button>
-                    )}
-                </div>
-                 <div className="flex items-center gap-4">
-                    <div className="text-right">
-                        <p className="text-sm font-semibold">Total Stock Value</p>
-                        <p className="text-lg font-bold text-primary">{formatCurrency(totalStockValue)}</p>
-                    </div>
-                    <TabsList>
-                        <TabsTrigger value="grid"><LayoutGrid className="h-4 w-4"/></TabsTrigger>
-                        <TabsTrigger value="list"><List className="h-4 w-4"/></TabsTrigger>
-                    </TabsList>
-                     <AddProductDialog />
-                     <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="outline" className="ml-auto">
-                          Columns <ChevronDownIcon className="ml-2 h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        {table
-                          .getAllColumns()
-                          .filter((column) => column.getCanHide())
-                          .map((column) => {
-                            return (
-                              <DropdownMenuCheckboxItem
-                                key={column.id}
-                                className="capitalize"
-                                checked={column.getIsVisible()}
-                                onCheckedChange={(value) =>
-                                  column.toggleVisibility(!!value)
-                                }
-                              >
-                                {column.id}
-                              </DropdownMenuCheckboxItem>
-                            );
-                          })}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                 </div>
-            </div>
-
-            <TabsContent value="grid">
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-                {processedData.map(item => (
-                    'isGroup' in item ? (
-                       <Card key={item.id} className="flex flex-col col-span-full overflow-hidden">
-                           <button onClick={() => toggleGroup(item.id)} className="w-full text-left">
-                                <div className="p-4 bg-muted/50 border-b flex justify-between items-center">
-                                    <h3 className="font-semibold text-lg">{item.category} ({item.items.length} items)</h3>
-                                    <div className="text-right">
-                                        <p className="font-mono text-sm font-semibold">{formatCurrency(item.totalStockValue)}</p>
-                                        <p className="text-xs text-muted-foreground">Stock Value</p>
-                                    </div>
-                                </div>
-                            </button>
-                            {expandedGroups.has(item.id) && (
-                                <div className="p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-                                    {item.items.map(product => (
-                                        <ProductCard key={product.id} product={product as Product} formatCurrency={formatCurrency} onEdit={() => {}} onDelete={() => {}} units={units} allUoms={allUoms}/>
+    <>
+    <Card>
+        <CardHeader>
+            <CardTitle>Products</CardTitle>
+            <CardDescription>Browse and manage all products in your inventory.</CardDescription>
+        </CardHeader>
+        <CardContent>
+            <div className="w-full">
+                <Tabs defaultValue="list">
+                    <div className="flex flex-wrap items-center justify-between gap-4 py-4">
+                        <div className="flex items-center gap-2">
+                            <Input
+                                placeholder="Filter products by name or ID..."
+                                value={searchTerm}
+                                onChange={(event) => setSearchTerm(event.target.value)}
+                                className="max-w-sm h-9"
+                            />
+                            <Select value={typeFilter} onValueChange={setTypeFilter}>
+                                <SelectTrigger className="w-[180px] h-9">
+                                    <SelectValue placeholder="Filter by type" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">All Types</SelectItem>
+                                    {productTypes.map((type) => (
+                                        <SelectItem key={type} value={type}>{type}</SelectItem>
                                     ))}
-                                </div>
+                                </SelectContent>
+                            </Select>
+                            {(searchTerm || typeFilter !== 'all') && (
+                                <Button variant="ghost" size="sm" onClick={() => { setSearchTerm(''); setTypeFilter('all'); }}>
+                                    <X className="mr-2 h-4 w-4" /> Clear
+                                </Button>
                             )}
-                        </Card>
-                    ) : (
-                        <ProductCard key={item.id} product={item} formatCurrency={formatCurrency} onEdit={() => {}} onDelete={() => {}} units={units} allUoms={allUoms} />
-                    )
-                ))}
-                </div>
-                {processedData.length === 0 && (
-                    <div className="text-center text-muted-foreground py-20">
-                        <p>No products found.</p>
+                        </div>
+                        <div className="flex items-center gap-4">
+                            <div className="text-right">
+                                <p className="text-sm font-semibold">Total Stock Value</p>
+                                <p className="text-lg font-bold text-primary">{formatCurrency(totalStockValue)}</p>
+                            </div>
+                            <TabsList>
+                                <TabsTrigger value="grid"><LayoutGrid className="h-4 w-4"/></TabsTrigger>
+                                <TabsTrigger value="list"><List className="h-4 w-4"/></TabsTrigger>
+                            </TabsList>
+                            <AddProductDialog isOpen={isAddProductOpen} setIsOpen={setIsAddProductOpen} />
+                        </div>
                     </div>
-                )}
-            </TabsContent>
 
-            <TabsContent value="list">
-                 <div className="rounded-md border">
-                    <Table>
-                        <TableHeader>
-                        {table.getHeaderGroups().map((headerGroup) => (
-                            <TableRow key={headerGroup.id}>
-                            {headerGroup.headers.map((header) => (
-                                <TableHead key={header.id} className="p-2 h-10">
-                                {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-                                </TableHead>
-                            ))}
-                            </TableRow>
+                    <TabsContent value="grid">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                        {filteredData.map(product => (
+                            <ProductCard key={product.id} product={product} formatCurrency={formatCurrency} allUoms={allUoms} units={units} onEdit={handleEdit} onDelete={handleDelete} />
                         ))}
-                        </TableHeader>
-                        <TableBody>
-                        {table.getRowModel().rows?.length ? (
-                            table.getRowModel().rows.map(row => renderRow(row))
-                        ) : (
-                            <TableRow>
-                            <TableCell colSpan={columns.length} className="h-24 text-center">
-                                No products found.
-                            </TableCell>
-                            </TableRow>
+                        </div>
+                        {filteredData.length === 0 && (
+                            <div className="text-center text-muted-foreground py-20">
+                                <p>No products found.</p>
+                            </div>
                         )}
-                        </TableBody>
-                    </Table>
-                    </div>
-                    <div className="flex items-center justify-end space-x-2 py-4">
-                    <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>
-                        Previous
-                    </Button>
-                    <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>
-                        Next
-                    </Button>
-                    </div>
-            </TabsContent>
-        </Tabs>
-    </div>
+                    </TabsContent>
+
+                    <TabsContent value="list">
+                        <div className="rounded-md border">
+                            <Table>
+                                <TableHeader>
+                                {table.getHeaderGroups().map((headerGroup) => (
+                                    <TableRow key={headerGroup.id}>
+                                    {headerGroup.headers.map((header) => (
+                                        <TableHead key={header.id} className="p-2 h-10">
+                                        {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                                        </TableHead>
+                                    ))}
+                                    </TableRow>
+                                ))}
+                                </TableHeader>
+                                <TableBody>
+                                {table.getRowModel().rows?.length ? (
+                                    table.getRowModel().rows.map((row) => (
+                                        <TableRow key={row.id}>
+                                        {row.getVisibleCells().map((cell) => (
+                                            <TableCell key={cell.id} className="py-1 p-2">
+                                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                                            </TableCell>
+                                        ))}
+                                        </TableRow>
+                                    ))
+                                ) : (
+                                    <TableRow>
+                                    <TableCell colSpan={columns.length} className="h-24 text-center">
+                                        No products found.
+                                    </TableCell>
+                                    </TableRow>
+                                )}
+                                </TableBody>
+                            </Table>
+                        </div>
+                         <div className="flex items-center justify-end space-x-2 py-4">
+                            <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>
+                                Previous
+                            </Button>
+                            <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>
+                                Next
+                            </Button>
+                        </div>
+                    </TabsContent>
+                </Tabs>
+            </div>
+        </CardContent>
+    </Card>
+     {selectedProduct && (
+        <>
+          <EditProductDialog isOpen={isEditDialogOpen} setIsOpen={setIsEditDialogOpen} productToEdit={selectedProduct} />
+          <DeleteProductDialog isOpen={isDeleteDialogOpen} setIsOpen={setIsDeleteDialogOpen} productToDelete={selectedProduct} />
+        </>
+      )}
+    </>
   );
 }
