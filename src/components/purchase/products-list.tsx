@@ -1,4 +1,3 @@
-
 'use client';
 
 import * as React from 'react';
@@ -93,7 +92,7 @@ function getEquivalentStock(product: Product, allUoms: UnitOfMeasure[], units: U
            const childUnit = uomGroup.units.find(u => u.parentUnit === baseUnitAsUnit.name);
            if (childUnit && childUnit.factor) {
                const childStock = product.stock * childUnit.factor;
-               return { child: `${childStock.toFixed(0)} ${childUnit.name}`};
+               return { child: `${'${childStock.toFixed(0)}'} ${'${childUnit.name}'}`};
            }
        }
        return {};
@@ -103,7 +102,7 @@ function getEquivalentStock(product: Product, allUoms: UnitOfMeasure[], units: U
         const parentStock = product.stock / unitInfo.conversionFactor;
         const parentUnitInfo = uomGroup.units.find(u => u.name === unitInfo.parentUnit);
         if (parentUnitInfo) {
-            return { parent: `${parentStock.toFixed(3)} ${parentUnitInfo.name}` };
+            return { parent: `${'${parentStock.toFixed(3)}'} ${'${parentUnitInfo.name}'}` };
         }
     } else if (unitInfo.isBaseUnit) {
         const findSmallestChild = (parentName: string): { unit: Unit, factor: number } | null => {
@@ -120,7 +119,7 @@ function getEquivalentStock(product: Product, allUoms: UnitOfMeasure[], units: U
         const smallestChildInfo = findSmallestChild(unitInfo.name);
         if (smallestChildInfo) {
              const childStock = product.stock * smallestChildInfo.factor;
-             return { child: `${childStock.toFixed(0)} ${smallestChildInfo.unit.name}`};
+             return { child: `${'${childStock.toFixed(0)}'} ${'${smallestChildInfo.unit.name}'}`};
         }
     }
 
@@ -147,7 +146,7 @@ function ProductCard({
 
     return (
         <Card className="flex flex-col overflow-hidden transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
-             <Link href={`/purchase/products/${product.id}`} className="block relative aspect-square w-full">
+             <Link href={`/purchase/products/${'${product.id}'}`} className="block relative aspect-square w-full">
                 {product.imageUrl ? (
                     <Image src={product.imageUrl} alt={product.name} fill className="object-cover" data-ai-hint="product image" />
                 ) : (
@@ -159,7 +158,7 @@ function ProductCard({
             </Link>
             <div className="p-4 flex-1 flex flex-col">
                 <h3 className="font-semibold text-lg leading-tight truncate" title={product.name}>
-                     <Link href={`/purchase/products/${product.id}`}>{product.name}</Link>
+                     <Link href={`/purchase/products/${'${product.id}'}`}>{product.name}</Link>
                 </h3>
                 <p className="text-xs text-muted-foreground mt-1">{product.id}</p>
                  <div className="flex gap-1 mt-1">
@@ -185,7 +184,7 @@ function ProductCard({
             </div>
              <div className="p-2 bg-muted/50 border-t flex justify-end">
                  <Button className="bg-green-500/20 text-green-700 hover:bg-green-500/30" asChild>
-                    <Link href={`/purchase/products/${product.id}`}>View</Link>
+                    <Link href={`/purchase/products/${'${product.id}'}`}>View</Link>
                 </Button>
             </div>
         </Card>
@@ -303,7 +302,7 @@ export function ProductsList({ data, categories }: ProductsListProps) {
                     )}
                 </div>
                 <div>
-                    <Link href={`/purchase/products/${row.original.id}`} className="font-medium hover:underline text-primary">
+                    <Link href={`/purchase/products/${'${row.original.id}'}`} className="font-medium hover:underline text-primary">
                       {row.original.name}
                     </Link>
                     <div className="text-xs text-muted-foreground font-mono">{row.original.id}</div>
@@ -373,7 +372,7 @@ export function ProductsList({ data, categories }: ProductsListProps) {
                 <DropdownMenuTrigger asChild><Button variant="ghost" className="h-8 w-8 p-0"><DotsHorizontalIcon className="h-4 w-4" /></Button></DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                     <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                    <DropdownMenuItem asChild><Link href={`/purchase/products/${row.original.id}`}>View Details</Link></DropdownMenuItem>
+                    <DropdownMenuItem asChild><Link href={`/purchase/products/${'${row.original.id}'}`}>View Details</Link></DropdownMenuItem>
                     <DropdownMenuItem onClick={() => handleEdit(row.original)}>Edit Product</DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem className="text-red-600" onClick={() => handleDelete(row.original)}>Delete Product</DropdownMenuItem>
