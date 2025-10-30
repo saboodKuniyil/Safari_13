@@ -530,3 +530,5 @@ export function ProductsList({ data, categories }: ProductsListProps) {
     </>
   );
 }
+
+    
