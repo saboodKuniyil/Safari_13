@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -77,6 +76,7 @@ export function EditPurchaseOrderDialog({ orderToEdit, vendors: initialVendors, 
   const [allUoms, setAllUoms] = React.useState<any[]>([]);
   const [selectedVendorId, setSelectedVendorId] = React.useState(orderToEdit.vendorId);
   const [isAddVendorOpen, setIsAddVendorOpen] = React.useState(false);
+  const [isAddProductOpen, setIsAddProductOpen] = React.useState(false);
   
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
@@ -328,7 +328,7 @@ export function EditPurchaseOrderDialog({ orderToEdit, vendors: initialVendors, 
                                                         {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
                                                     </SelectContent>
                                                 </Select>
-                                                 <AddProductDialog onProductCreated={handleProductCreated} />
+                                                 <AddProductDialog isOpen={isAddProductOpen} setIsOpen={setIsAddProductOpen} onProductCreated={handleProductCreated} />
                                             </div>
                                         </div>
                                         <div className="space-y-1">
@@ -387,7 +387,7 @@ export function EditPurchaseOrderDialog({ orderToEdit, vendors: initialVendors, 
       </DialogContent>
     </Dialog>
      <AddVendorDialog isOpen={isAddVendorOpen} setIsOpen={setIsAddVendorOpen} onVendorCreated={handleVendorCreated} />
-     <AddProductDialog onProductCreated={handleProductCreated} />
+     <AddProductDialog isOpen={isAddProductOpen} setIsOpen={setIsAddProductOpen} onProductCreated={handleProductCreated} />
     </>
   );
 }

@@ -13,14 +13,14 @@ import { useModules } from '@/context/modules-context';
 import type { AdhocItem, BillItem, Product, ProductCategory, Unit, UnitOfMeasure, Vendor } from '@/lib/db';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../ui/card';
-import { Textarea } from '../ui/textarea';
 import Link from 'next/link';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Calendar } from '../ui/calendar';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { Textarea } from '../ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { AddVendorDialog } from './add-vendor-dialog';
 import { AddProductDialog } from '../products/add-product-dialog';
@@ -319,7 +319,7 @@ export function CreateManualBillForm({ vendors: initialVendors, products: initia
                                                         {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
                                                     </SelectContent>
                                                 </Select>
-                                                 <AddProductDialog onProductCreated={handleProductCreated} />
+                                                 <AddProductDialog isOpen={false} setIsOpen={() => {}} onProductCreated={handleProductCreated} />
                                             </div>
                                         </div>
                                         <div className="space-y-1">
@@ -385,9 +385,8 @@ export function CreateManualBillForm({ vendors: initialVendors, products: initia
                 </Card>
             </form>
             <AddVendorDialog isOpen={isAddVendorOpen} setIsOpen={setIsAddVendorOpen} onVendorCreated={handleVendorCreated} />
-            <AddProductDialog onProductCreated={handleProductCreated} />
+            <AddProductDialog isOpen={false} setIsOpen={() => {}} onProductCreated={handleProductCreated} />
         </>
     );
 }
 
-    

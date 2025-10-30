@@ -75,19 +75,20 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
 
   const [selectedVendorId, setSelectedVendorId] = React.useState('');
   const [isAddVendorOpen, setIsAddVendorOpen] = React.useState(false);
+  const [isAddProductOpen, setIsAddProductOpen] = React.useState(false);
   
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
   const { currency } = useModules();
 
   const handleVendorCreated = async () => {
+    if(onOrderCreated) onOrderCreated();
     const updatedVendors = await fetchVendors();
     setVendors(updatedVendors);
     const newVendor = updatedVendors[updatedVendors.length - 1];
     if (newVendor) {
       setSelectedVendorId(newVendor.id);
     }
-    onOrderCreated?.();
   };
   
   const handleProductCreated = async () => {
@@ -372,7 +373,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
                                                         {products.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
                                                     </SelectContent>
                                                 </Select>
-                                                 <AddProductDialog onProductCreated={handleProductCreated} />
+                                                 <AddProductDialog isOpen={isAddProductOpen} setIsOpen={setIsAddProductOpen} onProductCreated={handleProductCreated} />
                                             </div>
                                         </div>
                                         <div className="space-y-1">
@@ -432,6 +433,7 @@ export function AddPurchaseOrderDialog({ vendors: initialVendors, products: init
       </DialogContent>
     </Dialog>
     <AddVendorDialog isOpen={isAddVendorOpen} setIsOpen={setIsAddVendorOpen} onVendorCreated={handleVendorCreated} />
+    <AddProductDialog isOpen={isAddProductOpen} setIsOpen={setIsAddProductOpen} onProductCreated={handleProductCreated} />
     </>
   );
 }
