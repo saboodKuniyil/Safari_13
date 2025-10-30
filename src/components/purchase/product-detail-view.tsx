@@ -98,6 +98,15 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
     
     const { parent: parentStockDisplay, child: childStockDisplay } = getEquivalentStock(product, allUoms, units);
 
+    const formatDate = (dateString: string | undefined) => {
+      if (!dateString) return 'N/A';
+      try {
+        return format(parseISO(dateString), 'PPpp');
+      } catch (e) {
+        return 'Invalid Date';
+      }
+    }
+
     return (
         <>
             <Card>
@@ -140,6 +149,7 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                         <TabsList>
                             <TabsTrigger value="overview">Overview</TabsTrigger>
                             <TabsTrigger value="transactions">Stock Transactions</TabsTrigger>
+                            <TabsTrigger value="history">History</TabsTrigger>
                         </TabsList>
                         <TabsContent value="overview" className="pt-4">
                              <div className="space-y-6">
@@ -273,6 +283,30 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                         )}
                                     </TableBody>
                                 </Table>
+                            </div>
+                        </TabsContent>
+                         <TabsContent value="history" className="pt-4">
+                            <div className="space-y-4">
+                                <div className="flex items-center space-x-4 rounded-md border p-4">
+                                    <div className="flex-1 space-y-1">
+                                        <p className="text-sm font-medium leading-none">Created By</p>
+                                        <p className="text-sm text-muted-foreground">{product.createdBy || 'N/A'}</p>
+                                    </div>
+                                    <div>
+                                        <p className="text-sm font-medium leading-none text-right">Created At</p>
+                                        <p className="text-sm text-muted-foreground text-right">{formatDate(product.createdAt)}</p>
+                                    </div>
+                                </div>
+                                 <div className="flex items-center space-x-4 rounded-md border p-4">
+                                    <div className="flex-1 space-y-1">
+                                        <p className="text-sm font-medium leading-none">Last Modified By</p>
+                                        <p className="text-sm text-muted-foreground">{product.updatedBy || 'N/A'}</p>
+                                    </div>
+                                    <div>
+                                        <p className="text-sm font-medium leading-none text-right">Last Modified At</p>
+                                        <p className="text-sm text-muted-foreground text-right">{formatDate(product.updatedAt)}</p>
+                                    </div>
+                                </div>
                             </div>
                         </TabsContent>
                     </Tabs>
