@@ -447,23 +447,25 @@ export async function updateTaskDates(
 export async function createTaskFromSalesOrderItem(
   projectId: string,
   salesOrderItemId: string,
-  salesOrderTitle: string
+  salesOrderId: string
 ): Promise<{ message: string, success: boolean }> {
   try {
-    const salesOrder = await getSalesOrderById(salesOrderTitle);
-    const product = await getProductById(salesOrderItemId);
-    
-    if (!product || product.type !== 'Finished Good') {
-      return { message: 'Can only create tasks for Finished Goods.', success: false };
-    }
-
+    const salesOrder = await getSalesOrderById(salesOrderId);
     if (!salesOrder) {
       return { message: 'Sales Order not found.', success: false };
     }
-    
+
     const orderItem = salesOrder.items.find(item => item.id === salesOrderItemId);
-    if (orderItem?.isTaskCreated) {
+    if (!orderItem) {
+        return { message: 'Sales Order item not found.', success: false };
+    }
+    if (orderItem.isTaskCreated) {
         return { message: 'A task has already been created for this item.', success: false };
+    }
+
+    const product = await getProductById(orderItem.id);
+    if (!product || product.type !== 'Finished Good') {
+      return { message: 'Can only create tasks for Finished Goods.', success: false };
     }
 
     const blueprintInfo = await getBlueprintInfo(projectId);

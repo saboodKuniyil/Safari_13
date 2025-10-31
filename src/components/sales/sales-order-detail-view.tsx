@@ -289,7 +289,7 @@ export function SalesOrderDetailView({ salesOrder, customer, products, estimatio
                     setIsOpen={setIsCreateTaskFromItemOpen}
                     projects={projects}
                     salesOrderItemId={selectedOrderItemId}
-                    salesOrderTitle={salesOrder.title}
+                    salesOrderId={salesOrder.id}
                     onProjectCreated={router.refresh}
                 />
             )}
