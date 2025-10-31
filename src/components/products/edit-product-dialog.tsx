@@ -30,6 +30,8 @@ import { useModules } from '@/context/modules-context';
 import Image from 'next/image';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
+import { getAdhocItems } from '@/lib/db';
+import type { AdhocItem } from '@/lib/db';
 
 const initialState = { message: '', errors: [] };
 
@@ -158,39 +160,43 @@ export function EditProductDialog({ isOpen, setIsOpen, productToEdit }: EditProd
 
   React.useEffect(() => {
       if (isOpen) {
-          const bomItems = (productToEdit.billOfMaterials || []).map(item => {
-              const material = allProducts.find(p => p.id === item.productId);
-              let name = item.name;
-              let cost = item.cost || 0;
-              let type: BillOfMaterialItem['type'] = 'product';
+        const bomItems = (productToEdit.billOfMaterials || []).map(item => {
+            const material = allProducts.find(p => p.id === item.productId);
+            let name = item.name;
+            let cost = item.cost || 0;
+            let type: BillOfMaterialItem['type'] = 'product';
 
-              if (material) {
-                  name = material.name;
-                  cost = material.purchasePrice * item.quantity;
-                  type = 'product';
-              } else if (item.productId?.startsWith('consumable-')) {
-                  name = item.name || `Consumables: ${item.productId.replace('consumable-', '')}`;
-                  cost = item.cost || 0;
-                  type = 'consumable';
-              }
+            if (material) {
+                name = material.name;
+                cost = material.purchasePrice * item.quantity;
+                type = 'product';
+            } else if (item.productId?.startsWith('consumable-')) {
+                name = item.name || `Consumables: ${item.productId.replace('consumable-', '')}`;
+                cost = item.cost || 0;
+                type = 'consumable';
+            } else if (item.productId?.startsWith('expense-')) {
+                name = item.name || `Expense: ${item.productId.replace('expense-', '')}`;
+                cost = item.cost || 0;
+                type = 'expense';
+            }
 
-              return { ...item, name, cost, type } as BillOfMaterialItem;
-          });
+            return { ...item, name, cost, type } as BillOfMaterialItem;
+        });
 
-          const bosItems = (productToEdit.billOfServices || []).map(item => {
-              const service = allProducts.find(p => p.id === item.productId);
-              const cost = service ? service.purchasePrice * item.quantity : 0;
-              return { ...item, name: service?.name || item.name, cost, type: 'labor' } as BillOfMaterialItem;
-          });
-          
-          setBom([...bomItems, ...bosItems]);
-          setPurchasePrice(productToEdit.purchasePrice);
-          setSalesPrice(productToEdit.salesPrice);
-          setSelectedUnit(productToEdit.unit);
-          setImagePreview(productToEdit.imageUrl || null);
-          setImageData(productToEdit.imageUrl || null);
-          setSelectedTypeName(productToEdit.type);
-          setSelectedCategoryName(productToEdit.category || '');
+        const bosItems = (productToEdit.billOfServices || []).map(item => {
+            const service = allProducts.find(p => p.id === item.productId);
+            const cost = service ? service.purchasePrice * item.quantity : 0;
+            return { ...item, name: service?.name || item.name, cost, type: 'labor' } as BillOfMaterialItem;
+        });
+        
+        setBom([...bomItems, ...bosItems]);
+        setPurchasePrice(productToEdit.purchasePrice);
+        setSalesPrice(productToEdit.salesPrice);
+        setSelectedUnit(productToEdit.unit);
+        setImagePreview(productToEdit.imageUrl || null);
+        setImageData(productToEdit.imageUrl || null);
+        setSelectedTypeName(productToEdit.type);
+        setSelectedCategoryName(productToEdit.category || '');
       }
   }, [productToEdit, isOpen, allProducts]);
 
@@ -385,7 +391,7 @@ export function EditProductDialog({ isOpen, setIsOpen, productToEdit }: EditProd
           </DialogHeader>
           <form ref={formRef} action={(formData) => {
               formData.set('billOfMaterials', JSON.stringify(bom.filter(i => i.type === 'product' || i.type === 'consumable')));
-              formData.set('billOfServices', JSON.stringify(bom.filter(i => i.type === 'labor')));
+              formData.set('billOfServices', JSON.stringify(bom.filter(i => i.type === 'labor' || i.type === 'expense')));
               formData.set('purchasePrice', String(purchasePrice));
               formData.set('salesPrice', String(salesPrice));
               formData.set('imageUrl', imageData || '');
@@ -437,7 +443,7 @@ export function EditProductDialog({ isOpen, setIsOpen, productToEdit }: EditProd
                           onClick={() => fileInputRef.current?.click()}
                         >
                           {imagePreview ? (
-                            <Image src={imagePreview} alt="Product preview" fill className="object-cover" />
+                            <Image src={imagePreview} alt="Product preview" fill className="object-cover" data-ai-hint="product image" />
                           ) : (
                             <div className="text-center text-muted-foreground p-4">
                               <Upload className="mx-auto h-8 w-8" />
@@ -505,7 +511,7 @@ export function EditProductDialog({ isOpen, setIsOpen, productToEdit }: EditProd
                                     <div className="flex items-end gap-2"><div className="flex-1 space-y-1"><Label>Expense Name</Label><Input value={expenseName} onChange={e => setExpenseName(e.target.value)} placeholder="e.g. Permit Fees"/></div><div className="space-y-1"><Label>Cost</Label><Input type="number" value={expenseCost} onChange={e => setExpenseCost(Number(e.target.value))} placeholder="Amount" /></div><Button type="button" onClick={() => handleAddBomItem('expense')} size="icon"><Plus className="h-4 w-4" /></Button></div>
                                 </TabsContent>
                             </Tabs>
-                             {bom.length > 0 && (
+                            {bom.length > 0 && (
                                 <div className="mt-4 space-y-2">
                                     <Label>Cost Breakdown</Label>
                                     <div className="rounded-md border text-sm">{bom.map((item, index) => (<div key={`${item.id}-${index}`} className="flex justify-between items-center p-2 border-b"><span>{item.name}</span><div className="flex items-center gap-4"><span>{item.quantity} {item.unit} x {formatCurrency(item.cost / (item.quantity || 1))}</span><span className="font-medium">{formatCurrency(item.cost)}</span><Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveBomItem(item.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button></div></div>))}</div>
@@ -559,3 +565,4 @@ export function EditProductDialog({ isOpen, setIsOpen, productToEdit }: EditProd
     </Dialog>
   );
 }
+
