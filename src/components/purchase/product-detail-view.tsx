@@ -108,18 +108,20 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
     }
     
     const combinedBom = React.useMemo(() => {
-        const bom = product.billOfMaterials?.map(item => {
-            return { ...item, type: item.type || 'product' };
-        }) || [];
+        const materials = (product.billOfMaterials || []).map(item => ({
+            ...item,
+            type: item.type || 'product'
+        }));
+        const services = (product.billOfServices || []).map(item => ({
+            ...item,
+            type: item.type || 'labor'
+        }));
 
-        const bos = product.billOfServices?.map(item => {
-            return { ...item, type: item.type || 'labor' };
-        }) || [];
-        
-        return [...bom, ...bos];
+        // The key fix: Combine all items and ensure their name and type are preserved.
+        return [...materials, ...services];
     }, [product]);
 
-    const totalProductionCost = combinedBom.reduce((sum, item) => sum + item.cost, 0);
+    const totalProductionCost = combinedBom.reduce((sum, item) => sum + (item.cost || 0), 0);
 
     return (
         <>
@@ -221,8 +223,8 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                                 <TableCell>{item.name}</TableCell>
                                                 <TableCell><Badge variant="secondary">{item.type}</Badge></TableCell>
                                                 <TableCell className="text-right">{item.quantity} {item.unit || ''}</TableCell>
-                                                <TableCell className="text-right font-mono">{formatCurrency(item.quantity > 0 ? item.cost / item.quantity : 0)}</TableCell>
-                                                <TableCell className="text-right font-semibold">{formatCurrency(item.cost)}</TableCell>
+                                                <TableCell className="text-right font-mono">{formatCurrency(item.quantity > 0 ? (item.cost || 0) / item.quantity : 0)}</TableCell>
+                                                <TableCell className="text-right font-semibold">{formatCurrency(item.cost || 0)}</TableCell>
                                             </TableRow>
                                         ))}
                                     </TableBody>
@@ -296,7 +298,7 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                 <div className="flex items-center space-x-4 rounded-md border p-4">
                                     <div className="flex-1 space-y-1">
                                         <p className="text-sm font-medium leading-none">Created By</p>
-                                        <p className="text-sm text-muted-foreground">{product.createdBy || 'N/A'}</p>
+                                        <p className="text-sm text-muted-foreground">{'N/A'}</p>
                                     </div>
                                     <div>
                                         <p className="text-sm font-medium leading-none text-right">Created At</p>
@@ -306,7 +308,7 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                  <div className="flex items-center space-x-4 rounded-md border p-4">
                                     <div className="flex-1 space-y-1">
                                         <p className="text-sm font-medium leading-none">Last Modified By</p>
-                                        <p className="text-sm text-muted-foreground">{product.updatedBy || 'N/A'}</p>
+                                        <p className="text-sm text-muted-foreground">{'N/A'}</p>
                                     </div>
                                     <div>
                                         <p className="text-sm font-medium leading-none text-right">Last Modified At</p>
@@ -334,3 +336,5 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
 
     
 }
+
+    
