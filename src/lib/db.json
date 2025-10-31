@@ -8,7 +8,7 @@
         "manager": "Unassigned",
         "customer": "Unassigned",
         "startDate": "2025-10-25",
-        "endDate": "2025-10-25",
+        "endDate": "2025-10-31",
         "status": "in-progress",
         "taskBlueprintId": "bp-construction"
       }
@@ -16,6 +16,64 @@
     "tasks": [
       {
         "id": "TS_72001",
+        "title": "Task_001",
+        "description": "Created from estimation EST-1001.",
+        "label": "feature",
+        "status": "todo",
+        "priority": "medium",
+        "assignee": "Unassigned",
+        "projectId": "PR_9001",
+        "budget": 3300,
+        "budgetItems": [
+          {
+            "id": "RM_WD_7001-1761910590902",
+            "name": "Picasa Ashwood formaca",
+            "quantity": 15,
+            "cost": 120,
+            "type": "product"
+          },
+          {
+            "id": "RM_WD_7002-1761910608390",
+            "name": "BTE   ashwood",
+            "quantity": 6,
+            "cost": 250,
+            "type": "product"
+          }
+        ],
+        "completionPercentage": 0,
+        "startDate": "2025-10-25",
+        "endDate": "2025-10-28"
+      },
+      {
+        "id": "TS_72002",
+        "title": "Task_001",
+        "description": "Created from estimation EST-1001.",
+        "label": "feature",
+        "status": "todo",
+        "priority": "medium",
+        "assignee": "Unassigned",
+        "projectId": "PR_9001",
+        "budget": 3300,
+        "budgetItems": [
+          {
+            "id": "RM_WD_7001-1761910590902",
+            "name": "Picasa Ashwood formaca",
+            "quantity": 15,
+            "cost": 120,
+            "type": "product"
+          },
+          {
+            "id": "RM_WD_7002-1761910608390",
+            "name": "BTE   ashwood",
+            "quantity": 6,
+            "cost": 250,
+            "type": "product"
+          }
+        ],
+        "completionPercentage": 0
+      },
+      {
+        "id": "TS_72003",
         "title": "Task_001",
         "description": "Created from estimation EST-1001.",
         "label": "feature",
@@ -452,36 +510,12 @@
           }
         ],
         "totalCost": 4950,
-        "status": "converted",
+        "status": "approved",
         "customer": "sabood",
         "createdDate": "2025-10-31"
       }
     ],
-    "salesOrders": [
-      {
-        "id": "SO-1001",
-        "quotationId": "QUO-1001",
-        "title": "Bench making chittra",
-        "items": [
-          {
-            "id": "task-1761910578697",
-            "title": "Task_001",
-            "description": "this is a special task maden by me",
-            "quantity": 1,
-            "rate": 4950,
-            "imageUrl": "",
-            "total": 4950,
-            "marginPercent": 50,
-            "marginAmount": 1650
-          }
-        ],
-        "totalCost": 4950,
-        "status": "open",
-        "customer": "sabood",
-        "createdDate": "2025-10-31",
-        "orderDate": "2025-10-31"
-      }
-    ],
+    "salesOrders": [],
     "payments": [],
     "invoices": []
   },
