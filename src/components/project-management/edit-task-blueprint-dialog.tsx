@@ -39,7 +39,7 @@ export function EditTaskBlueprintDialog({ isOpen, setIsOpen, blueprintToEdit }: 
   const [state, dispatch] = useActionState(updateTaskBlueprint, initialState);
   const { toast } = useToast();
   
-  const [statuses, setStatuses] = React.useState<BlueprintStatus[]>([]);
+  const [statuses, setStatuses] = React.useState<Partial<BlueprintStatus>[]>([]);
   const [newStatusName, setNewStatusName] = React.useState('');
   const [users, setUsers] = React.useState<User[]>([]);
 
@@ -87,20 +87,25 @@ export function EditTaskBlueprintDialog({ isOpen, setIsOpen, blueprintToEdit }: 
       const newStatuses = [...statuses];
       const fromStatus = newStatuses[fromStatusIndex];
       const toStatus = statuses.find(s => s.id === toStatusId);
-      if (fromStatus && toStatus && !fromStatus.transitions.some(t => t.toStatus === toStatus.id)) {
-        fromStatus.transitions.push({
-            id: `trans-${Date.now()}`,
-            name: `To ${toStatus.name}`,
-            toStatus: toStatus.id,
-        });
-        setStatuses(newStatuses);
+      if (fromStatus && toStatus) {
+        if (!fromStatus.transitions) {
+            fromStatus.transitions = [];
+        }
+        if (!fromStatus.transitions.some(t => t.toStatus === toStatus.id)) {
+            fromStatus.transitions.push({
+                id: `trans-${Date.now()}`,
+                name: `To ${toStatus.name}`,
+                toStatus: toStatus.id,
+            });
+            setStatuses(newStatuses);
+        }
       }
   };
   
   const handleRemoveTransition = (fromStatusIndex: number, toStatusId: string) => {
     const newStatuses = [...statuses];
     const fromStatus = newStatuses[fromStatusIndex];
-    if (fromStatus) {
+    if (fromStatus && fromStatus.transitions) {
         fromStatus.transitions = fromStatus.transitions.filter(t => t.toStatus !== toStatusId);
         setStatuses(newStatuses);
     }
@@ -165,13 +170,13 @@ export function EditTaskBlueprintDialog({ isOpen, setIsOpen, blueprintToEdit }: 
                                 />
                                 <div className="flex items-center gap-2">
                                     <Slider
-                                        value={[status.completionPercentage]}
+                                        value={[status.completionPercentage || 0]}
                                         onValueChange={(val) => handleStatusChange(index, 'completionPercentage', val[0])}
                                         max={100}
                                         step={1}
                                         className="w-20"
                                     />
-                                    <span className="text-sm text-muted-foreground w-12 text-right">{status.completionPercentage}%</span>
+                                    <span className="text-sm text-muted-foreground w-12 text-right">{status.completionPercentage || 0}%</span>
                                 </div>
                                 <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
@@ -191,7 +196,7 @@ export function EditTaskBlueprintDialog({ isOpen, setIsOpen, blueprintToEdit }: 
                                         </DropdownMenuRadioGroup>
                                     </DropdownMenuContent>
                                 </DropdownMenu>
-                                <Button type="button" variant="ghost" size="icon" onClick={() => handleRemoveStatus(status.id)}>
+                                <Button type="button" variant="ghost" size="icon" onClick={() => handleRemoveStatus(status.id!)}>
                                     <X className="h-4 w-4 text-destructive" />
                                 </Button>
                             </div>
@@ -212,7 +217,7 @@ export function EditTaskBlueprintDialog({ isOpen, setIsOpen, blueprintToEdit }: 
                                         </SelectTrigger>
                                         <SelectContent>
                                             {statuses.filter(s => s.id !== status.id).map(s => (
-                                                <SelectItem key={s.id} value={s.id}>
+                                                <SelectItem key={s.id} value={s.id!}>
                                                     {s.name}
                                                 </SelectItem>
                                             ))}

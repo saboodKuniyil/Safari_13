@@ -23,9 +23,33 @@
         "priority": "medium",
         "assignee": "Unassigned",
         "projectId": "PR_9001",
-        "startDate": "2025-10-31",
-        "endDate": "2025-10-31",
-        "completionPercentage": 10
+        "startDate": "2025-10-30T20:00:00.000Z",
+        "endDate": "2025-10-30T20:00:00.000Z",
+        "completionPercentage": 10,
+        "budget": 2960,
+        "budgetItems": [
+          {
+            "id": "RM_WD_7001-1761917484335",
+            "name": "Picasa Ashwood formaca",
+            "quantity": 8,
+            "cost": 120,
+            "type": "product"
+          },
+          {
+            "id": "SVC_LAB_7001-1761917494896",
+            "name": "Main Carpenter s",
+            "quantity": 8,
+            "cost": 0,
+            "type": "labor"
+          },
+          {
+            "id": "expense-1761917506704",
+            "name": "sdfdf",
+            "quantity": 1,
+            "cost": 2000,
+            "type": "expense"
+          }
+        ]
       }
     ],
     "issues": [],

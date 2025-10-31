@@ -11,6 +11,7 @@ const blueprintStatusSchema = z.object({
   name: z.string().min(1, 'Status name cannot be empty'),
   completionPercentage: z.coerce.number().min(0).max(100),
   assignee: z.string().optional(),
+  transitions: z.array(z.any()).optional(), // Allow any array for transitions
 });
 
 const blueprintSchema = z.object({
@@ -116,7 +117,8 @@ export async function updateTaskBlueprint(
         name, 
         statuses: statuses.map(s => ({
             ...s,
-            id: s.name.toLowerCase().replace(/\s/g, '-')
+            id: s.id || s.name.toLowerCase().replace(/\s/g, '-'), // Ensure ID exists
+            transitions: s.transitions || [] // Ensure transitions array exists
         })) 
     });
     revalidatePath('/settings/preferences/project-management');
