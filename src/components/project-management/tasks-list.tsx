@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -84,7 +83,7 @@ const statusColors: Record<string, string> = {
     'in-development': 'bg-yellow-500/20 text-yellow-700 dark:text-yellow-300',
     'in-review': 'bg-indigo-500/20 text-indigo-700 dark:text-indigo-300',
     'merged': 'bg-pink-500/20 text-pink-700 dark:text-pink-300',
-}
+};
 
 const priorityColors = {
     'low': 'text-green-600',
@@ -107,7 +106,6 @@ const formatDate = (dateString: string | undefined) => {
 const getColumns = (
     projects: Project[], 
     taskBlueprints: TaskBlueprint[],
-    onStatusChange: (taskId: string, newStatus: string) => void
 ): ColumnDef<Task>[] => [
   {
     id: 'select',
@@ -157,24 +155,13 @@ const getColumns = (
         const task = row.original;
         const project = projects.find(p => p.id === task.projectId);
         const blueprint = taskBlueprints.find(b => b.id === project?.taskBlueprintId);
-        const availableStatuses = blueprint?.statuses ?? [];
+        const statusInfo = blueprint?.statuses.find(s => s.id === task.status);
+        const statusName = statusInfo?.name || task.status;
 
         return (
-             <Select
-                value={task.status}
-                onValueChange={(newStatus) => onStatusChange(task.id, newStatus)}
-            >
-                <SelectTrigger className={`w-36 h-8 capitalize border-0 shadow-none focus:ring-0 text-left justify-start font-medium px-2 ${statusColors[task.status]}`}>
-                    <SelectValue>
-                        <Badge variant="outline" className={`capitalize border-0 bg-transparent`}>{task.status}</Badge>
-                    </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                    {availableStatuses.map(status => (
-                        <SelectItem key={status.name} value={status.name.toLowerCase().replace(/\s/g, '-')}>{status.name}</SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
+            <Badge variant="outline" className={`capitalize border-0 ${statusColors[task.status]}`}>
+                {statusName}
+            </Badge>
         );
     },
     filterFn: (row, id, value) => {
@@ -469,7 +456,7 @@ export function TasksList({ data, projects, taskBlueprints }: TasksListProps) {
                             <form action={quickCreateDispatch}>
                                 <div className="flex gap-2 items-center">
                                     <Button type="submit" size="sm"><Save className="h-4 w-4 mr-2"/>Save Task</Button>
-                                    <Input
+                                    <Input 
                                         name="title"
                                         placeholder="Enter new task name to quick-add" 
                                         className="h-8"
