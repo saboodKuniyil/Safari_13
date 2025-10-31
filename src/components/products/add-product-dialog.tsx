@@ -265,67 +265,109 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
   
   const handleAddBomItem = (type: BillOfMaterialItem['type']) => {
     let newItem: BillOfMaterialItem | null = null;
-    
-    if (type === 'product') {
-        const product = rawMaterials.find(p => p.id === selectedRawMaterial);
-        if (!product) return;
-        newItem = {
-            id: `bom-${product.id}-${Date.now()}`,
-            productId: product.id,
-            name: product.name,
-            quantity: rawMaterialQty,
-            unit: product.unit,
-            cost: rawMaterialRate * rawMaterialQty,
-            type: 'product',
-        };
-        setSelectedRawMaterial('');
-        setRawMaterialQty(1);
-        setRawMaterialRate(0);
-    } else if (type === 'consumable') {
-        if (!selectedConsumable || !consumableCost) return;
-        newItem = {
-            id: `bom-cons-${Date.now()}`,
-            productId: `consumable-${selectedConsumable}`,
-            name: `Consumables: ${selectedConsumable}`,
-            quantity: 1,
-            unit: 'lump sum',
-            cost: Number(consumableCost),
-            type: 'consumable'
-        };
-        setSelectedConsumable('');
-        setConsumableCost('');
-    } else if (type === 'labor') {
-        const service = services.find(s => s.id === selectedService);
-        if (!service) return;
-        newItem = {
-            id: `bom-serv-${Date.now()}`,
-            productId: service.id,
-            name: service.name,
-            quantity: serviceHours,
-            unit: 'hr',
-            cost: serviceRate * serviceHours,
-            type: 'labor'
-        };
-        setSelectedService('');
-        setServiceHours(1);
-        setServiceRate(0);
-    } else if (type === 'expense') {
-        if (!expenseName || !expenseCost) return;
-        newItem = {
-            id: `bom-exp-${Date.now()}`,
-            productId: `expense-${expenseName}`,
-            name: `Expense: ${expenseName}`,
-            quantity: 1,
-            unit: 'unit',
-            cost: Number(expenseCost),
-            type: 'expense'
-        };
-        setExpenseName('');
-        setExpenseCost('');
-    }
+    let existingItemIndex = -1;
 
-    if(newItem) {
-        setBom(prev => [...prev, newItem]);
+    if (type === 'product') {
+      const product = rawMaterials.find(p => p.id === selectedRawMaterial);
+      if (!product) return;
+
+      existingItemIndex = bom.findIndex(item => item.productId === product.id);
+      
+      if (existingItemIndex > -1) {
+          const newBom = [...bom];
+          newBom[existingItemIndex].quantity += rawMaterialQty;
+          newBom[existingItemIndex].cost = newBom[existingItemIndex].quantity * rawMaterialRate;
+          setBom(newBom);
+      } else {
+          newItem = {
+              id: `bom-${product.id}-${Date.now()}`,
+              productId: product.id,
+              name: product.name,
+              quantity: rawMaterialQty,
+              unit: product.unit,
+              cost: rawMaterialRate * rawMaterialQty,
+              type: 'product',
+          };
+          setBom(prev => [...prev, newItem!]);
+      }
+      setSelectedRawMaterial('');
+      setRawMaterialQty(1);
+      setRawMaterialRate(0);
+
+    } else if (type === 'consumable') {
+      if (!selectedConsumable || !consumableCost) return;
+      const productId = `consumable-${selectedConsumable}`;
+      existingItemIndex = bom.findIndex(item => item.productId === productId);
+
+      if (existingItemIndex > -1) {
+          const newBom = [...bom];
+          newBom[existingItemIndex].cost += Number(consumableCost);
+          setBom(newBom);
+      } else {
+          newItem = {
+              id: `bom-cons-${Date.now()}`,
+              productId: productId,
+              name: `Consumables: ${selectedConsumable}`,
+              quantity: 1,
+              unit: 'lump sum',
+              cost: Number(consumableCost),
+              type: 'consumable'
+          };
+          setBom(prev => [...prev, newItem!]);
+      }
+      setSelectedConsumable('');
+      setConsumableCost('');
+
+    } else if (type === 'labor') {
+      const service = services.find(s => s.id === selectedService);
+      if (!service) return;
+
+      existingItemIndex = bom.findIndex(item => item.productId === service.id);
+
+      if (existingItemIndex > -1) {
+          const newBom = [...bom];
+          newBom[existingItemIndex].quantity += serviceHours;
+          newBom[existingItemIndex].cost = newBom[existingItemIndex].quantity * serviceRate;
+          setBom(newBom);
+      } else {
+          newItem = {
+              id: `bom-serv-${Date.now()}`,
+              productId: service.id,
+              name: service.name,
+              quantity: serviceHours,
+              unit: 'hr',
+              cost: serviceRate * serviceHours,
+              type: 'labor'
+          };
+          setBom(prev => [...prev, newItem!]);
+      }
+      setSelectedService('');
+      setServiceHours(1);
+      setServiceRate(0);
+
+    } else if (type === 'expense') {
+      if (!expenseName || !expenseCost) return;
+      const productId = `expense-${expenseName.toLowerCase().replace(/\s/g, '-')}`;
+      existingItemIndex = bom.findIndex(item => item.productId === productId);
+
+      if (existingItemIndex > -1) {
+          const newBom = [...bom];
+          newBom[existingItemIndex].cost += Number(expenseCost);
+          setBom(newBom);
+      } else {
+          newItem = {
+              id: `bom-exp-${Date.now()}`,
+              productId: productId,
+              name: `Expense: ${expenseName}`,
+              quantity: 1,
+              unit: 'unit',
+              cost: Number(expenseCost),
+              type: 'expense'
+          };
+          setBom(prev => [...prev, newItem!]);
+      }
+      setExpenseName('');
+      setExpenseCost('');
     }
   };
 
@@ -797,3 +839,5 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
     </>
   );
 }
+
+    
