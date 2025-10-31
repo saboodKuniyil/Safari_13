@@ -158,26 +158,39 @@ export function EditProductDialog({ isOpen, setIsOpen, productToEdit }: EditProd
 
   React.useEffect(() => {
       if (isOpen) {
-          const bomItems = (productToEdit.billOfMaterials || []).map(item => ({...item, type: 'product'} as BillOfMaterialItem));
-          const bosItems = (productToEdit.billOfServices || []).map(item => ({...item, type: 'labor'} as BillOfMaterialItem));
-          
-          const combinedBom = [...bomItems, ...bosItems].map(item => {
+          const bomItems = (productToEdit.billOfMaterials || []).map(item => {
+              const material = allProducts.find(p => p.id === item.productId);
+              let name = item.name;
               let cost = item.cost || 0;
-              const product = allProducts.find(p => p.id === item.productId);
-              if (product && !cost) {
-                  cost = (product.purchasePrice || product.salesPrice || 0) * item.quantity;
+              let type: BillOfMaterialItem['type'] = 'product';
+
+              if (material) {
+                  name = material.name;
+                  cost = material.purchasePrice * item.quantity;
+                  type = 'product';
+              } else if (item.productId?.startsWith('consumable-')) {
+                  name = item.name || `Consumables: ${item.productId.replace('consumable-', '')}`;
+                  cost = item.cost || 0;
+                  type = 'consumable';
               }
-              return { ...item, cost };
+
+              return { ...item, name, cost, type } as BillOfMaterialItem;
+          });
+
+          const bosItems = (productToEdit.billOfServices || []).map(item => {
+              const service = allProducts.find(p => p.id === item.productId);
+              const cost = service ? service.purchasePrice * item.quantity : 0;
+              return { ...item, name: service?.name || item.name, cost, type: 'labor' } as BillOfMaterialItem;
           });
           
-          setBom(combinedBom);
+          setBom([...bomItems, ...bosItems]);
           setPurchasePrice(productToEdit.purchasePrice);
           setSalesPrice(productToEdit.salesPrice);
           setSelectedUnit(productToEdit.unit);
           setImagePreview(productToEdit.imageUrl || null);
           setImageData(productToEdit.imageUrl || null);
           setSelectedTypeName(productToEdit.type);
-          setSelectedCategoryName(productToEdit.category);
+          setSelectedCategoryName(productToEdit.category || '');
       }
   }, [productToEdit, isOpen, allProducts]);
 
