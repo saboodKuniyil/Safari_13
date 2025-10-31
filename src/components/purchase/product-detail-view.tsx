@@ -118,25 +118,22 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
             let cost = 0;
             const material = allProducts.find(p => p.id === item.productId);
             if (material) {
-                // It's a standard product/material
                 cost = material.purchasePrice * item.quantity;
             } else {
-                // It's a consumable or other expense, use the stored cost
                 cost = item.cost || 0;
             }
             return acc + cost;
         }, 0) ?? 0;
     }, [product.billOfMaterials, allProducts]);
 
-
     const otherExpenses = React.useMemo(() => {
-        return product.billOfMaterials?.filter(item => item.type === 'expense') || [];
+        return product.billOfMaterials?.filter(item => item.type === 'expense' || item.type === 'consumable') || [];
     }, [product.billOfMaterials]);
 
     const bosTotalCost = React.useMemo(() => {
         const servicesCost = product.billOfServices?.reduce((acc, item) => {
             const service = allProducts.find(p => p.id === item.productId);
-            const cost = service ? service.purchasePrice * item.quantity : 0;
+            const cost = service ? service.salesPrice * item.quantity : 0;
             return acc + cost;
         }, 0) ?? 0;
         
@@ -242,7 +239,7 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                                         name = material.name;
                                                         rate = material.purchasePrice;
                                                     } else {
-                                                        // For consumables/other expenses, rate is cost/quantity
+                                                        // For consumables/other expenses, use the stored cost
                                                         rate = item.quantity > 0 ? (item.cost || 0) / item.quantity : 0;
                                                     }
                                                     const amount = rate * item.quantity;
@@ -266,15 +263,15 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                         </Table>
                                     </div>
                                 )}
-                                {(product.billOfServices && product.billOfServices.length > 0) && (
+                                {(product.billOfServices && product.billOfServices.length > 0) || otherExpenses.length > 0 ? (
                                     <div className="border-t pt-4">
-                                        <h3 className="font-semibold mb-2">Bill of Services & Other Expenses</h3>
+                                        <h3 className="font-semibold mb-2">Bill of Services &amp; Other Expenses</h3>
                                         <Table>
                                             <TableHeader><TableRow><TableHead>Service / Expense</TableHead><TableHead className="text-right">Quantity</TableHead><TableHead className="text-right">Rate</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader>
                                             <TableBody>
                                                 {product.billOfServices?.map(item => {
                                                     const service = allProducts.find(p => p.id === item.productId);
-                                                    const rate = service?.purchasePrice || service?.salesPrice || 0;
+                                                    const rate = service?.salesPrice || 0;
                                                     const amount = rate * item.quantity;
                                                     return (
                                                         <TableRow key={item.productId}>
@@ -286,7 +283,7 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                                     )
                                                 })}
                                                 {otherExpenses.map(item => {
-                                                    const rate = item.quantity > 0 ? (item.cost || 0) / item.quantity : 0;
+                                                    const rate = item.quantity &gt; 0 ? (item.cost || 0) / item.quantity : 0;
                                                     return (
                                                         <TableRow key={item.productId}>
                                                             <TableCell>{item.name}</TableCell>
@@ -299,13 +296,13 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                             </TableBody>
                                             <TableFooter>
                                                 <TableRow>
-                                                    <TableCell colSpan={3} className="text-right font-bold">Total Service & Expense Cost</TableCell>
+                                                    <TableCell colSpan={3} className="text-right font-bold">Total Service &amp; Expense Cost</TableCell>
                                                     <TableCell className="text-right font-bold font-mono">{formatCurrency(bosTotalCost)}</TableCell>
                                                 </TableRow>
                                             </TableFooter>
                                         </Table>
                                     </div>
-                                )}
+                                ) : null}
                                  {(product.billOfMaterials && product.billOfMaterials.length > 0 || product.billOfServices && product.billOfServices.length > 0) && (
                                      <div className="flex justify-end pt-4">
                                         <Card className="p-4 bg-muted/50">
@@ -344,16 +341,14 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                                                     {formatCurrency(tx.value)}
                                                                     <div className="text-xs text-muted-foreground">(Qty: {tx.quantityIn.toFixed(3)} {tx.unit})</div>
                                                                 </div>
-                                                            ) : '-'}
-                                                        </TableCell>
+                                                            ) : '-'}</TableCell>
                                                         <TableCell className="text-right font-mono text-red-600">
                                                              {tx.quantityOut > 0 ? (
                                                                 <div>
                                                                     {formatCurrency(tx.value)}
                                                                     <div className="text-xs text-muted-foreground">(Qty: {tx.quantityOut.toFixed(3)} {tx.unit})</div>
                                                                 </div>
-                                                            ) : '-'}
-                                                        </TableCell>
+                                                            ) : '-'}</TableCell>
                                                         <TableCell className="text-right font-medium">
                                                             <div>
                                                                 {formatCurrency(tx.balance)}
@@ -416,5 +411,3 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
 
     
 }
-
-    
