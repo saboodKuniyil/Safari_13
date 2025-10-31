@@ -95,7 +95,7 @@ export function EditTaskBlueprintDialog({ isOpen, setIsOpen, blueprintToEdit }: 
             fromStatus.transitions.push({
                 id: `trans-${Date.now()}`,
                 name: `To ${toStatus.name}`,
-                toStatus: toStatus.id,
+                toStatus: toStatus.id!,
             });
             setStatuses(newStatuses);
         }

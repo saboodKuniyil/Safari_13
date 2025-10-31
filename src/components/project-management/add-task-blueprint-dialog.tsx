@@ -90,24 +90,30 @@ export function AddTaskBlueprintDialog() {
     setStatuses(newStatuses);
   };
   
-  const handleAddTransition = (fromStatusIndex: number, toStatusName: string) => {
+  const handleAddTransition = (fromStatusIndex: number, toStatusId: string) => {
       const newStatuses = [...statuses];
       const fromStatus = newStatuses[fromStatusIndex];
-      if (fromStatus && fromStatus.transitions && !fromStatus.transitions.some(t => t.toStatus === toStatusName)) {
-        fromStatus.transitions.push({
-            id: `trans-${Date.now()}`,
-            name: `To ${toStatusName}`,
-            toStatus: toStatusName,
-        });
-        setStatuses(newStatuses);
+      const toStatus = statuses.find(s => s.id === toStatusId);
+      if (fromStatus && toStatus) {
+        if (!fromStatus.transitions) {
+            fromStatus.transitions = [];
+        }
+        if (!fromStatus.transitions.some(t => t.toStatus === toStatus.id)) {
+            fromStatus.transitions.push({
+                id: `trans-${Date.now()}`,
+                name: `To ${'${toStatus.name}'}`,
+                toStatus: toStatus.id!,
+            });
+            setStatuses(newStatuses);
+        }
       }
   };
   
-  const handleRemoveTransition = (fromStatusIndex: number, toStatusName: string) => {
+  const handleRemoveTransition = (fromStatusIndex: number, toStatusId: string) => {
     const newStatuses = [...statuses];
     const fromStatus = newStatuses[fromStatusIndex];
     if (fromStatus && fromStatus.transitions) {
-        fromStatus.transitions = fromStatus.transitions.filter(t => t.toStatus !== toStatusName);
+        fromStatus.transitions = fromStatus.transitions.filter(t => t.toStatus !== toStatusId);
         setStatuses(newStatuses);
     }
   };
@@ -128,7 +134,7 @@ export function AddTaskBlueprintDialog() {
           </DialogDescription>
         </DialogHeader>
         <form ref={formRef} action={(formData) => {
-             const finalStatuses = statuses.map((s, i) => ({ ...s, id: s?.name?.toLowerCase().replace(/\s/g, '-') || `status-${i}` }));
+             const finalStatuses = statuses.map((s, i) => ({ ...s, id: s?.id || s?.name?.toLowerCase().replace(/\s/g, '-') || `status-${i}` }));
              formData.set('statuses', JSON.stringify(finalStatuses));
              dispatch(formData);
         }} className="grid gap-4 py-4">
@@ -168,7 +174,7 @@ export function AddTaskBlueprintDialog() {
                 </div>
                 <div className="space-y-4">
                     {statuses.map((status, index) => (
-                        <div key={index} className="p-3 border rounded-md space-y-3">
+                        <div key={status.id || index} className="p-3 border rounded-md space-y-3">
                             <div className="grid grid-cols-[1fr_120px_1fr_auto] items-center gap-2">
                                 <Input 
                                     value={status.name}
@@ -222,7 +228,7 @@ export function AddTaskBlueprintDialog() {
                                             <SelectValue placeholder="Add transition..." />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            {statuses.filter(s => s.name !== status.name).map(s => (
+                                            {statuses.filter(s => s.id !== status.id).map(s => (
                                                 <SelectItem key={s.id} value={s.id!}>
                                                     {s.name}
                                                 </SelectItem>

@@ -81,7 +81,7 @@ export async function createTaskBlueprint(
         name,
         statuses: statuses.map(s => ({
             ...s,
-            id: s.name.toLowerCase().replace(/\s/g, '-')
+            id: s.id || s.name.toLowerCase().replace(/\s/g, '-')
         })),
     });
 

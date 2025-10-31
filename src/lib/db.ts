@@ -746,7 +746,7 @@ export async function updateProject(updatedProject: Project): Promise<void> {
       db.projectManagement.projects[index] = updatedProject;
       await writeDb(db);
     } else {
-      throw new Error(`Project with id ${updatedProject.id} not found.`);
+      throw new Error(`Project with id ${'${updatedProject.id}'} not found.`);
     }
 }
 
@@ -758,7 +758,7 @@ export async function deleteProject(projectId: string): Promise<void> {
       db.projectManagement.tasks = db.projectManagement.tasks.filter(t => t.projectId !== projectId);
       await writeDb(db);
     } else {
-      throw new Error(`Project with id ${projectId} not found.`);
+      throw new Error(`Project with id ${'${projectId}'} not found.`);
     }
 }
 
@@ -790,7 +790,7 @@ export async function updateTask(updatedTask: Partial<Task> & { id: string }): P
       db.projectManagement.tasks[index] = { ...db.projectManagement.tasks[index], ...updatedTask };
       await writeDb(db);
     } else {
-      throw new Error(`Task with id ${updatedTask.id} not found.`);
+      throw new Error(`Task with id ${'${updatedTask.id}'} not found.`);
     }
 }
 
@@ -802,7 +802,7 @@ export async function deleteTask(taskId: string): Promise<void> {
       db.projectManagement.issues = db.projectManagement.issues.filter(i => i.taskId !== taskId);
       await writeDb(db);
     } else {
-      throw new Error(`Task with id ${taskId} not found.`);
+      throw new Error(`Task with id ${'${taskId}'} not found.`);
     }
 }
 
@@ -845,7 +845,7 @@ export async function updateTaskBlueprint(updatedBlueprint: TaskBlueprint): Prom
         settingsDb.projectManagement.taskBlueprints[index] = updatedBlueprint;
         await writeSettings(settingsDb);
     } else {
-        throw new Error(`Blueprint with id ${updatedBlueprint.id} not found.`);
+        throw new Error(`Blueprint with id ${'${updatedBlueprint.id}'} not found.`);
     }
 }
 
@@ -880,7 +880,7 @@ export async function updateProduct(updatedProduct: Product): Promise<void> {
       db.purchase.products[index] = updatedProduct;
       await writeDb(db);
     } else {
-      throw new Error(`Product with id ${updatedProduct.id} not found.`);
+      throw new Error(`Product with id ${'${updatedProduct.id}'} not found.`);
     }
 }
 
@@ -919,7 +919,7 @@ export async function updateProductStock(productId: string, quantityChange: numb
             db.purchase.adhocItems[adhocIndex].stock = (db.purchase.adhocItems[adhocIndex].stock || 0) + quantityChange;
             await writeDb(db);
         } else {
-            console.warn(`Product or item with id ${productId} not found for stock update.`);
+            console.warn(`Product or item with id ${'${productId}'} not found for stock update.`);
         }
     }
 }
@@ -948,7 +948,7 @@ export async function updatePurchaseOrder(updatedOrder: PurchaseOrder): Promise<
         db.purchase.purchaseOrders[index] = updatedOrder;
         await writeDb(db);
     } else {
-        throw new Error(`Purchase Order with id ${updatedOrder.id} not found.`);
+        throw new Error(`Purchase Order with id ${'${updatedOrder.id}'} not found.`);
     }
 }
 
@@ -985,7 +985,7 @@ export async function updateBill(updatedBill: Bill): Promise<void> {
       db.purchase.bills[index] = updatedBill;
       await writeDb(db);
     } else {
-      throw new Error(`Bill with id ${updatedBill.id} not found.`);
+      throw new Error(`Bill with id ${'${updatedBill.id}'} not found.`);
     }
 }
 
@@ -1027,7 +1027,7 @@ export async function updateProductCategory(originalName: string, updatedCategor
         settingsDb.purchase.productCategories[index] = updatedCategory;
         await writeSettings(settingsDb);
     } else {
-        throw new Error(`Category with name ${originalName} not found.`);
+        throw new Error(`Category with name ${'${originalName}'} not found.`);
     }
 }
 
@@ -1058,7 +1058,7 @@ export async function updateAdhocItem(updatedItem: AdhocItem): Promise<void> {
         db.purchase.adhocItems[index] = updatedItem;
         await writeDb(db);
     } else {
-        throw new Error(`Ad-hoc item with id ${updatedItem.id} not found.`);
+        throw new Error(`Ad-hoc item with id ${'${updatedItem.id}'} not found.`);
     }
 }
 
@@ -1088,7 +1088,7 @@ export async function updateCurrency(originalCode: string, updatedCurrency: Curr
         settingsDb.currencies[index] = updatedCurrency;
         await writeSettings(settingsDb);
     } else {
-        throw new Error(`Currency with code ${originalCode} not found.`);
+        throw new Error(`Currency with code ${'${originalCode}'} not found.`);
     }
 }
 
@@ -1144,7 +1144,7 @@ export async function updateUser(updatedUser: User): Promise<void> {
         settingsDb.users[index] = updatedUser;
         await writeSettings(settingsDb);
     } else {
-        throw new Error(`User with id ${updatedUser.id} not found.`);
+        throw new Error(`User with id ${'${updatedUser.id}'} not found.`);
     }
 }
 
@@ -1166,7 +1166,7 @@ export async function updateUserRole(updatedRole: Omit<UserRole, 'id'> & { id: s
         settingsDb.userRoles[index] = { ...settingsDb.userRoles[index], ...updatedRole };
         await writeSettings(settingsDb);
     } else {
-        throw new Error(`Role with id ${updatedRole.id} not found.`);
+        throw new Error(`Role with id ${'${updatedRole.id}'} not found.`);
     }
 }
 
@@ -1188,7 +1188,7 @@ export async function updateWorkHoursPreference(updatedPreference: WorkHoursSett
         settingsDb.workHoursPreferences[index] = updatedPreference;
         await writeSettings(settingsDb);
     } else {
-        throw new Error(`Work hours preference with id ${updatedPreference.id} not found.`);
+        throw new Error(`Work hours preference with id ${'${updatedPreference.id}'} not found.`);
     }
 }
 
@@ -1240,7 +1240,7 @@ export async function updateEmployee(updatedEmployee: Employee): Promise<void> {
         db.payroll.employees[index] = updatedEmployee;
         await writeDb(db);
     } else {
-        throw new Error(`Employee with id ${updatedEmployee.id} not found.`);
+        throw new Error(`Employee with id ${'${updatedEmployee.id}'} not found.`);
     }
 }
 
@@ -1268,7 +1268,7 @@ export async function updatePosition(updatedPosition: Position): Promise<void> {
         settingsDb.payroll.positions[index] = updatedPosition;
         await writeSettings(settingsDb);
     } else {
-        throw new Error(`Position with id ${updatedPosition.id} not found.`);
+        throw new Error(`Position with id ${'${updatedPosition.id}'} not found.`);
     }
 }
 
@@ -1302,7 +1302,7 @@ export async function updateCustomer(updatedCustomer: Customer): Promise<void> {
         db.crm.customers[index] = updatedCustomer;
         await writeDb(db);
     } else {
-        throw new Error(`Customer with id ${updatedCustomer.id} not found.`);
+        throw new Error(`Customer with id ${'${updatedCustomer.id}'} not found.`);
     }
 }
 
@@ -1336,7 +1336,7 @@ export async function updateEstimation(updatedEstimation: Estimation): Promise<v
         db.sales.estimations[index] = updatedEstimation;
         await writeDb(db);
     } else {
-        throw new Error(`Estimation with id ${updatedEstimation.id} not found.`);
+        throw new Error(`Estimation with id ${'${updatedEstimation.id}'} not found.`);
     }
 }
 
@@ -1369,7 +1369,7 @@ export async function updateQuotation(updatedQuotation: Quotation): Promise<void
         db.sales.quotations[index] = updatedQuotation;
         await writeDb(db);
     } else {
-        throw new Error(`Quotation with id ${updatedQuotation.id} not found.`);
+        throw new Error(`Quotation with id ${'${updatedQuotation.id}'} not found.`);
     }
 }
 
@@ -1397,7 +1397,7 @@ export async function updateSalesOrder(updatedSalesOrder: SalesOrder): Promise<v
         db.sales.salesOrders[index] = updatedSalesOrder;
         await writeDb(db);
     } else {
-        throw new Error(`Sales Order with id ${updatedSalesOrder.id} not found.`);
+        throw new Error(`Sales Order with id ${'${updatedSalesOrder.id}'} not found.`);
     }
 }
 
@@ -1461,7 +1461,7 @@ export async function updateInvoice(updatedInvoice: Invoice): Promise<void> {
         db.sales.invoices[index] = updatedInvoice;
         await writeDb(db);
     } else {
-        throw new Error(`Invoice with id ${updatedInvoice.id} not found.`);
+        throw new Error(`Invoice with id ${'${updatedInvoice.id}'} not found.`);
     }
 }
 
@@ -1491,7 +1491,7 @@ export async function updateAccount(accountId: string, updatedFields: Partial<Om
         db.accounting.accounts[index] = { ...db.accounting.accounts[index], ...updatedFields };
         await writeDb(db);
     } else {
-        throw new Error(`Account with id ${accountId} not found.`);
+        throw new Error(`Account with id ${'${accountId}'} not found.`);
     }
 }
 
@@ -1508,7 +1508,7 @@ export async function updateAccountBalance(accountId: string, newBalance: number
         db.accounting.accounts[index].balance = newBalance;
         await writeDb(db);
     } else {
-        throw new Error(`Account with id ${accountId} not found.`);
+        throw new Error(`Account with id ${'${accountId}'} not found.`);
     }
 }
 
@@ -1535,7 +1535,7 @@ export async function updateJournal(updatedJournal: Journal): Promise<void> {
         db.accounting.journals[index] = updatedJournal;
         await writeDb(db);
     } else {
-        throw new Error(`Journal with id ${updatedJournal.id} not found.`);
+        throw new Error(`Journal with id ${'${updatedJournal.id}'} not found.`);
     }
 }
 
@@ -1564,7 +1564,7 @@ export async function updateExpense(updatedExpense: Expense): Promise<void> {
         db.accounting.expenses[index] = updatedExpense;
         await writeDb(db);
     } else {
-        throw new Error(`Expense with id ${updatedExpense.id} not found.`);
+        throw new Error(`Expense with id ${'${updatedExpense.id}'} not found.`);
     }
 }
 
@@ -1595,7 +1595,7 @@ export async function updateFixedAsset(updatedAsset: FixedAsset): Promise<void> 
         db.accounting.fixedAssets[index] = updatedAsset;
         await writeDb(db);
     } else {
-        throw new Error(`Fixed Asset with id ${updatedAsset.id} not found.`);
+        throw new Error(`Fixed Asset with id ${'${updatedAsset.id}'} not found.`);
     }
 }
 
@@ -1628,7 +1628,7 @@ export async function updateDespatch(updatedDespatch: Despatch): Promise<void> {
       db.store.despatches[index] = updatedDespatch;
       await writeDb(db);
     } else {
-      throw new Error(`Despatch with id ${updatedDespatch.id} not found.`);
+      throw new Error(`Despatch with id ${'${updatedDespatch.id}'} not found.`);
     }
 }
 
@@ -1715,7 +1715,7 @@ export async function restoreDbFromJsonContent(content: string): Promise<{ succe
     if (error instanceof SyntaxError) {
       return { success: false, error: 'Invalid JSON file format.' };
     }
-    return { success: false, error: `Failed to restore database: ${error.message}` };
+    return { success: false, error: `Failed to restore database: ${'${error.message}'}` };
   }
 }
 
@@ -1740,7 +1740,7 @@ export async function updateVendor(updatedVendor: Vendor): Promise<void> {
         db.purchase.vendors[index] = updatedVendor;
         await writeDb(db);
     } else {
-        throw new Error(`Vendor with id ${updatedVendor.id} not found.`);
+        throw new Error(`Vendor with id ${'${updatedVendor.id}'} not found.`);
     }
 }
 
@@ -1765,7 +1765,7 @@ export async function updateUnit(updatedUom: UnitOfMeasure): Promise<void> {
     if (index !== -1) {
         db.purchase.units[index] = updatedUom;
     } else {
-        throw new Error(`Unit of Measure with id ${updatedUom.id} not found.`);
+        throw new Error(`Unit of Measure with id ${'${updatedUom.id}'} not found.`);
     }
     await writeDb(db);
 }

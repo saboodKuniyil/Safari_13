@@ -106,18 +106,21 @@
         "statuses": [
           {
             "id": "to-do",
-            "name": "Start",
-            "completionPercentage": 10
+            "name": "To Do",
+            "completionPercentage": 0,
+            "transitions": []
           },
           {
             "id": "in-progress",
             "name": "In Progress",
-            "completionPercentage": 53
+            "completionPercentage": 50,
+            "transitions": []
           },
           {
             "id": "done",
             "name": "Done",
-            "completionPercentage": 100
+            "completionPercentage": 100,
+            "transitions": []
           }
         ]
       }
