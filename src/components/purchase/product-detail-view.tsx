@@ -120,7 +120,6 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
             if (material) {
                 cost = material.purchasePrice * item.quantity;
             } else {
-                 // For consumables or other non-product items, the cost is stored directly on the item
                 cost = item.cost || 0;
             }
             return acc + cost;
@@ -228,16 +227,17 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                                     const material = allProducts.find(p => p.id === item.productId);
                                                     let name = item.name || item.productId;
                                                     let rate = 0;
+                                                    let amount = 0;
                                                     let unit = item.unit || 'unit';
                                                     
                                                     if (material) {
                                                         rate = material.purchasePrice;
+                                                        amount = rate * item.quantity;
                                                     } else {
                                                         // This is for consumables or other items where cost is stored directly
-                                                        rate = item.cost / item.quantity || 0;
+                                                        amount = item.cost || 0;
+                                                        rate = item.quantity > 0 ? amount / item.quantity : 0;
                                                     }
-                                                    
-                                                    const amount = (rate || 0) * item.quantity;
                                                     
                                                     return (
                                                         <TableRow key={item.productId}>
