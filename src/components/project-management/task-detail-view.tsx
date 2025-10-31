@@ -70,7 +70,7 @@ const labelColors: Record<Task['label'], string> = {
 const formatDate = (dateString: string | undefined) => {
     if (!dateString) return 'Not set';
     try {
-        const date = parseISO(dateString);
+        const date = new Date(dateString);
         // Add timezone offset to 'trick' the formatter into thinking it's UTC
         const utcDate = new Date(date.getTime() + date.getTimezoneOffset() * 60000);
         return format(utcDate, 'MMM dd, yyyy');
@@ -159,7 +159,7 @@ export function TaskDetailView({ task, project, issues, projects, taskBlueprints
                             if (!toStatus) return null;
                             return (
                                 <Button key={transition.id} variant="outline" size="sm" onClick={() => handleStatusChange(toStatus.id)} disabled={isPending}>
-                                    {isPending ? 'Updating...' : toStatus.name}
+                                    {isPending ? 'Updating...' : `Move to ${toStatus.name}`}
                                 </Button>
                             )
                         })}
