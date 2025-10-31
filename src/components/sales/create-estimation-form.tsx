@@ -10,7 +10,7 @@ import { Plus, Trash2, CalendarIcon, ChevronsUpDown, GripVertical, Check, X, Sea
 import { createEstimation, getNextEstimationId } from '@/app/sales/estimations/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useModules } from '@/context/modules-context';
-import type { Product, Customer, EstimationItem, ProductCategory, EstimationTask, Estimation, Employee, Position, Unit, UnitOfMeasure } from '@/lib/db';
+import type { Product, Customer, EstimationItem, ProductCategory, EstimationTask, Estimation, Employee, Position, Unit, UnitOfMeasure, Project } from '@/lib/db';
 import { getProducts as fetchProducts, getProductCategories, getUnits as fetchUnits } from '@/lib/db';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../ui/card';
@@ -135,16 +135,25 @@ function TaskItem({
         const product = allProducts.find(p => p.id === selectedProduct);
         if (!product) return;
 
-        const newItems = [...task.items, {
-            id: `${product.id}-${Date.now()}`,
-            name: product.name,
-            quantity: productQuantity,
-            cost: productRate,
-            type: product.type === 'Service' ? 'labor' : 'product',
-            productId: product.id,
-            unit: productUnit,
-        }];
-        handleItemsChange(newItems);
+        const existingItemIndex = task.items.findIndex(item => item.productId === product.id && item.unit === productUnit);
+
+        if (existingItemIndex > -1) {
+            const newItems = [...task.items];
+            newItems[existingItemIndex].quantity += productQuantity;
+            handleItemsChange(newItems);
+        } else {
+            const newItems = [...task.items, {
+                id: `${product.id}-${Date.now()}`,
+                name: product.name,
+                quantity: productQuantity,
+                cost: productRate,
+                type: product.type === 'Service' ? 'labor' : 'product',
+                productId: product.id,
+                unit: productUnit,
+            }];
+            handleItemsChange(newItems);
+        }
+
         setSelectedProduct('');
         setProductQuantity(1);
     };
