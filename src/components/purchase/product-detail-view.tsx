@@ -107,31 +107,6 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
       }
     }
 
-    const combinedBom = React.useMemo(() => {
-        const materials = (product.billOfMaterials || []).map(item => {
-            const productInfo = allProducts.find(p => p.id === item.productId);
-            return {
-                ...item,
-                name: productInfo?.name || item.name,
-                cost: item.cost || (productInfo ? productInfo.purchasePrice * item.quantity : 0),
-                type: item.type || 'product'
-            };
-        });
-        const services = (product.billOfServices || []).map(item => {
-            const serviceInfo = allProducts.find(p => p.id === item.productId);
-            return {
-                ...item,
-                name: serviceInfo?.name || item.name,
-                cost: item.cost || (serviceInfo ? serviceInfo.salesPrice * item.quantity : 0),
-                type: item.type || 'labor'
-            };
-        });
-        
-        return [...materials, ...services];
-    }, [product.billOfMaterials, product.billOfServices, allProducts]);
-
-    const totalProductionCost = combinedBom.reduce((acc, item) => acc + (item.cost || 0), 0);
-
     return (
         <>
             <Card>
@@ -211,34 +186,6 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                         <CardContent><div className="text-2xl font-bold">{lastPurchase ? formatCurrency(lastPurchase.unitPrice) : 'N/A'}</div></CardContent>
                                     </Card>
                                 </div>
-                                {combinedBom.length > 0 && (
-                                     <div className="border-t pt-4">
-                                        <h3 className="font-semibold mb-2">Cost Breakdown</h3>
-                                        <Table>
-                                            <TableHeader><TableRow><TableHead>Item</TableHead><TableHead>Type</TableHead><TableHead className="text-right">Quantity</TableHead><TableHead className="text-right">Rate</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader>
-                                            <TableBody>
-                                                {combinedBom.map((item, index) => {
-                                                    const rate = (item.quantity > 0 && item.cost) ? item.cost / item.quantity : 0;
-                                                    return (
-                                                        <TableRow key={`${item.id}-${index}`}>
-                                                            <TableCell>{item.name}</TableCell>
-                                                            <TableCell><Badge variant="secondary">{item.type}</Badge></TableCell>
-                                                            <TableCell className="text-right">{item.quantity} {item.unit || ''}</TableCell>
-                                                            <TableCell className="text-right font-mono">{formatCurrency(rate)}</TableCell>
-                                                            <TableCell className="text-right font-mono font-semibold">{formatCurrency(item.cost || 0)}</TableCell>
-                                                        </TableRow>
-                                                    );
-                                                })}
-                                            </TableBody>
-                                            <TableFooter>
-                                                <TableRow>
-                                                    <TableCell colSpan={4} className="text-right font-bold">Total Production Cost</TableCell>
-                                                    <TableCell className="text-right font-bold font-mono">{formatCurrency(totalProductionCost)}</TableCell>
-                                                </TableRow>
-                                            </TableFooter>
-                                        </Table>
-                                    </div>
-                                )}
                              </div>
                         </TabsContent>
                         <TabsContent value="transactions" className="pt-4">
