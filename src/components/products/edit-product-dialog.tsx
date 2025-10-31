@@ -158,10 +158,18 @@ export function EditProductDialog({ isOpen, setIsOpen, productToEdit }: EditProd
 
   React.useEffect(() => {
       if (isOpen) {
-          const combinedBom = [
-            ...(productToEdit.billOfMaterials?.map(item => ({...item, type: 'product'} as BillOfMaterialItem)) || []),
-            ...(productToEdit.billOfServices?.map(item => ({...item, type: 'labor'} as BillOfMaterialItem)) || [])
-          ];
+          const bomItems = (productToEdit.billOfMaterials || []).map(item => ({...item, type: 'product'} as BillOfMaterialItem));
+          const bosItems = (productToEdit.billOfServices || []).map(item => ({...item, type: 'labor'} as BillOfMaterialItem));
+          
+          const combinedBom = [...bomItems, ...bosItems].map(item => {
+              let cost = item.cost || 0;
+              const product = allProducts.find(p => p.id === item.productId);
+              if (product && !cost) {
+                  cost = (product.purchasePrice || product.salesPrice || 0) * item.quantity;
+              }
+              return { ...item, cost };
+          });
+          
           setBom(combinedBom);
           setPurchasePrice(productToEdit.purchasePrice);
           setSalesPrice(productToEdit.salesPrice);
@@ -171,7 +179,7 @@ export function EditProductDialog({ isOpen, setIsOpen, productToEdit }: EditProd
           setSelectedTypeName(productToEdit.type);
           setSelectedCategoryName(productToEdit.category);
       }
-  }, [productToEdit, isOpen]);
+  }, [productToEdit, isOpen, allProducts]);
 
 
   React.useEffect(() => {
