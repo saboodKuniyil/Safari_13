@@ -106,6 +106,24 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
         return 'Invalid Date';
       }
     }
+    
+    const combinedBom = React.useMemo(() => {
+        const bom = product.billOfMaterials?.map(item => {
+            const productInfo = allProducts.find(p => p.id === item.productId);
+            const name = productInfo ? productInfo.name : item.name;
+            return { ...item, name, type: item.type || 'product' };
+        }) || [];
+
+        const bos = product.billOfServices?.map(item => {
+            const serviceInfo = allProducts.find(p => p.id === item.productId);
+            const name = serviceInfo ? serviceInfo.name : item.name;
+            return { ...item, name, type: item.type || 'labor' };
+        }) || [];
+        
+        return [...bom, ...bos];
+    }, [product, allProducts]);
+
+    const totalProductionCost = combinedBom.reduce((sum, item) => sum + item.cost, 0);
 
     return (
         <>
@@ -148,6 +166,7 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                      <Tabs defaultValue="overview">
                         <TabsList>
                             <TabsTrigger value="overview">Overview</TabsTrigger>
+                            <TabsTrigger value="cost_breakdown">Cost Breakdown</TabsTrigger>
                             <TabsTrigger value="transactions">Stock Transactions</TabsTrigger>
                             <TabsTrigger value="history">History</TabsTrigger>
                         </TabsList>
@@ -187,6 +206,38 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                     </Card>
                                 </div>
                              </div>
+                        </TabsContent>
+                        <TabsContent value="cost_breakdown" className="pt-4">
+                            <div className="rounded-md border">
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Item</TableHead>
+                                            <TableHead>Type</TableHead>
+                                            <TableHead className="text-right">Qty</TableHead>
+                                            <TableHead className="text-right">Rate</TableHead>
+                                            <TableHead className="text-right">Amount</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {combinedBom.map((item, index) => (
+                                            <TableRow key={`${item.id}-${index}`}>
+                                                <TableCell>{item.name}</TableCell>
+                                                <TableCell><Badge variant="secondary">{item.type}</Badge></TableCell>
+                                                <TableCell className="text-right">{item.quantity} {item.unit || ''}</TableCell>
+                                                <TableCell className="text-right font-mono">{formatCurrency(item.quantity > 0 ? item.cost / item.quantity : 0)}</TableCell>
+                                                <TableCell className="text-right font-semibold">{formatCurrency(item.cost)}</TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                    <TableFooter>
+                                        <TableRow>
+                                            <TableCell colSpan={4} className="font-bold">Total Production Cost</TableCell>
+                                            <TableCell className="text-right font-bold">{formatCurrency(totalProductionCost)}</TableCell>
+                                        </TableRow>
+                                    </TableFooter>
+                                </Table>
+                            </div>
                         </TabsContent>
                         <TabsContent value="transactions" className="pt-4">
                             <div className="rounded-md border">
