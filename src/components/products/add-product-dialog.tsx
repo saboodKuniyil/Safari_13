@@ -112,10 +112,12 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
   // State for adding items
   const [selectedRawMaterial, setSelectedRawMaterial] = React.useState('');
   const [rawMaterialQty, setRawMaterialQty] = React.useState(1);
+  const [rawMaterialRate, setRawMaterialRate] = React.useState(0);
   const [selectedConsumable, setSelectedConsumable] = React.useState('');
   const [consumableCost, setConsumableCost] = React.useState<number | ''>('');
   const [selectedService, setSelectedService] = React.useState('');
   const [serviceHours, setServiceHours] = React.useState(1);
+  const [serviceRate, setServiceRate] = React.useState(0);
   const [expenseName, setExpenseName] = React.useState('');
   const [expenseCost, setExpenseCost] = React.useState<number | ''>('');
 
@@ -273,11 +275,12 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
             name: product.name,
             quantity: rawMaterialQty,
             unit: product.unit,
-            cost: product.purchasePrice * rawMaterialQty,
+            cost: rawMaterialRate * rawMaterialQty,
             type: 'product',
         };
         setSelectedRawMaterial('');
         setRawMaterialQty(1);
+        setRawMaterialRate(0);
     } else if (type === 'consumable') {
         if (!selectedConsumable || !consumableCost) return;
         newItem = {
@@ -300,11 +303,12 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
             name: service.name,
             quantity: serviceHours,
             unit: 'hr',
-            cost: service.salesPrice * serviceHours,
+            cost: serviceRate * serviceHours,
             type: 'labor'
         };
         setSelectedService('');
         setServiceHours(1);
+        setServiceRate(0);
     } else if (type === 'expense') {
         if (!expenseName || !expenseCost) return;
         newItem = {
@@ -324,6 +328,20 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
         setBom(prev => [...prev, newItem]);
     }
   };
+
+  React.useEffect(() => {
+    const product = rawMaterials.find(p => p.id === selectedRawMaterial);
+    if(product) {
+      setRawMaterialRate(product.purchasePrice);
+    }
+  }, [selectedRawMaterial, rawMaterials]);
+
+  React.useEffect(() => {
+    const service = services.find(s => s.id === selectedService);
+    if(service) {
+      setServiceRate(service.purchasePrice);
+    }
+  }, [selectedService, services]);
   
   const handleRemoveBomItem = (itemId: string) => {
     setBom(prev => prev.filter(item => item.id !== itemId));
@@ -549,7 +567,7 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
                                     <TabsTrigger value="other-expenses">Other Expenses</TabsTrigger>
                                 </TabsList>
                                 <TabsContent value="raw-materials" className="pt-4">
-                                    <div className="grid grid-cols-[1fr_auto_auto_auto] items-end gap-2">
+                                    <div className="grid grid-cols-[1fr_auto_auto_auto_auto_auto] items-end gap-2">
                                         <div className="space-y-1">
                                             <Label className="text-xs">Product</Label>
                                             <Select onValueChange={setSelectedRawMaterial} value={selectedRawMaterial}>
@@ -557,13 +575,21 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
                                                 <SelectContent>{rawMaterials.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({p.id})</SelectItem>)}</SelectContent>
                                             </Select>
                                         </div>
-                                         <div className="space-y-1">
+                                        <div className="space-y-1">
                                             <Label className="text-xs">Unit</Label>
                                             <Input readOnly value={allProducts.find(p => p.id === selectedRawMaterial)?.unit || 'N/A'} className="w-20 bg-muted" />
                                         </div>
                                         <div className="space-y-1">
                                             <Label className="text-xs">Qty</Label>
                                             <Input type="number" value={rawMaterialQty} onChange={e => setRawMaterialQty(Number(e.target.value))} className="w-20" min="1" />
+                                        </div>
+                                        <div className="space-y-1">
+                                            <Label className="text-xs">Rate</Label>
+                                            <Input readOnly value={formatCurrency(rawMaterialRate)} className="w-24 bg-muted text-right" />
+                                        </div>
+                                        <div className="space-y-1">
+                                            <Label className="text-xs">Amount</Label>
+                                            <Input value={formatCurrency(rawMaterialQty * rawMaterialRate)} readOnly className="font-semibold bg-muted text-right w-32" />
                                         </div>
                                         <Button type="button" onClick={() => handleAddBomItem('product')} size="icon"><Plus className="h-4 w-4" /></Button>
                                     </div>
@@ -585,7 +611,7 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
                                     </div>
                                 </TabsContent>
                                 <TabsContent value="services" className="pt-4">
-                                     <div className="grid grid-cols-[1fr_auto_auto] items-end gap-2">
+                                    <div className="grid grid-cols-[1fr_auto_auto_auto_auto] items-end gap-2">
                                         <div className="space-y-1">
                                             <Label>Service / Labor</Label>
                                             <Select onValueChange={setSelectedService} value={selectedService}>
@@ -593,9 +619,17 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
                                                 <SelectContent>{services.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
                                             </Select>
                                         </div>
-                                         <div className="space-y-1">
+                                        <div className="space-y-1">
                                             <Label>Hours</Label>
                                             <Input type="number" value={serviceHours} onChange={e => setServiceHours(Number(e.target.value))} className="w-20" min="1" />
+                                        </div>
+                                        <div className="space-y-1">
+                                            <Label>Rate</Label>
+                                            <Input readOnly value={formatCurrency(serviceRate)} className="w-24 bg-muted text-right" />
+                                        </div>
+                                        <div className="space-y-1">
+                                            <Label>Amount</Label>
+                                            <Input value={formatCurrency(serviceHours * serviceRate)} readOnly className="font-semibold bg-muted text-right w-32" />
                                         </div>
                                         <Button type="button" onClick={() => handleAddBomItem('labor')} size="icon"><Plus className="h-4 w-4" /></Button>
                                     </div>
