@@ -114,12 +114,14 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
     }
     
     const bomTotalCost = React.useMemo(() => {
-        return product.billOfMaterials?.filter(item => item.type !== 'expense').reduce((acc, item) => {
+        return product.billOfMaterials?.reduce((acc, item) => {
             let cost = 0;
             const material = allProducts.find(p => p.id === item.productId);
             if (material) {
+                // It's a standard product/material
                 cost = material.purchasePrice * item.quantity;
             } else {
+                // It's a consumable or other expense, use the stored cost
                 cost = item.cost || 0;
             }
             return acc + cost;
@@ -225,21 +227,22 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                     </Card>
                                 </div>
 
-                                {(product.billOfMaterials && product.billOfMaterials.filter(i => i.type !== 'expense').length > 0) && (
+                                {product.billOfMaterials && product.billOfMaterials.length > 0 && (
                                     <div className="border-t pt-4">
                                         <h3 className="font-semibold mb-2">Bill of Materials</h3>
                                         <Table>
                                             <TableHeader><TableRow><TableHead>Item</TableHead><TableHead className="text-right">Quantity</TableHead><TableHead className="text-right">Rate</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader>
                                             <TableBody>
-                                                {product.billOfMaterials.filter(i => i.type !== 'expense').map(item => {
-                                                    const material = allProducts.find(p => p.id === item.productId);
+                                                {product.billOfMaterials.map(item => {
                                                     let name = item.name || item.productId;
                                                     let rate = 0;
                                                     
+                                                    const material = allProducts.find(p => p.id === item.productId);
                                                     if (material) {
                                                         name = material.name;
                                                         rate = material.purchasePrice;
                                                     } else {
+                                                        // For consumables/other expenses, rate is cost/quantity
                                                         rate = item.quantity > 0 ? (item.cost || 0) / item.quantity : 0;
                                                     }
                                                     const amount = rate * item.quantity;
@@ -263,7 +266,7 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                         </Table>
                                     </div>
                                 )}
-                                {(product.billOfServices && product.billOfServices.length > 0 || otherExpenses.length > 0) && (
+                                {(product.billOfServices && product.billOfServices.length > 0) && (
                                     <div className="border-t pt-4">
                                         <h3 className="font-semibold mb-2">Bill of Services & Other Expenses</h3>
                                         <Table>
