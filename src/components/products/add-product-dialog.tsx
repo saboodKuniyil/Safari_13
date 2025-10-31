@@ -611,24 +611,28 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
                                     </div>
                                 </TabsContent>
                                 <TabsContent value="services" className="pt-4">
-                                    <div className="grid grid-cols-[1fr_auto_auto_auto_auto] items-end gap-2">
+                                     <div className="grid grid-cols-[1fr_auto_auto_auto_auto_auto] items-end gap-2">
                                         <div className="space-y-1">
-                                            <Label>Service / Labor</Label>
+                                            <Label className="text-xs">Service / Labor</Label>
                                             <Select onValueChange={setSelectedService} value={selectedService}>
                                                 <SelectTrigger><SelectValue placeholder="Select a service" /></SelectTrigger>
                                                 <SelectContent>{services.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
                                             </Select>
                                         </div>
+                                         <div className="space-y-1">
+                                            <Label className="text-xs">Unit</Label>
+                                            <Input readOnly value="hr" className="w-20 bg-muted" />
+                                        </div>
                                         <div className="space-y-1">
-                                            <Label>Hours</Label>
+                                            <Label className="text-xs">Hours</Label>
                                             <Input type="number" value={serviceHours} onChange={e => setServiceHours(Number(e.target.value))} className="w-20" min="1" />
                                         </div>
                                         <div className="space-y-1">
-                                            <Label>Rate</Label>
+                                            <Label className="text-xs">Rate</Label>
                                             <Input readOnly value={formatCurrency(serviceRate)} className="w-24 bg-muted text-right" />
                                         </div>
                                         <div className="space-y-1">
-                                            <Label>Amount</Label>
+                                            <Label className="text-xs">Amount</Label>
                                             <Input value={formatCurrency(serviceHours * serviceRate)} readOnly className="font-semibold bg-muted text-right w-32" />
                                         </div>
                                         <Button type="button" onClick={() => handleAddBomItem('labor')} size="icon"><Plus className="h-4 w-4" /></Button>
