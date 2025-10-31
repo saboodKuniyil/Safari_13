@@ -96,8 +96,8 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
     }, []);
 
     const formatCurrency = React.useCallback((amount: number) => {
-        if (!currency) {
-            return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+        if (!currency || isNaN(amount)) {
+            return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount || 0);
         }
         return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
     }, [currency]);
@@ -120,6 +120,7 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
             if (material) {
                 cost = material.purchasePrice * item.quantity;
             } else {
+                // For consumables or other non-product items, use the cost stored in the BOM item itself.
                 cost = item.cost || 0;
             }
             return acc + cost;
@@ -231,10 +232,12 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                                     let unit = item.unit || 'unit';
                                                     
                                                     if (material) {
+                                                        name = material.name;
                                                         rate = material.purchasePrice;
                                                         amount = rate * item.quantity;
                                                         unit = material.unit;
-                                                    } else {
+                                                    } else { // This handles consumables and other non-product items
+                                                        name = item.name;
                                                         amount = item.cost || 0;
                                                         rate = item.quantity > 0 ? amount / item.quantity : 0;
                                                     }
@@ -394,5 +397,8 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
             />
         </>
     )
+
+    
+}
 
     
