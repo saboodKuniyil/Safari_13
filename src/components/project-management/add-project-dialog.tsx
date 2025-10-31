@@ -58,8 +58,8 @@ interface AddProjectDialogProps {
 export function AddProjectDialog({ taskBlueprints }: AddProjectDialogProps) {
   const [state, dispatch] = useActionState(createProject, initialState);
   const [isOpen, setIsOpen] = React.useState(false);
-  const [startDate, setStartDate] = React.useState<Date>();
-  const [endDate, setEndDate] = React.useState<Date>();
+  const [startDate, setStartDate] = React.useState<Date | undefined>(new Date());
+  const [endDate, setEndDate] = React.useState<Date | undefined>(new Date());
   const [nextId, setNextId] = React.useState('');
 
   const { toast } = useToast();
@@ -80,8 +80,8 @@ export function AddProjectDialog({ taskBlueprints }: AddProjectDialogProps) {
         });
         setIsOpen(false);
         formRef.current?.reset();
-        setStartDate(undefined);
-        setEndDate(undefined);
+        setStartDate(new Date());
+        setEndDate(new Date());
       }
     }
   }, [state, toast]);
