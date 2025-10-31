@@ -123,7 +123,7 @@ export function TaskDetailView({ task, project, issues, projects, taskBlueprints
         <div className="space-y-6">
              <Card>
                 <CardHeader className="p-4">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-start justify-between">
                         <div>
                             <CardTitle className="text-3xl font-bold font-headline">{task.title}</CardTitle>
                             <CardDescription>{task.id}</CardDescription>

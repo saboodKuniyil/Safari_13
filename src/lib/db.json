@@ -11,6 +11,17 @@
         "endDate": "2025-11-30",
         "status": "in-progress",
         "taskBlueprintId": "bp-construction"
+      },
+      {
+        "id": "PR_9002",
+        "title": "this is a project doin with line",
+        "description": "",
+        "manager": "Unassigned",
+        "customer": "Unassigned",
+        "startDate": "2025-10-31",
+        "endDate": "2025-10-31",
+        "status": "in-progress",
+        "taskBlueprintId": "bp-construction"
       }
     ],
     "tasks": [
@@ -94,6 +105,34 @@
             "id": "RM_WD_7002-1761910608390",
             "name": "BTE   ashwood",
             "quantity": 6,
+            "cost": 250,
+            "type": "product"
+          }
+        ],
+        "completionPercentage": 0
+      },
+      {
+        "id": "TS_72004",
+        "projectId": "PR_9002",
+        "title": "peppper",
+        "description": "dd",
+        "label": "feature",
+        "status": "backlog",
+        "priority": "medium",
+        "assignee": "Unassigned",
+        "budget": 2120,
+        "budgetItems": [
+          {
+            "id": "RM_WD_7001-1761915293286",
+            "name": "Picasa Ashwood formaca",
+            "quantity": 1,
+            "cost": 120,
+            "type": "product"
+          },
+          {
+            "id": "RM_WD_7002-1761915299750",
+            "name": "BTE   ashwood",
+            "quantity": 8,
             "cost": 250,
             "type": "product"
           }
