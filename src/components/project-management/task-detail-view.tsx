@@ -5,7 +5,7 @@
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from "@/components/ui/table"
 import type { Project } from "./projects-list"
 import type { Task } from "./tasks-list"
 import type { Issue } from "./issues-list"
@@ -234,14 +234,16 @@ export function TaskDetailView({ task, project, issues, projects, taskBlueprints
                                 )
                             })}
                         </TableBody>
-                        <TableRow className="font-bold border-t-2">
-                            <TableCell>Total</TableCell>
-                            <TableCell className="text-right font-mono">{formatCurrency(costDetails.budget.total)}</TableCell>
-                            <TableCell className="text-right font-mono">{formatCurrency(costDetails.actual.total)}</TableCell>
-                            <TableCell className={cn("text-right font-mono", totalVariance < 0 ? 'text-red-600' : 'text-green-600')}>
-                                {formatCurrency(totalVariance)}
-                            </TableCell>
-                        </TableRow>
+                        <TableFooter>
+                            <TableRow className="font-bold border-t-2">
+                                <TableCell>Total</TableCell>
+                                <TableCell className="text-right font-mono">{formatCurrency(costDetails.budget.total)}</TableCell>
+                                <TableCell className="text-right font-mono">{formatCurrency(costDetails.actual.total)}</TableCell>
+                                <TableCell className={cn("text-right font-mono", totalVariance < 0 ? 'text-red-600' : 'text-green-600')}>
+                                    {formatCurrency(totalVariance)}
+                                </TableCell>
+                            </TableRow>
+                        </TableFooter>
                     </Table>
                 </CardContent>
             </Card>
