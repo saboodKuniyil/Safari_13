@@ -117,7 +117,6 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
             type: item.type || 'labor'
         }));
 
-        // The key fix: Combine all items and ensure their name and type are preserved.
         return [...materials, ...services];
     }, [product]);
 
