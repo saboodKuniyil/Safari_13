@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -149,6 +150,10 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
             })
         );
     };
+
+    const handleAddItem = () => {
+        setItems([...items, { id: `new-${Date.now()}`, title: '', description: '', quantity: 1, rate: 0, total: 0 }]);
+    };
     
     const termsAndConditions = appSettings?.quotationSettings?.termsAndConditions || "1. Payment to be made within 30 days of the invoice date.\\n2. This quotation is valid for 15 days.";
     
@@ -221,6 +226,10 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
             });
         }
         setIsCreatingSO(false);
+    };
+
+    const handleRemoveItem = (itemId: string) => {
+        setItems(items.filter(item => item.id !== itemId));
     };
 
     return (
@@ -350,7 +359,7 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {items.map(item => {
+                                {items.map((item, index) => {
                                     const isMarginApplied = (item.marginAmount ?? 0) > 0 || (item.marginPercent ?? 0) > 0;
                                     return (
                                         <TableRow key={item.id}>

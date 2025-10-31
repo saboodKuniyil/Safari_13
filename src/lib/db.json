@@ -437,10 +437,31 @@
         "customerNotes": "",
         "termsAndConditions": "1. Payment to be made within 30 days of the invoice date.\\n2. This quotation is valid for 15 days.",
         "title": "Bench making chittra",
-        "status": "approved"
+        "status": "converted"
       }
     ],
-    "quotations": [],
+    "quotations": [
+      {
+        "id": "QUO-1001",
+        "title": "Bench making chittra",
+        "estimationId": "EST-1001",
+        "items": [
+          {
+            "id": "task-1761910578697",
+            "title": "Task_001",
+            "description": "",
+            "quantity": 1,
+            "rate": 3300,
+            "imageUrl": "",
+            "total": 3300
+          }
+        ],
+        "totalCost": 3300,
+        "status": "draft",
+        "customer": "sabood",
+        "createdDate": "2025-10-31"
+      }
+    ],
     "salesOrders": [],
     "payments": [],
     "invoices": []
