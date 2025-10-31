@@ -22,26 +22,16 @@ import { Textarea } from '../ui/textarea';
 import type { ProductCategory, Subcategory, Unit, UnitOfMeasure } from '@/lib/db';
 import { cn } from '@/lib/utils';
 import { ScrollArea } from '../ui/scroll-area';
-import { getProductCategories, getUnits, getProducts as fetchProducts } from '@/lib/db';
+import { getProductCategories, getUnits as fetchUnits, getProducts as fetchProducts } from '@/lib/db';
 import { Skeleton } from '../ui/skeleton';
 import type { Product } from './products-list';
 import { Card } from '../ui/card';
 import { useModules } from '@/context/modules-context';
 import Image from 'next/image';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 
-const initialState = { message: '', errors: {} };
-
-const productTypes: { name: ProductCategory['productType']; abbreviation: string }[] = [
-    { name: 'Raw Material', abbreviation: 'RM' },
-    { name: 'Finished Good', abbreviation: 'FG' },
-    { name: 'Miscellaneous Product', abbreviation: 'MISC' },
-    { name: 'Service', abbreviation: 'SVC' },
-];
-
-function SubmitButton() {
-    return <Button type="submit">Save Changes</Button>;
-}
+const initialState = { message: '', errors: [] };
 
 const formatFileSize = (bytes: number | null) => {
     if (bytes === null || bytes === undefined) return '';
@@ -53,14 +43,15 @@ const formatFileSize = (bytes: number | null) => {
 }
 
 type BillOfMaterialItem = {
+    id: string;
     productId: string;
+    name: string;
     quantity: number;
+    unit: string;
+    cost: number;
+    type: 'product' | 'consumable' | 'expense' | 'labor';
 };
 
-type BillOfServiceItem = {
-    productId: string;
-    quantity: number;
-};
 
 interface EditProductDialogProps {
   isOpen: boolean;
@@ -72,13 +63,10 @@ export function EditProductDialog({ isOpen, setIsOpen, productToEdit }: EditProd
   const [state, dispatch] = useActionState(updateProduct, initialState);
   const [selectedTypeName, setSelectedTypeName] = React.useState<ProductCategory['productType'] | ''>(productToEdit.type);
   const [selectedCategoryName, setSelectedCategoryName] = React.useState(productToEdit.category);
-  const [selectedSubcategory, setSelectedSubcategory] = React.useState(productToEdit.subcategory);
-  const [availableCategories, setAvailableCategories] = React.useState<ProductCategory[]>([]);
-  const [subcategories, setSubcategories] = React.useState<Subcategory[]>([]);
   
   const [categories, setCategories] = React.useState<ProductCategory[]>([]);
-  const [allUoms, setAllUoms] = React.useState<UnitOfMeasure[]>([]);
   const [allProducts, setAllProducts] = React.useState<Product[]>([]);
+  const [allUoms, setAllUoms] = React.useState<UnitOfMeasure[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
   const { currency } = useModules();
 
@@ -87,21 +75,32 @@ export function EditProductDialog({ isOpen, setIsOpen, productToEdit }: EditProd
   const [imageData, setImageData] = React.useState<string | null>(productToEdit.imageUrl || null);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
-  // BOM state
-  const [bom, setBom] = React.useState<BillOfMaterialItem[]>(productToEdit.billOfMaterials || []);
-  const [selectedBomProduct, setSelectedBomProduct] = React.useState('');
-  const [selectedBomQuantity, setSelectedBomQuantity] = React.useState(1);
+  // BOM/BOS states
+  const [bom, setBom] = React.useState<BillOfMaterialItem[]>([]);
   
-  // BOS state
-  const [bos, setBos] = React.useState<BillOfServiceItem[]>(productToEdit.billOfServices || []);
-  const [selectedBosProduct, setSelectedBosProduct] = React.useState('');
-  const [selectedBosQuantity, setSelectedBosQuantity] = React.useState(1);
-
   const [purchasePrice, setPurchasePrice] = React.useState(productToEdit.purchasePrice);
   const [salesPrice, setSalesPrice] = React.useState(productToEdit.salesPrice);
-  
+  const [selectedUnit, setSelectedUnit] = React.useState(productToEdit.unit);
+
+  // State for adding items
+  const [selectedRawMaterial, setSelectedRawMaterial] = React.useState('');
+  const [rawMaterialQty, setRawMaterialQty] = React.useState(1);
+  const [rawMaterialRate, setRawMaterialRate] = React.useState(0);
+  const [selectedConsumable, setSelectedConsumable] = React.useState('');
+  const [consumableCost, setConsumableCost] = React.useState<number | ''>('');
+  const [selectedService, setSelectedService] = React.useState('');
+  const [serviceHours, setServiceHours] = React.useState(1);
+  const [serviceRate, setServiceRate] = React.useState(0);
+  const [expenseName, setExpenseName] = React.useState('');
+  const [expenseCost, setExpenseCost] = React.useState<number | ''>('');
+
+
   const rawMaterials = React.useMemo(() => allProducts.filter(p => p.type === 'Raw Material'), [allProducts]);
   const services = React.useMemo(() => allProducts.filter(p => p.type === 'Service'), [allProducts]);
+  const consumableCategories = React.useMemo(() => {
+    return categories.filter(c => c.productType === 'Consumables');
+  }, [categories]);
+
   
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
@@ -110,167 +109,305 @@ export function EditProductDialog({ isOpen, setIsOpen, productToEdit }: EditProd
     if (!currency) {
         return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
     }
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code, currencyDisplay: 'narrowSymbol' }).format(amount);
   }, [currency]);
 
-  React.useEffect(() => {
-    async function fetchData() {
-        if (isOpen) {
-            setIsLoading(true);
-            try {
-                const [fetchedCategories, fetchedUoms, fetchedProducts] = await Promise.all([
-                    getProductCategories(),
-                    getUnits(),
-                    fetchProducts()
-                ]);
-                setCategories(fetchedCategories);
-                setAllUoms(fetchedUoms);
-                setAllProducts(fetchedProducts);
-            } catch (error) {
-                console.error("Failed to fetch product data", error);
-                toast({ variant: "destructive", title: "Error", description: "Could not load data for products."})
-            } finally {
-                setIsLoading(false);
-            }
-        }
+  const fetchData = React.useCallback(async () => {
+    setIsLoading(true);
+    try {
+        const [fetchedCategories, fetchedProducts, fetchedUoms] = await Promise.all([
+            getProductCategories(),
+            fetchProducts(),
+            fetchUnits()
+        ]);
+        setCategories(fetchedCategories);
+        setAllProducts(fetchedProducts);
+        setAllUoms(fetchedUoms);
+    } catch (error) {
+        console.error("Failed to fetch product data", error);
+        toast({ variant: "destructive", title: "Error", description: "Could not load data for products."})
+    } finally {
+        setIsLoading(false);
     }
-    fetchData();
-  }, [isOpen, toast]);
+  }, [toast]);
+
+  React.useEffect(() => {
+    if (isOpen) {
+        fetchData();
+    }
+  }, [isOpen, fetchData]);
 
   React.useEffect(() => {
     if (state.message) {
-      if (state.errors && Object.keys(state.errors).length > 0) {
-        toast({ variant: 'destructive', title: 'Error', description: state.message });
-      } else {
-        toast({ title: 'Success', description: state.message });
-        setIsOpen(false);
-      }
+        if (state.errors && state.errors.length > 0) {
+            toast({
+                variant: 'destructive',
+                title: 'Error',
+                description: state.message,
+            });
+        } else if (state.message.includes('success')) {
+            toast({
+                title: 'Success',
+                description: state.message,
+                variant: 'success',
+            });
+            setIsOpen(false);
+        }
     }
   }, [state, toast, setIsOpen]);
 
   React.useEffect(() => {
-    if (productToEdit && categories.length > 0) {
-        const type = productToEdit.type as ProductCategory['productType'];
-        setSelectedTypeName(type);
-        const filtered = categories.filter(c => c.productType === type);
-        setAvailableCategories(filtered);
-        setSelectedCategoryName(productToEdit.category);
-        const cat = filtered.find(c => c.name === productToEdit.category);
-        setSubcategories(cat?.subcategories || []);
-        setSelectedSubcategory(productToEdit.subcategory);
-    }
-}, [productToEdit, categories]);
+      if (isOpen) {
+          const combinedBom = [
+            ...(productToEdit.billOfMaterials?.map(item => ({...item, type: 'product'} as BillOfMaterialItem)) || []),
+            ...(productToEdit.billOfServices?.map(item => ({...item, type: 'labor'} as BillOfMaterialItem)) || [])
+          ];
+          setBom(combinedBom);
+          setPurchasePrice(productToEdit.purchasePrice);
+          setSalesPrice(productToEdit.salesPrice);
+          setSelectedUnit(productToEdit.unit);
+          setImagePreview(productToEdit.imageUrl || null);
+          setImageData(productToEdit.imageUrl || null);
+          setSelectedTypeName(productToEdit.type);
+          setSelectedCategoryName(productToEdit.category);
+      }
+  }, [productToEdit, isOpen]);
 
 
-  // Cost Calculation Effect
   React.useEffect(() => {
     if (selectedTypeName === 'Finished Good') {
-        const bomCost = bom.reduce((acc, item) => {
-            const product = rawMaterials.find(p => p.id === item.productId);
-            return acc + (product ? product.purchasePrice * item.quantity : 0);
-        }, 0);
-        const bosCost = bos.reduce((acc, item) => {
-            const service = services.find(s => s.id === item.productId);
-            return acc + (service ? service.purchasePrice * item.quantity : 0);
-        }, 0);
-        const totalCost = parseFloat((bomCost + bosCost).toFixed(2));
-        setPurchasePrice(totalCost);
+        const totalCost = bom.reduce((acc, item) => acc + item.cost, 0);
+        setPurchasePrice(parseFloat(totalCost.toFixed(2)));
     }
-  }, [bom, bos, rawMaterials, services, selectedTypeName]);
+  }, [bom, selectedTypeName]);
   
-  const handleAddBomItem = () => {
-    if (selectedBomProduct && selectedBomQuantity > 0 && !bom.find(item => item.productId === selectedBomProduct)) {
-      setBom([...bom, { productId: selectedBomProduct, quantity: selectedBomQuantity }]);
-      setSelectedBomProduct('');
-      setSelectedBomQuantity(1);
+  const handleAddBomItem = (type: BillOfMaterialItem['type']) => {
+    let newItem: BillOfMaterialItem | null = null;
+    let existingItemIndex = -1;
+
+    if (type === 'product') {
+      const product = rawMaterials.find(p => p.id === selectedRawMaterial);
+      if (!product) return;
+
+      existingItemIndex = bom.findIndex(item => item.productId === product.id);
+      
+      if (existingItemIndex > -1) {
+          const newBom = [...bom];
+          newBom[existingItemIndex].quantity += rawMaterialQty;
+          newBom[existingItemIndex].cost = newBom[existingItemIndex].quantity * rawMaterialRate;
+          setBom(newBom);
+      } else {
+          newItem = {
+              id: `bom-${product.id}-${Date.now()}`,
+              productId: product.id,
+              name: product.name,
+              quantity: rawMaterialQty,
+              unit: product.unit,
+              cost: rawMaterialRate * rawMaterialQty,
+              type: 'product',
+          };
+          setBom(prev => [...prev, newItem!]);
+      }
+      setSelectedRawMaterial('');
+      setRawMaterialQty(1);
+      setRawMaterialRate(0);
+
+    } else if (type === 'consumable') {
+      if (!selectedConsumable || !consumableCost) return;
+      const productId = `consumable-${selectedConsumable}`;
+      existingItemIndex = bom.findIndex(item => item.productId === productId);
+
+      if (existingItemIndex > -1) {
+          const newBom = [...bom];
+          newBom[existingItemIndex].cost += Number(consumableCost);
+          setBom(newBom);
+      } else {
+          newItem = {
+              id: `bom-cons-${Date.now()}`,
+              productId: productId,
+              name: `Consumables: ${selectedConsumable}`,
+              quantity: 1,
+              unit: 'lump sum',
+              cost: Number(consumableCost),
+              type: 'consumable'
+          };
+          setBom(prev => [...prev, newItem!]);
+      }
+      setSelectedConsumable('');
+      setConsumableCost('');
+
+    } else if (type === 'labor') {
+      const service = services.find(s => s.id === selectedService);
+      if (!service) return;
+
+      existingItemIndex = bom.findIndex(item => item.productId === service.id);
+
+      if (existingItemIndex > -1) {
+          const newBom = [...bom];
+          newBom[existingItemIndex].quantity += serviceHours;
+          newBom[existingItemIndex].cost = newBom[existingItemIndex].quantity * serviceRate;
+          setBom(newBom);
+      } else {
+          newItem = {
+              id: `bom-serv-${Date.now()}`,
+              productId: service.id,
+              name: service.name,
+              quantity: serviceHours,
+              unit: 'hr',
+              cost: serviceRate * serviceHours,
+              type: 'labor'
+          };
+          setBom(prev => [...prev, newItem!]);
+      }
+      setSelectedService('');
+      setServiceHours(1);
+      setServiceRate(0);
+
+    } else if (type === 'expense') {
+      if (!expenseName || !expenseCost) return;
+      const productId = `expense-${expenseName.toLowerCase().replace(/\s/g, '-')}`;
+      existingItemIndex = bom.findIndex(item => item.productId === productId);
+
+      if (existingItemIndex > -1) {
+          const newBom = [...bom];
+          newBom[existingItemIndex].cost += Number(expenseCost);
+          setBom(newBom);
+      } else {
+          newItem = {
+              id: `bom-exp-${Date.now()}`,
+              productId: productId,
+              name: `Expense: ${expenseName}`,
+              quantity: 1,
+              unit: 'unit',
+              cost: Number(expenseCost),
+              type: 'expense'
+          };
+          setBom(prev => [...prev, newItem!]);
+      }
+      setExpenseName('');
+      setExpenseCost('');
     }
   };
 
-  const handleRemoveBomItem = (productId: string) => {
-    setBom(bom.filter(item => item.productId !== productId));
-  };
-  
-  const handleAddBosItem = () => {
-    if (selectedBosProduct && selectedBosQuantity > 0 && !bos.find(item => item.productId === selectedBosProduct)) {
-      setBos([...bos, { productId: selectedBosProduct, quantity: selectedBosQuantity }]);
-      setSelectedBosProduct('');
-      setSelectedBosQuantity(1);
+  React.useEffect(() => {
+    const product = rawMaterials.find(p => p.id === selectedRawMaterial);
+    if(product) {
+      setRawMaterialRate(product.purchasePrice);
     }
+  }, [selectedRawMaterial, rawMaterials]);
+
+  React.useEffect(() => {
+    const service = services.find(s => s.id === selectedService);
+    if(service) {
+      setServiceRate(service.salesPrice);
+    }
+  }, [selectedService, services]);
+  
+  const handleRemoveBomItem = (itemId: string) => {
+    setBom(prev => prev.filter(item => item.id !== itemId));
   };
 
-  const handleRemoveBosItem = (productId: string) => {
-    setBos(bos.filter(item => item.productId !== productId));
-  };
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       const reader = new FileReader();
       reader.onload = (event) => {
-          const dataUrl = event.target?.result as string;
-          setImagePreview(dataUrl);
-          setImageData(dataUrl);
+        const img = document.createElement('img');
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          let { width, height } = img;
+
+          const MAX_IMAGE_WIDTH = 800;
+          const MAX_IMAGE_HEIGHT = 800;
+          const IMAGE_QUALITY = 0.7;
+
+          if (width > height) {
+            if (width > MAX_IMAGE_WIDTH) {
+              height = Math.round(height * (MAX_IMAGE_WIDTH / width));
+              width = MAX_IMAGE_WIDTH;
+            }
+          } else {
+            if (height > MAX_IMAGE_HEIGHT) {
+              width = Math.round(width * (MAX_IMAGE_HEIGHT / height));
+              height = MAX_IMAGE_HEIGHT;
+            }
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx?.drawImage(img, 0, 0, width, height);
+          
+          const compressedDataUrl = canvas.toDataURL(file.type, IMAGE_QUALITY);
+          
+          setImagePreview(compressedDataUrl);
+          setImageData(compressedDataUrl);
+        };
+        img.src = event.target?.result as string;
       };
       reader.readAsDataURL(file);
     }
   };
+  
+  const availableCategories = categories.filter(c => c.productType === productToEdit.type);
+  const subcategories = availableCategories.find(c => c.name === selectedCategoryName)?.subcategories || [];
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className="sm:max-w-3xl">
           <DialogHeader>
           <DialogTitle>Edit Product</DialogTitle>
           <DialogDescription>
               Update the details for "{productToEdit.name}".
           </DialogDescription>
           </DialogHeader>
-          <form ref={formRef} action={dispatch}>
-            <input type="hidden" name="id" value={productToEdit.id} />
-            <input type="hidden" name="billOfMaterials" value={JSON.stringify(bom)} />
-            <input type="hidden" name="billOfServices" value={JSON.stringify(bos)} />
-            <input type="hidden" name="purchasePrice" value={purchasePrice} />
-            <input type="hidden" name="salesPrice" value={salesPrice} />
-            <input type="hidden" name="imageUrl" value={imageData || ''} />
-
+          <form ref={formRef} action={(formData) => {
+              formData.set('billOfMaterials', JSON.stringify(bom.filter(i => i.type === 'product' || i.type === 'consumable')));
+              formData.set('billOfServices', JSON.stringify(bom.filter(i => i.type === 'labor')));
+              formData.set('purchasePrice', String(purchasePrice));
+              formData.set('salesPrice', String(salesPrice));
+              formData.set('imageUrl', imageData || '');
+              dispatch(formData);
+            }}>
             <ScrollArea className="h-[70vh] pr-4">
               {isLoading ? (
-                  <div className="space-y-4 py-4"><Skeleton className="h-40 w-full" /></div>
+                  <div className="space-y-4 py-4">
+                      <Skeleton className="h-40 w-full" />
+                  </div>
               ) : (
                 <div className="grid gap-4 py-4">
-                    <div className="space-y-2">
-                        <Label>Type</Label>
-                        <Input readOnly value={productToEdit.type} className="bg-muted" />
-                        <input type="hidden" name="type" value={productToEdit.type} />
-                    </div>
-                    
-                    {(selectedTypeName === 'Raw Material' || selectedTypeName === 'Finished Good' || selectedTypeName === 'Miscellaneous Product') && (
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                                <Label htmlFor="category">Category</Label>
-                                <Select name="category" defaultValue={productToEdit.category}>
-                                    <SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger>
-                                    <SelectContent>
-                                        {availableCategories.map(cat => <SelectItem key={cat.name} value={cat.name}>{cat.name}</SelectItem>)}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="subcategory">Subcategory</Label>
-                                <Select name="subcategory" defaultValue={productToEdit.subcategory}>
-                                    <SelectTrigger><SelectValue placeholder="Select a subcategory" /></SelectTrigger>
-                                    <SelectContent>
-                                        {subcategories.map(sub => <SelectItem key={sub.name} value={sub.name}>{sub.name}</SelectItem>)}
-                                    </SelectContent>
-                                </Select>
-                            </div>
+                    <input type="hidden" name="id" value={productToEdit.id} />
+                    <input type="hidden" name="type" value={productToEdit.type} />
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="category">Category</Label>
+                            <Select name="category" defaultValue={productToEdit.category} onValueChange={setSelectedCategoryName}>
+                                <SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger>
+                                <SelectContent>
+                                    {availableCategories.map((category) => (
+                                        <SelectItem key={category.name} value={category.name}>{category.name}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
                         </div>
-                    )}
+                        <div className="space-y-2">
+                            <Label htmlFor="subcategory">Subcategory</Label>
+                            <Select name="subcategory" defaultValue={productToEdit.subcategory} disabled={!selectedCategoryName}>
+                                <SelectTrigger><SelectValue placeholder="Select a subcategory" /></SelectTrigger>
+                                <SelectContent>
+                                    {subcategories.map((subcategory) => (
+                                        <SelectItem key={subcategory.name} value={subcategory.name}>{subcategory.name}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
                     
                     <div className="space-y-2">
-                        <Label htmlFor="id">Product ID</Label>
-                        <Input id="id" name="id" value={productToEdit.id} readOnly className="font-mono bg-muted" />
+                        <Label htmlFor="id-display">Product ID</Label>
+                        <Input id="id-display" value={productToEdit.id} readOnly className="font-mono bg-muted" />
                     </div>
-
                     <div className="grid grid-cols-[120px_1fr] gap-4 items-start">
                       <div className="space-y-2">
                         <Label>Image</Label>
@@ -281,9 +418,9 @@ export function EditProductDialog({ isOpen, setIsOpen, productToEdit }: EditProd
                           {imagePreview ? (
                             <Image src={imagePreview} alt="Product preview" fill className="object-cover" />
                           ) : (
-                            <div className="text-center text-muted-foreground">
+                            <div className="text-center text-muted-foreground p-4">
                               <Upload className="mx-auto h-8 w-8" />
-                              <p className="text-xs mt-1">Click to upload</p>
+                              <p className="text-xs mt-2">Click to upload</p>
                             </div>
                           )}
                         </div>
@@ -308,54 +445,58 @@ export function EditProductDialog({ isOpen, setIsOpen, productToEdit }: EditProd
                     </div>
 
                     {selectedTypeName === 'Finished Good' && (
-                        <>
-                            <Card className="p-4 space-y-4">
-                                <Label>Bill of Materials</Label>
-                                <div className="flex gap-2">
-                                    <Select onValueChange={setSelectedBomProduct} value={selectedBomProduct}>
-                                        <SelectTrigger><SelectValue placeholder="Select a raw material" /></SelectTrigger>
-                                        <SelectContent>{rawMaterials.map(product => (<SelectItem key={product.id} value={product.id}>{product.name}</SelectItem>))}</SelectContent>
-                                    </Select>
-                                    <Input type="number" value={selectedBomQuantity} onChange={e => setSelectedBomQuantity(Number(e.target.value))} className="w-24" min="1" />
-                                    <Button type="button" size="icon" onClick={handleAddBomItem}><Plus className="h-4 w-4" /></Button>
+                        <Card className="p-4 space-y-4">
+                            <Tabs defaultValue="raw-materials">
+                                <TabsList className="grid w-full grid-cols-4">
+                                    <TabsTrigger value="raw-materials">Raw Materials</TabsTrigger>
+                                    <TabsTrigger value="consumables">Consumables</TabsTrigger>
+                                    <TabsTrigger value="services">Services</TabsTrigger>
+                                    <TabsTrigger value="other-expenses">Other Expenses</TabsTrigger>
+                                </TabsList>
+                                <TabsContent value="raw-materials" className="pt-4">
+                                     <div className="grid grid-cols-[1fr_auto_auto_auto_auto_auto] items-end gap-2">
+                                        <div className="space-y-1"><Label className="text-xs">Product</Label><Select onValueChange={setSelectedRawMaterial} value={selectedRawMaterial}><SelectTrigger><SelectValue placeholder="Select a material" /></SelectTrigger><SelectContent>{rawMaterials.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({p.id})</SelectItem>)}</SelectContent></Select></div>
+                                        <div className="space-y-1"><Label className="text-xs">Unit</Label><Input readOnly value={allProducts.find(p => p.id === selectedRawMaterial)?.unit || 'N/A'} className="w-20 bg-muted" /></div>
+                                        <div className="space-y-1"><Label className="text-xs">Qty</Label><Input type="number" value={rawMaterialQty} onChange={e => setRawMaterialQty(Number(e.target.value))} className="w-20" min="1" /></div>
+                                        <div className="space-y-1"><Label className="text-xs">Rate</Label><Input readOnly value={formatCurrency(rawMaterialRate)} className="w-24 bg-muted text-right" /></div>
+                                        <div className="space-y-1"><Label className="text-xs">Amount</Label><Input value={formatCurrency(rawMaterialQty * rawMaterialRate)} readOnly className="font-semibold bg-muted text-right w-32" /></div>
+                                        <Button type="button" onClick={() => handleAddBomItem('product')} size="icon"><Plus className="h-4 w-4" /></Button>
+                                    </div>
+                                </TabsContent>
+                                <TabsContent value="consumables" className="pt-4 space-y-2">
+                                    <div className="flex items-end gap-2">
+                                      <div className="flex-1 space-y-1"><Label>Category</Label><Select onValueChange={setSelectedConsumable} value={selectedConsumable}><SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger><SelectContent>{consumableCategories.map(c => <SelectItem key={c.name} value={c.name}>{c.name}</SelectItem>)}</SelectContent></Select></div>
+                                      <div className="space-y-1"><Label>Cost</Label><Input type="number" value={consumableCost} onChange={e => setConsumableCost(Number(e.target.value))} placeholder="Amount" /></div>
+                                      <Button type="button" onClick={() => handleAddBomItem('consumable')} size="icon"><Plus className="h-4 w-4" /></Button>
+                                    </div>
+                                </TabsContent>
+                                <TabsContent value="services" className="pt-4">
+                                     <div className="grid grid-cols-[1fr_auto_auto_auto_auto_auto] items-end gap-2">
+                                        <div className="space-y-1"><Label className="text-xs">Service / Labor</Label><Select onValueChange={setSelectedService} value={selectedService}><SelectTrigger><SelectValue placeholder="Select a service" /></SelectTrigger><SelectContent>{services.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent></Select></div>
+                                         <div className="space-y-1"><Label className="text-xs">Unit</Label><Input readOnly value="hr" className="w-20 bg-muted" /></div>
+                                        <div className="space-y-1"><Label className="text-xs">Hours</Label><Input type="number" value={serviceHours} onChange={e => setServiceHours(Number(e.target.value))} className="w-20" min="1" /></div>
+                                        <div className="space-y-1"><Label className="text-xs">Rate</Label><Input readOnly value={formatCurrency(serviceRate)} className="w-24 bg-muted text-right" /></div>
+                                        <div className="space-y-1"><Label className="text-xs">Amount</Label><Input value={formatCurrency(serviceHours * serviceRate)} readOnly className="font-semibold bg-muted text-right w-32" /></div>
+                                        <Button type="button" onClick={() => handleAddBomItem('labor')} size="icon"><Plus className="h-4 w-4" /></Button>
+                                    </div>
+                                </TabsContent>
+                                <TabsContent value="other-expenses" className="pt-4 space-y-2">
+                                    <div className="flex items-end gap-2"><div className="flex-1 space-y-1"><Label>Expense Name</Label><Input value={expenseName} onChange={e => setExpenseName(e.target.value)} placeholder="e.g. Permit Fees"/></div><div className="space-y-1"><Label>Cost</Label><Input type="number" value={expenseCost} onChange={e => setExpenseCost(Number(e.target.value))} placeholder="Amount" /></div><Button type="button" onClick={() => handleAddBomItem('expense')} size="icon"><Plus className="h-4 w-4" /></Button></div>
+                                </TabsContent>
+                            </Tabs>
+                             {bom.length > 0 && (
+                                <div className="mt-4 space-y-2">
+                                    <Label>Cost Breakdown</Label>
+                                    <div className="rounded-md border text-sm">{bom.map(item => (<div key={item.id} className="flex justify-between items-center p-2 border-b"><span>{item.name}</span><div className="flex items-center gap-4"><span>{item.quantity} {item.unit} x {formatCurrency(item.cost / item.quantity)}</span><span className="font-medium">{formatCurrency(item.cost)}</span><Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveBomItem(item.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button></div></div>))}</div>
                                 </div>
-                                <div className="space-y-2">
-                                    {bom.map(item => {
-                                        const product = rawMaterials.find(p => p.id === item.productId);
-                                        return (
-                                            <div key={item.productId} className="flex items-center justify-between p-2 border rounded-md text-sm">
-                                                <span>{product?.name}</span>
-                                                <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveBomItem(item.productId)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
-                                            </div>
-                                        )
-                                    })}
-                                </div>
-                            </Card>
-                            <Card className="p-4 space-y-4">
-                                <Label>Bill of Services</Label>
-                                <div className="flex gap-2">
-                                    <Select onValueChange={setSelectedBosProduct} value={selectedBosProduct}><SelectTrigger><SelectValue placeholder="Select a service" /></SelectTrigger><SelectContent>{services.map(service => (<SelectItem key={service.id} value={service.id}>{service.name}</SelectItem>))}</SelectContent></Select>
-                                    <Input type="number" value={selectedBosQuantity} onChange={e => setSelectedBosQuantity(Number(e.target.value))} className="w-24" min="1" />
-                                    <Button type="button" size="icon" onClick={handleAddBosItem}><Plus className="h-4 w-4" /></Button>
-                                </div>
-                                <div className="space-y-2">
-                                    {bos.map(item => {
-                                        const service = services.find(s => s.id === item.productId);
-                                        return (
-                                            <div key={item.productId} className="flex items-center justify-between p-2 border rounded-md text-sm">
-                                                <span>{service?.name}</span>
-                                                <Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveBosItem(item.productId)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
-                                            </div>
-                                        )
-                                    })}
-                                </div>
-                            </Card>
-                        </>
+                            )}
+                        </Card>
                     )}
+                    
                     <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
                             <Label>Purchase Price</Label>
-                            <Input type="number" step="0.01" value={purchasePrice} onChange={(e) => setPurchasePrice(parseFloat(e.target.value) || 0)} readOnly={selectedTypeName === 'Finished Good'} />
+                            <Input type="number" step="0.01" value={purchasePrice} onChange={(e) => setPurchasePrice(parseFloat(e.target.value) || 0)} readOnly={selectedTypeName === 'Finished Good'} className={selectedTypeName === 'Finished Good' ? 'font-semibold bg-muted' : ''} />
                         </div>
                         <div className="space-y-2">
                             <Label>Sales Price</Label>
@@ -381,15 +522,20 @@ export function EditProductDialog({ isOpen, setIsOpen, productToEdit }: EditProd
                             </Select>
                         </div>
                     </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="reorderLevel">Reorder Level</Label>
+                        <Input id="reorderLevel" name="reorderLevel" type="number" step="1" defaultValue={productToEdit.reorderLevel} />
+                    </div>
                 </div>
               )}
             </ScrollArea>
             <DialogFooter>
                 <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
-                <SubmitButton />
+                <Button type="submit">Save Changes</Button>
             </DialogFooter>
           </form>
       </DialogContent>
     </Dialog>
   );
 }
+
