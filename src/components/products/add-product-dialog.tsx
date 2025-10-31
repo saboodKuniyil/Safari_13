@@ -339,7 +339,7 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
   React.useEffect(() => {
     const service = services.find(s => s.id === selectedService);
     if(service) {
-      setServiceRate(service.purchasePrice);
+      setServiceRate(service.salesPrice);
     }
   }, [selectedService, services]);
   
