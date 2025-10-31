@@ -389,6 +389,26 @@ export type BudgetItem = {
     type: 'product' | 'labor' | 'expense' | 'consumable';
 };
 
+export type BillOfMaterialItem = {
+    id: string;
+    productId: string;
+    name: string;
+    quantity: number;
+    cost: number;
+    unit: string;
+    type: 'product' | 'consumable';
+};
+
+export type BillOfServiceItem = {
+    id: string;
+    productId: string;
+    name: string;
+    quantity: number;
+    cost: number;
+    unit: string;
+    type: 'labor' | 'expense';
+};
+
 export type Subcategory = {
     name: string;
     abbreviation: string;
@@ -1230,8 +1250,8 @@ export async function deleteEmployee(employeeId: string): Promise<void> {
 }
 
 export async function getPositions(): Promise<Position[]> {
-    const db = await readSettings();
-    return db.payroll.positions;
+    const settingsDb = await readSettings();
+    return settingsDb.payroll.positions;
 }
 
 export async function createPosition(newPosition: Position): Promise<void> {

@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -116,10 +117,21 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
     const combinedBom = React.useMemo(() => {
         const materials = product.billOfMaterials || [];
         const services = product.billOfServices || [];
-        return [...materials, ...services];
-    }, [product.billOfMaterials, product.billOfServices]);
+        
+        const allItems = [...materials, ...services];
 
-    const totalProductionCost = combinedBom.reduce((acc, item) => acc + (item.cost || 0), 0);
+        return allItems.map(item => {
+            const productInfo = allProducts.find(p => p.id === item.productId);
+            const rate = item.quantity > 0 ? (item.cost || 0) / item.quantity : 0;
+            return {
+                ...item,
+                rate: rate,
+                total: item.cost || 0,
+            };
+        });
+    }, [product.billOfMaterials, product.billOfServices, allProducts]);
+
+    const totalProductionCost = combinedBom.reduce((acc, item) => acc + item.total, 0);
 
     return (
         <>
@@ -206,18 +218,15 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                         <Table>
                                             <TableHeader><TableRow><TableHead>Item</TableHead><TableHead>Type</TableHead><TableHead className="text-right">Quantity</TableHead><TableHead className="text-right">Rate</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader>
                                             <TableBody>
-                                                {combinedBom.map(item => {
-                                                    const rate = item.quantity > 0 ? (item.cost || 0) / item.quantity : 0;
-                                                    return (
-                                                        <TableRow key={item.productId}>
-                                                            <TableCell>{item.name}</TableCell>
-                                                            <TableCell><Badge variant="secondary">{item.type}</Badge></TableCell>
-                                                            <TableCell className="text-right">{item.quantity} {item.unit || ''}</TableCell>
-                                                            <TableCell className="text-right font-mono">{formatCurrency(rate)}</TableCell>
-                                                            <TableCell className="text-right font-mono font-semibold">{formatCurrency(item.cost || 0)}</TableCell>
-                                                        </TableRow>
-                                                    )
-                                                })}
+                                                {combinedBom.map(item => (
+                                                    <TableRow key={item.id}>
+                                                        <TableCell>{item.name}</TableCell>
+                                                        <TableCell><Badge variant="secondary">{item.type}</Badge></TableCell>
+                                                        <TableCell className="text-right">{item.quantity} {item.unit || ''}</TableCell>
+                                                        <TableCell className="text-right font-mono">{formatCurrency(item.rate)}</TableCell>
+                                                        <TableCell className="text-right font-mono font-semibold">{formatCurrency(item.total)}</TableCell>
+                                                    </TableRow>
+                                                ))}
                                             </TableBody>
                                             <TableFooter>
                                                 <TableRow>
@@ -329,5 +338,3 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
 
     
 }
-
-    

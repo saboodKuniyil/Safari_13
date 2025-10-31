@@ -5,15 +5,26 @@
 import { z } from 'zod';
 import { getProducts, createProduct as createDbProduct, updateProduct as updateDbProduct, deleteProduct as deleteDbProduct, getBills, getPurchaseOrders } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
+import type { BillOfMaterialItem, BillOfServiceItem } from '@/lib/db';
 
 const billOfMaterialItemSchema = z.object({
+  id: z.string(),
   productId: z.string(),
+  name: z.string(),
   quantity: z.coerce.number().min(0.001, "Quantity must be positive"),
+  cost: z.coerce.number(),
+  unit: z.string(),
+  type: z.enum(['product', 'consumable']),
 });
 
 const billOfServiceItemSchema = z.object({
+  id: z.string(),
   productId: z.string(),
+  name: z.string(),
   quantity: z.coerce.number().min(0.001, "Quantity must be positive"),
+  cost: z.coerce.number(),
+  unit: z.string(),
+  type: z.enum(['labor', 'expense']),
 });
 
 const productSchema = z.object({
