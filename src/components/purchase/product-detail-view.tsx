@@ -119,13 +119,14 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
             const material = allProducts.find(p => p.id === item.productId);
             if (material) {
                 cost = material.purchasePrice * item.quantity;
-            } else if (item.productId.startsWith('consumable-')) {
-                 const adhocItem = adhocItems.find(ai => ai.id === item.productId);
-                 cost = adhocItem ? adhocItem.defaultCost * item.quantity : 0;
+            } else {
+                 // For consumables or other non-product items, the cost is stored directly on the item
+                cost = item.cost || 0;
             }
             return acc + cost;
         }, 0) ?? 0;
-    }, [product.billOfMaterials, allProducts, adhocItems]);
+    }, [product.billOfMaterials, allProducts]);
+
 
     const bosTotalCost = React.useMemo(() => {
         return product.billOfServices?.reduce((acc, item) => {
@@ -225,26 +226,15 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                             <TableBody>
                                                 {product.billOfMaterials.map(item => {
                                                     const material = allProducts.find(p => p.id === item.productId);
-                                                    const adhocItem = adhocItems.find(ai => ai.id === item.productId);
-                                                    
-                                                    let name = item.productId;
+                                                    let name = item.name || item.productId;
                                                     let rate = 0;
-                                                    let unit = '';
+                                                    let unit = item.unit || 'unit';
                                                     
                                                     if (material) {
-                                                        name = material.name;
                                                         rate = material.purchasePrice;
-                                                        unit = material.unit;
-                                                    } else if (adhocItem) {
-                                                        name = adhocItem.name;
-                                                        rate = adhocItem.defaultCost;
-                                                        unit = 'unit';
-                                                    } else if (item.productId.startsWith('consumable-')) {
-                                                        // This is a grouped consumable, we can't show a rate easily.
-                                                        // We will show the total cost as the rate for quantity 1
-                                                        name = item.productId.replace('consumable-', 'Consumable: ');
-                                                        rate = item.cost || 0; // The cost should be pre-calculated
-                                                        unit = 'lump sum';
+                                                    } else {
+                                                        // This is for consumables or other items where cost is stored directly
+                                                        rate = item.cost / item.quantity || 0;
                                                     }
                                                     
                                                     const amount = (rate || 0) * item.quantity;
