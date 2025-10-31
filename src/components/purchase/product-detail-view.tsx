@@ -5,7 +5,7 @@ import * as React from 'react';
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from "@/components/ui/table"
-import type { Product, Bill, Invoice, Despatch, Unit, UnitOfMeasure, StockTransaction, LastPurchase } from "@/lib/db"
+import type { Product, Bill, Invoice, Despatch, Unit, UnitOfMeasure, StockTransaction, LastPurchase, AdhocItem } from "@/lib/db"
 import { Button } from "../ui/button"
 import { Pencil, Trash2, Package, DollarSign } from "lucide-react"
 import { useModules } from '@/context/modules-context';
@@ -16,6 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { format, parseISO } from 'date-fns';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
+import { getAdhocItems } from '@/lib/db';
 
 const getStockColor = (stock: number, reorderLevel?: number) => {
     if (stock === 0) return 'bg-red-500/20 text-red-700 dark:text-red-300';
@@ -88,6 +89,11 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
     const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
     const { currency } = useModules();
+    const [adhocItems, setAdhocItems] = React.useState<AdhocItem[]>([]);
+
+    React.useEffect(() => {
+        getAdhocItems().then(setAdhocItems);
+    }, []);
 
     const formatCurrency = React.useCallback((amount: number) => {
         if (!currency) {
@@ -109,11 +115,17 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
     
     const bomTotalCost = React.useMemo(() => {
         return product.billOfMaterials?.reduce((acc, item) => {
+            let cost = 0;
             const material = allProducts.find(p => p.id === item.productId);
-            const cost = material ? material.purchasePrice * item.quantity : 0;
+            if (material) {
+                cost = material.purchasePrice * item.quantity;
+            } else if (item.productId.startsWith('consumable-')) {
+                 const adhocItem = adhocItems.find(ai => ai.id === item.productId);
+                 cost = adhocItem ? adhocItem.defaultCost * item.quantity : 0;
+            }
             return acc + cost;
         }, 0) ?? 0;
-    }, [product.billOfMaterials, allProducts]);
+    }, [product.billOfMaterials, allProducts, adhocItems]);
 
     const bosTotalCost = React.useMemo(() => {
         return product.billOfServices?.reduce((acc, item) => {
@@ -209,16 +221,38 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                     <div className="border-t pt-4">
                                         <h3 className="font-semibold mb-2">Bill of Materials</h3>
                                         <Table>
-                                            <TableHeader><TableRow><TableHead>Material</TableHead><TableHead className="text-right">Quantity</TableHead><TableHead className="text-right">Rate</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader>
+                                            <TableHeader><TableRow><TableHead>Item</TableHead><TableHead className="text-right">Quantity</TableHead><TableHead className="text-right">Rate</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader>
                                             <TableBody>
                                                 {product.billOfMaterials.map(item => {
                                                     const material = allProducts.find(p => p.id === item.productId);
-                                                    const rate = material?.purchasePrice || 0;
-                                                    const amount = rate * item.quantity;
+                                                    const adhocItem = adhocItems.find(ai => ai.id === item.productId);
+                                                    
+                                                    let name = item.productId;
+                                                    let rate = 0;
+                                                    let unit = '';
+                                                    
+                                                    if (material) {
+                                                        name = material.name;
+                                                        rate = material.purchasePrice;
+                                                        unit = material.unit;
+                                                    } else if (adhocItem) {
+                                                        name = adhocItem.name;
+                                                        rate = adhocItem.defaultCost;
+                                                        unit = 'unit';
+                                                    } else if (item.productId.startsWith('consumable-')) {
+                                                        // This is a grouped consumable, we can't show a rate easily.
+                                                        // We will show the total cost as the rate for quantity 1
+                                                        name = item.productId.replace('consumable-', 'Consumable: ');
+                                                        rate = item.cost || 0; // The cost should be pre-calculated
+                                                        unit = 'lump sum';
+                                                    }
+                                                    
+                                                    const amount = (rate || 0) * item.quantity;
+                                                    
                                                     return (
                                                         <TableRow key={item.productId}>
-                                                            <TableCell>{material?.name || item.productId}</TableCell>
-                                                            <TableCell className="text-right">{item.quantity} {material?.unit}</TableCell>
+                                                            <TableCell>{name}</TableCell>
+                                                            <TableCell className="text-right">{item.quantity} {unit}</TableCell>
                                                             <TableCell className="text-right font-mono">{formatCurrency(rate)}</TableCell>
                                                             <TableCell className="text-right font-mono font-semibold">{formatCurrency(amount)}</TableCell>
                                                         </TableRow>
@@ -242,7 +276,7 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                             <TableBody>
                                                 {product.billOfServices.map(item => {
                                                     const service = allProducts.find(p => p.id === item.productId);
-                                                    const rate = service?.purchasePrice || 0;
+                                                    const rate = service?.purchasePrice || service?.salesPrice || 0;
                                                     const amount = rate * item.quantity;
                                                     return (
                                                         <TableRow key={item.productId}>
