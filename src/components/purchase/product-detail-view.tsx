@@ -114,13 +114,12 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
     }
     
     const bomTotalCost = React.useMemo(() => {
-        return product.billOfMaterials?.reduce((acc, item) => {
+        return product.billOfMaterials?.filter(item => item.type !== 'expense').reduce((acc, item) => {
             let cost = 0;
             const material = allProducts.find(p => p.id === item.productId);
             if (material) {
                 cost = material.purchasePrice * item.quantity;
             } else {
-                // For consumables or other non-product items, use the cost stored in the BOM item itself.
                 cost = item.cost || 0;
             }
             return acc + cost;
@@ -128,13 +127,21 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
     }, [product.billOfMaterials, allProducts]);
 
 
+    const otherExpenses = React.useMemo(() => {
+        return product.billOfMaterials?.filter(item => item.type === 'expense') || [];
+    }, [product.billOfMaterials]);
+
     const bosTotalCost = React.useMemo(() => {
-        return product.billOfServices?.reduce((acc, item) => {
+        const servicesCost = product.billOfServices?.reduce((acc, item) => {
             const service = allProducts.find(p => p.id === item.productId);
             const cost = service ? service.purchasePrice * item.quantity : 0;
             return acc + cost;
         }, 0) ?? 0;
-    }, [product.billOfServices, allProducts]);
+        
+        const expensesCost = otherExpenses.reduce((acc, item) => acc + (item.cost || 0), 0);
+
+        return servicesCost + expensesCost;
+    }, [product.billOfServices, otherExpenses, allProducts]);
     
     const totalProductionCost = bomTotalCost + bosTotalCost;
 
@@ -218,34 +225,29 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                     </Card>
                                 </div>
 
-                                {(product.billOfMaterials && product.billOfMaterials.length > 0) && (
+                                {(product.billOfMaterials && product.billOfMaterials.filter(i => i.type !== 'expense').length > 0) && (
                                     <div className="border-t pt-4">
                                         <h3 className="font-semibold mb-2">Bill of Materials</h3>
                                         <Table>
                                             <TableHeader><TableRow><TableHead>Item</TableHead><TableHead className="text-right">Quantity</TableHead><TableHead className="text-right">Rate</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader>
                                             <TableBody>
-                                                {product.billOfMaterials.map(item => {
+                                                {product.billOfMaterials.filter(i => i.type !== 'expense').map(item => {
                                                     const material = allProducts.find(p => p.id === item.productId);
                                                     let name = item.name || item.productId;
                                                     let rate = 0;
-                                                    let amount = 0;
-                                                    let unit = item.unit || 'unit';
                                                     
                                                     if (material) {
                                                         name = material.name;
                                                         rate = material.purchasePrice;
-                                                        amount = rate * item.quantity;
-                                                        unit = material.unit;
-                                                    } else { // This handles consumables and other non-product items
-                                                        name = item.name;
-                                                        amount = item.cost || 0;
-                                                        rate = item.quantity > 0 ? amount / item.quantity : 0;
+                                                    } else {
+                                                        rate = item.quantity > 0 ? (item.cost || 0) / item.quantity : 0;
                                                     }
+                                                    const amount = rate * item.quantity;
                                                     
                                                     return (
                                                         <TableRow key={item.productId}>
                                                             <TableCell>{name}</TableCell>
-                                                            <TableCell className="text-right">{item.quantity} {unit}</TableCell>
+                                                            <TableCell className="text-right">{item.quantity} {item.unit || material?.unit}</TableCell>
                                                             <TableCell className="text-right font-mono">{formatCurrency(rate)}</TableCell>
                                                             <TableCell className="text-right font-mono font-semibold">{formatCurrency(amount)}</TableCell>
                                                         </TableRow>
@@ -261,13 +263,13 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                         </Table>
                                     </div>
                                 )}
-                                {(product.billOfServices && product.billOfServices.length > 0) && (
+                                {(product.billOfServices && product.billOfServices.length > 0 || otherExpenses.length > 0) && (
                                     <div className="border-t pt-4">
-                                        <h3 className="font-semibold mb-2">Bill of Services</h3>
+                                        <h3 className="font-semibold mb-2">Bill of Services & Other Expenses</h3>
                                         <Table>
-                                            <TableHeader><TableRow><TableHead>Service</TableHead><TableHead className="text-right">Quantity (hrs)</TableHead><TableHead className="text-right">Rate</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader>
+                                            <TableHeader><TableRow><TableHead>Service / Expense</TableHead><TableHead className="text-right">Quantity</TableHead><TableHead className="text-right">Rate</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader>
                                             <TableBody>
-                                                {product.billOfServices.map(item => {
+                                                {product.billOfServices?.map(item => {
                                                     const service = allProducts.find(p => p.id === item.productId);
                                                     const rate = service?.purchasePrice || service?.salesPrice || 0;
                                                     const amount = rate * item.quantity;
@@ -280,10 +282,21 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                                         </TableRow>
                                                     )
                                                 })}
+                                                {otherExpenses.map(item => {
+                                                    const rate = item.quantity > 0 ? (item.cost || 0) / item.quantity : 0;
+                                                    return (
+                                                        <TableRow key={item.productId}>
+                                                            <TableCell>{item.name}</TableCell>
+                                                            <TableCell className="text-right">{item.quantity}</TableCell>
+                                                            <TableCell className="text-right font-mono">{formatCurrency(rate)}</TableCell>
+                                                            <TableCell className="text-right font-mono font-semibold">{formatCurrency(item.cost || 0)}</TableCell>
+                                                        </TableRow>
+                                                    )
+                                                })}
                                             </TableBody>
                                             <TableFooter>
                                                 <TableRow>
-                                                    <TableCell colSpan={3} className="text-right font-bold">Total Service Cost</TableCell>
+                                                    <TableCell colSpan={3} className="text-right font-bold">Total Service & Expense Cost</TableCell>
                                                     <TableCell className="text-right font-bold font-mono">{formatCurrency(bosTotalCost)}</TableCell>
                                                 </TableRow>
                                             </TableFooter>
