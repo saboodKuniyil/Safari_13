@@ -164,7 +164,7 @@ export function CategoryDialog({
 }
 
 
-function CategoryCard({ title, categories, products }: { title: ProductCategory['productType'], categories: ProductCategory[], products: Product[] }) {
+function CategoryCard({ title, categories, products, onDataChange }: { title: ProductCategory['productType'], categories: ProductCategory[], products: Product[], onDataChange: () => void }) {
     const [isDialogOpen, setIsDialogOpen] = React.useState(false);
     const [isAlertOpen, setIsAlertOpen] = React.useState(false);
     const [categoryToEdit, setCategoryToEdit] = React.useState<ProductCategory | null>(null);
@@ -191,6 +191,7 @@ function CategoryCard({ title, categories, products }: { title: ProductCategory[
             const result = await deleteProductCategory(categoryToDelete.name);
             if (result.message.includes('success')) {
                 toast({ title: 'Success', description: result.message });
+                onDataChange();
             } else {
                 toast({ variant: 'destructive', title: 'Error', description: result.message });
             }
@@ -271,6 +272,7 @@ function CategoryCard({ title, categories, products }: { title: ProductCategory[
         setIsOpen={setIsDialogOpen}
         categoryToEdit={categoryToEdit}
         productType={title}
+        onSuccess={onDataChange}
     />
      <AlertDialog open={isAlertOpen} onOpenChange={setIsAlertOpen}>
         <AlertDialogContent>
@@ -296,9 +298,10 @@ function CategoryCard({ title, categories, products }: { title: ProductCategory[
 interface ProductPreferencesProps {
     categories: ProductCategory[];
     products: Product[];
+    onDataChange: () => void;
 }
 
-export function ProductPreferences({ categories, products }: ProductPreferencesProps) {
+export function ProductPreferences({ categories, products, onDataChange }: ProductPreferencesProps) {
   return (
     <div className="space-y-6">
         {productTypes.map(type => (
@@ -307,6 +310,7 @@ export function ProductPreferences({ categories, products }: ProductPreferencesP
                 title={type}
                 categories={categories.filter(c => c.productType === type)}
                 products={products}
+                onDataChange={onDataChange}
             />
         ))}
     </div>

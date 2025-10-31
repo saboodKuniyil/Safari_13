@@ -1,5 +1,8 @@
 
 
+'use client';
+
+import * as React from 'react';
 import { ProductPreferences } from "@/components/settings/product-preferences";
 import { getProductCategories, getAdhocItems, getUnits, getProducts } from '@/lib/db';
 import type { ProductCategory, AdhocItem, UnitOfMeasure, Product } from "@/lib/db";
@@ -7,19 +10,37 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { AdhocItemPreferences } from "@/components/settings/adhoc-item-preferences";
 import { UnitsManagement } from "@/components/settings/units-management";
+import { Skeleton } from '@/components/ui/skeleton';
 
-async function fetchData() {
-  const [categories, adhocItems, units, products] = await Promise.all([
-    getProductCategories(),
-    getAdhocItems(),
-    getUnits(),
-    getProducts(),
-  ]);
-  return { categories, adhocItems, units, products };
-}
+export default function PurchaseSettingsPage() {
+  const [data, setData] = React.useState<{
+    categories: ProductCategory[];
+    adhocItems: AdhocItem[];
+    units: UnitOfMeasure[];
+    products: Product[];
+  } | null>(null);
+  const [isLoading, setIsLoading] = React.useState(true);
 
-export default async function PurchaseSettingsPage() {
-  const { categories, adhocItems, units, products } = await fetchData();
+  const fetchData = React.useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const [categories, adhocItems, units, products] = await Promise.all([
+        getProductCategories(),
+        getAdhocItems(),
+        getUnits(),
+        getProducts(),
+      ]);
+      setData({ categories, adhocItems, units, products });
+    } catch (error) {
+      console.error("Failed to fetch settings data:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    fetchData();
+  }, [fetchData]);
   
   return (
     <div className="flex-1 space-y-4 p-2 md:p-4 pt-4">
@@ -35,17 +56,29 @@ export default async function PurchaseSettingsPage() {
           <TabsContent value="product">
             <Card>
                 <CardContent className="pt-6">
-                    <ProductPreferences categories={categories} products={products} />
+                    {isLoading || !data ? (
+                      <Skeleton className="h-64" />
+                    ) : (
+                      <ProductPreferences categories={data.categories} products={data.products} onDataChange={fetchData} />
+                    )}
                 </CardContent>
             </Card>
           </TabsContent>
           <TabsContent value="units">
-             <UnitsManagement units={units} />
+             {isLoading || !data ? (
+                <Skeleton className="h-64" />
+              ) : (
+                <UnitsManagement units={data.units} />
+              )}
           </TabsContent>
            <TabsContent value="adhoc">
             <Card>
                 <CardContent className="pt-6">
-                    <AdhocItemPreferences adhocItems={adhocItems} />
+                    {isLoading || !data ? (
+                      <Skeleton className="h-64" />
+                    ) : (
+                      <AdhocItemPreferences adhocItems={data.adhocItems} />
+                    )}
                 </CardContent>
             </Card>
           </TabsContent>

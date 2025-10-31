@@ -119,6 +119,10 @@
           {
             "name": "Veneer",
             "abbreviation": "VNR"
+          },
+          {
+            "name": "Ciita",
+            "abbreviation": "CII"
           }
         ]
       },
@@ -217,6 +221,21 @@
           {
             "name": "Side Table",
             "abbreviation": "ST"
+          }
+        ]
+      },
+      {
+        "name": "Painting",
+        "abbreviation": "PNT",
+        "productType": "Raw Material",
+        "subcategories": [
+          {
+            "name": "Pu glossy paint",
+            "abbreviation": "PUG"
+          },
+          {
+            "name": "NC Glossy paint",
+            "abbreviation": "NCG"
           }
         ]
       }

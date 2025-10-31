@@ -212,6 +212,22 @@
             "quantity": 11
           }
         ]
+      },
+      {
+        "id": "RM_PNT_7001",
+        "name": "Miller paint 25255",
+        "description": "",
+        "imageUrl": "",
+        "type": "Raw Material",
+        "category": "Painting",
+        "subcategory": "NC Glossy paint",
+        "purchasePrice": 233,
+        "salesPrice": 344,
+        "stock": 0,
+        "unit": "kg",
+        "reorderLevel": 12,
+        "billOfMaterials": [],
+        "billOfServices": []
       }
     ],
     "productCategories": [],

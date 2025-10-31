@@ -839,5 +839,3 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
     </>
   );
 }
-
-    
