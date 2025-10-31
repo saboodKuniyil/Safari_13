@@ -239,10 +239,17 @@ export function SalesOrderDetailView({ salesOrder, customer, products, estimatio
                                         <TableCell className="text-right">{formatCurrency(item.rate)}</TableCell>
                                         <TableCell className="text-right font-semibold">{formatCurrency(item.quantity * item.rate)}</TableCell>
                                         <TableCell className="text-right">
-                                            {isFinishedGood && (
-                                                 <Button variant="outline" size="sm" onClick={() => handleCreateTaskForItem(item.id)}>
-                                                    <Briefcase className="h-4 w-4" />
-                                                </Button>
+                                             {isFinishedGood && (
+                                                item.isTaskCreated ? (
+                                                    <Badge variant="secondary" className="border-green-600">
+                                                        <CheckCircle2 className="mr-1 h-3 w-3 text-green-600"/>
+                                                        Task Created
+                                                    </Badge>
+                                                ) : (
+                                                    <Button variant="outline" size="sm" onClick={() => handleCreateTaskForItem(item.id)}>
+                                                        <Briefcase className="h-4 w-4" />
+                                                    </Button>
+                                                )
                                             )}
                                         </TableCell>
                                     </TableRow>
@@ -273,6 +280,7 @@ export function SalesOrderDetailView({ salesOrder, customer, products, estimatio
                     setIsOpen={setIsCreateTasksDialogOpen}
                     estimation={estimation}
                     projects={projects}
+                    onProjectCreated={router.refresh}
                 />
             )}
             {selectedOrderItemId && (
@@ -282,6 +290,7 @@ export function SalesOrderDetailView({ salesOrder, customer, products, estimatio
                     projects={projects}
                     salesOrderItemId={selectedOrderItemId}
                     salesOrderTitle={salesOrder.title}
+                    onProjectCreated={router.refresh}
                 />
             )}
             <DeleteSalesOrderDialog

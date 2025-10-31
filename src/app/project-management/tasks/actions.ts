@@ -3,10 +3,10 @@
 'use server';
 
 import { z } from 'zod';
-import { getTasks, createTask as createDbTask, updateTask as updateDbTask, deleteTask as deleteDbTask, getProjects, getTaskBlueprints, getEstimationById, getUsers, getProductById } from '@/lib/db';
+import { getTasks, createTask as createDbTask, updateTask as updateDbTask, deleteTask as deleteDbTask, getProjects, getTaskBlueprints, getEstimationById, getUsers, getProductById, getSalesOrderById, updateSalesOrder } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import type { BudgetItem, Task } from '@/lib/db';
+import type { BudgetItem, Task, SalesOrder, SalesOrderItem } from '@/lib/db';
 import { format } from 'date-fns';
 
 const budgetItemSchema = z.object({
@@ -14,7 +14,7 @@ const budgetItemSchema = z.object({
   name: z.string(),
   quantity: z.coerce.number(),
   cost: z.coerce.number(),
-  type: z.enum(['product', 'labor', 'expense']),
+  type: z.enum(['product', 'labor', 'expense', 'consumable']),
 });
 
 const taskSchema = z.object({
@@ -252,7 +252,7 @@ export async function updateTaskStatus(taskId: string, newStatus: string): Promi
     }
 
     const blueprintInfo = await getBlueprintInfo(task.projectId);
-    const statusInfo = blueprintInfo?.statuses?.find(s => s.name.toLowerCase().replace(/\s/g, '-') === newStatus);
+    const statusInfo = blueprintInfo?.statuses?.find(s => s.id === newStatus);
     
     if (!statusInfo) {
         return { message: 'Invalid status for this project\'s blueprint.' };
@@ -450,9 +450,20 @@ export async function createTaskFromSalesOrderItem(
   salesOrderTitle: string
 ): Promise<{ message: string, success: boolean }> {
   try {
+    const salesOrder = await getSalesOrderById(salesOrderTitle);
     const product = await getProductById(salesOrderItemId);
+    
     if (!product || product.type !== 'Finished Good') {
       return { message: 'Can only create tasks for Finished Goods.', success: false };
+    }
+
+    if (!salesOrder) {
+      return { message: 'Sales Order not found.', success: false };
+    }
+    
+    const orderItem = salesOrder.items.find(item => item.id === salesOrderItemId);
+    if (orderItem?.isTaskCreated) {
+        return { message: 'A task has already been created for this item.', success: false };
     }
 
     const blueprintInfo = await getBlueprintInfo(projectId);
@@ -467,7 +478,7 @@ export async function createTaskFromSalesOrderItem(
                 name: item.name,
                 quantity: item.quantity,
                 cost: item.cost,
-                type: item.type === 'consumable' ? 'consumable' : 'product',
+                type: 'product',
             });
         });
     }
@@ -486,7 +497,7 @@ export async function createTaskFromSalesOrderItem(
     const nextTaskId = await getNextTaskId();
     const newTask: Task = {
         id: nextTaskId,
-        title: `${product.name} for SO: ${salesOrderTitle}`,
+        title: `${product.name} for SO: ${salesOrder.id}`,
         description: `Manufacturing task for product ${product.name} (${product.id}).`,
         label: 'feature',
         status: initialStatus,
@@ -498,12 +509,18 @@ export async function createTaskFromSalesOrderItem(
         completionPercentage: initialCompletion ?? 0,
     };
     await createDbTask(newTask);
+
+    // Mark the item as converted
+    const updatedItems = salesOrder.items.map(item =>
+        item.id === salesOrderItemId ? { ...item, isTaskCreated: true } : item
+    );
+    await updateSalesOrder({ ...salesOrder, items: updatedItems });
     
     revalidatePath(`/project-management/projects/${projectId}`);
+    revalidatePath(`/sales/sales-orders/${salesOrder.id}`);
     return { message: `Task for ${product.name} created successfully.`, success: true };
   } catch (error) {
     console.error("Error creating task from sales order item:", error);
     return { message: 'Failed to create task.', success: false };
   }
 }
-    

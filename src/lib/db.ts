@@ -306,6 +306,7 @@ export type SalesOrderItem = {
   rate: number;
   type: 'product' | 'adhoc';
   total: number;
+  isTaskCreated?: boolean;
 };
 
 export type QuotationItem = SalesOrderItem;
