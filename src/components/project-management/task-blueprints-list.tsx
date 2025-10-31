@@ -102,12 +102,13 @@ export function TaskBlueprintsList({ data }: TaskBlueprintsListProps) {
       id: 'actions',
       cell: ({ row }) => {
         const blueprint = row.original;
+        const isDefault = blueprint.id === 'bp-default';
         return (
           <div className="text-right">
              <Button variant="ghost" size="icon" onClick={() => handleEdit(blueprint)}>
                 <Edit className="h-4 w-4" />
             </Button>
-            <Button variant="ghost" size="icon" onClick={() => handleDelete(blueprint)}>
+            <Button variant="ghost" size="icon" onClick={() => handleDelete(blueprint)} disabled={isDefault}>
                 <Trash2 className="h-4 w-4 text-destructive" />
             </Button>
           </div>
@@ -142,12 +143,7 @@ export function TaskBlueprintsList({ data }: TaskBlueprintsListProps) {
                         {headerGroup.headers.map((header) => {
                         return (
                             <TableHead key={header.id} className="p-2">
-                            {header.isPlaceholder
-                                ? null
-                                : flexRender(
-                                    header.column.columnDef.header,
-                                    header.getContext()
-                                )}
+                            {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
                             </TableHead>
                         );
                         })}
@@ -204,10 +200,10 @@ export function TaskBlueprintsList({ data }: TaskBlueprintsListProps) {
             </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDelete} className="bg-destructive hover:bg-destructive/90">
-                Delete
-            </AlertDialogAction>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={confirmDelete} className="bg-destructive hover:bg-destructive/90">
+                    Delete
+                </AlertDialogAction>
             </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

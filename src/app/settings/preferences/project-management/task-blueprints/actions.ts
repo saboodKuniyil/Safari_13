@@ -118,6 +118,9 @@ export async function updateTaskBlueprint(
 export async function deleteTaskBlueprint(
   blueprintId: string
 ): Promise<{ message: string }> {
+  if (blueprintId === 'bp-default') {
+    return { message: 'The default blueprint cannot be deleted.' };
+  }
   try {
     const projects = await getProjects();
     const isBlueprintInUse = projects.some(p => p.taskBlueprintId === blueprintId);

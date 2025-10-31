@@ -99,7 +99,32 @@
     }
   ],
   "projectManagement": {
-    "taskBlueprints": []
+    "taskBlueprints": [
+      {
+        "id": "bp-default",
+        "name": "Default Blueprint",
+        "statuses": [
+          {
+            "id": "todo",
+            "name": "To Do",
+            "completionPercentage": 0,
+            "transitions": []
+          },
+          {
+            "id": "in-progress",
+            "name": "In Progress",
+            "completionPercentage": 50,
+            "transitions": []
+          },
+          {
+            "id": "done",
+            "name": "Done",
+            "completionPercentage": 100,
+            "transitions": []
+          }
+        ]
+      }
+    ]
   },
   "purchase": {
     "productCategories": [
