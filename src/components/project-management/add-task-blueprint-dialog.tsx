@@ -38,9 +38,9 @@ export function AddTaskBlueprintDialog() {
   const [isOpen, setIsOpen] = React.useState(false);
   const [nextId, setNextId] = React.useState('');
   const [statuses, setStatuses] = React.useState<Partial<BlueprintStatus>[]>([
-    { name: 'To Do', completionPercentage: 0, transitions: [] },
-    { name: 'In Progress', completionPercentage: 50, transitions: [] },
-    { name: 'Done', completionPercentage: 100, transitions: [] },
+    { id: 'to-do', name: 'To Do', completionPercentage: 0, transitions: [] },
+    { id: 'in-progress', name: 'In Progress', completionPercentage: 50, transitions: [] },
+    { id: 'done', name: 'Done', completionPercentage: 100, transitions: [] },
   ]);
   const [newStatusName, setNewStatusName] = React.useState('');
   const [users, setUsers] = React.useState<User[]>([]);
@@ -58,9 +58,9 @@ export function AddTaskBlueprintDialog() {
         setIsOpen(false);
         formRef.current?.reset();
         setStatuses([
-            { name: 'To Do', completionPercentage: 0, transitions: [] },
-            { name: 'In Progress', completionPercentage: 50, transitions: [] },
-            { name: 'Done', completionPercentage: 100, transitions: [] },
+            { id: 'to-do', name: 'To Do', completionPercentage: 0, transitions: [] },
+            { id: 'in-progress', name: 'In Progress', completionPercentage: 50, transitions: [] },
+            { id: 'done', name: 'Done', completionPercentage: 100, transitions: [] },
         ]);
       }
     }
@@ -80,8 +80,8 @@ export function AddTaskBlueprintDialog() {
     }
   };
 
-  const handleRemoveStatus = (statusToRemove: string) => {
-    setStatuses(statuses.filter(status => status.name !== statusToRemove));
+  const handleRemoveStatus = (statusId: string) => {
+    setStatuses(statuses.filter(status => status.id !== statusId));
   };
   
   const handleStatusChange = (index: number, field: keyof Omit<BlueprintStatus, 'id'>, value: string | number | BlueprintTransition[]) => {
@@ -202,7 +202,7 @@ export function AddTaskBlueprintDialog() {
                                         </DropdownMenuRadioGroup>
                                     </DropdownMenuContent>
                                 </DropdownMenu>
-                                <Button type="button" variant="ghost" size="icon" onClick={() => handleRemoveStatus(status.name!)}>
+                                <Button type="button" variant="ghost" size="icon" onClick={() => handleRemoveStatus(status.id!)}>
                                     <X className="h-4 w-4 text-destructive" />
                                 </Button>
                             </div>
@@ -211,7 +211,7 @@ export function AddTaskBlueprintDialog() {
                                 <div className="flex flex-wrap items-center gap-2">
                                     {status.transitions?.map(t => (
                                         <Badge key={t.toStatus} variant="secondary">
-                                            {t.toStatus}
+                                            {statuses.find(s => s.id === t.toStatus)?.name || t.toStatus}
                                             <button type="button" onClick={() => handleRemoveTransition(index, t.toStatus)} className="ml-1 rounded-full hover:bg-muted-foreground/20 p-0.5">
                                                 <X className="h-3 w-3" />
                                             </button>
@@ -223,7 +223,7 @@ export function AddTaskBlueprintDialog() {
                                         </SelectTrigger>
                                         <SelectContent>
                                             {statuses.filter(s => s.name !== status.name).map(s => (
-                                                <SelectItem key={s.name} value={s.name!}>
+                                                <SelectItem key={s.id} value={s.id!}>
                                                     {s.name}
                                                 </SelectItem>
                                             ))}

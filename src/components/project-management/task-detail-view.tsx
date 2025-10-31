@@ -1,5 +1,3 @@
-
-
 'use client'
 
 import { Badge } from "@/components/ui/badge"
@@ -235,7 +233,7 @@ export function TaskDetailView({ task, project, issues, projects, taskBlueprints
                             })}
                         </TableBody>
                         <TableFooter>
-                            <TableRow className="font-bold border-t-2">
+                            <TableRow className="font-bold text-lg">
                                 <TableCell>Total</TableCell>
                                 <TableCell className="text-right font-mono">{formatCurrency(costDetails.budget.total)}</TableCell>
                                 <TableCell className="text-right font-mono">{formatCurrency(costDetails.actual.total)}</TableCell>

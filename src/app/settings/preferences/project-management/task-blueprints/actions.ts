@@ -7,6 +7,7 @@ import { getTaskBlueprints, createTaskBlueprint as createDbTaskBlueprint, update
 import { revalidatePath } from 'next/cache';
 
 const blueprintStatusSchema = z.object({
+  id: z.string(),
   name: z.string().min(1, 'Status name cannot be empty'),
   completionPercentage: z.coerce.number().min(0).max(100),
   assignee: z.string().optional(),

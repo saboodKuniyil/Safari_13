@@ -105,20 +105,22 @@
         "name": "Default Blueprint",
         "statuses": [
           {
-            "name": "Start",
-            "completionPercentage": 0
+            "id": "to-do",
+            "name": "To Do",
+            "completionPercentage": 0,
+            "transitions": []
           },
           {
+            "id": "in-progress",
             "name": "In Progress",
-            "completionPercentage": 50
+            "completionPercentage": 50,
+            "transitions": []
           },
           {
+            "id": "done",
             "name": "Done",
-            "completionPercentage": 100
-          },
-          {
-            "name": "cancell",
-            "completionPercentage": 20
+            "completionPercentage": 100,
+            "transitions": []
           }
         ]
       }
