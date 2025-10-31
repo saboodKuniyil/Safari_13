@@ -116,7 +116,7 @@ export function AddProjectDialog({ taskBlueprints }: AddProjectDialogProps) {
           </div>
           <div className="grid grid-cols-4 items-center gap-4">
             <Label htmlFor="title" className="text-right">
-              Title
+              Title <span className="text-destructive">*</span>
             </Label>
             <Input id="title" name="title" className="col-span-3" />
             {state.errors?.title && (
@@ -242,7 +242,7 @@ export function AddProjectDialog({ taskBlueprints }: AddProjectDialogProps) {
           </div>
           <div className="grid grid-cols-4 items-center gap-4">
             <Label htmlFor="taskBlueprintId" className="text-right">
-              Task Blueprint*
+              Task Blueprint <span className="text-destructive">*</span>
             </Label>
             <Select name="taskBlueprintId">
               <SelectTrigger className="col-span-3">
@@ -269,5 +269,3 @@ export function AddProjectDialog({ taskBlueprints }: AddProjectDialogProps) {
     </Dialog>
   );
 }
-
-    
