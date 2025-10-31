@@ -1,29 +1,6 @@
 {
   "projectManagement": {
-    "projects": [
-      {
-        "id": "PR_9001",
-        "title": "thickthanara",
-        "description": "",
-        "manager": "Unassigned",
-        "customer": "Unassigned",
-        "startDate": "2025-10-25",
-        "endDate": "2025-11-30",
-        "status": "in-progress",
-        "taskBlueprintId": "bp-construction"
-      },
-      {
-        "id": "PR_9002",
-        "title": "this is a project doin with line",
-        "description": "",
-        "manager": "Unassigned",
-        "customer": "Unassigned",
-        "startDate": "2025-10-31",
-        "endDate": "2025-10-31",
-        "status": "in-progress",
-        "taskBlueprintId": "bp-construction"
-      }
-    ],
+    "projects": [],
     "tasks": [],
     "issues": [],
     "taskBlueprints": []
@@ -502,4 +479,3 @@
     "attendance": []
   }
 }
-    

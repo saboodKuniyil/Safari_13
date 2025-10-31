@@ -71,7 +71,7 @@ export async function createProject(
     startDate: formData.get('startDate'),
     endDate: formData.get('endDate'),
     status: formData.get('status'),
-    taskBlueprintId: formData.get('taskBlueprintId'),
+    taskBlueprintId: formData.get('taskBlueprintId') || 'bp-default',
   });
 
   if (!validatedFields.success) {
@@ -199,7 +199,7 @@ export async function createQuickProject(
             startDate: today,
             endDate: today,
             status: 'in-progress',
-            taskBlueprintId: 'bp-construction' // Default blueprint
+            taskBlueprintId: 'bp-default' // Default blueprint
         };
 
         await createDbProject(newProject);
