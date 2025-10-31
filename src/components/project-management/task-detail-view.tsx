@@ -1,3 +1,4 @@
+
 'use client'
 
 import { Badge } from "@/components/ui/badge"
@@ -21,6 +22,8 @@ import { cn } from "@/lib/utils"
 import { parseISO, format } from 'date-fns';
 import { useToast } from "@/hooks/use-toast"
 import { updateTaskStatus } from "@/app/project-management/tasks/actions"
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "../ui/select"
+
 
 export type CostDetails = {
     budget: { product: number; labor: number; consumable: number; expense: number; total: number };
@@ -127,18 +130,23 @@ export function TaskDetailView({ task, project, issues, projects, taskBlueprints
                             <CardDescription>{task.id}</CardDescription>
                         </div>
                         <div className="flex items-center gap-2">
-                             <div className="flex flex-wrap items-center gap-2">
-                                {availableTransitions.map((transition) => {
-                                    const toStatus = selectedBlueprint?.statuses.find(s => s.id === transition.toStatus);
-                                    if (!toStatus) return null;
-
-                                    return (
-                                        <Button key={transition.id} size="sm" variant="default" className="bg-green-600 hover:bg-green-700" onClick={() => handleStatusChange(toStatus.id)} disabled={isPending}>
-                                            {transition.name}
-                                        </Button>
-                                    )
-                                })}
-                            </div>
+                             <Select onValueChange={handleStatusChange} value={task.status} disabled={isPending || availableTransitions.length === 0}>
+                                <SelectTrigger className={cn("w-40 capitalize", statusColors[task.status])}>
+                                    <SelectValue>
+                                        <span className="font-semibold">{currentStatus?.name || task.status}</span>
+                                    </SelectValue>
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {availableTransitions.map(transition => {
+                                        const toStatus = selectedBlueprint?.statuses.find(s => s.id === transition.toStatus);
+                                        return toStatus ? (
+                                            <SelectItem key={transition.id} value={toStatus.id}>
+                                                {toStatus.name}
+                                            </SelectItem>
+                                        ) : null;
+                                    })}
+                                </SelectContent>
+                            </Select>
                              <Button variant="outline" size="icon" onClick={() => setIsEditDialogOpen(true)}>
                                 <Pencil className="h-4 w-4" />
                                 <span className="sr-only">Edit Task</span>

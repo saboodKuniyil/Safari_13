@@ -13,7 +13,29 @@
         "taskBlueprintId": "bp-default"
       }
     ],
-    "tasks": [],
+    "tasks": [
+      {
+        "id": "TS_72001",
+        "projectId": "PR_9001",
+        "title": "this a new task",
+        "description": "",
+        "label": "feature",
+        "status": "done",
+        "priority": "medium",
+        "assignee": "Unassigned",
+        "budget": 1750,
+        "budgetItems": [
+          {
+            "id": "RM_WD_7002-1761916529302",
+            "name": "BTE   ashwood",
+            "quantity": 7,
+            "cost": 250,
+            "type": "product"
+          }
+        ],
+        "completionPercentage": 100
+      }
+    ],
     "issues": [],
     "taskBlueprints": []
   },
