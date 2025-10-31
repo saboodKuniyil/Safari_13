@@ -322,7 +322,7 @@ export type SalesOrder = {
     createdDate: string;
     orderDate: string;
     completionDate?: string;
-}
+};
 
 export type AppliedInvoice = {
     invoiceId: string;

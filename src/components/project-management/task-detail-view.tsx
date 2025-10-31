@@ -71,7 +71,6 @@ const formatDate = (dateString: string | undefined) => {
     if (!dateString) return 'Not set';
     try {
         const date = new Date(dateString);
-        // Add timezone offset to 'trick' the formatter into thinking it's UTC
         const utcDate = new Date(date.getTime() + date.getTimezoneOffset() * 60000);
         return format(utcDate, 'MMM dd, yyyy');
     } catch (error) {
