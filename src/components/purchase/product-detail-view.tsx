@@ -4,7 +4,7 @@
 import * as React from 'react';
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from "@/components/ui/table"
 import type { Product, Bill, Invoice, Despatch, Unit, UnitOfMeasure, StockTransaction, LastPurchase } from "@/lib/db"
 import { Button } from "../ui/button"
 import { Pencil, Trash2, Package, DollarSign } from "lucide-react"
@@ -106,6 +106,24 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
         return 'Invalid Date';
       }
     }
+    
+    const bomTotalCost = React.useMemo(() => {
+        return product.billOfMaterials?.reduce((acc, item) => {
+            const material = allProducts.find(p => p.id === item.productId);
+            const cost = material ? material.purchasePrice * item.quantity : 0;
+            return acc + cost;
+        }, 0) ?? 0;
+    }, [product.billOfMaterials, allProducts]);
+
+    const bosTotalCost = React.useMemo(() => {
+        return product.billOfServices?.reduce((acc, item) => {
+            const service = allProducts.find(p => p.id === item.productId);
+            const cost = service ? service.purchasePrice * item.quantity : 0;
+            return acc + cost;
+        }, 0) ?? 0;
+    }, [product.billOfServices, allProducts]);
+    
+    const totalProductionCost = bomTotalCost + bosTotalCost;
 
     return (
         <>
@@ -191,18 +209,28 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                     <div className="border-t pt-4">
                                         <h3 className="font-semibold mb-2">Bill of Materials</h3>
                                         <Table>
-                                            <TableHeader><TableRow><TableHead>Material</TableHead><TableHead className="text-right">Quantity</TableHead></TableRow></TableHeader>
+                                            <TableHeader><TableRow><TableHead>Material</TableHead><TableHead className="text-right">Quantity</TableHead><TableHead className="text-right">Rate</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader>
                                             <TableBody>
                                                 {product.billOfMaterials.map(item => {
                                                     const material = allProducts.find(p => p.id === item.productId);
+                                                    const rate = material?.purchasePrice || 0;
+                                                    const amount = rate * item.quantity;
                                                     return (
                                                         <TableRow key={item.productId}>
                                                             <TableCell>{material?.name || item.productId}</TableCell>
                                                             <TableCell className="text-right">{item.quantity} {material?.unit}</TableCell>
+                                                            <TableCell className="text-right font-mono">{formatCurrency(rate)}</TableCell>
+                                                            <TableCell className="text-right font-mono font-semibold">{formatCurrency(amount)}</TableCell>
                                                         </TableRow>
                                                     )
                                                 })}
                                             </TableBody>
+                                            <TableFooter>
+                                                <TableRow>
+                                                    <TableCell colSpan={3} className="text-right font-bold">Total Material Cost</TableCell>
+                                                    <TableCell className="text-right font-bold font-mono">{formatCurrency(bomTotalCost)}</TableCell>
+                                                </TableRow>
+                                            </TableFooter>
                                         </Table>
                                     </div>
                                 )}
@@ -210,21 +238,38 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                     <div className="border-t pt-4">
                                         <h3 className="font-semibold mb-2">Bill of Services</h3>
                                         <Table>
-                                            <TableHeader><TableRow><TableHead>Service</TableHead><TableHead className="text-right">Quantity (hrs)</TableHead></TableRow></TableHeader>
+                                            <TableHeader><TableRow><TableHead>Service</TableHead><TableHead className="text-right">Quantity (hrs)</TableHead><TableHead className="text-right">Rate</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader>
                                             <TableBody>
                                                 {product.billOfServices.map(item => {
                                                     const service = allProducts.find(p => p.id === item.productId);
+                                                    const rate = service?.purchasePrice || 0;
+                                                    const amount = rate * item.quantity;
                                                     return (
                                                         <TableRow key={item.productId}>
                                                             <TableCell>{service?.name || item.productId}</TableCell>
                                                             <TableCell className="text-right">{item.quantity}</TableCell>
+                                                            <TableCell className="text-right font-mono">{formatCurrency(rate)}</TableCell>
+                                                            <TableCell className="text-right font-mono font-semibold">{formatCurrency(amount)}</TableCell>
                                                         </TableRow>
                                                     )
                                                 })}
                                             </TableBody>
+                                            <TableFooter>
+                                                <TableRow>
+                                                    <TableCell colSpan={3} className="text-right font-bold">Total Service Cost</TableCell>
+                                                    <TableCell className="text-right font-bold font-mono">{formatCurrency(bosTotalCost)}</TableCell>
+                                                </TableRow>
+                                            </TableFooter>
                                         </Table>
                                     </div>
                                 )}
+                                 {(product.billOfMaterials && product.billOfMaterials.length > 0 || product.billOfServices && product.billOfServices.length > 0) && (
+                                     <div className="flex justify-end pt-4">
+                                        <Card className="p-4 bg-muted/50">
+                                            <h4 className="font-semibold text-lg text-right">Total Production Cost: <span className="font-bold font-mono ml-4">{formatCurrency(totalProductionCost)}</span></h4>
+                                        </Card>
+                                     </div>
+                                 )}
                              </div>
                         </TabsContent>
                         <TabsContent value="transactions" className="pt-4">
