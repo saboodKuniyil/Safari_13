@@ -4,7 +4,7 @@
 
 import * as React from 'react';
 import { ProjectsGanttChart, GanttView } from "@/components/project-management/projects-gantt-chart";
-import { getProjects as fetchProjects, getTasks as fetchTasks, getTaskBlueprints as fetchTaskBlueprints, getEstimations } from '@/lib/db';
+import { getProjects as fetchProjects, getTasks as fetchTasks, getTaskBlueprints as fetchTaskBlueprints } from '@/lib/db';
 import type { Project } from "@/components/project-management/projects-list";
 import type { Task } from "@/components/project-management/tasks-list";
 import type { TaskBlueprint } from "@/components/project-management/task-blueprints-list";
@@ -56,11 +56,10 @@ export function ProjectsClientPage({
   
   const refreshData = React.useCallback(async () => {
       setIsLoading(true);
-      const { projects, tasks, taskBlueprints, estimations: fetchedEstimations } = await getData();
+      const { projects, tasks, taskBlueprints } = await getData();
       setProjects(projects);
       setTasks(tasks);
       setTaskBlueprints(taskBlueprints);
-      // We may not need to update estimations if they are static for the page load
       setIsLoading(false);
   }, []);
 
@@ -86,13 +85,12 @@ export function ProjectsClientPage({
   }, [tasks, filteredProjectIds]);
 
   async function getData() {
-    const [projects, tasks, taskBlueprints, estimations] = await Promise.all([
+    const [projects, tasks, taskBlueprints] = await Promise.all([
       fetchProjects(),
       fetchTasks(),
       fetchTaskBlueprints(),
-      getEstimations(),
     ]);
-    return { projects, tasks, taskBlueprints, estimations };
+    return { projects, tasks, taskBlueprints };
   }
 
   return (

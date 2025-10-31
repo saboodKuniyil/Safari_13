@@ -397,7 +397,49 @@
     ]
   },
   "sales": {
-    "estimations": [],
+    "estimations": [
+      {
+        "id": "EST-1001",
+        "customerId": "CUS-001",
+        "customerName": "sabood",
+        "reference": "",
+        "estimationDate": "2025-10-31",
+        "expiryDate": "",
+        "salesperson": "Sabood",
+        "estimationName": "Bench making chittra",
+        "tasks": [
+          {
+            "id": "task-1761910578697",
+            "title": "Task_001",
+            "description": "",
+            "quantity": 1,
+            "items": [
+              {
+                "id": "RM_WD_7001-1761910590902",
+                "name": "Picasa Ashwood formaca",
+                "quantity": 15,
+                "cost": 120,
+                "type": "product"
+              },
+              {
+                "id": "RM_WD_7002-1761910608390",
+                "name": "BTE   ashwood",
+                "quantity": 6,
+                "cost": 250,
+                "type": "product"
+              }
+            ]
+          }
+        ],
+        "subTotal": 3300,
+        "roundOff": 0,
+        "totalCost": 3300,
+        "customerNotes": "",
+        "termsAndConditions": "1. Payment to be made within 30 days of the invoice date.\\n2. This quotation is valid for 15 days.",
+        "title": "Bench making chittra",
+        "status": "approved"
+      }
+    ],
     "quotations": [],
     "salesOrders": [],
     "payments": [],

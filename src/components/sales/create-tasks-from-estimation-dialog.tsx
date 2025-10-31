@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -23,85 +24,23 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import type { Estimation, EstimationTask, Project } from '@/lib/db';
-import { createTasksFromEstimation, createQuickProject } from '@/app/project-management/projects/actions';
+import { createTasksFromEstimation } from '@/app/project-management/projects/actions';
 import { Checkbox } from '../ui/checkbox';
 import { Card, CardContent } from '../ui/card';
-import { PlusCircle } from 'lucide-react';
-import { Input } from '../ui/input';
-
-function QuickCreateProjectDialog({ 
-    isOpen, 
-    setIsOpen, 
-    onProjectCreated 
-}: { 
-    isOpen: boolean, 
-    setIsOpen: (open: boolean) => void,
-    onProjectCreated: () => void,
-}) {
-    const [name, setName] = React.useState('');
-    const [isPending, startTransition] = React.useTransition();
-    const { toast } = useToast();
-
-    const handleCreateProject = async () => {
-        if (!name.trim()) {
-            toast({ variant: 'destructive', title: 'Error', description: 'Project name is required.' });
-            return;
-        }
-        startTransition(async () => {
-            const formData = new FormData();
-            formData.set('title', name);
-            const result = await createQuickProject({ message: '', errors: {} }, formData);
-
-            if (result.errors) {
-                toast({ variant: 'destructive', title: 'Error', description: result.message });
-            } else {
-                toast({ title: 'Success', description: result.message });
-                onProjectCreated();
-                setIsOpen(false);
-            }
-        });
-    }
-
-    return (
-        <Dialog open={isOpen} onOpenChange={setIsOpen}>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Create New Project</DialogTitle>
-                    <DialogDescription>
-                        Quickly create a new project. You can add more details later.
-                    </DialogDescription>
-                </DialogHeader>
-                <div className="space-y-2 py-4">
-                    <Label htmlFor="project-name">Project Name</Label>
-                    <Input id="project-name" value={name} onChange={(e) => setName(e.target.value)} />
-                </div>
-                <DialogFooter>
-                    <DialogClose asChild><Button variant="outline" type="button">Cancel</Button></DialogClose>
-                    <Button onClick={handleCreateProject} disabled={isPending}>
-                        {isPending ? 'Creating...' : 'Create Project'}
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-    )
-}
-
 
 interface CreateTasksFromEstimationDialogProps {
     estimation: Estimation;
     projects: Project[];
     isOpen: boolean;
     setIsOpen: (open: boolean) => void;
-    onProjectCreated: () => void;
 }
 
-export function CreateTasksFromEstimationDialog({ estimation, projects, isOpen, setIsOpen, onProjectCreated }: CreateTasksFromEstimationDialogProps) {
+export function CreateTasksFromEstimationDialog({ estimation, projects, isOpen, setIsOpen }: CreateTasksFromEstimationDialogProps) {
   const [selectedProjectId, setSelectedProjectId] = React.useState<string | null>(null);
   const [selectedTaskIds, setSelectedTaskIds] = React.useState<string[]>(() => estimation.tasks.map(t => t.id));
   const [isPending, startTransition] = React.useTransition();
   const { toast } = useToast();
   const router = useRouter();
-  const [isQuickCreateOpen, setIsQuickCreateOpen] = React.useState(false);
 
   const handleTaskSelection = (taskId: string, checked: boolean) => {
     setSelectedTaskIds(prev =>
@@ -136,7 +75,6 @@ export function CreateTasksFromEstimationDialog({ estimation, projects, isOpen, 
   };
   
   return (
-    <>
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
@@ -162,9 +100,6 @@ export function CreateTasksFromEstimationDialog({ estimation, projects, isOpen, 
                 ) : (
                     <div className="text-center text-sm text-muted-foreground p-4">No projects available.</div>
                 )}
-                 <Button variant="ghost" className="w-full justify-start mt-1" type="button" onClick={() => setIsQuickCreateOpen(true)}>
-                    <PlusCircle className="mr-2 h-4 w-4" /> Create new project...
-                </Button>
               </SelectContent>
             </Select>
           </div>
@@ -205,11 +140,5 @@ export function CreateTasksFromEstimationDialog({ estimation, projects, isOpen, 
           </DialogFooter>
       </DialogContent>
     </Dialog>
-     <QuickCreateProjectDialog 
-        isOpen={isQuickCreateOpen}
-        setIsOpen={setIsQuickCreateOpen}
-        onProjectCreated={onProjectCreated}
-     />
-     </>
   );
 }

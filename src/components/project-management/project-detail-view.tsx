@@ -19,7 +19,6 @@ import Link from 'next/link';
 import { TaskBlueprint } from "./task-blueprints-list"
 import { AddTaskDialog } from "./add-task-dialog"
 import type { Estimation } from "@/lib/db"
-import { AddTaskFromEstimationDialog } from "./add-task-from-estimation-dialog"
 import { getProjects as fetchProjects } from '@/lib/db';
 
 interface ProjectDetailViewProps {
@@ -145,11 +144,6 @@ export function ProjectDetailView({ project, tasks, taskBlueprints, estimations:
                                 </Button>
                             }
                         />
-                        <AddTaskFromEstimationDialog
-                            projectId={project.id}
-                            estimations={estimations}
-                            onProjectCreated={refreshProjects}
-                         />
                     </div>
                 </CardHeader>
                 <CardContent className="p-4 pt-0">

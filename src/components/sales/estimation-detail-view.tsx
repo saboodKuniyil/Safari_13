@@ -1,6 +1,6 @@
 
 
-'use client'
+'use client';
 
 import * as React from 'react';
 import { Badge } from "@/components/ui/badge"
@@ -17,7 +17,6 @@ import { updateEstimationStatus } from '@/app/sales/estimations/actions';
 import { createQuotationFromEstimation } from '@/app/sales/quotations/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import { CreateTasksFromEstimationDialog } from './create-tasks-from-estimation-dialog';
 import { getProjects as fetchProjects } from '@/lib/db';
 
 interface EstimationDetailViewProps {
@@ -39,7 +38,6 @@ const statusColors: Record<Estimation['status'], string> = {
 export function EstimationDetailView({ estimation, products, customers, projects: initialProjects }: EstimationDetailViewProps) {
     const { currency } = useModules();
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
-    const [isCreateTasksDialogOpen, setIsCreateTasksDialogOpen] = React.useState(false);
     const [isCreatingQuote, setIsCreatingQuote] = React.useState(false);
     const [isChangingStatus, setIsChangingStatus] = React.useState(false);
     const [projects, setProjects] = React.useState(initialProjects);
@@ -103,10 +101,6 @@ export function EstimationDetailView({ estimation, products, customers, projects
                         <div className="flex items-center gap-2">
                              {currentStatus === 'approved' && (
                                 <>
-                                <Button type="button" onClick={() => setIsCreateTasksDialogOpen(true)}>
-                                    <Briefcase className="mr-2 h-4 w-4" />
-                                    Create Project Tasks
-                                </Button>
                                 <Button type="button" onClick={handleCreateQuotation} disabled={isCreatingQuote}>
                                     <FileSignature className="mr-2 h-4 w-4" />
                                     {isCreatingQuote ? 'Creating...' : 'Create Quotation'}
@@ -191,13 +185,6 @@ export function EstimationDetailView({ estimation, products, customers, projects
                 isOpen={isDeleteDialogOpen}
                 setIsOpen={setIsDeleteDialogOpen}
                 estimation={estimation}
-            />
-            <CreateTasksFromEstimationDialog
-                isOpen={isCreateTasksDialogOpen}
-                setIsOpen={setIsCreateTasksDialogOpen}
-                estimation={estimation}
-                projects={projects}
-                onProjectCreated={refreshProjects}
             />
         </div>
     )
