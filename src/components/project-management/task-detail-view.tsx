@@ -145,16 +145,27 @@ export function TaskDetailView({ task, project, issues, projects, taskBlueprints
                         <Badge variant="outline" className={`capitalize text-lg border-0 ${statusColors[task.status]}`}>
                             {currentStatus?.name || task.status}
                         </Badge>
-                        {availableTransitions.length > 0 && <ArrowRight className="h-4 w-4 text-muted-foreground" />}
-                        {availableTransitions.map(transition => {
-                            const toStatus = selectedBlueprint?.statuses.find(s => s.id === transition.toStatus);
-                            if (!toStatus) return null;
-                            return (
-                                <Button key={transition.id} variant="outline" size="sm" onClick={() => handleStatusChange(toStatus.id)} disabled={isPending}>
-                                    {isPending ? 'Updating...' : `Move to ${toStatus.name}`}
-                                </Button>
-                            )
-                        })}
+                        
+                        {availableTransitions.length === 1 && (
+                             <Button size="sm" onClick={() => handleStatusChange(availableTransitions[0].toStatus)} disabled={isPending}>
+                                {isPending ? 'Updating...' : `Move to ${selectedBlueprint?.statuses.find(s => s.id === availableTransitions[0].toStatus)?.name}`}
+                                <ArrowRight className="ml-2 h-4 w-4"/>
+                            </Button>
+                        )}
+                        {availableTransitions.length > 1 && (
+                            <>
+                                <ArrowRight className="h-4 w-4 text-muted-foreground" />
+                                {availableTransitions.map(transition => {
+                                    const toStatus = selectedBlueprint?.statuses.find(s => s.id === transition.toStatus);
+                                    if (!toStatus) return null;
+                                    return (
+                                        <Button key={transition.id} variant="outline" size="sm" onClick={() => handleStatusChange(toStatus.id)} disabled={isPending}>
+                                            {isPending ? 'Updating...' : toStatus.name}
+                                        </Button>
+                                    )
+                                })}
+                            </>
+                        )}
                     </div>
                     {task.description && <p className="text-muted-foreground">{task.description}</p>}
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
