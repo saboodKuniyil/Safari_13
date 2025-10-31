@@ -225,7 +225,7 @@ export function AddProjectDialog({ taskBlueprints }: AddProjectDialogProps) {
             <Label htmlFor="status" className="text-right">
               Status
             </Label>
-            <Select name="status">
+            <Select name="status" defaultValue="in-progress">
               <SelectTrigger className="col-span-3">
                 <SelectValue placeholder="Select a status" />
               </SelectTrigger>
@@ -244,7 +244,7 @@ export function AddProjectDialog({ taskBlueprints }: AddProjectDialogProps) {
             <Label htmlFor="taskBlueprintId" className="text-right">
               Task Blueprint <span className="text-destructive">*</span>
             </Label>
-            <Select name="taskBlueprintId">
+            <Select name="taskBlueprintId" defaultValue="bp-default">
               <SelectTrigger className="col-span-3">
                 <SelectValue placeholder="Select a blueprint" />
               </SelectTrigger>
