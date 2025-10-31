@@ -73,6 +73,8 @@ export function ProjectDetailView({ project, tasks, taskBlueprints, estimations:
         // but for now we'll just log it. The page will need a full refresh to see the new project in the dropdown.
         console.log("Project list should be refreshed.")
     };
+    
+    const blueprint = taskBlueprints.find(bp => bp.id === project.taskBlueprintId);
 
     return (
         <div className="space-y-6">
@@ -98,7 +100,7 @@ export function ProjectDetailView({ project, tasks, taskBlueprints, estimations:
                 </CardHeader>
                 <CardContent className="space-y-4 p-4 pt-0">
                     {project.description && <p className="text-muted-foreground">{project.description}</p>}
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                    <div className="grid grid-cols-2 md:grid-cols-5 gap-4 text-sm">
                         <div>
                             <p className="font-semibold">Project Manager</p>
                             <p>{project.manager}</p>
@@ -114,6 +116,10 @@ export function ProjectDetailView({ project, tasks, taskBlueprints, estimations:
                         <div>
                             <p className="font-semibold">End Date</p>
                             <p>{formatDate(project.endDate)}</p>
+                        </div>
+                         <div>
+                            <p className="font-semibold">Task Blueprint</p>
+                            <p>{blueprint?.name || 'N/A'}</p>
                         </div>
                     </div>
                     <div>

@@ -1,6 +1,18 @@
 {
   "projectManagement": {
-    "projects": [],
+    "projects": [
+      {
+        "id": "PR_9001",
+        "title": "this is first project",
+        "description": "",
+        "manager": "Unassigned",
+        "customer": "Unassigned",
+        "startDate": "2025-10-31",
+        "endDate": "2025-10-31",
+        "status": "in-progress",
+        "taskBlueprintId": "bp-default"
+      }
+    ],
     "tasks": [],
     "issues": [],
     "taskBlueprints": []
