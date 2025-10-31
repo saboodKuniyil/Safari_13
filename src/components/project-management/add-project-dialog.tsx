@@ -137,9 +137,6 @@ export function AddProjectDialog({ taskBlueprints }: AddProjectDialogProps) {
               Manager
             </Label>
             <Input id="manager" name="manager" className="col-span-3" />
-            {state.errors?.manager && (
-              <p className="col-span-4 text-red-500 text-xs text-right">{state.errors.manager[0]}</p>
-            )}
           </div>
           <div className="grid grid-cols-4 items-center gap-4">
             <Label htmlFor="customer" className="text-right">
@@ -155,9 +152,6 @@ export function AddProjectDialog({ taskBlueprints }: AddProjectDialogProps) {
                 ))}
               </SelectContent>
             </Select>
-            {state.errors?.customer && (
-                <p className="col-span-4 text-red-500 text-xs text-right">{state.errors.customer[0]}</p>
-            )}
           </div>
           <div className="grid grid-cols-4 items-center gap-4">
             <Label className="text-right">
@@ -186,9 +180,6 @@ export function AddProjectDialog({ taskBlueprints }: AddProjectDialogProps) {
               </PopoverContent>
             </Popover>
             <input type="hidden" name="startDate" value={startDate?.toISOString() ?? ''} />
-            {state.errors?.startDate && (
-              <p className="col-span-4 text-red-500 text-xs text-right">{state.errors.startDate[0]}</p>
-            )}
           </div>
           <div className="grid grid-cols-4 items-center gap-4">
             <Label className="text-right">
@@ -217,9 +208,6 @@ export function AddProjectDialog({ taskBlueprints }: AddProjectDialogProps) {
               </PopoverContent>
             </Popover>
             <input type="hidden" name="endDate" value={endDate?.toISOString() ?? ''} />
-            {state.errors?.endDate && (
-              <p className="col-span-4 text-red-500 text-xs text-right">{state.errors.endDate[0]}</p>
-            )}
           </div>
           <div className="grid grid-cols-4 items-center gap-4">
             <Label htmlFor="status" className="text-right">
@@ -236,13 +224,10 @@ export function AddProjectDialog({ taskBlueprints }: AddProjectDialogProps) {
                 <SelectItem value="canceled">Canceled</SelectItem>
               </SelectContent>
             </Select>
-            {state.errors?.status && (
-                <p className="col-span-4 text-red-500 text-xs text-right">{state.errors.status[0]}</p>
-            )}
           </div>
           <div className="grid grid-cols-4 items-center gap-4">
             <Label htmlFor="taskBlueprintId" className="text-right">
-              Task Blueprint <span className="text-destructive">*</span>
+              Task Blueprint
             </Label>
             <Select name="taskBlueprintId" defaultValue="bp-default">
               <SelectTrigger className="col-span-3">
@@ -254,9 +239,6 @@ export function AddProjectDialog({ taskBlueprints }: AddProjectDialogProps) {
                 ))}
               </SelectContent>
             </Select>
-            {state.errors?.taskBlueprintId && (
-                <p className="col-span-4 text-red-500 text-xs text-right">{state.errors.taskBlueprintId[0]}</p>
-            )}
           </div>
           <DialogFooter>
             <DialogClose asChild>

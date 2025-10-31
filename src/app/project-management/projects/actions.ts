@@ -14,16 +14,12 @@ const projectSchema = z.object({
   id: z.string(),
   title: z.string().min(1, 'Title is required'),
   description: z.string().optional(),
-  manager: z.string().min(1, 'Manager is required'),
-  customer: z.string().min(1, 'Customer is required'),
-  startDate: z.string().refine((val) => !isNaN(Date.parse(val)), {
-    message: "Invalid start date format",
-  }),
-  endDate: z.string().refine((val) => !isNaN(Date.parse(val)), {
-    message: "Invalid end date format",
-  }),
+  manager: z.string().optional(),
+  customer: z.string().optional(),
+  startDate: z.string().optional(),
+  endDate: z.string().optional(),
   status: z.enum(['in-progress', 'completed', 'on-hold', 'canceled']),
-  taskBlueprintId: z.string().min(1, 'Task Blueprint is required'),
+  taskBlueprintId: z.string().optional(),
 });
 
 export type ProjectFormState = {
@@ -71,7 +67,7 @@ export async function createProject(
     startDate: formData.get('startDate'),
     endDate: formData.get('endDate'),
     status: formData.get('status'),
-    taskBlueprintId: formData.get('taskBlueprintId') || 'bp-default',
+    taskBlueprintId: formData.get('taskBlueprintId'),
   });
 
   if (!validatedFields.success) {
@@ -94,13 +90,13 @@ export async function createProject(
     await createDbProject({
         id,
         title,
-        description,
-        manager,
-        customer,
-        startDate,
-        endDate,
+        description: description || '',
+        manager: manager || 'Unassigned',
+        customer: customer || 'Unassigned',
+        startDate: startDate || new Date().toISOString(),
+        endDate: endDate || new Date().toISOString(),
         status,
-        taskBlueprintId
+        taskBlueprintId: taskBlueprintId || 'bp-default'
     });
 
     revalidatePath('/project-management/projects');
