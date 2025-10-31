@@ -1,3 +1,4 @@
+
 {
   "appSettings": {
     "currency": "USD",
@@ -108,17 +109,77 @@
             "id": "to-do",
             "name": "To Do",
             "completionPercentage": 0,
-            "transitions": []
+            "transitions": [
+              {
+                "toStatus": "in-progress"
+              }
+            ]
           },
           {
             "id": "in-progress",
             "name": "In Progress",
             "completionPercentage": 50,
-            "transitions": []
+            "transitions": [
+              {
+                "toStatus": "done"
+              }
+            ]
           },
           {
             "id": "done",
             "name": "Done",
+            "completionPercentage": 100,
+            "transitions": []
+          }
+        ]
+      },
+      {
+        "id": "bp-1",
+        "name": "manufacturing",
+        "statuses": [
+          {
+            "id": "begin",
+            "name": "Begin",
+            "completionPercentage": 0,
+            "transitions": [
+              {
+                "toStatus": "carpentry"
+              }
+            ]
+          },
+          {
+            "id": "carpentry",
+            "name": "carpentry",
+            "completionPercentage": 13,
+            "transitions": [
+              {
+                "toStatus": "upholstery"
+              }
+            ]
+          },
+          {
+            "id": "upholstery",
+            "name": "upholstery",
+            "completionPercentage": 46,
+            "transitions": [
+              {
+                "toStatus": "painting"
+              }
+            ]
+          },
+          {
+            "id": "painting",
+            "name": "painting",
+            "completionPercentage": 72,
+            "transitions": [
+              {
+                "toStatus": "done"
+              }
+            ]
+          },
+          {
+            "id": "done",
+            "name": "done",
             "completionPercentage": 100,
             "transitions": []
           }
@@ -278,3 +339,5 @@
     ]
   }
 }
+
+    

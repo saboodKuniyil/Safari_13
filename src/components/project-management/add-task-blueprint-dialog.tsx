@@ -101,7 +101,7 @@ export function AddTaskBlueprintDialog() {
         if (!fromStatus.transitions.some(t => t.toStatus === toStatus.id)) {
             fromStatus.transitions.push({
                 id: `trans-${Date.now()}`,
-                name: `To ${'${toStatus.name}'}`,
+                name: `To ${toStatus.name}`,
                 toStatus: toStatus.id!,
             });
             setStatuses(newStatuses);
@@ -174,7 +174,7 @@ export function AddTaskBlueprintDialog() {
                 </div>
                 <div className="space-y-4">
                     {statuses.map((status, index) => (
-                        <div key={status.id || index} className="p-3 border rounded-md space-y-3">
+                        <div key={status.id || status.name} className="p-3 border rounded-md space-y-3">
                             <div className="grid grid-cols-[1fr_120px_1fr_auto] items-center gap-2">
                                 <Input 
                                     value={status.name}
@@ -255,3 +255,5 @@ export function AddTaskBlueprintDialog() {
     </Dialog>
   );
 }
+
+    
