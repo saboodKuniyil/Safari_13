@@ -109,19 +109,15 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
     
     const combinedBom = React.useMemo(() => {
         const bom = product.billOfMaterials?.map(item => {
-            const productInfo = allProducts.find(p => p.id === item.productId);
-            const name = productInfo ? productInfo.name : item.name;
-            return { ...item, name, type: item.type || 'product' };
+            return { ...item, type: item.type || 'product' };
         }) || [];
 
         const bos = product.billOfServices?.map(item => {
-            const serviceInfo = allProducts.find(p => p.id === item.productId);
-            const name = serviceInfo ? serviceInfo.name : item.name;
-            return { ...item, name, type: item.type || 'labor' };
+            return { ...item, type: item.type || 'labor' };
         }) || [];
         
         return [...bom, ...bos];
-    }, [product, allProducts]);
+    }, [product]);
 
     const totalProductionCost = combinedBom.reduce((sum, item) => sum + item.cost, 0);
 

@@ -396,7 +396,7 @@ export type BillOfMaterialItem = {
     quantity: number;
     cost: number;
     unit: string;
-    type: 'product' | 'consumable';
+    type: 'product' | 'consumable' | 'expense';
 };
 
 export type BillOfServiceItem = {

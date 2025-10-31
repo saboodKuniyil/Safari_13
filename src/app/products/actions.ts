@@ -174,6 +174,7 @@ export async function updateProduct(
     revalidatePath('/sales/products');
     revalidatePath('/store/products');
     revalidatePath('/accounting/purchases');
+    revalidatePath(`/purchase/products/${productToUpdate.id}`);
 
     return { message: 'Product updated successfully.' };
   } catch (error) {
