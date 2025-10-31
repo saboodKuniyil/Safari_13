@@ -549,13 +549,17 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
                                     <TabsTrigger value="other-expenses">Other Expenses</TabsTrigger>
                                 </TabsList>
                                 <TabsContent value="raw-materials" className="pt-4">
-                                    <div className="flex items-end gap-2">
-                                        <div className="flex-1 space-y-1">
+                                    <div className="grid grid-cols-[1fr_auto_auto_auto] items-end gap-2">
+                                        <div className="space-y-1">
                                             <Label className="text-xs">Product</Label>
                                             <Select onValueChange={setSelectedRawMaterial} value={selectedRawMaterial}>
                                                 <SelectTrigger><SelectValue placeholder="Select a material" /></SelectTrigger>
                                                 <SelectContent>{rawMaterials.map(p => <SelectItem key={p.id} value={p.id}>{p.name} ({p.id})</SelectItem>)}</SelectContent>
                                             </Select>
+                                        </div>
+                                         <div className="space-y-1">
+                                            <Label className="text-xs">Unit</Label>
+                                            <Input readOnly value={allProducts.find(p => p.id === selectedRawMaterial)?.unit || 'N/A'} className="w-20 bg-muted" />
                                         </div>
                                         <div className="space-y-1">
                                             <Label className="text-xs">Qty</Label>
@@ -581,15 +585,15 @@ export function AddProductDialog({ isOpen, setIsOpen, onProductCreated }: AddPro
                                     </div>
                                 </TabsContent>
                                 <TabsContent value="services" className="pt-4">
-                                    <div className="flex items-end gap-2">
-                                        <div className="flex-1 space-y-1">
+                                     <div className="grid grid-cols-[1fr_auto_auto] items-end gap-2">
+                                        <div className="space-y-1">
                                             <Label>Service / Labor</Label>
                                             <Select onValueChange={setSelectedService} value={selectedService}>
                                                 <SelectTrigger><SelectValue placeholder="Select a service" /></SelectTrigger>
                                                 <SelectContent>{services.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
                                             </Select>
                                         </div>
-                                        <div className="space-y-1">
+                                         <div className="space-y-1">
                                             <Label>Hours</Label>
                                             <Input type="number" value={serviceHours} onChange={e => setServiceHours(Number(e.target.value))} className="w-20" min="1" />
                                         </div>
