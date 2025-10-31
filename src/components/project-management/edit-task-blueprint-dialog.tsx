@@ -87,13 +87,13 @@ export function EditTaskBlueprintDialog({ isOpen, setIsOpen, blueprintToEdit }: 
       const newStatuses = [...statuses];
       const fromStatus = newStatuses[fromStatusIndex];
       const toStatus = statuses.find(s => s.id === toStatusId);
-      if (fromStatus && toStatus) {
+      if (fromStatus && toStatus && fromStatus.id) {
         if (!fromStatus.transitions) {
             fromStatus.transitions = [];
         }
         if (!fromStatus.transitions.some(t => t.toStatus === toStatus.id)) {
             fromStatus.transitions.push({
-                id: `trans-${Date.now()}`,
+                id: `trans-${fromStatus.id}-to-${toStatus.id}`,
                 name: `To ${toStatus.name}`,
                 toStatus: toStatus.id!,
             });

@@ -11,6 +11,17 @@
         "endDate": "2025-10-31T00:00:00.000Z",
         "status": "in-progress",
         "taskBlueprintId": "bp-1"
+      },
+      {
+        "id": "PR_9002",
+        "title": "this is second",
+        "description": "",
+        "manager": "Unassigned",
+        "customer": "Unassigned",
+        "startDate": "2025-10-31T14:46:01.591Z",
+        "endDate": "2025-10-31T14:46:01.591Z",
+        "status": "in-progress",
+        "taskBlueprintId": "bp-default"
       }
     ],
     "tasks": [
@@ -18,14 +29,27 @@
         "id": "TS_72001",
         "title": "dfsdfsdf",
         "description": "",
-        "status": "begin",
+        "status": "upholstery",
         "label": "feature",
         "priority": "medium",
         "assignee": "Unassigned",
         "projectId": "PR_9001",
         "startDate": "2025-10-31",
         "endDate": "2025-10-31",
-        "completionPercentage": 0
+        "completionPercentage": 46
+      },
+      {
+        "id": "TS_72002",
+        "title": "this is second task",
+        "description": "",
+        "status": "done",
+        "label": "feature",
+        "priority": "medium",
+        "assignee": "Unassigned",
+        "projectId": "PR_9002",
+        "startDate": "2025-10-31",
+        "endDate": "2025-10-31",
+        "completionPercentage": 100
       }
     ],
     "issues": [],

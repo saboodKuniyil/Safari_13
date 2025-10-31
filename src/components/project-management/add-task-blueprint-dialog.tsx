@@ -94,13 +94,13 @@ export function AddTaskBlueprintDialog() {
       const newStatuses = [...statuses];
       const fromStatus = newStatuses[fromStatusIndex];
       const toStatus = statuses.find(s => s.id === toStatusId);
-      if (fromStatus && toStatus) {
+      if (fromStatus && toStatus && fromStatus.id) {
         if (!fromStatus.transitions) {
             fromStatus.transitions = [];
         }
         if (!fromStatus.transitions.some(t => t.toStatus === toStatus.id)) {
             fromStatus.transitions.push({
-                id: `trans-${Date.now()}`,
+                id: `trans-${fromStatus.id}-to-${toStatus.id}`,
                 name: `To ${toStatus.name}`,
                 toStatus: toStatus.id!,
             });
@@ -174,7 +174,7 @@ export function AddTaskBlueprintDialog() {
                 </div>
                 <div className="space-y-4">
                     {statuses.map((status, index) => (
-                        <div key={status.id || status.name} className="p-3 border rounded-md space-y-3">
+                        <div key={status.id || index} className="p-3 border rounded-md space-y-3">
                             <div className="grid grid-cols-[1fr_120px_1fr_auto] items-center gap-2">
                                 <Input 
                                     value={status.name}
