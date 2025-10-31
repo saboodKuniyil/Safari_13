@@ -228,6 +228,40 @@
         "reorderLevel": 12,
         "billOfMaterials": [],
         "billOfServices": []
+      },
+      {
+        "id": "FG_BED_7002",
+        "name": "DCC 2555 bed",
+        "description": "",
+        "imageUrl": "",
+        "type": "Finished Good",
+        "category": "Bed",
+        "subcategory": "Malamine",
+        "purchasePrice": 4797,
+        "salesPrice": 5600,
+        "stock": 0,
+        "unit": "pcs",
+        "reorderLevel": 10,
+        "billOfMaterials": [
+          {
+            "productId": "RM_WD_7001",
+            "quantity": 14
+          },
+          {
+            "productId": "RM_WD_7002",
+            "quantity": 8
+          },
+          {
+            "productId": "consumable-Adhensive",
+            "quantity": 1
+          }
+        ],
+        "billOfServices": [
+          {
+            "productId": "SVC_LAB_7001",
+            "quantity": 9
+          }
+        ]
       }
     ],
     "productCategories": [],

@@ -233,8 +233,8 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
                                                     if (material) {
                                                         rate = material.purchasePrice;
                                                         amount = rate * item.quantity;
+                                                        unit = material.unit;
                                                     } else {
-                                                        // This is for consumables or other items where cost is stored directly
                                                         amount = item.cost || 0;
                                                         rate = item.quantity > 0 ? amount / item.quantity : 0;
                                                     }
@@ -394,4 +394,5 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
             />
         </>
     )
-}
+
+    
