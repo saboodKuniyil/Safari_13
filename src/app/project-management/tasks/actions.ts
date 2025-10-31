@@ -3,7 +3,7 @@
 'use server';
 
 import { z } from 'zod';
-import { getTasks, createTask as createDbTask, updateTask as updateDbTask, deleteTask as deleteDbTask, getProjects, getTaskBlueprints, getEstimationById, getUsers } from '@/lib/db';
+import { getTasks, createTask as createDbTask, updateTask as updateDbTask, deleteTask as deleteDbTask, getProjects, getTaskBlueprints, getEstimationById, getUsers, getProductById } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { BudgetItem, Task } from '@/lib/db';
@@ -444,4 +444,66 @@ export async function updateTaskDates(
   }
 }
 
+export async function createTaskFromSalesOrderItem(
+  projectId: string,
+  salesOrderItemId: string,
+  salesOrderTitle: string
+): Promise<{ message: string, success: boolean }> {
+  try {
+    const product = await getProductById(salesOrderItemId);
+    if (!product || product.type !== 'Finished Good') {
+      return { message: 'Can only create tasks for Finished Goods.', success: false };
+    }
+
+    const blueprintInfo = await getBlueprintInfo(projectId);
+    const initialStatus = blueprintInfo?.firstStatus || 'todo';
+    const initialCompletion = await getCompletionPercentageForStatus(projectId, initialStatus);
+
+    const budgetItems: BudgetItem[] = [];
+    if (product.billOfMaterials) {
+        product.billOfMaterials.forEach(item => {
+            budgetItems.push({
+                id: item.productId,
+                name: item.name,
+                quantity: item.quantity,
+                cost: item.cost,
+                type: item.type === 'consumable' ? 'consumable' : 'product',
+            });
+        });
+    }
+    if (product.billOfServices) {
+        product.billOfServices.forEach(item => {
+            budgetItems.push({
+                id: item.productId,
+                name: item.name,
+                quantity: item.quantity,
+                cost: item.cost,
+                type: 'labor',
+            });
+        });
+    }
+
+    const nextTaskId = await getNextTaskId();
+    const newTask: Task = {
+        id: nextTaskId,
+        title: `${product.name} for SO: ${salesOrderTitle}`,
+        description: `Manufacturing task for product ${product.name} (${product.id}).`,
+        label: 'feature',
+        status: initialStatus,
+        priority: 'medium',
+        assignee: 'Unassigned',
+        projectId,
+        budget: product.purchasePrice,
+        budgetItems: budgetItems,
+        completionPercentage: initialCompletion ?? 0,
+    };
+    await createDbTask(newTask);
+    
+    revalidatePath(`/project-management/projects/${projectId}`);
+    return { message: `Task for ${product.name} created successfully.`, success: true };
+  } catch (error) {
+    console.error("Error creating task from sales order item:", error);
+    return { message: 'Failed to create task.', success: false };
+  }
+}
     

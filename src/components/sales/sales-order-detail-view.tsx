@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -22,7 +23,7 @@ import Link from 'next/link';
 import { CreateTasksFromEstimationDialog } from './create-tasks-from-estimation-dialog';
 import { DeleteSalesOrderDialog } from './delete-sales-order-dialog';
 import { EditSalesOrderDialog } from './edit-sales-order-dialog';
-
+import { CreateTaskFromOrderItemDialog } from './create-task-from-order-item-dialog';
 
 const statusColors: Record<SalesOrder['status'], string> = {
   open: 'bg-blue-500/20 text-blue-700 dark:text-blue-300',
@@ -56,6 +57,8 @@ export function SalesOrderDetailView({ salesOrder, customer, products, estimatio
     const router = useRouter();
     const [isCreatingInvoice, setIsCreatingInvoice] = React.useState(false);
     const [isCreateTasksDialogOpen, setIsCreateTasksDialogOpen] = React.useState(false);
+    const [isCreateTaskFromItemOpen, setIsCreateTaskFromItemOpen] = React.useState(false);
+    const [selectedOrderItemId, setSelectedOrderItemId] = React.useState<string | null>(null);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
     const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
 
@@ -120,6 +123,11 @@ export function SalesOrderDetailView({ salesOrder, customer, products, estimatio
             }
         });
     }
+
+    const handleCreateTaskForItem = (itemId: string) => {
+        setSelectedOrderItemId(itemId);
+        setIsCreateTaskFromItemOpen(true);
+    };
 
 
     return (
@@ -213,20 +221,33 @@ export function SalesOrderDetailView({ salesOrder, customer, products, estimatio
                                 <TableHead className="text-right">Quantity</TableHead>
                                 <TableHead className="text-right">Rate</TableHead>
                                 <TableHead className="text-right">Total</TableHead>
+                                <TableHead className="w-[100px]"></TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {salesOrder.items.map((item, index) => (
-                                <TableRow key={index}>
-                                    <TableCell className="font-medium">
-                                        <div>{item.title}</div>
-                                        {item.description && <p className="text-xs text-muted-foreground mt-1">{item.description}</p>}
-                                    </TableCell>
-                                    <TableCell className="text-right">{item.quantity}</TableCell>
-                                    <TableCell className="text-right">{formatCurrency(item.rate)}</TableCell>
-                                    <TableCell className="text-right font-semibold">{formatCurrency(item.quantity * item.rate)}</TableCell>
-                                </TableRow>
-                            ))}
+                            {salesOrder.items.map((item, index) => {
+                                const product = products.find(p => p.id === item.id);
+                                const isFinishedGood = product?.type === 'Finished Good';
+
+                                return (
+                                    <TableRow key={index}>
+                                        <TableCell className="font-medium">
+                                            <div>{item.title}</div>
+                                            {item.description && <p className="text-xs text-muted-foreground mt-1">{item.description}</p>}
+                                        </TableCell>
+                                        <TableCell className="text-right">{item.quantity}</TableCell>
+                                        <TableCell className="text-right">{formatCurrency(item.rate)}</TableCell>
+                                        <TableCell className="text-right font-semibold">{formatCurrency(item.quantity * item.rate)}</TableCell>
+                                        <TableCell className="text-right">
+                                            {isFinishedGood && (
+                                                 <Button variant="outline" size="sm" onClick={() => handleCreateTaskForItem(item.id)}>
+                                                    <Briefcase className="h-4 w-4" />
+                                                </Button>
+                                            )}
+                                        </TableCell>
+                                    </TableRow>
+                                );
+                            })}
                         </TableBody>
                     </Table>
 
@@ -252,6 +273,15 @@ export function SalesOrderDetailView({ salesOrder, customer, products, estimatio
                     setIsOpen={setIsCreateTasksDialogOpen}
                     estimation={estimation}
                     projects={projects}
+                />
+            )}
+            {selectedOrderItemId && (
+                <CreateTaskFromOrderItemDialog
+                    isOpen={isCreateTaskFromItemOpen}
+                    setIsOpen={setIsCreateTaskFromItemOpen}
+                    projects={projects}
+                    salesOrderItemId={selectedOrderItemId}
+                    salesOrderTitle={salesOrder.title}
                 />
             )}
             <DeleteSalesOrderDialog
