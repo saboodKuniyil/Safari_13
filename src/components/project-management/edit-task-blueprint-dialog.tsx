@@ -198,7 +198,7 @@ export function EditTaskBlueprintDialog({ isOpen, setIsOpen, blueprintToEdit }: 
                              <div className="space-y-2">
                                 <Label className="text-xs">Transitions To</Label>
                                 <div className="flex flex-wrap items-center gap-2">
-                                    {status.transitions.map(t => (
+                                    {(status.transitions || []).map(t => (
                                         <Badge key={t.toStatus} variant="secondary">
                                             {statuses.find(s => s.id === t.toStatus)?.name || t.toStatus}
                                             <button type="button" onClick={() => handleRemoveTransition(index, t.toStatus)} className="ml-1 rounded-full hover:bg-muted-foreground/20 p-0.5">
