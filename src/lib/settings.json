@@ -200,6 +200,25 @@
             "abbreviation": "PNT"
           }
         ]
+      },
+      {
+        "name": "Loose Furniture",
+        "abbreviation": "LF",
+        "productType": "Finished Good",
+        "subcategories": [
+          {
+            "name": "Bed",
+            "abbreviation": "BD"
+          },
+          {
+            "name": "Head Board",
+            "abbreviation": "HB"
+          },
+          {
+            "name": "Side Table",
+            "abbreviation": "ST"
+          }
+        ]
       }
     ]
   },

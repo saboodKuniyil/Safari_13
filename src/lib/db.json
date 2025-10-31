@@ -182,6 +182,36 @@
         "reorderLevel": 5,
         "billOfMaterials": [],
         "billOfServices": []
+      },
+      {
+        "id": "FG_BED_7001",
+        "name": "BCC bed",
+        "description": "",
+        "imageUrl": "",
+        "type": "Finished Good",
+        "category": "Bed",
+        "subcategory": "Malamine",
+        "purchasePrice": 2533,
+        "salesPrice": 3500,
+        "stock": 0,
+        "unit": "pcs",
+        "reorderLevel": 1,
+        "billOfMaterials": [
+          {
+            "productId": "RM_WD_7001",
+            "quantity": 12
+          },
+          {
+            "productId": "consumable-Adhensive",
+            "quantity": 1
+          }
+        ],
+        "billOfServices": [
+          {
+            "productId": "SVC_LAB_7001",
+            "quantity": 11
+          }
+        ]
       }
     ],
     "productCategories": [],
