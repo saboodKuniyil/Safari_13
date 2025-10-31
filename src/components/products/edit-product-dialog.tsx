@@ -487,7 +487,7 @@ export function EditProductDialog({ isOpen, setIsOpen, productToEdit }: EditProd
                              {bom.length > 0 && (
                                 <div className="mt-4 space-y-2">
                                     <Label>Cost Breakdown</Label>
-                                    <div className="rounded-md border text-sm">{bom.map((item, index) => (<div key={`${item.id}-${index}`} className="flex justify-between items-center p-2 border-b"><span>{item.name}</span><div className="flex items-center gap-4"><span>{item.quantity} {item.unit} x {formatCurrency(item.cost / item.quantity)}</span><span className="font-medium">{formatCurrency(item.cost)}</span><Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveBomItem(item.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button></div></div>))}</div>
+                                    <div className="rounded-md border text-sm">{bom.map((item, index) => (<div key={`${item.id}-${index}`} className="flex justify-between items-center p-2 border-b"><span>{item.name}</span><div className="flex items-center gap-4"><span>{item.quantity} {item.unit} x {formatCurrency(item.cost / (item.quantity || 1))}</span><span className="font-medium">{formatCurrency(item.cost)}</span><Button type="button" variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleRemoveBomItem(item.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button></div></div>))}</div>
                                 </div>
                             )}
                         </Card>
