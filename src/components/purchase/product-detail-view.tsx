@@ -1,12 +1,11 @@
 
-
 'use client';
 
 import * as React from 'react';
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableFooter } from "@/components/ui/table"
-import type { Product, Bill, Invoice, Despatch, Unit, UnitOfMeasure, StockTransaction, LastPurchase, AdhocItem, BillOfMaterialItem, BillOfServiceItem } from "@/lib/db"
+import type { Product, Bill, Invoice, Despatch, Unit, UnitOfMeasure, StockTransaction, LastPurchase, BillOfMaterialItem, BillOfServiceItem } from "@/lib/db"
 import { Button } from "../ui/button"
 import { Pencil, Trash2, Package, DollarSign } from "lucide-react"
 import { useModules } from '@/context/modules-context';
@@ -17,7 +16,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { format, parseISO } from 'date-fns';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
-import { getAdhocItems } from '@/lib/db';
 
 const getStockColor = (stock: number, reorderLevel?: number) => {
     if (stock === 0) return 'bg-red-500/20 text-red-700 dark:text-red-300';
@@ -90,11 +88,6 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
     const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
     const { currency } = useModules();
-    const [adhocItems, setAdhocItems] = React.useState<AdhocItem[]>([]);
-
-    React.useEffect(() => {
-        getAdhocItems().then(setAdhocItems);
-    }, []);
 
     const formatCurrency = React.useCallback((amount: number) => {
         if (!currency || isNaN(amount)) {
@@ -113,13 +106,29 @@ export function ProductDetailView({ product, allProducts, bills, invoices, despa
         return 'Invalid Date';
       }
     }
-    
+
     const combinedBom = React.useMemo(() => {
-        const materials = (product.billOfMaterials || []).map(item => ({ ...item, type: item.type || 'product' }));
-        const services = (product.billOfServices || []).map(item => ({ ...item, type: item.type || 'labor' }));
+        const materials = (product.billOfMaterials || []).map(item => {
+            const productInfo = allProducts.find(p => p.id === item.productId);
+            return {
+                ...item,
+                name: productInfo?.name || item.name,
+                cost: item.cost || (productInfo ? productInfo.purchasePrice * item.quantity : 0),
+                type: item.type || 'product'
+            };
+        });
+        const services = (product.billOfServices || []).map(item => {
+            const serviceInfo = allProducts.find(p => p.id === item.productId);
+            return {
+                ...item,
+                name: serviceInfo?.name || item.name,
+                cost: item.cost || (serviceInfo ? serviceInfo.salesPrice * item.quantity : 0),
+                type: item.type || 'labor'
+            };
+        });
         
         return [...materials, ...services];
-    }, [product.billOfMaterials, product.billOfServices]);
+    }, [product.billOfMaterials, product.billOfServices, allProducts]);
 
     const totalProductionCost = combinedBom.reduce((acc, item) => acc + (item.cost || 0), 0);
 
