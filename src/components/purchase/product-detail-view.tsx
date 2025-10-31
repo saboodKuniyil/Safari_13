@@ -25,7 +25,7 @@ const getStockColor = (stock: number, reorderLevel?: number) => {
 }
 
 function getEquivalentStock(product: Product, allUoms: UnitOfMeasure[], units: Unit[]): { parent?: string, child?: string } {
-    const uomGroup = allUoms.find(uom => uom.baseUnit === product.unit);
+    const uomGroup = allUoms.find(uom => u.baseUnit === product.unit);
     if (!uomGroup) return {};
 
     const unitInfo = uomGroup.units.find(u => u.name === product.unit || u.abbreviation === product.unit);
