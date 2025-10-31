@@ -10,7 +10,7 @@ import type { Task } from "./tasks-list"
 import type { Issue } from "./issues-list"
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar"
 import { Button } from "../ui/button"
-import { Pencil, Trash2, Briefcase, AlertTriangle, PlusCircle, DollarSign, Check } from "lucide-react"
+import { Pencil, Trash2, Briefcase, AlertTriangle, PlusCircle, DollarSign, Check, ArrowRight } from "lucide-react"
 import React from "react"
 import Link from "next/link"
 import { EditTaskDialog } from "./edit-task-dialog"
@@ -22,8 +22,6 @@ import { cn } from "@/lib/utils"
 import { parseISO, format } from 'date-fns';
 import { useToast } from "@/hooks/use-toast"
 import { updateTaskStatus } from "@/app/project-management/tasks/actions"
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "../ui/select"
-
 
 export type CostDetails = {
     budget: { product: number; labor: number; consumable: number; expense: number; total: number };
@@ -48,6 +46,7 @@ const statusColors: Record<string, string> = {
     'in-development': 'bg-yellow-500/20 text-yellow-700 dark:text-yellow-300',
     'in-review': 'bg-indigo-500/20 text-indigo-700 dark:text-indigo-300',
     'merged': 'bg-pink-500/20 text-pink-700 dark:text-pink-300',
+    'start': 'bg-sky-500/20 text-sky-700 dark:text-sky-300',
 };
 
 const issueStatusColors: Record<Issue['status'], string> = {
@@ -82,8 +81,8 @@ export function TaskDetailView({ task, project, issues, projects, taskBlueprints
     const { toast } = useToast();
 
     const formatCurrency = React.useCallback((amount: number) => {
-        if (!currency) {
-            return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+        if (!currency || isNaN(amount)) {
+            return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount || 0);
         }
         return new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.code }).format(amount);
     }, [currency]);
@@ -130,23 +129,6 @@ export function TaskDetailView({ task, project, issues, projects, taskBlueprints
                             <CardDescription>{task.id}</CardDescription>
                         </div>
                         <div className="flex items-center gap-2">
-                             <Select onValueChange={handleStatusChange} value={task.status} disabled={isPending || availableTransitions.length === 0}>
-                                <SelectTrigger className={cn("w-40 capitalize", statusColors[task.status])}>
-                                    <SelectValue>
-                                        <span className="font-semibold">{currentStatus?.name || task.status}</span>
-                                    </SelectValue>
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {availableTransitions.map(transition => {
-                                        const toStatus = selectedBlueprint?.statuses.find(s => s.id === transition.toStatus);
-                                        return toStatus ? (
-                                            <SelectItem key={transition.id} value={toStatus.id}>
-                                                {toStatus.name}
-                                            </SelectItem>
-                                        ) : null;
-                                    })}
-                                </SelectContent>
-                            </Select>
                              <Button variant="outline" size="icon" onClick={() => setIsEditDialogOpen(true)}>
                                 <Pencil className="h-4 w-4" />
                                 <span className="sr-only">Edit Task</span>
@@ -159,6 +141,21 @@ export function TaskDetailView({ task, project, issues, projects, taskBlueprints
                     </div>
                 </CardHeader>
                 <CardContent className="space-y-6 p-4 pt-0">
+                    <div className="flex items-center gap-2 flex-wrap border-t pt-4">
+                        <Badge variant="outline" className={`capitalize text-lg border-0 ${statusColors[task.status]}`}>
+                            {currentStatus?.name || task.status}
+                        </Badge>
+                        {availableTransitions.length > 0 && <ArrowRight className="h-4 w-4 text-muted-foreground" />}
+                        {availableTransitions.map(transition => {
+                            const toStatus = selectedBlueprint?.statuses.find(s => s.id === transition.toStatus);
+                            if (!toStatus) return null;
+                            return (
+                                <Button key={transition.id} variant="outline" size="sm" onClick={() => handleStatusChange(toStatus.id)} disabled={isPending}>
+                                    {isPending ? 'Updating...' : `Move to ${toStatus.name}`}
+                                </Button>
+                            )
+                        })}
+                    </div>
                     {task.description && <p className="text-muted-foreground">{task.description}</p>}
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                         <div>
