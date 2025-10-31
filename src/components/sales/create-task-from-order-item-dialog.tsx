@@ -23,7 +23,8 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import type { Project } from '@/lib/db';
-import { createTaskFromSalesOrderItem, createQuickProject } from '@/app/project-management/tasks/actions';
+import { createTaskFromSalesOrderItem } from '@/app/project-management/tasks/actions';
+import { createQuickProject } from '@/app/project-management/projects/actions';
 import { PlusCircle } from 'lucide-react';
 import { Input } from '../ui/input';
 
@@ -90,9 +91,10 @@ interface CreateTaskFromOrderItemDialogProps {
     projects: Project[];
     isOpen: boolean;
     setIsOpen: (open: boolean) => void;
+    onProjectCreated: () => void;
 }
 
-export function CreateTaskFromOrderItemDialog({ salesOrderItemId, salesOrderTitle, projects, isOpen, setIsOpen }: CreateTaskFromOrderItemDialogProps) {
+export function CreateTaskFromOrderItemDialog({ salesOrderItemId, salesOrderTitle, projects, isOpen, setIsOpen, onProjectCreated }: CreateTaskFromOrderItemDialogProps) {
   const [selectedProjectId, setSelectedProjectId] = React.useState<string | null>(null);
   const [isPending, startTransition] = React.useTransition();
   const { toast } = useToast();
@@ -106,6 +108,10 @@ export function CreateTaskFromOrderItemDialog({ salesOrderItemId, salesOrderTitl
     const { getProjects } = await import('@/lib/db');
     const updatedProjects = await getProjects();
     setProjects(updatedProjects);
+    const newProject = updatedProjects[updatedProjects.length - 1];
+    if (newProject) {
+        setSelectedProjectId(newProject.id);
+    }
   };
   
   const handleCreateTask = async () => {
@@ -145,7 +151,7 @@ export function CreateTaskFromOrderItemDialog({ salesOrderItemId, salesOrderTitl
             <Label htmlFor="projectId" className="text-right">
               Project
             </Label>
-             <Select onValueChange={setSelectedProjectId}>
+             <Select onValueChange={setSelectedProjectId} value={selectedProjectId || ''}>
               <SelectTrigger className="col-span-3">
                 <SelectValue placeholder="Select a project" />
               </SelectTrigger>

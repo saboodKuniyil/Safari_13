@@ -449,20 +449,46 @@
           {
             "id": "task-1761910578697",
             "title": "Task_001",
-            "description": "",
+            "description": "this is a special task maden by me",
             "quantity": 1,
-            "rate": 3300,
+            "rate": 4950,
             "imageUrl": "",
-            "total": 3300
+            "total": 4950,
+            "marginPercent": 50,
+            "marginAmount": 1650
           }
         ],
-        "totalCost": 3300,
-        "status": "draft",
+        "totalCost": 4950,
+        "status": "converted",
         "customer": "sabood",
         "createdDate": "2025-10-31"
       }
     ],
-    "salesOrders": [],
+    "salesOrders": [
+      {
+        "id": "SO-1001",
+        "quotationId": "QUO-1001",
+        "title": "Bench making chittra",
+        "items": [
+          {
+            "id": "task-1761910578697",
+            "title": "Task_001",
+            "description": "this is a special task maden by me",
+            "quantity": 1,
+            "rate": 4950,
+            "imageUrl": "",
+            "total": 4950,
+            "marginPercent": 50,
+            "marginAmount": 1650
+          }
+        ],
+        "totalCost": 4950,
+        "status": "open",
+        "customer": "sabood",
+        "createdDate": "2025-10-31",
+        "orderDate": "2025-10-31"
+      }
+    ],
     "payments": [],
     "invoices": []
   },
