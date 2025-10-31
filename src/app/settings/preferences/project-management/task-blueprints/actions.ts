@@ -78,7 +78,10 @@ export async function createTaskBlueprint(
     await createDbTaskBlueprint({
         id,
         name,
-        statuses,
+        statuses: statuses.map(s => ({
+            ...s,
+            id: s.name.toLowerCase().replace(/\s/g, '-')
+        })),
     });
 
     revalidatePath('/settings/preferences/project-management');
@@ -107,7 +110,15 @@ export async function updateTaskBlueprint(
   }
 
   try {
-    await updateDbTaskBlueprint(validatedFields.data);
+    const { id, name, statuses } = validatedFields.data;
+    await updateDbTaskBlueprint({ 
+        id, 
+        name, 
+        statuses: statuses.map(s => ({
+            ...s,
+            id: s.name.toLowerCase().replace(/\s/g, '-')
+        })) 
+    });
     revalidatePath('/settings/preferences/project-management');
     return { message: 'Blueprint updated successfully.' };
   } catch (error) {
