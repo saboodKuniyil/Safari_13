@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -129,6 +128,7 @@ export function SalesOrderDetailView({ salesOrder, customer, products, estimatio
         setIsCreateTaskFromItemOpen(true);
     };
 
+    const isAnyTaskCreated = salesOrder.items.some(item => item.isTaskCreated);
 
     return (
          <>
@@ -158,7 +158,9 @@ export function SalesOrderDetailView({ salesOrder, customer, products, estimatio
                      <div className="border-t pt-4 flex items-center gap-2">
                         {status === 'open' && (
                             <>
-                                <Button onClick={() => handleStatusChange('in-production')} disabled={isChangingStatus}><Send className="mr-2 h-4 w-4"/>Go to Production</Button>
+                                <Button onClick={() => handleStatusChange('in-production')} disabled={isChangingStatus || isAnyTaskCreated}>
+                                    <Send className="mr-2 h-4 w-4"/>Go to Production
+                                </Button>
                                 {estimation && (
                                     <Button variant="secondary" onClick={() => setIsCreateTasksDialogOpen(true)}>
                                         <Briefcase className="mr-2 h-4 w-4" />
