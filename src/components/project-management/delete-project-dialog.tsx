@@ -16,6 +16,7 @@ import { Button } from '../ui/button';
 import type { Project } from './projects-list';
 import { deleteProject } from '@/app/project-management/projects/actions';
 import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
 
 interface DeleteProjectDialogProps {
   project: Project;
@@ -26,24 +27,25 @@ interface DeleteProjectDialogProps {
 export function DeleteProjectDialog({ project, isOpen, setIsOpen }: DeleteProjectDialogProps) {
   const [isPending, startTransition] = React.useTransition();
   const { toast } = useToast();
+  const router = useRouter();
 
   const handleDelete = () => {
     startTransition(async () => {
       const result = await deleteProject(project.id);
-      if (result?.message) {
-         toast({
-          variant: 'destructive',
-          title: 'Error',
+      if (result.success) {
+        toast({
+          title: 'Success',
           description: result.message,
         });
       } else {
         toast({
-          title: 'Success',
-          description: 'Project and its tasks have been deleted.',
+          variant: 'destructive',
+          title: 'Error',
+          description: result.message,
         });
-        // The redirect in the action will navigate away
       }
       setIsOpen(false);
+      router.refresh();
     });
   };
   
@@ -53,8 +55,7 @@ export function DeleteProjectDialog({ project, isOpen, setIsOpen }: DeleteProjec
         <AlertDialogHeader>
           <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
           <AlertDialogDescription>
-            This action cannot be undone. This will permanently delete the project
-            <span className="font-bold"> "{project.title}"</span> and all of its associated tasks.
+            This will deactivate the project <span className="font-bold">"{project.title}"</span> if it has tasks. If it has no tasks, it will be permanently deleted. This action cannot be undone.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
@@ -65,7 +66,7 @@ export function DeleteProjectDialog({ project, isOpen, setIsOpen }: DeleteProjec
             onClick={handleDelete}
           >
             <Button variant="destructive">
-                {isPending ? 'Deleting...' : 'Delete Project'}
+                {isPending ? 'Processing...' : 'Deactivate / Delete'}
             </Button>
           </AlertDialogAction>
         </AlertDialogFooter>

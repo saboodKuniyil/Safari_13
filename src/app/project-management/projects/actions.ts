@@ -170,20 +170,33 @@ export async function updateProject(
     }
 }
 
-export async function deleteProject(projectId: string): Promise<{ message: string }> {
-    try {
-        await deleteDbProject(projectId);
+export async function deleteProject(projectId: string): Promise<{ success: boolean; message: string }> {
+  try {
+    const allTasks = await getTasks();
+    const projectTasks = allTasks.filter(t => t.projectId === projectId);
+
+    if (projectTasks.length > 0) {
+      // If tasks exist, deactivate the project instead of deleting
+      const projects = await getProjects();
+      const projectToUpdate = projects.find(p => p.id === projectId);
+      if (projectToUpdate) {
+        await updateDbProject({ ...projectToUpdate, status: 'canceled' });
         revalidatePath('/project-management/projects');
-        // This redirect will be caught by the try-catch block
-        // but it will still work as expected.
-        redirect('/project-management/projects');
-    } catch (error: any) {
-        if (error.message === 'NEXT_REDIRECT') {
-            throw error;
-        }
-        console.error('Database Error:', error);
-        return { message: 'Failed to delete project.' };
+        return { success: true, message: 'Project has been deactivated because it contains tasks.' };
+      } else {
+        return { success: false, message: 'Project not found.' };
+      }
+    } else {
+      // If no tasks, delete the project
+      await deleteDbProject(projectId);
+      revalidatePath('/project-management/projects');
+      // Using a success message instead of redirect to allow the dialog to close gracefully
+      return { success: true, message: 'Project deleted successfully.' };
     }
+  } catch (error: any) {
+    console.error('Database Error:', error);
+    return { success: false, message: 'Failed to process project.' };
+  }
 }
 
 const quickCreateProjectSchema = z.object({
@@ -344,8 +357,8 @@ export async function updateProjectDates(
     revalidatePath('/project-management/projects');
     return { success: true, message: 'Project date updated successfully.' };
   } catch (error) {
-    console.error(`Failed to update project ${field}:`, error);
-    return { success: false, message: `Failed to update project ${field}.` };
+    console.error(`Failed to update project ${'${field}'}:`, error);
+    return { success: false, message: `Failed to update project ${'${field}'}.` };
   }
 }
 
@@ -371,7 +384,7 @@ export async function createTasksFromEstimation(projectId: string, estimationId:
       const newTask: Task = {
         id: nextTaskId,
         title: estTask.title,
-        description: `Created from estimation ${estimationId}.`,
+        description: `Created from estimation ${'${estimationId}'}.`,
         label: 'feature',
         status: initialStatus,
         priority: 'medium',
@@ -384,8 +397,8 @@ export async function createTasksFromEstimation(projectId: string, estimationId:
       await createDbTask(newTask);
     }
     
-    revalidatePath(`/project-management/projects/${projectId}`);
-    return { message: `${tasksToCreate.length} task(s) created successfully from estimation.`, success: true };
+    revalidatePath(`/project-management/projects/${'${projectId}'}`);
+    return { message: `${'${tasksToCreate.length}'} task(s) created successfully from estimation.`, success: true };
   } catch (error) {
     console.error("Error creating tasks from estimation:", error);
     return { message: 'Failed to create tasks from estimation.', success: false };
