@@ -109,15 +109,15 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
 
 
     React.useEffect(() => {
-        if (updateState.message) {
-            if (updateState.errors) {
-                toast({ variant: 'destructive', title: 'Error', description: updateState.message });
-            } else {
-                toast({ title: 'Success', description: updateState.message });
-                setIsEditing(false);
-            }
-        }
-    }, [updateState, toast]);
+    if (updateState.message) {
+      if (updateState.errors && Object.keys(updateState.errors).length > 0) {
+        toast({ variant: 'destructive', title: 'Error', description: updateState.message });
+      } else {
+        toast({ title: 'Success', description: updateState.message });
+        setIsEditing(false);
+      }
+    }
+  }, [updateState, toast]);
 
     const handleItemChange = (itemId: string, field: keyof QuotationItem, value: string | number) => {
         setItems(prevItems =>
@@ -297,7 +297,7 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
                                 <Button type="button" size="sm" onClick={() => handleChangeStatus('approved')} disabled={isChangingStatus}><CheckCircle2 className="mr-2 h-4 w-4" />Approve</Button>
                                 <Button type="button" size="sm" variant="destructive" onClick={() => handleChangeStatus('rejected')} disabled={isChangingStatus}><XCircle className="mr-2 h-4 w-4" />Reject</Button>
                             </>
-                        )}
+                         )}
                          {(quotation.status === 'approved' || quotation.status === 'rejected') && (
                                 <Button type="button" size="sm" variant="outline" onClick={() => handleChangeStatus('draft')} disabled={isChangingStatus}><Redo className="mr-2 h-4 w-4" />Re-draft</Button>
                          )}
