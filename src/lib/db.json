@@ -440,6 +440,97 @@
         "termsAndConditions": "1. Payment to be made within 30 days of the invoice date.\\n2. This quotation is valid for 15 days.",
         "title": "Bench making chittra",
         "status": "converted"
+      },
+      {
+        "id": "EST-1002",
+        "customerId": "CUS-001",
+        "customerName": "sabood",
+        "reference": "Car Purchase",
+        "estimationDate": "2025-11-01",
+        "expiryDate": "",
+        "salesperson": "Sabood",
+        "estimationName": "this is continuous process",
+        "tasks": [
+          {
+            "id": "task-1761979553936",
+            "title": "Papper golld",
+            "description": "",
+            "quantity": 1,
+            "items": [
+              {
+                "id": "RM_WD_7002-1761979598155",
+                "name": "BTE   ashwood",
+                "quantity": 8,
+                "cost": 250,
+                "type": "product"
+              },
+              {
+                "id": "misc-cat-fasteners-1761979607924",
+                "name": "Consumables: Fasteners",
+                "quantity": 1,
+                "cost": 650,
+                "type": "consumable"
+              },
+              {
+                "id": "SVC_LAB_7001-1761979616546",
+                "name": "Main Carpenter s",
+                "quantity": 1,
+                "cost": 520,
+                "type": "labor"
+              },
+              {
+                "id": "expense-1761979625683",
+                "name": "Permit fees",
+                "quantity": 1,
+                "cost": 5600,
+                "type": "expense"
+              }
+            ]
+          },
+          {
+            "id": "task-1761979638603",
+            "title": "Simittry copy",
+            "description": "",
+            "quantity": 1,
+            "items": [
+              {
+                "id": "RM_PNT_7001-1761979656093",
+                "name": "Miller paint 25255",
+                "quantity": 7,
+                "cost": 233,
+                "type": "product"
+              },
+              {
+                "id": "misc-cat-adhensive-1761979665026",
+                "name": "Consumables: Adhensive",
+                "quantity": 1,
+                "cost": 890,
+                "type": "consumable"
+              },
+              {
+                "id": "SVC_LAB_7001-1761979673867",
+                "name": "Main Carpenter s",
+                "quantity": 11,
+                "cost": 13,
+                "type": "labor"
+              },
+              {
+                "id": "expense-1761979693558",
+                "name": "this is sales expenses",
+                "quantity": 1,
+                "cost": 350,
+                "type": "expense"
+              }
+            ]
+          }
+        ],
+        "subTotal": 11784,
+        "roundOff": 0,
+        "totalCost": 11784,
+        "customerNotes": "",
+        "termsAndConditions": "1. Payment to be made within 30 days of the invoice date.\\n2. This quotation is valid for 15 days.",
+        "title": "this is continuous process",
+        "status": "converted"
       }
     ],
     "quotations": [
@@ -464,6 +555,39 @@
         "status": "approved",
         "customer": "sabood",
         "createdDate": "2025-10-31"
+      },
+      {
+        "id": "QUO-1002",
+        "title": "this is continuous process",
+        "estimationId": "EST-1002",
+        "items": [
+          {
+            "id": "task-1761979553936",
+            "title": "Papper golld",
+            "description": "this is an accurate golden opertunity ",
+            "quantity": 1,
+            "rate": 16224.5,
+            "imageUrl": "",
+            "total": 16224.5,
+            "marginPercent": 85,
+            "marginAmount": 7454.5
+          },
+          {
+            "id": "task-1761979638603",
+            "title": "Simittry copy",
+            "description": "this is another task",
+            "quantity": 1,
+            "rate": 5575.9,
+            "imageUrl": "",
+            "total": 5575.9,
+            "marginPercent": 85,
+            "marginAmount": 2561.9
+          }
+        ],
+        "totalCost": 21800.4,
+        "status": "approved",
+        "customer": "sabood",
+        "createdDate": "2025-11-01"
       }
     ],
     "salesOrders": [],

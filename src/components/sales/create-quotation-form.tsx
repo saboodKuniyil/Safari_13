@@ -138,7 +138,7 @@ function TaskItem({
         if (!product) return;
 
         const newItems = [...task.items, {
-            id: `${product.id}-${Date.now()}`,
+            id: `${'${product.id}'}-${Date.now()}`,
             name: product.name,
             quantity: productQuantity,
             cost: productRate,
@@ -352,7 +352,7 @@ export function CreateQuotationForm({ customers, products, projects, estimations
             if (state.errors && Object.keys(state.errors).length > 0) {
                 toast({ variant: 'destructive', title: 'Error', description: state.message });
             } else if (state.message) {
-                toast({ title: 'Success', description: state.message });
+                toast({ title: 'Success', description: state.message, variant: 'success' });
                 if (state.quotationId) {
                     router.push(`/sales/quotations`);
                 }
