@@ -665,8 +665,7 @@
         "status": "open",
         "customer": "sabood",
         "createdDate": "2025-11-01",
-        "orderDate": "2025-11-01",
-        "completionDate": "2025-11-20"
+        "orderDate": "2025-11-01"
       }
     ],
     "payments": [],

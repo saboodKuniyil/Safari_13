@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { z } from 'zod';
@@ -123,6 +124,11 @@ export async function deleteSalesOrderAction(salesOrderId: string): Promise<{ me
         const isReferencedInInvoice = invoices.some(inv => inv.salesOrderId === salesOrderId);
         if (isReferencedInInvoice) {
             return { message: 'Cannot delete. This Sales Order is linked to one or more invoices.' };
+        }
+
+        const isTaskCreated = salesOrder.items.some(item => item.isTaskCreated);
+        if (isTaskCreated) {
+            return { message: 'Cannot delete. This Sales Order is linked to one or more project tasks.' };
         }
         
         if (salesOrder.quotationId && salesOrder.quotationId !== 'N/A') {

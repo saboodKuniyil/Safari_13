@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -144,7 +145,7 @@ export function SalesOrderDetailView({ salesOrder, customer, products, estimatio
                                 <Pencil className="h-4 w-4" />
                                 <span className="sr-only">Edit Sales Order</span>
                             </Button>
-                            <Button variant="destructive" size="icon" onClick={() => setIsDeleteDialogOpen(true)}>
+                            <Button variant="destructive" size="icon" onClick={() => setIsDeleteDialogOpen(true)} disabled={isAnyTaskCreated}>
                                 <Trash2 className="h-4 w-4" />
                                 <span className="sr-only">Delete Sales Order</span>
                             </Button>
