@@ -3,7 +3,7 @@
 'use server';
 
 import { z } from 'zod';
-import { getProjects, createProject as createDbProject, updateProject as updateDbProject, deleteTask as deleteDbTask, getTaskBlueprints, getTasks, createTask as createDbTask, deleteProject as deleteDbProject, getEstimationById } from '@/lib/db';
+import { getProjects, createProject as createDbProject, updateProject as updateDbProject, deleteTask as deleteDbTask, getTaskBlueprints, getTasks, createTask as createDbTask, deleteProject as deleteDbProject, getEstimationById, updateTask as updateDbTask } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { Project, Task } from '@/lib/db';
@@ -133,6 +133,28 @@ export async function updateProject(
     const { id, ...projectData } = validatedFields.data;
 
     try {
+        const allProjects = await getProjects();
+        const originalProject = allProjects.find(p => p.id === id);
+
+        if (originalProject && originalProject.taskBlueprintId !== projectData.taskBlueprintId) {
+            const allTasks = await getTasks();
+            const projectTasks = allTasks.filter(t => t.projectId === id);
+            const allBlueprints = await getTaskBlueprints();
+            const newBlueprint = allBlueprints.find(bp => bp.id === projectData.taskBlueprintId);
+            
+            if (newBlueprint && newBlueprint.statuses.length > 0) {
+                const firstStatus = newBlueprint.statuses[0];
+                for (const task of projectTasks) {
+                    const updatedTask = {
+                        ...task,
+                        status: firstStatus.id,
+                        completionPercentage: firstStatus.completionPercentage,
+                    };
+                    await updateDbTask(updatedTask);
+                }
+            }
+        }
+        
         await updateDbProject({
             id,
             ...projectData
@@ -140,6 +162,7 @@ export async function updateProject(
 
         revalidatePath(`/project-management/projects/${id}`);
         revalidatePath('/project-management/projects');
+        revalidatePath('/project-management/tasks');
         return { message: 'Project updated successfully.' };
     } catch (error) {
         console.error('Database Error:', error);
@@ -218,7 +241,7 @@ async function getBlueprintInfo(projectId: string): Promise<{ firstStatus?: stri
     if (!blueprint || !blueprint.statuses || blueprint.statuses.length === 0) return {};
     
     return {
-      firstStatus: blueprint.statuses[0].name.toLowerCase().replace(/\s/g, '-'),
+      firstStatus: blueprint.statuses[0].id.toLowerCase().replace(/\s/g, '-'),
       statuses: blueprint.statuses,
     };
 }
@@ -232,7 +255,7 @@ async function getCompletionPercentageForStatus(projectId: string, status: strin
     const blueprint = blueprints.find(b => b.id === project.taskBlueprintId);
     if (!blueprint) return undefined;
     
-    const statusObj = blueprint.statuses.find(s => s.name.toLowerCase().replace(/\s/g, '-') === status);
+    const statusObj = blueprint.statuses.find(s => s.id.toLowerCase().replace(/\s/g, '-') === status);
     return statusObj?.completionPercentage;
 }
 
@@ -368,4 +391,6 @@ export async function createTasksFromEstimation(projectId: string, estimationId:
     return { message: 'Failed to create tasks from estimation.', success: false };
   }
 }
+    
+
     
