@@ -17,11 +17,11 @@
         "title": "this is second",
         "description": "",
         "manager": "Unassigned",
-        "customer": "Unassigned",
+        "customer": "Innovate Inc.",
         "startDate": "2025-10-31T14:46:01.591Z",
         "endDate": "2025-10-31T14:46:01.591Z",
         "status": "in-progress",
-        "taskBlueprintId": "bp-default"
+        "taskBlueprintId": "bp-1"
       }
     ],
     "tasks": [
@@ -137,6 +137,90 @@
       },
       {
         "id": "TS_72005",
+        "title": "Simittry copy",
+        "description": "Created from estimation EST-1002.",
+        "label": "feature",
+        "status": "to-do",
+        "priority": "medium",
+        "assignee": "Unassigned",
+        "projectId": "PR_9002",
+        "budget": 3014,
+        "budgetItems": [
+          {
+            "id": "RM_PNT_7001-1761979656093",
+            "name": "Miller paint 25255",
+            "quantity": 7,
+            "cost": 233,
+            "type": "product"
+          },
+          {
+            "id": "misc-cat-adhensive-1761979665026",
+            "name": "Consumables: Adhensive",
+            "quantity": 1,
+            "cost": 890,
+            "type": "consumable"
+          },
+          {
+            "id": "SVC_LAB_7001-1761979673867",
+            "name": "Main Carpenter s",
+            "quantity": 11,
+            "cost": 13,
+            "type": "labor"
+          },
+          {
+            "id": "expense-1761979693558",
+            "name": "this is sales expenses",
+            "quantity": 1,
+            "cost": 350,
+            "type": "expense"
+          }
+        ],
+        "completionPercentage": 0
+      },
+      {
+        "id": "TS_72006",
+        "title": "Papper golld",
+        "description": "Created from estimation EST-1002.",
+        "label": "feature",
+        "status": "to-do",
+        "priority": "medium",
+        "assignee": "Unassigned",
+        "projectId": "PR_9002",
+        "budget": 8770,
+        "budgetItems": [
+          {
+            "id": "RM_WD_7002-1761979598155",
+            "name": "BTE   ashwood",
+            "quantity": 8,
+            "cost": 250,
+            "type": "product"
+          },
+          {
+            "id": "misc-cat-fasteners-1761979607924",
+            "name": "Consumables: Fasteners",
+            "quantity": 1,
+            "cost": 650,
+            "type": "consumable"
+          },
+          {
+            "id": "SVC_LAB_7001-1761979616546",
+            "name": "Main Carpenter s",
+            "quantity": 1,
+            "cost": 520,
+            "type": "labor"
+          },
+          {
+            "id": "expense-1761979625683",
+            "name": "Permit fees",
+            "quantity": 1,
+            "cost": 5600,
+            "type": "expense"
+          }
+        ],
+        "completionPercentage": 0
+      },
+      {
+        "id": "TS_72007",
         "title": "Simittry copy",
         "description": "Created from estimation EST-1002.",
         "label": "feature",

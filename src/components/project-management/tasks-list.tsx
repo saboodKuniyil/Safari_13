@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -34,6 +35,16 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Input } from '@/components/ui/input';
 import {
   Table,
@@ -51,10 +62,10 @@ import type { Project } from './projects-list';
 import type { TaskBlueprint } from './task-blueprints-list';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { Progress } from '../ui/progress';
-import { updateTaskStatus, createQuickTask } from '@/app/project-management/tasks/actions';
+import { updateTaskStatus, createQuickTask, deleteMultipleTasks } from '@/app/project-management/tasks/actions';
 import { useToast } from '@/hooks/use-toast';
 import type { BudgetItem } from '@/lib/db';
-import { Save } from 'lucide-react';
+import { Save, Trash2 } from 'lucide-react';
 
 export type Task = {
   id: string;
@@ -83,6 +94,7 @@ const statusColors: Record<string, string> = {
     'in-development': 'bg-yellow-500/20 text-yellow-700 dark:text-yellow-300',
     'in-review': 'bg-indigo-500/20 text-indigo-700 dark:text-indigo-300',
     'merged': 'bg-pink-500/20 text-pink-700 dark:text-pink-300',
+    'start': 'bg-sky-500/20 text-sky-700 dark:text-sky-300',
 };
 
 const priorityColors = {
@@ -106,6 +118,7 @@ const formatDate = (dateString: string | undefined) => {
 const getColumns = (
     projects: Project[], 
     taskBlueprints: TaskBlueprint[],
+    handleStatusChange: (taskId: string, newStatus: string) => void,
 ): ColumnDef<Task>[] => [
   {
     id: 'select',
@@ -281,6 +294,7 @@ export function TasksList({ data, projects, taskBlueprints }: TasksListProps) {
   const [quickCreateState, quickCreateDispatch] = useActionState(createQuickTask, quickCreateInitialState);
   const [newTaskName, setNewTaskName] = React.useState('');
   const [newTaskProjectId, setNewTaskProjectId] = React.useState('');
+  const [isDeleteAlertOpen, setIsDeleteAlertOpen] = React.useState(false);
 
 
   React.useEffect(() => {
@@ -337,7 +351,26 @@ export function TasksList({ data, projects, taskBlueprints }: TasksListProps) {
     }
   });
 
+  const handleDeleteSelected = () => {
+    setIsDeleteAlertOpen(true);
+  };
+  
+  const confirmDeleteSelected = () => {
+    startTransition(async () => {
+        const selectedIds = table.getFilteredSelectedRowModel().rows.map(row => row.original.id);
+        const result = await deleteMultipleTasks(selectedIds);
+         if (result.message.includes('success')) {
+            toast({ title: 'Success', description: result.message });
+            table.resetRowSelection();
+        } else {
+            toast({ variant: 'destructive', title: 'Error', description: result.message });
+        }
+        setIsDeleteAlertOpen(false);
+    });
+  };
+
   return (
+     <>
      <Card>
         <CardHeader className="p-2">
             <CardTitle>Tasks</CardTitle>
@@ -346,15 +379,15 @@ export function TasksList({ data, projects, taskBlueprints }: TasksListProps) {
         <CardContent className="p-2 pt-0">
             <div className="w-full">
             <div className="flex items-center justify-between py-2">
-                <Input
-                placeholder="Filter tasks by title..."
-                value={(table.getColumn('title')?.getFilterValue() as string) ?? ''}
-                onChange={(event) =>
-                    table.getColumn('title')?.setFilterValue(event.target.value)
-                }
-                className="max-w-sm h-8"
-                />
-                 <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2">
+                    <Input
+                        placeholder="Filter tasks by title..."
+                        value={(table.getColumn('title')?.getFilterValue() as string) ?? ''}
+                        onChange={(event) =>
+                            table.getColumn('title')?.setFilterValue(event.target.value)
+                        }
+                        className="max-w-sm h-8"
+                    />
                     <Select
                         value={(table.getColumn('projectId')?.getFilterValue() as string) ?? ''}
                         onValueChange={(value) =>
@@ -482,10 +515,21 @@ export function TasksList({ data, projects, taskBlueprints }: TasksListProps) {
                 </TableBody>
                 </Table>
             </div>
-            <div className="flex items-center justify-end space-x-2 py-2">
+            <div className="flex items-center justify-between space-x-2 py-2">
                 <div className="flex-1 text-sm text-muted-foreground">
-                {table.getFilteredSelectedRowModel().rows.length} of{' '}
-                {table.getFilteredRowModel().rows.length} row(s) selected.
+                    {table.getFilteredSelectedRowModel().rows.length > 0 ? (
+                        <>
+                        {table.getFilteredSelectedRowModel().rows.length} of{' '}
+                        {table.getFilteredRowModel().rows.length} row(s) selected.
+                        <Button variant="destructive" size="sm" className="ml-2" onClick={handleDeleteSelected}>
+                           <Trash2 className="mr-2 h-4 w-4" /> Delete Selected
+                        </Button>
+                        </>
+                    ) : (
+                        <span>
+                            {table.getFilteredRowModel().rows.length} task(s).
+                        </span>
+                    )}
                 </div>
                 <div className="space-x-2">
                 <Button
@@ -509,5 +553,23 @@ export function TasksList({ data, projects, taskBlueprints }: TasksListProps) {
             </div>
         </CardContent>
     </Card>
+    <AlertDialog open={isDeleteAlertOpen} onOpenChange={setIsDeleteAlertOpen}>
+        <AlertDialogContent>
+            <AlertDialogHeader>
+                <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                <AlertDialogDescription>
+                    This will permanently delete {table.getFilteredSelectedRowModel().rows.length} task(s). This action cannot be undone.
+                </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={confirmDeleteSelected} className="bg-destructive hover:bg-destructive/90">
+                    {isPending ? "Deleting..." : "Delete Tasks"}
+                </AlertDialogAction>
+            </AlertDialogFooter>
+        </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 }
+

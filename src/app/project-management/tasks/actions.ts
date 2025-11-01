@@ -78,7 +78,7 @@ async function getBlueprintInfo(projectId: string): Promise<{ firstStatus?: stri
     if (!blueprint || !blueprint.statuses || blueprint.statuses.length === 0) return {};
     
     return {
-      firstStatus: blueprint.statuses[0].name.toLowerCase().replace(/\s/g, '-'),
+      firstStatus: blueprint.statuses[0].id.toLowerCase().replace(/\s/g, '-'),
       statuses: blueprint.statuses,
     };
 }
@@ -93,7 +93,7 @@ async function getCompletionPercentageForStatus(projectId: string, status: strin
     const blueprint = blueprints.find(b => b.id === project.taskBlueprintId);
     if (!blueprint) return undefined;
     
-    const statusObj = blueprint.statuses.find(s => s.name.toLowerCase().replace(/\s/g, '-') === status);
+    const statusObj = blueprint.statuses.find(s => s.id.toLowerCase().replace(/\s/g, '-') === status);
     return statusObj?.completionPercentage;
 }
 
@@ -243,19 +243,19 @@ export async function deleteTask(taskId: string): Promise<{ message: string }> {
 }
 
 
-export async function updateTaskStatus(taskId: string, newStatus: string): Promise<{ message: string; }> {
+export async function updateTaskStatus(taskId: string, newStatus: string): Promise<{ message: string; success: boolean; }> {
     const tasks = await getTasks();
     const task = tasks.find(t => t.id === taskId);
 
     if (!task) {
-        return { message: 'Task not found.' };
+        return { message: 'Task not found.', success: false };
     }
 
     const blueprintInfo = await getBlueprintInfo(task.projectId);
     const statusInfo = blueprintInfo?.statuses?.find(s => s.id === newStatus);
     
     if (!statusInfo) {
-        return { message: 'Invalid status for this project\'s blueprint.' };
+        return { message: 'Invalid status for this project\'s blueprint.', success: false };
     }
 
     const completionPercentage = statusInfo.completionPercentage;
@@ -286,10 +286,10 @@ export async function updateTaskStatus(taskId: string, newStatus: string): Promi
         revalidatePath('/project-management/tasks');
         revalidatePath(`/project-management/tasks/${taskId}`);
         revalidatePath(`/project-management/projects/${task.projectId}`);
-        return { message: 'Task status updated successfully.' };
+        return { message: 'Task status updated successfully.', success: true };
     } catch (error) {
         console.error('Database Error:', error);
-        return { message: 'Failed to update task status.' };
+        return { message: 'Failed to update task status.', success: false };
     }
 }
 
@@ -525,4 +525,27 @@ export async function createTaskFromSalesOrderItem(
     console.error("Error creating task from sales order item:", error);
     return { message: 'Failed to create task.', success: false };
   }
+}
+
+export async function deleteMultipleTasks(taskIds: string[]): Promise<{ message: string }> {
+    try {
+        const tasks = await getTasks();
+        const tasksToDelete = tasks.filter(t => taskIds.includes(t.id));
+        
+        if(tasksToDelete.length !== taskIds.length) {
+             console.warn("Some task IDs provided for deletion were not found.");
+        }
+
+        for (const taskId of taskIds) {
+            // Re-using deleteTask action logic but calling db function directly
+            await deleteDbTask(taskId);
+        }
+
+        revalidatePath('/project-management/tasks');
+        revalidatePath('/project-management/projects');
+        return { message: `${taskIds.length} task(s) deleted successfully.` };
+    } catch (error: any) {
+        console.error('Database Error:', error);
+        return { message: 'Failed to delete tasks.' };
+    }
 }
