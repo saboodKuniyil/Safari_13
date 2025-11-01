@@ -200,7 +200,7 @@ export function QuotationDetailView({ quotation }: QuotationDetailViewProps) {
     const handleChangeStatus = async (newStatus: Quotation['status']) => {
         setIsChangingStatus(true);
         const result = await updateQuotationStatus(quotation.id, newStatus);
-        if (result.message.includes('success')) {
+        if (result.success) {
             toast({ variant: 'success', title: 'Success', description: result.message });
             router.refresh();
         } else {
