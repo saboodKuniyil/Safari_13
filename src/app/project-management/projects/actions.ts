@@ -404,6 +404,22 @@ export async function createTasksFromEstimation(projectId: string, estimationId:
     return { message: 'Failed to create tasks from estimation.', success: false };
   }
 }
+
+export async function updateProjectStatus(projectId: string, status: Project['status']): Promise<{ success: boolean, message: string }> {
+    try {
+        const project = await getProjectById(projectId);
+        if (!project) {
+            return { success: false, message: "Project not found." };
+        }
+        await updateDbProject({ ...project, status });
+        revalidatePath('/project-management/projects');
+        revalidatePath(`/project-management/projects/${projectId}`);
+        return { success: true, message: `Project status updated to ${status}.` };
+    } catch (error) {
+        console.error("Error updating project status:", error);
+        return { success: false, message: 'Failed to update project status.' };
+    }
+}
     
 
     

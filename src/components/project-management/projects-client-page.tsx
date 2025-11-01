@@ -75,6 +75,11 @@ export function ProjectsClientPage({
     }
     return projects.filter(p => filteredProjectIds.includes(p.id));
   }, [projects, filteredProjectIds]);
+  
+  const ganttProjects = React.useMemo(() => {
+    return filteredProjects.filter(p => p.status !== 'canceled');
+  }, [filteredProjects]);
+
 
   const filteredTasks = React.useMemo(() => {
     if (filteredProjectIds.length === 0) {
@@ -179,7 +184,7 @@ export function ProjectsClientPage({
             </div>
             <TabsContent value="gantt">
                    <ProjectsGanttChart 
-                        projects={filteredProjects} 
+                        projects={ganttProjects} 
                         tasks={filteredTasks} 
                         view={ganttView} 
                         dateRange={dateRange} 

@@ -245,6 +245,9 @@ const getColumns = (
     accessorKey: 'status',
     header: 'Status',
     cell: ({ row }) => <Badge variant="outline" className={`capitalize border-0 ${statusColors[row.getValue('status') as Project['status']]}`}>{row.getValue('status')}</Badge>,
+    filterFn: (row, id, value) => {
+        return value.includes(row.getValue(id));
+    }
   },
   {
     accessorKey: 'manager',

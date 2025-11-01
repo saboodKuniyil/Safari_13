@@ -11,7 +11,7 @@ import type { Task } from "./tasks-list"
 import type { Issue } from "./issues-list"
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar"
 import { Button } from "../ui/button"
-import { Pencil, Trash2, PlusCircle, Briefcase, AlertTriangle, FileSignature } from "lucide-react"
+import { Pencil, Trash2, PlusCircle, Briefcase, AlertTriangle, FileSignature, Redo } from "lucide-react"
 import { EditProjectDialog } from "./edit-project-dialog"
 import { DeleteProjectDialog } from "./delete-project-dialog"
 import React from "react"
@@ -20,6 +20,9 @@ import { TaskBlueprint } from "./task-blueprints-list"
 import { AddTaskDialog } from "./add-task-dialog"
 import type { Estimation } from "@/lib/db"
 import { getProjects as fetchProjects } from '@/lib/db';
+import { updateProjectStatus } from "@/app/project-management/projects/actions"
+import { useToast } from "@/hooks/use-toast"
+import { useRouter } from "next/navigation"
 
 interface ProjectDetailViewProps {
     project: Project
@@ -67,6 +70,8 @@ export function ProjectDetailView({ project, tasks, taskBlueprints, estimations:
     const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
     const [estimations, setEstimations] = React.useState(initialEstimations);
+    const { toast } = useToast();
+    const router = useRouter();
 
     const refreshProjects = async () => {
         // This function would re-fetch projects and update the state in a real app,
@@ -75,6 +80,23 @@ export function ProjectDetailView({ project, tasks, taskBlueprints, estimations:
     };
     
     const blueprint = taskBlueprints.find(bp => bp.id === project.taskBlueprintId);
+    
+    const handleReactivate = async () => {
+        const result = await updateProjectStatus(project.id, 'in-progress');
+        if (result.success) {
+            toast({
+                title: 'Success',
+                description: result.message,
+            });
+            router.refresh();
+        } else {
+            toast({
+                variant: 'destructive',
+                title: 'Error',
+                description: result.message,
+            });
+        }
+    };
 
     return (
         <div className="space-y-6">
@@ -86,14 +108,23 @@ export function ProjectDetailView({ project, tasks, taskBlueprints, estimations:
                             <CardDescription>{project.id}</CardDescription>
                         </div>
                         <div className="flex items-center gap-2">
-                             <Button variant="outline" size="icon" onClick={() => setIsEditDialogOpen(true)}>
-                                <Pencil className="h-4 w-4" />
-                                <span className="sr-only">Edit Project</span>
-                            </Button>
-                            <Button variant="destructive" size="icon" onClick={() => setIsDeleteDialogOpen(true)}>
-                                <Trash2 className="h-4 w-4" />
-                                <span className="sr-only">Delete Project</span>
-                            </Button>
+                             {project.status === 'canceled' ? (
+                                <Button onClick={handleReactivate}>
+                                    <Redo className="mr-2 h-4 w-4" />
+                                    Reactivate Project
+                                </Button>
+                            ) : (
+                                <>
+                                    <Button variant="outline" size="icon" onClick={() => setIsEditDialogOpen(true)}>
+                                        <Pencil className="h-4 w-4" />
+                                        <span className="sr-only">Edit Project</span>
+                                    </Button>
+                                    <Button variant="destructive" size="icon" onClick={() => setIsDeleteDialogOpen(true)}>
+                                        <Trash2 className="h-4 w-4" />
+                                        <span className="sr-only">Deactivate/Delete Project</span>
+                                    </Button>
+                                </>
+                            )}
                             <Badge variant="outline" className={`capitalize text-lg border-0 ${statusColors[project.status]}`}>{project.status}</Badge>
                         </div>
                     </div>
@@ -101,6 +132,7 @@ export function ProjectDetailView({ project, tasks, taskBlueprints, estimations:
                 <CardContent className="space-y-4 p-4 pt-0">
                     {project.description && <p className="text-muted-foreground">{project.description}</p>}
                     <div className="grid grid-cols-2 md:grid-cols-5 gap-4 text-sm">
+                        
                         <div>
                             <p className="font-semibold">Project Manager</p>
                             <p>{project.manager}</p>
