@@ -2,7 +2,6 @@
 'use client';
 
 import * as React from 'react';
-import { useActionState } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -27,11 +26,13 @@ import { createSalesOrderFromQuotation } from '@/app/sales/sales-orders/actions'
 import { useToast } from '@/hooks/use-toast';
 import type { Quotation } from './quotations-list';
 import { useRouter } from 'next/navigation';
+import { useTransition } from 'react';
 
-const initialState = { salesOrderId: '', message: '' };
+const initialState = { salesOrderId: '', message: '', success: false };
 
 function SubmitButton() {
-    return <Button type="submit"><ShoppingBag className="mr-2 h-4 w-4" />Create Sales Order</Button>;
+    const [isPending, startTransition] = useTransition();
+    return <Button type="submit" disabled={isPending}><ShoppingBag className="mr-2 h-4 w-4" />{isPending ? 'Creating...' : 'Create Sales Order'}</Button>;
 }
 
 interface CreateSalesOrderDialogProps {
@@ -39,36 +40,42 @@ interface CreateSalesOrderDialogProps {
 }
 
 export function CreateSalesOrderDialog({ quotations }: CreateSalesOrderDialogProps) {
-  const [state, dispatch] = useActionState(createSalesOrderFromQuotation, initialState);
   const [isOpen, setIsOpen] = React.useState(false);
   const { toast } = useToast();
   const formRef = React.useRef<HTMLFormElement>(null);
   const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [selectedQuotationId, setSelectedQuotationId] = React.useState<string | null>(null);
 
   const approvedQuotations = React.useMemo(() => {
     return quotations.filter(q => q.status === 'approved');
   }, [quotations]);
 
-
-  React.useEffect(() => {
-    if(state.message) {
-        if(state.salesOrderId) {
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    startTransition(async () => {
+        if(!selectedQuotationId) {
+            toast({variant: 'destructive', title: 'Error', description: 'Please select a quotation.'});
+            return;
+        }
+        const result = await createSalesOrderFromQuotation(selectedQuotationId);
+        if(result.success) {
             toast({
                 title: 'Success',
-                description: state.message,
+                description: result.message,
             });
             setIsOpen(false);
             formRef.current?.reset();
-            router.push(`/sales/sales-orders`); // Or refresh the current page
+            router.push(`/sales/sales-orders`);
         } else {
             toast({
                 variant: 'destructive',
                 title: 'Error',
-                description: state.message,
+                description: result.message,
             });
         }
-    }
-  }, [state, toast, router]);
+    });
+  }
   
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -87,22 +94,14 @@ export function CreateSalesOrderDialog({ quotations }: CreateSalesOrderDialogPro
         </DialogHeader>
         <form 
             ref={formRef} 
-            // We pass the quotationId directly to the action
-            action={(formData) => {
-                const quotationId = formData.get('quotationId') as string;
-                if(quotationId) {
-                    dispatch(quotationId);
-                } else {
-                    toast({variant: 'destructive', title: 'Error', description: 'Please select a quotation.'});
-                }
-            }} 
+            onSubmit={handleSubmit}
             className="grid gap-4 py-4"
         >
           <div className="grid grid-cols-4 items-center gap-4">
             <Label htmlFor="quotationId" className="text-right">
               Quotation
             </Label>
-             <Select name="quotationId">
+             <Select name="quotationId" onValueChange={setSelectedQuotationId}>
               <SelectTrigger className="col-span-3">
                 <SelectValue placeholder="Select an approved quotation" />
               </SelectTrigger>
@@ -119,7 +118,7 @@ export function CreateSalesOrderDialog({ quotations }: CreateSalesOrderDialogPro
           </div>
           <DialogFooter>
             <DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose>
-            <SubmitButton />
+             <Button type="submit" disabled={isPending || !selectedQuotationId}><ShoppingBag className="mr-2 h-4 w-4" />{isPending ? 'Creating...' : 'Create Sales Order'}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

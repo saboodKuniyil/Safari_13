@@ -585,12 +585,48 @@
           }
         ],
         "totalCost": 21800.4,
-        "status": "draft",
+        "status": "converted",
         "customer": "sabood",
         "createdDate": "2025-11-01"
       }
     ],
-    "salesOrders": [],
+    "salesOrders": [
+      {
+        "id": "SO-1001",
+        "quotationId": "QUO-1002",
+        "title": "this is continuous process",
+        "items": [
+          {
+            "id": "task-1761979553936",
+            "title": "Papper golld",
+            "description": "this is an accurate golden opertunity ",
+            "quantity": 1,
+            "rate": 16224.5,
+            "imageUrl": "",
+            "total": 16224.5,
+            "marginPercent": 85,
+            "marginAmount": 7454.5
+          },
+          {
+            "id": "task-1761979638603",
+            "title": "Simittry copy",
+            "description": "this is another task",
+            "quantity": 1,
+            "rate": 5575.9,
+            "imageUrl": "",
+            "total": 5575.9,
+            "marginPercent": 85,
+            "marginAmount": 2561.9
+          }
+        ],
+        "totalCost": 21800.4,
+        "status": "open",
+        "customer": "sabood",
+        "createdDate": "2025-11-01",
+        "orderDate": "2025-11-01",
+        "completionDate": "2025-11-19"
+      }
+    ],
     "payments": [],
     "invoices": []
   },

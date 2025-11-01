@@ -1,5 +1,4 @@
 
-
 'use server';
 
 import { z } from 'zod';
@@ -36,21 +35,21 @@ export async function getNextSalesOrderId(): Promise<string> {
 
     const lastNumber = Math.max(...soIds);
     const nextNumber = lastNumber + 1;
-    return `${prefix}${nextNumber}`;
+    return `SO-${nextNumber}`;
 }
 
 export async function createSalesOrderFromQuotation(
   quotationId: string
-): Promise<{ salesOrderId?: string; message?: string }> {
+): Promise<{ salesOrderId?: string; message: string; success: boolean }> {
   try {
     const quotation = await getQuotationById(quotationId);
 
     if (!quotation) {
-      return { message: 'Quotation not found.' };
+      return { message: 'Quotation not found.', success: false };
     }
     
     if (quotation.status !== 'approved') {
-        return { message: 'Only approved quotations can be converted to sales orders.' };
+        return { message: 'Only approved quotations can be converted to sales orders.', success: false };
     }
 
     const newSalesOrderId = await getNextSalesOrderId();
@@ -77,10 +76,10 @@ export async function createSalesOrderFromQuotation(
     revalidatePath(`/sales/quotations/${quotationId}`);
     revalidatePath('/sales/estimations');
 
-    return { salesOrderId: newSalesOrderId, message: 'Sales Order created successfully.' };
+    return { salesOrderId: newSalesOrderId, message: 'Sales Order created successfully.', success: true };
   } catch (error) {
     console.error('Database Error:', error);
-    return { message: 'Failed to create Sales Order.' };
+    return { message: 'Failed to create Sales Order.', success: false };
   }
 }
 
